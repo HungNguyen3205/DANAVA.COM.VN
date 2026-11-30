@@ -493,15 +493,19 @@
 .tm-pill--a { top: 130px; right: 40%; transform: rotate(-35deg); }
 .tm-pill--b { top: 420px; right: 44%; width: 12px; height: 12px; animation-duration: 7s; }
 .tm-pill--c { top: 150px; right: 3%; width: 28px; height: 46px; animation-duration: 8s; animation-delay: -3s; }
-/* Dải ảnh giữ nguyên kiểu cũ (thẻ trắng, người ở giữa cao lên), chỉ nhỏ lại và nền trong suốt */
-.tm-split__stage { position: relative; min-width: 0; }
-.tm-split__stage .ts { margin: 0 !important; --ts-w: clamp(230px, 17.5vw, 320px); }
-.tm-split__stage .ts-track { background: transparent !important; padding-top: 110px !important; padding-bottom: 88px !important; gap: 20px; }
-.tm-split__stage .ts-card__label b { font-size: 17px; }
-.tm-split__stage .ts-card__label small { font-size: 14px; }
+/* Một người nổi bật ở cột phải (components/site/TeamSpotlight.tsx), cùng kiểu thẻ với dải ảnh nhưng to hơn */
+.tm-split__stage { position: relative; min-width: 0; display: flex; justify-content: center; }
+.tsp { --ts-w: clamp(300px, 26vw, 420px); display: flex; flex-direction: column; align-items: center; padding-top: clamp(70px, 8vw, 120px); }
+.tsp .ts-card { animation: tsp-in .6s cubic-bezier(.2, .8, .2, 1); }
+.tsp .ts-card__label b { font-size: clamp(18px, 1.4vw, 22px); }
+.tsp .ts-card__label small { font-size: clamp(14px, 1vw, 16px); }
+.tsp-nav { position: static !important; transform: none !important; margin-top: 34px; display: flex; align-items: center; gap: 14px; }
+.tsp-count { min-width: 52px; text-align: center; font-size: 14px; font-weight: 700; color: #5b6480; font-variant-numeric: tabular-nums; }
+@keyframes tsp-in { from { opacity: 0; transform: translateY(16px) scale(.97); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .tsp .ts-card { animation: none; } }
 
 @media (min-width: 1100px) {
-  .tm-hero--split .tm-hero__top { min-height: 0 !important; padding: 8px 0 32px; display: block; }
+  .tm-hero--split .tm-hero__top { min-height: calc(100svh - var(--s-header-h, 72px)); padding: 8px 0 40px; display: grid; align-content: center; }
   .tm-split { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(20px, 2.5vw, 40px); align-items: center; }
   .tm-hero--split .tm-split__text { max-width: none !important; margin: 0 !important; text-align: left !important; }
   .tm-hero--split .s-crumbs { justify-content: flex-start !important; }
@@ -514,12 +518,10 @@
   .tm-hero--split .tm-stat:first-child { grid-column: 1 / -1; }
   .tm-hero--split .tm-stat { padding: 12px 16px 12px 12px; }
   .tm-hero--split .tm-stat small { text-wrap: balance; }
-  /* Mép trái/phải dải ảnh mờ dần vào nền */
-  .tm-split__stage .ts::before, .tm-split__stage .ts::after { width: 12% !important; }
 }
 @media (max-width: 1099px) {
   .tm-split__stage { margin-top: 24px; }
-  .tm-split__stage .ts { --ts-w: clamp(210px, 56vw, 280px); }
+  .tsp { --ts-w: clamp(240px, 66vw, 320px); padding-top: 60px; }
   .tm-shape--navy, .tm-pill { display: none; }
   .tm-shape--orange { width: 240px; top: -130px; right: -110px; opacity: .6; }
 }

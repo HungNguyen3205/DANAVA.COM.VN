@@ -14,6 +14,7 @@ import { rich } from './rich';
 import { cmsText, ct } from './cms';
 import TeamExplorer from './TeamExplorer';
 import TeamShowcase from './TeamShowcase';
+import TeamSpotlight from './TeamSpotlight';
 import { ABOUT_DANAVA } from '@/lib/about-danava';
 import { ArrowRight, Sparkle, Users } from 'lucide-react';
 import { homePartners } from '@/lib/site-queries';
@@ -137,12 +138,14 @@ export default function TeamPage() {
             </li>
           </ul>
           </div>
-          {/* Cột phải: dải ảnh đội ngũ (giống bản cũ, thu nhỏ) */}
+          {/* Cột phải: một người nổi bật (components/site/TeamSpotlight.tsx) */}
           <div className="tm-split__stage">
-            <TeamShowcase people={byGroup(staff).flatMap(g => g.people)} />
+            <TeamSpotlight people={byGroup(staff).flatMap(g => g.people)} />
           </div>
         </div>
         </div>
+        {/* Dải ảnh lướt toàn bộ đội ngũ, full chiều ngang dưới màn hình đầu */}
+        <TeamShowcase people={byGroup(staff).flatMap(g => g.people)} />
         {logos.length > 0 && (
           <div className="tm-logos">
             <p {...logosTitle.a}>{logosTitle.v}</p>
