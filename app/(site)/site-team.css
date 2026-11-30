@@ -3,7 +3,9 @@
  *  - Ban điều hành: người sáng lập = thẻ lớn 2×2 ô bên trái, ban điều hành xếp 2×2 bên phải.
  *  - Đội ngũ & cố vấn: các thẻ cùng kiểu trên một hàng.
  */
-.s-team-tabs { display: flex; width: fit-content; max-width: 100%; margin: 0 auto 8px !important; }
+.s-team-tabs { display: flex; width: fit-content; max-width: 100%; margin: 0 auto 8px !important; overflow-x: auto; scrollbar-width: none; }
+.s-team-tabs::-webkit-scrollbar { display: none; }
+.s-team-tabs .s-tab { flex-shrink: 0; }
 .tm { display: flex; flex-direction: column; gap: clamp(56px, 7vw, 88px); margin-top: 36px; }
 .tm-kicker { margin: 0 0 8px; font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #f2850e; }
 .tm-group__head { margin-bottom: 28px; text-align: center; }
