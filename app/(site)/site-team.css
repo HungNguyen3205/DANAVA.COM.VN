@@ -351,3 +351,46 @@
   .tm-dots { opacity: .25; }
 }
 @media (max-width: 640px) { .tm-badge > span:first-of-type, .tm-hero__lead, .tm-hero__title { text-wrap: balance; } }
+
+/* =================== Đầu trang bay bổng hơn (máy tính) =================== */
+.tm-hero > .s-container { position: relative; z-index: 2; }
+/* Đốm màu mờ trôi chậm */
+.tm-blob { position: absolute; z-index: 0; width: 520px; height: 520px; border-radius: 50%; filter: blur(70px); opacity: .45; pointer-events: none; animation: tm-drift 16s ease-in-out infinite alternate; }
+.tm-blob--a { left: 6%; top: 40px; background: radial-gradient(circle, #ffd28a 0%, #ffd28a00 70%); }
+.tm-blob--b { right: 4%; top: 160px; background: radial-gradient(circle, #b9cdf7 0%, #b9cdf700 70%); animation-duration: 20s; animation-direction: alternate-reverse; }
+@keyframes tm-drift { from { transform: translate(0, 0) scale(1); } to { transform: translate(40px, 30px) scale(1.12); } }
+
+/* Tiêu đề: nét cọ cam + lấp lánh */
+.tm-hero__title { position: relative; width: fit-content; max-width: 16ch !important; }
+.tm-swoosh { position: absolute; left: 30%; right: 4%; bottom: -.02em; width: 66%; height: .26em; overflow: visible; pointer-events: none; }
+.tm-swoosh path { fill: none; stroke: url(#none); stroke: #f5ae1b; stroke-width: 7; stroke-linecap: round; opacity: .55; stroke-dasharray: 520; stroke-dashoffset: 520; animation: tm-draw 1.4s .4s cubic-bezier(.22, .8, .24, 1) forwards; }
+@keyframes tm-draw { to { stroke-dashoffset: 0; } }
+.tm-spark { position: absolute; width: .32em; height: .32em; fill: #f5ae1b; pointer-events: none; animation: tm-twinkle 2.8s ease-in-out infinite; }
+.tm-spark--a { right: -.42em; top: .02em; }
+.tm-spark--b { left: -.38em; bottom: .32em; width: .2em; height: .2em; fill: #53a5db; animation-delay: 1.2s; }
+@keyframes tm-twinkle { 0%, 100% { transform: scale(.7) rotate(0); opacity: .5; } 50% { transform: scale(1.1) rotate(20deg); opacity: 1; } }
+
+/* Ảnh đại diện bay quanh tiêu đề */
+.tm-float { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.tm-float__item { position: absolute; display: grid; place-items: center; width: var(--s, 76px); height: var(--s, 76px); border-radius: 50%; overflow: hidden; border: 4px solid #fff;
+  background: radial-gradient(circle at 50% 30%, #fff4e3, #e6ecf8); box-shadow: 0 18px 40px -18px #13244f66, 0 0 0 1px #13244f12;
+  animation: tm-bob var(--d, 6s) ease-in-out infinite alternate; }
+.tm-float__item img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 4%; transform: scale(2.3); transform-origin: 50% 8%; }
+.tm-float__item b { font-size: 22px; color: #2b4294; }
+@keyframes tm-bob { from { transform: translateY(-10px) rotate(-2deg); } to { transform: translateY(12px) rotate(2deg); } }
+.tm-float__item:nth-child(1) { left: 11%; top: 150px; --s: 86px; --d: 6s; }
+.tm-float__item:nth-child(2) { left: 5%; top: 330px; --s: 64px; --d: 7.5s; animation-delay: -2s; }
+.tm-float__item:nth-child(3) { left: 16%; top: 470px; --s: 72px; --d: 5.5s; animation-delay: -1s; }
+.tm-float__item:nth-child(4) { right: 11%; top: 140px; --s: 80px; --d: 6.8s; animation-delay: -3s; }
+.tm-float__item:nth-child(5) { right: 4.5%; top: 320px; --s: 68px; --d: 5.8s; }
+.tm-float__item:nth-child(6) { right: 15%; top: 470px; --s: 62px; --d: 7.2s; animation-delay: -1.5s; }
+@media (max-width: 1180px) { .tm-float { display: none; } }
+@media (prefers-reduced-motion: reduce) { .tm-blob, .tm-float__item, .tm-spark { animation: none; } .tm-swoosh path { animation: none; stroke-dashoffset: 0; } }
+
+/* Dải ảnh sát nút hơn: thấy trọn hàng thẻ thay vì chỏm đầu ở mép dưới màn hình */
+.ts { margin-top: 8px !important; }
+.ts-track { padding-top: 92px !important; padding-bottom: 84px !important; }
+@media (max-width: 640px) { .tm-swoosh { left: 20%; width: 70%; } .tm-spark--a { right: -.3em; } }
+/* Dải ảnh trong suốt (ảnh đã tách nền) → nền màu phía sau chuyển mượt, không bị cắt ngang dưới hai nút */
+.ts-track { background: transparent !important; }
+.ts::before { background: linear-gradient(90deg, #fff, #fff0) !important; }

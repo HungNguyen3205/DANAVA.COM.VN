@@ -14,6 +14,7 @@ import { rich } from './rich';
 import { cmsText, ct } from './cms';
 import TeamExplorer from './TeamExplorer';
 import TeamShowcase from './TeamShowcase';
+import { cutoutOf } from '@/lib/team-seed';
 import { ArrowRight, Users } from 'lucide-react';
 import { homePartners } from '@/lib/site-queries';
 import { markOf } from '@/lib/partner-marks';
@@ -85,13 +86,28 @@ export default function TeamPage() {
       <header className="tm-hero">
         <div className="tm-dots tm-dots--left" aria-hidden="true" />
         <div className="tm-dots tm-dots--right" aria-hidden="true" />
+        <div className="tm-blob tm-blob--a" aria-hidden="true" />
+        <div className="tm-blob tm-blob--b" aria-hidden="true" />
+        {/* Ảnh đại diện bay quanh tiêu đề (trang trí, chỉ màn hình rộng) */}
+        <div className="tm-float" aria-hidden="true">
+          {byGroup(staff).flatMap(g => g.people).slice(1, 7).map(p => {
+            const photo = personPhoto(p), cut = cutoutOf(photo);
+            return <span key={p.id} className="tm-float__item">{photo ? <img src={cut || photo} alt="" style={cut ? undefined : cropStyle(p.crop)} /> : <b>{getStaffInitials(p.name)}</b>}</span>;
+          })}
+        </div>
         <div className="s-container">
           <Crumbs data={data} items={[{ href: '/', label: 'Trang chủ' }, { href: '/ve-danava/', label: 'Về DANAVA' }, { label: 'Đội ngũ' }]} />
           <Link className="tm-badge" href="/tuyen-dung/">
             <i aria-hidden="true" /><span {...cmsText('pages.doi-ngu.kicker', 'Dòng chữ nhỏ')}>{copy.kicker}</span>
             <span className="tm-badge__more">{staff.length} thành viên · Tuyển dụng <ArrowRight aria-hidden="true" /></span>
           </Link>
-          <h1 className="tm-hero__title"><span {...cmsText('pages.doi-ngu.title', 'Tiêu đề trang', { rich: true })}>{rich(copy.title)}</span></h1>
+          <h1 className="tm-hero__title">
+            <span {...cmsText('pages.doi-ngu.title', 'Tiêu đề trang', { rich: true })}>{rich(copy.title)}</span>
+            {/* Nét cọ cam dưới tiêu đề + lấp lánh */}
+            <svg className="tm-swoosh" viewBox="0 0 400 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 16 C 90 4, 200 4, 396 12" /></svg>
+            <svg className="tm-spark tm-spark--a" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0 L14 10 L24 12 L14 14 L12 24 L10 14 L0 12 L10 10 Z" /></svg>
+            <svg className="tm-spark tm-spark--b" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0 L14 10 L24 12 L14 14 L12 24 L10 14 L0 12 L10 10 Z" /></svg>
+          </h1>
           {copy.lead && <p className="tm-hero__lead"><span {...cmsText('pages.doi-ngu.lead', 'Câu dẫn', { multiline: true })}>{copy.lead}</span></p>}
           <div className="tm-hero__btns">
             <a className="tm-btn tm-btn--ghost" href="#danh-sach-doi-ngu"><span className="tm-btn__play" aria-hidden="true"><Users /></span>{heroList.v}</a>
