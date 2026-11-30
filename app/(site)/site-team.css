@@ -483,6 +483,9 @@
   .hb-team__row--lead { gap: 18px; }
   .hb-team__row--lead .hb-team__card { flex-basis: 215px; }
   .hb-team__row--lead .hb-team__name { font-size: 17px; }
+  /* Chức danh 1 dòng: được tràn sang khoảng hở giữa các thẻ, quá dài mới cắt "…" */
+  .hb-team__row:not(.hb-team__row--lead) { gap: 28px; }
+  .hb-team__role { max-width: calc(100% + 26px); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 
 /* =================== Màn hình đầu chia đôi: chữ + số liệu trái, dải ảnh cũ thu nhỏ ở góc phải =================== */

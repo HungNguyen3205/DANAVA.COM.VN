@@ -318,7 +318,7 @@ export default function HomePage({ data }: { data: SiteData }) {
                           {photo ? <img src={cut || photo} alt={`Ảnh ${p.name}`} loading="lazy" style={cut ? undefined : cropStyle(p.crop)} className={cut ? 'is-cut' : ''} /> : <b>{getStaffInitials(p.name.replace(/^(dr|mr|ms|mrs)\.?\s+/i, ''))}</b>}
                         </span>
                         <b className="hb-team__name">{p.name}</b>
-                        <small className="hb-team__role">{p.role.split(/\s+[–-]\s+/)[0]}</small>
+                        <small className="hb-team__role" title={p.role.split(/\s+[–-]\s+/)[0]}>{p.role.split(/\s+[–-]\s+/)[0]}</small>
                       </Link>
                     );
                   })}
