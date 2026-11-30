@@ -50,6 +50,8 @@ export default function TeamPage() {
   const shown = dept === 'all' ? staff : staff.filter(p => staffDetailFor(data, p).departmentId === dept);
   // 3 nhóm (lib/team-seed.ts TEAM_GROUPS + groupOf); trong nhóm giữ thứ tự của quản trị viên
   const byGroup = (list: Person[]) => TEAM_GROUPS.map(g => ({ ...g, people: list.filter(p => groupOf(p) === g.id) }));
+  // Dải ảnh & thẻ nổi bật: Ban lãnh đạo trước → người sáng lập (Lê Tấn Thành) đứng giữa khi mở trang
+  const stage = (list: Person[]) => [...list.filter(p => groupOf(p) === 'lanh-dao'), ...list.filter(p => groupOf(p) !== 'lanh-dao')];
   // Số thứ tự 01, 02… cố định theo danh sách đầy đủ (lọc phòng ban không làm đổi số)
   const numberOf = useMemo(() => {
     const ordered = byGroup(staff).flatMap(g => g.people);
@@ -140,12 +142,12 @@ export default function TeamPage() {
           </div>
           {/* Cột phải: một người nổi bật (components/site/TeamSpotlight.tsx) */}
           <div className="tm-split__stage">
-            <TeamSpotlight people={byGroup(staff).flatMap(g => g.people)} roleOf={p => staffRole(data, p)} />
+            <TeamSpotlight people={stage(staff)} roleOf={p => staffRole(data, p)} />
           </div>
         </div>
         </div>
         {/* Dải ảnh lướt toàn bộ đội ngũ, full chiều ngang dưới màn hình đầu */}
-        <TeamShowcase people={byGroup(staff).flatMap(g => g.people)} roleOf={p => staffRole(data, p)} />
+        <TeamShowcase people={stage(staff)} roleOf={p => staffRole(data, p)} />
         {logos.length > 0 && (
           <div className="tm-logos">
             <p {...logosTitle.a}>{logosTitle.v}</p>
