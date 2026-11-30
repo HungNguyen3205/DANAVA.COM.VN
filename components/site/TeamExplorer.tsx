@@ -1,9 +1,9 @@
 'use client';
 /**
  * Trang Đội ngũ — danh sách theo 4 nhóm, kiểu "thẻ mở rộng" (CSS: app/(site)/site-team.css, tiền tố tx-).
- *  - Mỗi hàng tối đa 3 người; luôn có một người đang mở (mặc định người đầu hàng).
- *  - Rê chuột (hoặc Tab tới) người nào → thẻ người đó mở rộng ngay trong hàng (ảnh trái, thông tin phải)
- *    và ĐẨY người bên cạnh sang phải, không che ai; rời chuột thẻ vẫn mở (không giật).
+ *  - Mỗi hàng tối đa 3 người; chỉ người đang được rê chuột (hoặc Tab tới) mới mở, rời chuột thì thu lại.
+ *  - Thẻ mở rộng sang phải để lộ dần ô thông tin (ảnh và chữ có bề rộng cố định nên không bị xếp lại, không giật)
+ *    và ĐẨY người bên cạnh sang phải, không che ai. Thuần CSS (:hover / :focus-within).
  *  - Bấm ảnh → trang hồ sơ năng lực /doi-ngu/<mã>/.
  *  - Màn hình cảm ứng: lưới 2 cột, chạm ảnh → thông tin trượt lên từ dưới.
  */
@@ -34,8 +34,6 @@ export default function TeamExplorer({ data, groups, numberOf, total }: {
   const ordered = groups.flatMap(g => g.people);
   const groupOf = (id: string) => groups.find(g => g.people.some(p => p.id === id));
   const [sheet, setSheet] = useState('');
-  /** Người đang mở của từng hàng (khóa = mã người đầu hàng) */
-  const [open, setOpen] = useState<Record<string, string>>({});
 
   useEffect(() => {
     const u = new URL(location.href), id = u.searchParams.get('nguoi');
@@ -61,7 +59,7 @@ export default function TeamExplorer({ data, groups, numberOf, total }: {
         <h3 className="tx-info__name">{p.name}</h3>
         <p className="tx-info__role">{p.role}</p>
         <p className="tx-info__bio">{d.bio}</p>
-        {d.expertise.length > 0 && <ul className="tx-info__chips">{d.expertise.slice(0, 3).map((x, i) => <li key={i}>{x}</li>)}</ul>}
+        {d.expertise.length > 0 && <ul className="tx-info__chips">{d.expertise.slice(0, 2).map((x, i) => <li key={i}>{x}</li>)}</ul>}
         <div className="tx-info__btns">
           <Link className="tx-btn tx-btn--main" href={`/doi-ngu/${p.id}/`}>Xem hồ sơ <ArrowUpRight aria-hidden="true" /></Link>
           <Link className="tx-btn" href={`/lien-he/?ref=${encodeURIComponent(p.id)}`}><MessageCircle aria-hidden="true" /> Liên hệ</Link>
@@ -79,14 +77,12 @@ export default function TeamExplorer({ data, groups, numberOf, total }: {
         <section key={g.id} className="tx-group" aria-label={g.label}>
           {g.head}
           {chunk(g.people, PER_ROW).map(row => {
-            const key = row[0].id, current = open[key] || row[0].id;
             return (
-              <div key={key} className="tx-row" style={{ ['--n' as string]: row.length }}>
+              <div key={row[0].id} className="tx-row">
                 {row.map(p => {
-                  const ph = personPhoto(p), isOpen = p.id === current;
-                  const show = () => { if (!touchOnly()) setOpen(m => (m[key] === p.id ? m : { ...m, [key]: p.id })); };
+                  const ph = personPhoto(p);
                   return (
-                    <article key={p.id} className={`tx-acc${isOpen ? ' is-open' : ''}`} onMouseEnter={show} onFocus={show}>
+                    <article key={p.id} className="tx-acc">
                       <Link className="tx-acc__photo" href={`/doi-ngu/${p.id}/`} aria-label={`Hồ sơ năng lực ${p.name}`}
                         onClick={e => { if (touchOnly()) { e.preventDefault(); setSheet(p.id); } }}>
                         {ph ? <img src={ph} alt={`Ảnh ${p.name}`} loading="lazy" style={cropStyle(p.crop)} /> : <span className="tx-card__ph">{initials(p.name)}</span>}
@@ -96,9 +92,11 @@ export default function TeamExplorer({ data, groups, numberOf, total }: {
                           <small>{shortRole(p.role)}</small>
                         </span>
                       </Link>
-                      <div className="tx-acc__info" aria-hidden={!isOpen}>
-                        <span className="tx-pop__no" aria-hidden="true">{numberOf.get(p.id)}</span>
-                        <Info p={p} />
+                      <div className="tx-acc__info">
+                        <div className="tx-acc__inner">
+                          <span className="tx-pop__no" aria-hidden="true">{numberOf.get(p.id)}</span>
+                          <Info p={p} />
+                        </div>
                       </div>
                     </article>
                   );
