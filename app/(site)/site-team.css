@@ -564,3 +564,53 @@
 .tm-badge--compact b { font-weight: 800; color: #e0650a; }
 .tm-badge--compact svg { width: 14px; height: 14px; transition: transform .2s; }
 .tm-badge--compact:hover svg { transform: translateX(3px); }
+
+/* Điện thoại: 3 ô số liệu thẳng hàng — số cùng một hàng, chữ chia dòng cân đối, các ô cao bằng nhau */
+@media (max-width: 640px) {
+  .tm-stats { align-items: stretch !important; }
+  .tm-stat { display: flex !important; flex-direction: column; align-items: center; justify-content: flex-start; }
+  .tm-stat > span:last-child { display: flex; flex-direction: column; align-items: center; width: 100%; }
+  .tm-stat b { line-height: 1.1; }
+  .tm-stat small { margin-top: 6px; text-wrap: balance; max-width: 13ch; }
+}
+.tm-nowrap { white-space: nowrap; }
+@media (max-width: 640px) { .tm-stat small { max-width: none; } }
+
+/* ---- Dải số liệu (điện thoại): nền navy vân chấm, số vàng cam, biểu tượng tròn, nhãn ngắn ---- */
+.tm-stat__mico, .tm-stat__short { display: none; }
+@media (max-width: 640px) {
+  .tm-stats { position: relative; overflow: hidden; padding: 16px 6px 14px !important; border: 0 !important; border-radius: 22px !important;
+    background: radial-gradient(#ffffff1c 1px, transparent 1.4px) 0 0 / 14px 14px, radial-gradient(90% 120% at 100% 0%, #3a58c4 0%, transparent 60%), linear-gradient(135deg, #1c3170, #13244f) !important;
+    box-shadow: 0 18px 34px -22px #13244fcc !important; }
+  .tm-stat + .tm-stat { border-left: 1px solid #ffffff1f !important; }
+  .tm-stat__mico { display: grid; place-items: center; width: 34px; height: 34px; margin-bottom: 8px; border-radius: 50%; background: #ffffff14; border: 1px solid #ffffff26; color: #ffbf3f; }
+  .tm-stat__mico svg { width: 17px; height: 17px; }
+  .tm-stat b { font-size: 26px !important; background: linear-gradient(120deg, #ffd27a, #ffbf3f 40%, #f2850e) !important; -webkit-background-clip: text !important; background-clip: text !important; -webkit-text-fill-color: transparent !important; }
+  .tm-stat small { color: #d5ddf5 !important; font-size: 11.5px !important; max-width: 12ch !important; }
+  .tm-stat__long { display: none !important; }
+  .tm-stat__short { display: block; }
+}
+
+/* ---- Điện thoại: 2 nút gọn, nhỏ, rộng vừa chữ; dải số liệu thấp hơn ---- */
+@media (max-width: 640px) {
+  .tm-hero__btns { justify-content: center !important; width: auto !important; max-width: none !important; gap: 8px !important; margin-top: 16px !important; }
+  .tm-hero__btns .tm-btn { flex: 0 0 auto !important; min-height: 40px !important; padding: 0 16px !important; gap: 6px !important; font-size: 13.5px !important; border-radius: 999px !important; box-shadow: none !important; }
+  .tm-hero__btns .tm-btn--ghost { border: 1px solid #d3d9e8 !important; background: #ffffffcc !important; }
+  .tm-hero__btns .tm-btn__play { display: grid !important; place-items: center; width: 22px; height: 22px; margin-left: -6px; border-radius: 50%; background: #eef2fb; }
+  .tm-hero__btns .tm-btn__play svg { width: 13px; height: 13px; }
+  .tm-hero__btns .tm-btn--dark { box-shadow: 0 8px 18px -10px #f2850ecc !important; }
+  .tm-hero__btns .tm-btn--dark::after { content: '→'; margin-left: 2px; font-weight: 800; }
+  .tm-stats { margin-top: 14px !important; padding: 12px 4px 11px !important; border-radius: 18px !important; }
+  .tm-stat__mico { width: 28px; height: 28px; margin-bottom: 4px; }
+  .tm-stat__mico svg { width: 14px; height: 14px; }
+  .tm-stat b { font-size: 22px !important; }
+  .tm-stat small { margin-top: 3px !important; font-size: 11px !important; }
+}
+@media (max-width: 380px) { .tm-hero__btns .tm-btn { padding: 0 12px !important; font-size: 12.5px !important; } }
+/* Bỏ nhãn đầu trang → tiêu đề cách dòng điều hướng một chút */
+.tm-hero .s-crumbs + .tm-hero__title { margin-top: 14px !important; }
+
+/* Nhãn ngắn chỉ dùng trên điện thoại → máy tính luôn ẩn */
+.tm-stat small.tm-stat__short { display: none; }
+/* Điện thoại: bỏ dải số liệu (đầu trang gọn: tiêu đề → câu dẫn → 2 nút → dải ảnh) */
+@media (max-width: 640px) { .tm-hero .tm-stats { display: none !important; } }

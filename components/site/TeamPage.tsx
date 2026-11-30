@@ -16,7 +16,7 @@ import TeamExplorer from './TeamExplorer';
 import TeamShowcase from './TeamShowcase';
 import TeamSpotlight from './TeamSpotlight';
 import { ABOUT_DANAVA } from '@/lib/about-danava';
-import { ArrowRight, Sparkle, Users } from 'lucide-react';
+import { Layers, Sparkle, UserRound, Users } from 'lucide-react';
 import { homePartners } from '@/lib/site-queries';
 import { markOf } from '@/lib/partner-marks';
 import { TEAM_GROUPS, teamGroupOf, type TeamGroup } from '@/lib/team-seed';
@@ -73,9 +73,9 @@ export default function TeamPage() {
   const pjButton = t('projects.button', 'Tất cả dự án', 'Nút');
   const heroList = t('hero.list', 'Xem toàn bộ đội ngũ', 'Đầu trang: nút xem danh sách');
   const heroCta = t('hero.cta', 'Nhận tư vấn', 'Đầu trang: nút liên hệ');
-  const badgeMore = t('hero.badge', 'thành viên · Tuyển dụng', 'Đầu trang: nhãn số thành viên');
   const statMembers = t('hero.stat.members', 'thành viên & chuyên gia', 'Số liệu: thành viên');
   const statGroups = t('hero.stat.groups', 'lãnh đạo · cố vấn · quản lý · chuyên viên', 'Số liệu: các nhóm');
+  const statGroupsShort = t('hero.stat.groupsShort', 'nhóm chuyên môn', 'Số liệu: các nhóm (bản ngắn, điện thoại)');
   const statSince = t('hero.stat.since', 'đồng hành cộng đồng Wellness', 'Số liệu: năm bắt đầu');
   const logosTitle = t('hero.logos', 'Đồng hành cùng các thương hiệu', 'Đầu trang: tiêu đề dải logo');
   // Logo đối tác đã xác minh (giống khối logo trang chủ)
@@ -102,10 +102,6 @@ export default function TeamPage() {
         <div className="s-container tm-split">
           <div className="tm-hero__text tm-split__text">
           <Crumbs data={data} items={[{ href: '/', label: 'Trang chủ' }, { href: '/ve-danava/', label: 'Về DANAVA' }, { label: 'Đội ngũ' }]} />
-          {/* Nhãn gọn: số thành viên + link Tuyển dụng (bỏ câu khẩu hiệu dài cho đỡ rối) */}
-          <Link className="tm-badge tm-badge--compact" href="/tuyen-dung/">
-            <i aria-hidden="true" /><b>{staff.length}</b> <span {...badgeMore.a}>{badgeMore.v}</span> <ArrowRight aria-hidden="true" />
-          </Link>
           <h1 className="tm-hero__title">
             <span {...cmsText('pages.doi-ngu.title', 'Tiêu đề trang', { rich: true })}>{rich(copy.title)}</span>
             {/* Nét cọ cam dưới tiêu đề + lấp lánh */}
@@ -127,14 +123,17 @@ export default function TeamPage() {
                   return <span key={p.id} className="tm-stack__face">{ph ? <img src={ph} alt="" style={cropStyle(p.crop)} /> : getStaffInitials(p.name)}</span>;
                 })}
               </span>
+              <span className="tm-stat__mico" aria-hidden="true"><UserRound /></span>
               <span><b>{staff.length}</b><small {...statMembers.a}>{statMembers.v}</small></span>
             </li>
             <li className="tm-stat">
               <span className="tm-stat__ico" aria-hidden="true"><Users /></span>
-              <span><b>{TEAM_GROUPS.length}</b><small {...statGroups.a}>{statGroups.v}</small></span>
+              <span className="tm-stat__mico" aria-hidden="true"><Layers /></span>
+              <span><b>{TEAM_GROUPS.length}</b><small className="tm-stat__long" {...statGroups.a}>{statGroups.v}</small><small className="tm-stat__short" {...statGroupsShort.a}>{statGroupsShort.v}</small></span>
             </li>
             <li className="tm-stat">
               <span className="tm-stat__ico" aria-hidden="true"><Sparkle /></span>
+              <span className="tm-stat__mico" aria-hidden="true"><Sparkle /></span>
               <span><b>{ABOUT_DANAVA.story[0].year}</b><small {...statSince.a}>{statSince.v}</small></span>
             </li>
           </ul>
