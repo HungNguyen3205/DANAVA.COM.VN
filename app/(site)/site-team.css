@@ -521,7 +521,8 @@
 @media (prefers-reduced-motion: reduce) { .tsp .ts-card { animation: none; } }
 
 @media (min-width: 1100px) {
-  .tm-hero--split .tm-hero__top { min-height: calc(100svh - var(--s-header-h, 72px)); padding: 8px 0 40px; display: grid; align-content: center; }
+  .tm-hero--split .tm-hero__top { min-height: calc(100svh - var(--s-header-h, 72px) - 24px); padding: 0 0 40px; display: grid; align-content: start; }
+  .tm-hero.tm-hero--split { padding-top: 14px !important; }
   .tm-split { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(20px, 2.5vw, 40px); align-items: center; }
   .tm-hero--split .tm-split__text { max-width: none !important; margin: 0 !important; text-align: left !important; }
   .tm-hero--split .s-crumbs { justify-content: flex-start !important; }
