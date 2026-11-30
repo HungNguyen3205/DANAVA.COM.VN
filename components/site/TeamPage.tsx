@@ -14,8 +14,8 @@ import { rich } from './rich';
 import { cmsText, ct } from './cms';
 import TeamExplorer from './TeamExplorer';
 import TeamShowcase from './TeamShowcase';
-import TeamFlyField from './TeamFlyField';
-import { ArrowRight, Users } from 'lucide-react';
+import { ABOUT_DANAVA } from '@/lib/about-danava';
+import { ArrowRight, Sparkle, Users } from 'lucide-react';
 import { homePartners } from '@/lib/site-queries';
 import { markOf } from '@/lib/partner-marks';
 import { TEAM_GROUPS, teamGroupOf, type TeamGroup } from '@/lib/team-seed';
@@ -88,9 +88,7 @@ export default function TeamPage() {
         <div className="tm-dots tm-dots--right" aria-hidden="true" />
         <div className="tm-blob tm-blob--a" aria-hidden="true" />
         <div className="tm-blob tm-blob--b" aria-hidden="true" />
-        {/* Ảnh bay 3D ở hai bên, chữ ở giữa (components/site/TeamFlyField.tsx) */}
         <div className="tm-hero__top">
-        <TeamFlyField people={byGroup(staff).flatMap(g => g.people)} mode="sides" />
         <div className="s-container">
           <div className="tm-hero__text">
           <Crumbs data={data} items={[{ href: '/', label: 'Trang chủ' }, { href: '/ve-danava/', label: 'Về DANAVA' }, { label: 'Đội ngũ' }]} />
@@ -110,6 +108,26 @@ export default function TeamPage() {
             <a className="tm-btn tm-btn--ghost" href="#danh-sach-doi-ngu"><span className="tm-btn__play" aria-hidden="true"><Users /></span>{heroList.v}</a>
             <Link className="tm-btn tm-btn--dark" href="/lien-he/">{heroCta.v}</Link>
           </div>
+          {/* Điểm nhấn: 3 thẻ số liệu thật (số thành viên, số nhóm, năm bắt đầu) */}
+          <ul className="tm-stats">
+            <li className="tm-stat">
+              <span className="tm-stack" aria-hidden="true">
+                {staff.slice(0, 5).map(p => {
+                  const ph = personPhoto(p);
+                  return <span key={p.id} className="tm-stack__face">{ph ? <img src={ph} alt="" style={cropStyle(p.crop)} /> : getStaffInitials(p.name)}</span>;
+                })}
+              </span>
+              <span><b>{staff.length}</b><small>thành viên & chuyên gia</small></span>
+            </li>
+            <li className="tm-stat">
+              <span className="tm-stat__ico" aria-hidden="true"><Users /></span>
+              <span><b>{TEAM_GROUPS.length}</b><small>{TEAM_GROUPS.map(g => g.label.replace(/^(Ban|Đội ngũ) /, '')).join(' · ')}</small></span>
+            </li>
+            <li className="tm-stat">
+              <span className="tm-stat__ico" aria-hidden="true"><Sparkle /></span>
+              <span><b>{ABOUT_DANAVA.story[0].year}</b><small>đồng hành cộng đồng Wellness</small></span>
+            </li>
+          </ul>
           </div>
         </div>
         </div>

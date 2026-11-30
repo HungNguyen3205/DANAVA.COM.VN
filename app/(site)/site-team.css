@@ -406,27 +406,6 @@
   .tm-swoosh { left: 2%; width: 78%; }
 }
 
-/* Khung ảnh bay */
-.tf { position: relative; height: clamp(420px, 40vw, 600px); border-radius: 32px; overflow: hidden; isolation: isolate;
-  background: radial-gradient(60% 55% at 78% 12%, #ffe3b8 0%, transparent 70%), radial-gradient(60% 60% at 12% 92%, #d7e4fb 0%, transparent 70%), linear-gradient(160deg, #f6f8fd 0%, #eceff6 100%);
-  box-shadow: inset 0 0 0 1px #13244f0f, 0 40px 80px -50px #13244f66; }
-.tf::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(75% 75% at 50% 50%, transparent 55%, #eceff6cc 100%); }
-.tf__space { position: absolute; inset: 0; perspective: 640px; perspective-origin: 50% 50%; transform-style: preserve-3d; }
-.tf__item { position: absolute; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); border-radius: 6px; overflow: hidden; background: #fff;
-  box-shadow: 0 6px 14px -6px #13244f59; animation-name: tf-fly; animation-timing-function: linear; animation-iteration-count: infinite; will-change: transform, opacity; }
-.tf__item img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 6%; transform: scale(1.7); transform-origin: 50% 0; }
-@keyframes tf-fly {
-  0% { transform: translateZ(-1500px) rotate(var(--rot)); opacity: 0; }
-  14% { opacity: .95; }
-  86% { opacity: 1; }
-  100% { transform: translateZ(470px) rotate(var(--rot)); opacity: 0; }
-}
-.tf.is-paused .tf__item { animation-play-state: paused; }
-.tf__pause { position: absolute; left: 22px; bottom: 22px; z-index: 3; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; border: 0; background: #ffffffe6; color: #13244f; cursor: pointer; box-shadow: 0 10px 24px -12px #13244f66; transition: transform .2s; }
-.tf__pause:hover { transform: scale(1.06); }
-.tf__pause svg { width: 18px; height: 18px; }
-@media (prefers-reduced-motion: reduce) { .tf__item { animation: none; transform: translateZ(-300px); } }
-@media (max-width: 1099px) { .tf { height: 360px; margin-top: 32px; border-radius: 24px; } }
 @media (min-width: 1100px) {
   .tm-hero__text .tm-badge { flex-wrap: nowrap; gap: 8px; padding: 6px 8px 6px 12px; font-size: 12.5px; white-space: nowrap; }
   .tm-hero__text .tm-badge__more { padding-left: 8px; }
@@ -442,35 +421,28 @@
   .tm-hero__btns { justify-content: center; }
   .tm-swoosh { left: 22%; width: 66%; }
 }
-.tf--sides { position: absolute; inset: 0; z-index: 1; height: auto; margin: 0; border-radius: 0; background: none; box-shadow: none; pointer-events: none; overflow: hidden; }
-.tf--sides::after { display: none; }
-.tf--sides .tf__space { top: 4%; bottom: 4%; width: 31%; perspective: 560px; }
-.tf--sides .tf__space--left { left: 0; right: auto; -webkit-mask: linear-gradient(90deg, #000 55%, transparent 100%); mask: linear-gradient(90deg, #000 55%, transparent 100%); }
-.tf--sides .tf__space--right { right: 0; left: auto; -webkit-mask: linear-gradient(270deg, #000 55%, transparent 100%); mask: linear-gradient(270deg, #000 55%, transparent 100%); }
-.tf--sides .tf__pause { left: 24px; bottom: 24px; pointer-events: auto; width: 44px; height: 44px; }
-@media (max-width: 1099px) { .tf--sides { display: none; } }
 /* Ảnh bay chỉ trong vùng chữ phía trên (không tràn xuống dải thẻ / logo) */
 .tm-hero__top { position: relative; padding-bottom: 24px; }
 
-/* =================== Ảnh bay hai bên: tinh tế hơn, không bao giờ đè chữ =================== */
-/* Vùng bay = phần trống ngoài cột chữ (cột chữ rộng tối đa 820px) */
-.tf--sides .tf__space { top: 0; bottom: 0; width: calc((100% - 860px) / 2); perspective: 520px; }
-.tf--sides .tf__space--left { -webkit-mask: linear-gradient(90deg, #000 45%, transparent 100%); mask: linear-gradient(90deg, #000 45%, transparent 100%); }
-.tf--sides .tf__space--right { -webkit-mask: linear-gradient(270deg, #000 45%, transparent 100%); mask: linear-gradient(270deg, #000 45%, transparent 100%); }
-/* Ảnh tròn, viền trắng + vòng màu thương hiệu xen kẽ cam / xanh */
-.tf--sides .tf__item { border-radius: 50%; border: 3px solid #fff; background: radial-gradient(circle at 50% 30%, #fff4e3, #e6ecf8);
-  box-shadow: 0 0 0 2px #f5ae1b, 0 14px 30px -14px #13244f66; animation-name: tf-fly-soft; }
-.tf--sides .tf__item:nth-child(3n + 2) { box-shadow: 0 0 0 2px #53a5db, 0 14px 30px -14px #13244f66; }
-.tf--sides .tf__item:nth-child(3n) { box-shadow: 0 0 0 2px #2b4294, 0 14px 30px -14px #13244f66; }
-.tf--sides .tf__item img { object-position: 50% 4%; transform: scale(2.1); transform-origin: 50% 8%; }
-/* Chiều sâu: xa thì nhòe, gần thì nét rồi tan */
-@keyframes tf-fly-soft {
-  0% { transform: translateZ(-1300px); opacity: 0; filter: blur(4px); }
-  18% { opacity: .85; filter: blur(2px); }
-  45% { filter: blur(0); }
-  82% { opacity: 1; }
-  100% { transform: translateZ(380px); opacity: 0; filter: blur(0); }
+
+/* =================== Điểm nhấn: dải 3 thẻ số liệu dưới hai nút =================== */
+.tm-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin: 34px auto 0; padding: 0; list-style: none; }
+.tm-stat { position: relative; display: flex; align-items: center; gap: 14px; min-width: 230px; padding: 14px 22px 14px 14px; border-radius: 20px; text-align: left;
+  background: #ffffffd9; border: 1px solid #e6eaf3; box-shadow: 0 2px 6px #18234f0a, 0 22px 44px -32px #13244f66; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  overflow: hidden; transition: transform .3s var(--s-ease, ease), box-shadow .3s; }
+.tm-stat::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%, #ffffff99 50%, transparent 70%); transform: translateX(-120%); transition: transform .9s; pointer-events: none; }
+.tm-stat:hover { transform: translateY(-4px); box-shadow: 0 2px 6px #18234f0a, 0 30px 54px -30px #f2850e88; }
+.tm-stat:hover::after { transform: translateX(120%); }
+.tm-stat b { display: block; font-size: 30px; line-height: 1; font-weight: 800; letter-spacing: -.02em; background: linear-gradient(120deg, #f5ae1b, #f2850e 50%, #e0650a); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.tm-stat small { display: block; margin-top: 4px; font-size: 13px; font-weight: 600; color: #5f6a88; }
+.tm-stat__ico { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: linear-gradient(135deg, #fff4e3, #eaeefb); color: #e0650a; }
+.tm-stat__ico svg { width: 22px; height: 22px; }
+.tm-stack { display: flex; }
+.tm-stack__face { display: grid; place-items: center; width: 40px; height: 40px; margin-left: -12px; border-radius: 50%; overflow: hidden; border: 3px solid #fff; background: #eef2fa; font-size: 12px; font-weight: 800; color: #2b4294; box-shadow: 0 4px 10px -4px #13244f55; }
+.tm-stack__face:first-child { margin-left: 0; }
+.tm-stack__face img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 6% !important; transform: scale(1.9); transform-origin: 50% 8%; }
+@media (max-width: 640px) { .tm-stats { flex-direction: column; align-items: stretch; width: min(100%, 300px); margin-top: 22px; } .tm-stat { min-width: 0; } }
+@media (min-width: 900px) {
+  .tm-stats { flex-wrap: nowrap; width: min(1060px, 94vw); position: relative; left: 50%; transform: translateX(-50%); margin-left: 0; margin-right: 0; }
+  .tm-stat { flex: 1 1 0; min-width: 0; }
 }
-.tf--sides .tf__pause { width: 40px; height: 40px; left: 20px; bottom: 16px; }
-@media (max-width: 1279px) { .tf--sides { display: none; } }
-@media (prefers-reduced-motion: reduce) { .tf--sides .tf__item { animation: none; transform: translateZ(-250px); filter: none; } }
