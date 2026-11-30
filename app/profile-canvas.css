@@ -435,3 +435,9 @@ a.nl-tile:hover .nl-tile__img img { transform: scale(1.05); }
 .vc-info .bc__chips li:nth-child(3n + 1) { background: #fff1de; color: #c25e00; }
 .vc-info .bc__chips li:nth-child(3n + 2) { background: #e8eeff; color: #2b4294; }
 .vc-info .bc__chips li:nth-child(3n + 3) { background: #fde8e1; color: #c2410c; }
+
+/* Khung giới thiệu: nút màu theo kênh, đoạn giới thiệu dạng trích dẫn */
+.vc-btns a[href^="https://zalo.me"] { border-color: transparent; background: linear-gradient(135deg, #2f8cff, #0068ff); color: #fff; box-shadow: 0 10px 22px -12px #0068ffcc; }
+.vc-btns > button.bc__btn { border-color: transparent; background: linear-gradient(135deg, #2b4294, #13244f); color: #fff; box-shadow: 0 10px 22px -12px #13244fcc; }
+.vc-bio { position: relative; margin-top: 20px !important; padding: 14px 16px 14px 22px; border-radius: 0 16px 16px 0; background: linear-gradient(90deg, #fff6ea, #fff0); border-left: 3px solid; border-image: linear-gradient(180deg, #ffbf3f, #e0650a) 1; font-style: italic; color: #3d4868; }
+.vc-bio::before { content: '“'; position: absolute; top: -14px; left: 8px; font-size: 46px; font-style: normal; font-weight: 800; line-height: 1; color: #f2850e; }
