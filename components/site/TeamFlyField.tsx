@@ -16,7 +16,8 @@ function rng(seed: number) {
   return () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
-export default function TeamFlyField({ people }: { people: Person[] }) {
+/** sides: ảnh bay ở hai bên (trái + phải), chữ ở giữa; panel: một khung bo góc */
+export default function TeamFlyField({ people, mode = 'panel' }: { people: Person[]; mode?: 'panel' | 'sides' }) {
   const [paused, setPaused] = useState(false);
   const withPhoto = people.filter(p => personPhoto(p));
   if (!withPhoto.length) return null;
@@ -34,15 +35,19 @@ export default function TeamFlyField({ people }: { people: Person[] }) {
       }
     };
   });
+  const render = (list: typeof items) => list.map(({ key, p, style }) => (
+    <span key={key} className="tf__item" style={style}>
+      <img src={personPhoto(p)} alt="" loading="lazy" style={cropStyle(p.crop)} />
+    </span>
+  ));
   return (
-    <div className={`tf${paused ? ' is-paused' : ''}`} aria-label="Đội ngũ DANAVA" role="img">
-      <div className="tf__space" aria-hidden="true">
-        {items.map(({ key, p, style }) => (
-          <span key={key} className="tf__item" style={style}>
-            <img src={personPhoto(p)} alt="" loading="lazy" style={cropStyle(p.crop)} />
-          </span>
-        ))}
-      </div>
+    <div className={`tf tf--${mode}${paused ? ' is-paused' : ''}`} aria-label="Đội ngũ DANAVA" role="img">
+      {mode === 'sides' ? (
+        <>
+          <div className="tf__space tf__space--left" aria-hidden="true">{render(items.filter((_, i) => i % 2 === 0))}</div>
+          <div className="tf__space tf__space--right" aria-hidden="true">{render(items.filter((_, i) => i % 2 === 1))}</div>
+        </>
+      ) : <div className="tf__space" aria-hidden="true">{render(items)}</div>}
       <button type="button" className="tf__pause" onClick={() => setPaused(v => !v)} aria-label={paused ? 'Tiếp tục chuyển động' : 'Tạm dừng chuyển động'}>
         {paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
       </button>

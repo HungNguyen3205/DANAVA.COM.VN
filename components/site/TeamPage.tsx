@@ -88,8 +88,10 @@ export default function TeamPage() {
         <div className="tm-dots tm-dots--right" aria-hidden="true" />
         <div className="tm-blob tm-blob--a" aria-hidden="true" />
         <div className="tm-blob tm-blob--b" aria-hidden="true" />
-        <div className="s-container tm-hero__grid">
-          {/* Cột trái: chữ; cột phải: khung ảnh bay 3D (components/site/TeamFlyField.tsx) */}
+        {/* Ảnh bay 3D ở hai bên, chữ ở giữa (components/site/TeamFlyField.tsx) */}
+        <div className="tm-hero__top">
+        <TeamFlyField people={byGroup(staff).flatMap(g => g.people)} mode="sides" />
+        <div className="s-container">
           <div className="tm-hero__text">
           <Crumbs data={data} items={[{ href: '/', label: 'Trang chủ' }, { href: '/ve-danava/', label: 'Về DANAVA' }, { label: 'Đội ngũ' }]} />
           <Link className="tm-badge" href="/tuyen-dung/">
@@ -109,7 +111,7 @@ export default function TeamPage() {
             <Link className="tm-btn tm-btn--dark" href="/lien-he/">{heroCta.v}</Link>
           </div>
           </div>
-          <TeamFlyField people={byGroup(staff).flatMap(g => g.people)} />
+        </div>
         </div>
         <TeamShowcase people={byGroup(staff).flatMap(g => g.people)} />
         {logos.length > 0 && (
