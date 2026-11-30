@@ -66,6 +66,7 @@ export const adminNav: { group: string; items: AdminItem[] }[] = [
     group: 'Báo cáo',
     items: [
       { slug: 'thong-ke', label: 'Truy cập', perm: 'reports.read', desc: 'Lượt truy cập thực tế từ trình duyệt đồng ý đo lường. Không thu thập IP, không tính lượt của quản trị viên.' },
+      { slug: 'nguon-truy-cap', label: 'Nguồn truy cập', perm: 'reports.read', desc: 'Khách được giới thiệu tới từ đâu (Facebook, Zalo, Google, link giới thiệu…), vào trang nào đầu tiên và ở lại bao lâu.' },
       { slug: 'nguon-khach', label: 'Nguồn khách', perm: 'leads.read', desc: 'Khách hàng đến từ biểu mẫu, trang và dịch vụ nào.' },
       { slug: 'hieu-qua', label: 'Hiệu quả nội dung', perm: 'reports.read', desc: 'Lượt xem và thời gian đọc của bài viết, trang sản phẩm và landing page.' },
     ],

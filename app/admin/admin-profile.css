@@ -214,3 +214,36 @@
 .nlb-cardform__adv { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 600; color: #2b4294; cursor: pointer; }
 .nlb-cardform__adv:hover { text-decoration: underline; }
 @media (max-width: 640px) { .nlb-cardform__two { grid-template-columns: 1fr; } }
+
+/* =================== Báo cáo Nguồn truy cập (components/admin/TrafficSources.tsx) =================== */
+.tsr-top { font-size: 22px !important; }
+.tsr-list { display: grid; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
+.tsr-list > li { border: 1px solid #e7edf6; border-radius: 14px; background: #fff; overflow: hidden; }
+.tsr-list > li.is-open { border-color: #f2850e66; box-shadow: 0 10px 26px -20px #13244f66; }
+.tsr-row { display: grid; grid-template-columns: minmax(140px, 1.3fr) minmax(80px, 1.4fr) repeat(4, auto) 18px; align-items: center; gap: 14px; width: 100%; padding: 12px 14px; border: 0; background: none; font: inherit; text-align: left; color: #13244f; cursor: pointer; }
+.tsr-row:hover { background: #f8fafd; }
+.tsr-name { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; font-weight: 700; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tsr-name i { flex-shrink: 0; width: 10px; height: 10px; border-radius: 50%; }
+.tsr-bar { height: 8px; border-radius: 99px; background: #eef2f8; overflow: hidden; }
+.tsr-bar b { display: block; height: 100%; border-radius: 99px; }
+.tsr-num { font-size: 12px; color: #6b7590; white-space: nowrap; }
+.tsr-num b { font-size: 14px; color: #13244f; }
+.tsr-chev { color: #94a3b8; transition: transform .2s; }
+.is-open .tsr-chev { transform: rotate(180deg); }
+.tsr-detail { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding: 4px 14px 16px; border-top: 1px dashed #e7edf6; }
+.tsr-detail h3 { margin: 12px 0 6px; font-size: 13px; color: #e0650a; text-transform: uppercase; letter-spacing: .08em; }
+.tsr-detail table { width: 100%; font-size: 12.5px; }
+.tsr-detail th, .tsr-detail td { padding: 7px 8px; }
+.tsr-detail td:first-child { max-width: 260px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tsr-detail a { color: #2b4294; text-decoration: none; }
+.tsr-maker h2 { display: flex; align-items: center; gap: 8px; }
+.tsr-maker__row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; }
+.tsr-maker__row label { margin: 8px 0 !important; }
+.tsr-maker__out { display: flex; align-items: center; gap: 10px; margin-top: 6px; padding: 8px 8px 8px 14px; border-radius: 12px; background: #f4f6fb; border: 1px solid #e4e8f2; }
+.tsr-maker__out code { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; color: #13244f; }
+.tsr-maker__out .admin-primary { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+@media (max-width: 900px) {
+  .tsr-row { grid-template-columns: 1fr auto auto 18px; }
+  .tsr-bar, .tsr-hide-sm { display: none; }
+  .tsr-detail, .tsr-maker__row { grid-template-columns: 1fr; }
+}

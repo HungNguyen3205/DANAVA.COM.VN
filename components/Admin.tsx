@@ -6,6 +6,7 @@ import PresentationEditor from './PresentationEditor';
 import { defaultPresentation } from '@/lib/presentation';
 import ProjectManager from './ProjectManager';
 import AnalyticsDashboard from './AnalyticsDashboard';
+import TrafficSources from './admin/TrafficSources';
 import LeadsManager from './LeadsManager';
 import { personPhoto } from '@/lib/media';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -462,6 +463,7 @@ function AdminWorkspace({ section }: { section: string }) {
       case 'nhan-xet': return <ProofEditor draft={draft} setDraft={setDraft} part="testimonials" />;
       case 'thu-vien': return <MediaLibrary data={draft} />;
       case 'thong-ke': return <AnalyticsDashboard />;
+      case 'nguon-truy-cap': return <TrafficSources />;
       case 'nguon-khach': return <SourcesReport />;
       case 'hieu-qua': return <ContentPerformance draft={draft} />;
       case 'cai-dat':
