@@ -6,8 +6,8 @@ import { cleanPage, defaultPage, newBlock, staffPageError, TEMPLATES } from '../
 import { migrateStaffIds, staffSlug, uniqueStaffId, TEAM_SEED } from '../lib/team-seed.ts';
 import { ASSIGNABLE_ROLES, can, canManageProfiles } from '../lib/permissions.ts';
 
-test('đội ngũ mặc định: 9 thành viên theo danava.vn/about, mã = họ tên không dấu', () => {
-  assert.equal(TEAM_SEED.length, 9);
+test('đội ngũ mặc định: 14 thành viên theo tài liệu đội ngũ, mã = họ tên không dấu', () => {
+  assert.equal(TEAM_SEED.length, 14);
   for (const p of TEAM_SEED) assert.equal(p.id, staffSlug(p.name), `${p.name} → /doi-ngu/${staffSlug(p.name)}/`);
   assert.deepEqual(initial.staff.map(p => p.id), TEAM_SEED.map(p => p.id));
 });
@@ -29,7 +29,7 @@ test('dữ liệu cũ: mã thanh/trang/nam đổi sang mã theo tên, kể cả 
   assert.ok(v.texts?.['rec.staff.le-tan-thanh.name']);
   assert.ok(!v.staff.some(p => p.id === 'thanh'));
   assert.equal(v.staff.find(p => p.id === 'avinash')?.visible, false, 'nhân sự mẫu cũ bị ẩn');
-  assert.equal(v.staff.filter(p => p.visible).length, 9);
+  assert.equal(v.staff.filter(p => p.visible).length, 14);
   // chạy lại: không đổi gì thêm, quản trị viên tự sửa danh sách sau đó được giữ nguyên
   const again = normalizeContent({ ...v, staff: v.staff.slice(0, 3) });
   assert.equal(again.staff.length, 3);
@@ -64,4 +64,12 @@ test('vai trò Nhân viên: chỉ soạn hồ sơ của mình + tải ảnh; qu�
   assert.ok(!can('staff', 'content.read') && !can('staff', 'leads.read') && !can('staff', 'users.manage'));
   assert.ok(!canManageProfiles('staff') && !canManageProfiles('sales'));
   assert.ok(canManageProfiles('admin') && canManageProfiles('editor') && canManageProfiles('owner'));
+});
+
+test('4 nhóm đội ngũ theo chức danh: 6 lãnh đạo, 3 cố vấn, 2 quản lý, 3 chuyên viên', async () => {
+  const { teamGroupOf } = await import('../lib/team-seed.ts');
+  const count = (g: string) => TEAM_SEED.filter(p => teamGroupOf(p.role) === g).length;
+  assert.deepEqual([count('lanh-dao'), count('co-van'), count('quan-ly'), count('chuyen-vien')], [6, 3, 2, 3]);
+  assert.equal(teamGroupOf('Trưởng phòng CSKH'), 'quan-ly');
+  assert.equal(teamGroupOf('Chuyên viên thiết kế'), 'chuyen-vien');
 });

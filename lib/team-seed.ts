@@ -1,69 +1,82 @@
 /**
- * Đội ngũ DANAVA theo trang https://danava.vn/about (ảnh, chức danh, tiểu sử) và sơ đồ tổ chức cập nhật 30/11/2026.
- * Ảnh chân dung tải về /assets/team/. Mỗi người một trang riêng /doi-ngu/<tên-không-dấu>/ (mã giống danava.vn/team/<slug>).
- * Mã cũ (thanh, trang, nam) được đổi sang mã theo tên: LEGACY_STAFF_IDS + migrateStaffIds(); link cũ chuyển hướng (next.config.ts).
+ * Đội ngũ DANAVA Solutions theo tài liệu "Đội ngũ DANAVA Solutions" (30/11/2026): 14 thành viên, 4 nhóm.
+ * Ảnh chân dung (chụp đồng phục, nền trắng) ở /assets/team/<mã>.webp; Phạm Thị Trang dùng ảnh từ danava.vn/about;
+ * Dr. Shivam Mishra và Phí Mạnh Cường chưa có ảnh (hiện chữ viết tắt).
+ * Mỗi người một trang riêng /doi-ngu/<tên-không-dấu>/. Mã cũ (thanh, trang, nam) → LEGACY_STAFF_IDS + migrateStaffIds().
  */
 import type { Person } from './content';
 
-export type TeamSeed = Person & { bio: string; dept: 'ky-thuat' | 'truyen-thong' | 'kinh-doanh' | 'van-hanh'; skills: string[] };
+export type TeamGroup = 'lanh-dao' | 'co-van' | 'quan-ly' | 'chuyen-vien';
+export type TeamSeed = Person & { bio: string; dept: 'ky-thuat' | 'truyen-thong' | 'kinh-doanh' | 'van-hanh'; skills: string[]; group: TeamGroup };
 
-export const TEAM_SEED_MARK = 'team-danava-vn-2026-11';
+/** Đổi giá trị này khi cập nhật đội ngũ mặc định → dữ liệu đã lưu được cập nhật lại đúng một lần. */
+export const TEAM_SEED_MARK = 'team-danava-2026-11-30';
 
-export const TEAM_SEED: TeamSeed[] = [
-  {
-    id: 'le-tan-thanh', name: 'Lê Tấn Thành', role: 'Founder & CEO', visible: true, image: '/assets/team/le-tan-thanh.webp', dept: 'kinh-doanh',
-    bio: 'Là nhà sáng lập hệ sinh thái DANAVA, hoạt động trong các lĩnh vực Công nghệ, Marketing, Du lịch, Giáo dục và Wellness. Với định hướng chuyển đổi số cho doanh nghiệp, tập trung xây dựng các giải pháp giúp doanh nghiệp phát triển và kết nối hiệu quả trong nền kinh tế số.',
-    skills: ['Chiến lược chuyển đổi số', 'Hệ sinh thái Wellness', 'Phát triển kinh doanh']
-  },
-  {
-    id: 'le-minh-nga', name: 'Lê Minh Nga', role: 'Co-Founder & CDO', visible: true, image: '/assets/team/le-minh-nga.webp', dept: 'kinh-doanh',
-    bio: 'Xuất phát từ kinh nghiệm quản trị doanh nghiệp trong lĩnh vực sức khỏe, tôi kết nối tư duy vận hành với chuyển đổi số, giúp nhà quản lý nâng cao năng lực điều hành và phát triển doanh nghiệp bền vững.',
-    skills: ['Phát triển đối tác', 'Quản trị doanh nghiệp Wellness', 'Tư vấn vận hành']
-  },
-  {
-    id: 'tran-danh-dai', name: 'Trần Danh Đại', role: 'Co-Founder & CTO', visible: true, image: '/assets/team/tran-danh-dai.webp', dept: 'ky-thuat',
-    bio: 'Có nhiều năm kinh nghiệm phát triển phần mềm và chuyển đổi số, có khả năng dẫn dắt dự án từ ý tưởng đến triển khai, luôn gắn công nghệ với hiệu quả kinh doanh thực tế.',
-    skills: ['Kiến trúc phần mềm', 'Quản lý dự án công nghệ', 'Chuyển đổi số']
-  },
-  {
-    id: 'pham-thi-trang', name: 'Phạm Thị Trang', role: 'Co-Founder & CFO', visible: true, image: '/assets/team/pham-thi-trang.webp', dept: 'van-hanh',
-    bio: 'Hoạch định chiến lược tài chính, quản trị nguồn lực và kiểm soát hiệu quả đầu tư, đồng hành cùng sự phát triển bền vững của doanh nghiệp.',
-    skills: ['Chiến lược tài chính', 'Quản trị nguồn lực', 'Hiệu quả đầu tư']
-  },
-  {
-    id: 'tran-van-nam', name: 'Trần Văn Nam', role: 'CMO · Giám đốc Marketing', visible: true, image: '/assets/team/tran-van-nam.webp', dept: 'truyen-thong',
-    bio: 'Phụ trách chiến lược marketing và chăm sóc khách hàng của DANAVA: định vị thương hiệu, kế hoạch truyền thông và đo lường hiệu quả cho từng chiến dịch.',
-    skills: ['Chiến lược marketing', 'Thương hiệu & truyền thông', 'Chăm sóc khách hàng']
-  },
-  {
-    id: 'tran-danh-nam', name: 'Trần Danh Nam', role: 'Quản lý vận hành', visible: true, image: '/assets/team/tran-danh-nam.webp', dept: 'van-hanh',
-    bio: 'Chuyên Video AI & Ứng dụng AI Marketing, tập trung xây dựng nội dung bằng AI và triển khai các giải pháp AI giúp doanh nghiệp tăng hiệu quả truyền thông, marketing và chuyển đổi số.',
-    skills: ['Video AI', 'Ứng dụng AI trong marketing', 'Vận hành dự án']
-  },
-  {
-    id: 'phan-trong-dong', name: 'Phan Trọng Đồng', role: 'Cố vấn chuyên môn', visible: true, image: '/assets/team/phan-trong-dong.webp', dept: 'kinh-doanh',
-    bio: 'Cố vấn chuyên môn trong Ban cố vấn của DANAVA, đồng hành cùng ban điều hành trong định hướng giải pháp và phát triển dịch vụ.',
-    skills: ['Cố vấn chiến lược', 'Định hướng giải pháp']
-  },
-  {
-    id: 'tran-van-phi', name: 'Trần Văn Phi', role: 'Chuyên viên Marketing', visible: true, image: '/assets/team/tran-van-phi.webp', dept: 'truyen-thong',
-    bio: 'Chuyên viên Marketing của DANAVA: sản xuất nội dung, vận hành kênh truyền thông và hỗ trợ triển khai chiến dịch cho khách hàng.',
-    skills: ['Sản xuất nội dung', 'Vận hành kênh', 'Quảng cáo số']
-  },
-  {
-    id: 'nguyen-nam-hung', name: 'Nguyễn Nam Hùng', role: 'IT · Cộng tác viên', visible: true, image: '/assets/team/nguyen-nam-hung.webp', dept: 'ky-thuat',
-    bio: 'Phát triển và vận hành website, hệ thống quản trị nội dung và các công cụ số của DANAVA.',
-    skills: ['Phát triển web', 'Hệ thống quản trị', 'Tự động hóa']
-  }
+/** 4 nhóm trên trang Đội ngũ, theo thứ tự hiển thị. */
+export const TEAM_GROUPS: { id: TeamGroup; no: string; label: string; title: string }[] = [
+  { id: 'lanh-dao', no: 'I', label: 'Ban lãnh đạo', title: 'Những người dẫn dắt DANAVA' },
+  { id: 'co-van', no: 'II', label: 'Ban cố vấn', title: 'Chuyên gia đồng hành' },
+  { id: 'quan-ly', no: 'III', label: 'Đội ngũ quản lý', title: 'Vận hành & phát triển kinh doanh' },
+  { id: 'chuyen-vien', no: 'IV', label: 'Đội ngũ chuyên viên', title: 'Trực tiếp triển khai cho khách hàng' }
 ];
+
+/**
+ * Nhóm của một người: theo chức danh để quản trị viên chỉ cần ghi đúng chức danh khi thêm người mới.
+ * "Cố vấn/Advisor" → cố vấn; C-level, "Giám đốc", Founder → lãnh đạo; "Quản lý/Manager/Trưởng" → quản lý; còn lại → chuyên viên.
+ */
+export function teamGroupOf(role: string): TeamGroup {
+  if (/cố vấn|advisor/i.test(role)) return 'co-van';
+  if (/founder|\b(ceo|cto|cfo|cdo|cmo|cso|coo)\b|giám đốc|director/i.test(role)) return 'lanh-dao';
+  if (/quản lý|manager|trưởng/i.test(role)) return 'quan-ly';
+  return 'chuyen-vien';
+}
+
+const img = (id: string) => `/assets/team/${id}.webp`;
+type Row = [id: string, name: string, role: string, dept: TeamSeed['dept'], image: string, skills: string[], bio: string];
+const ROWS: Row[] = [
+  // I. Ban lãnh đạo
+  ['le-tan-thanh', 'Lê Tấn Thành', 'Founder & CEO – Giám đốc điều hành', 'kinh-doanh', img('le-tan-thanh'), ['Quản trị doanh nghiệp', 'Chuyển đổi số', 'Phát triển cộng đồng Wellness'],
+    'Nhà sáng lập DANAVA Solutions, có kinh nghiệm trong quản trị doanh nghiệp, chuyển đổi số, truyền thông và phát triển cộng đồng Wellness. Anh trực tiếp hoạch định chiến lược, phát triển hệ sinh thái sản phẩm và mở rộng thị trường.'],
+  ['le-minh-nga', 'Lê Minh Nga', 'CDO – Giám đốc Phát triển đối tác', 'kinh-doanh', img('le-minh-nga'), ['Phát triển kinh doanh', 'Kết nối đối tác', 'Quản trị quan hệ khách hàng'],
+    'Có chuyên môn trong phát triển kinh doanh, kết nối đối tác và quản trị quan hệ khách hàng. Chị phụ trách xây dựng mạng lưới hợp tác chiến lược, mở rộng thị trường và phát triển hệ sinh thái đối tác DANAVA.'],
+  ['pham-thi-trang', 'Phạm Thị Trang', 'CFO – Giám đốc Tài chính', 'van-hanh', img('pham-thi-trang'), ['Quản trị tài chính', 'Kế toán', 'Kiểm soát ngân sách'],
+    'Có chuyên môn về quản trị tài chính, kế toán và kiểm soát ngân sách. Chị phụ trách hoạch định tài chính, tối ưu nguồn lực và xây dựng nền tảng tài chính bền vững cho doanh nghiệp.'],
+  ['tran-danh-dai', 'Trần Danh Đại', 'CTO – Giám đốc Công nghệ', 'ky-thuat', img('tran-danh-dai'), ['Phát triển phần mềm', 'Kiến trúc hệ thống', 'Quản lý đội ngũ kỹ thuật'],
+    'Có chuyên môn trong phát triển phần mềm, kiến trúc hệ thống và quản lý đội ngũ kỹ thuật. Anh chịu trách nhiệm định hướng công nghệ, nghiên cứu và phát triển các sản phẩm số của DANAVA Solutions.'],
+  ['ho-thi-tra-giang', 'Hồ Thị Trà Giang', 'CSO – Giám đốc Kinh doanh', 'kinh-doanh', img('ho-thi-tra-giang'), ['Quản trị kinh doanh', 'Phát triển thị trường', 'Chiến lược bán hàng'],
+    'Có chuyên môn trong quản trị kinh doanh, phát triển thị trường và xây dựng chiến lược bán hàng. Chị phụ trách điều hành đội ngũ kinh doanh, phát triển khách hàng và thúc đẩy tăng trưởng doanh thu cho DANAVA Solutions.'],
+  ['tran-van-nam', 'Trần Văn Nam', 'CMO – Giám đốc Marketing', 'truyen-thong', img('tran-van-nam'), ['Chiến lược marketing', 'Xây dựng thương hiệu', 'Truyền thông số'],
+    'Có chuyên môn trong chiến lược marketing, xây dựng thương hiệu và truyền thông số. Anh phụ trách hoạch định các chiến dịch marketing, phát triển thương hiệu và tối ưu hiệu quả tiếp cận khách hàng.'],
+  // II. Ban cố vấn
+  ['phan-trong-dong', 'Phan Trọng Đồng', 'Cố vấn chuyên môn – Professional Advisor', 'kinh-doanh', img('phan-trong-dong'), ['Tư vấn chuyên môn', 'Định hướng chiến lược', 'Cộng đồng Wellness'],
+    'Đồng hành cùng DANAVA trong công tác tư vấn chuyên môn, định hướng chiến lược và nâng cao chất lượng các giải pháp phục vụ doanh nghiệp và cộng đồng Wellness.'],
+  ['dr-shivam-mishra', 'Dr. Shivam Mishra', 'Cố vấn chuyên môn – Yoga & Wellness Advisor', 'kinh-doanh', '', ['Yoga truyền thống', 'Yoga trị liệu', 'Hệ sinh thái Wellness'],
+    'Chuyên gia quốc tế trong lĩnh vực Yoga truyền thống và Yoga trị liệu, có nền tảng nghiên cứu chuyên sâu. Ông đồng hành cùng DANAVA trong định hướng phát triển các sản phẩm, dịch vụ và hệ sinh thái Wellness.'],
+  ['tan-vinh-cong-thuan', 'Tân Vĩnh Công Thuần', 'Cố vấn kỹ thuật cấp cao – Senior Technology Advisor', 'ky-thuat', img('tan-vinh-cong-thuan'), ['Chiến lược công nghệ', 'Kiến trúc hệ thống', 'Phát triển phần mềm'],
+    'Có chuyên môn về công nghệ, kiến trúc hệ thống và phát triển phần mềm. Anh tham gia tư vấn chiến lược công nghệ, giải pháp kỹ thuật và nâng cao chất lượng các sản phẩm số của DANAVA.'],
+  // III. Đội ngũ quản lý
+  ['tran-danh-nam', 'Trần Danh Nam', 'Quản lý vận hành – Operations Manager', 'van-hanh', img('tran-danh-nam'), ['Quản lý quy trình', 'Điều phối nhân sự', 'Triển khai dự án'],
+    'Có chuyên môn trong quản lý quy trình, điều phối nhân sự và triển khai dự án. Anh phụ trách tổ chức hoạt động, tối ưu hiệu suất vận hành và đảm bảo chất lượng dịch vụ.'],
+  ['phi-manh-cuong', 'Phí Mạnh Cường', 'Quản lý kinh doanh – Sales Manager', 'kinh-doanh', '', ['Tư vấn giải pháp', 'Phát triển thị trường', 'Chăm sóc khách hàng'],
+    'Có chuyên môn trong tư vấn giải pháp, phát triển thị trường và chăm sóc khách hàng. Anh phụ trách triển khai kế hoạch kinh doanh và đồng hành cùng khách hàng trong quá trình chuyển đổi số.'],
+  // IV. Đội ngũ chuyên viên
+  ['tran-van-phi', 'Trần Văn Phi', 'Chuyên viên Marketing – Marketing Specialist', 'truyen-thong', img('tran-van-phi'), ['Sáng tạo nội dung', 'Digital Marketing', 'Truyền thông đa nền tảng'],
+    'Có chuyên môn về sáng tạo nội dung, Digital Marketing và truyền thông đa nền tảng. Anh tham gia triển khai các chiến dịch marketing, phát triển hình ảnh thương hiệu và kết nối khách hàng.'],
+  ['nguyen-nam-hung', 'Nguyễn Nam Hùng', 'Chuyên viên phát triển phần mềm – IT Developer', 'ky-thuat', img('nguyen-nam-hung'), ['Lập trình', 'Phát triển ứng dụng', 'Tích hợp hệ thống'],
+    'Có chuyên môn trong lập trình, phát triển ứng dụng và tích hợp hệ thống. Anh tham gia xây dựng, bảo trì và tối ưu các sản phẩm công nghệ thuộc hệ sinh thái DANAVA.'],
+  ['doan-thi-ngoc-han', 'Đoàn Thị Ngọc Hân', 'Chuyên viên kiểm thử phần mềm – Software Tester', 'ky-thuat', img('doan-thi-ngoc-han'), ['Kiểm thử chức năng', 'Trải nghiệm người dùng', 'Kiểm soát chất lượng'],
+    'Có chuyên môn về kiểm thử chức năng, đánh giá trải nghiệm người dùng và kiểm soát chất lượng phần mềm. Chị phối hợp cùng đội ngũ kỹ thuật để đảm bảo sản phẩm hoạt động ổn định và đáp ứng yêu cầu khách hàng.']
+];
+
+export const TEAM_SEED: TeamSeed[] = ROWS.map(([id, name, role, dept, image, skills, bio]) => ({ id, name, role, visible: true, image, dept, skills, bio, group: teamGroupOf(role) }));
 
 /** Nhân sự mặc định cũ không có trên danava.vn/about: ẩn (không xóa) khi bổ sung đội ngũ mới. */
 const RETIRED = ['avinash', 'thong'];
 
 /**
- * Bổ sung đội ngũ đúng một lần (đánh dấu TEAM_SEED_MARK trong `seeded`):
- * người đã có (cùng mã) được cập nhật họ tên/chức danh/ảnh; người mới thêm vào; hai nhân sự mẫu cũ bị ẩn.
- * Sau lần này, danh sách do quản trị viên quyết định hoàn toàn.
+ * Cập nhật đội ngũ đúng một lần cho mỗi giá trị TEAM_SEED_MARK (đánh dấu trong `seeded`):
+ * người đã có (cùng mã) được cập nhật họ tên/chức danh/ảnh và xếp theo thứ tự tài liệu; người mới thêm vào;
+ * hai nhân sự mẫu cũ bị ẩn; người quản trị viên tự thêm được giữ ở cuối. Sau lần này danh sách do quản trị viên quyết định.
  */
 export function seedTeam(staff: Person[], seeded: string[] | undefined): Person[] {
   if ((seeded || []).includes(TEAM_SEED_MARK)) return staff;
@@ -113,4 +126,13 @@ export function migrateStaffIds<T extends Migratable>(data: T): T {
     ...(data.blocks?.staff ? { blocks: { ...data.blocks, staff: data.blocks.staff.map(b => ({ ...b, id: re(b.id) })) } } : {}),
     ...(texts ? { texts } : {})
   };
+}
+
+/**
+ * Cùng lần cập nhật đội ngũ (TEAM_SEED_MARK chưa có): bỏ phần "Hồ sơ nhân sự" đã lưu (khối staff) của các thành viên
+ * trong tài liệu để phòng ban, chuyên môn, tiểu sử mới hiện ra. Người ngoài danh sách giữ nguyên.
+ */
+export function resetSeedStaffBlocks<T extends { seeded?: string[]; blocks?: { staff?: { id: string }[] } }>(data: T): T {
+  if ((data.seeded || []).includes(TEAM_SEED_MARK) || !data.blocks?.staff) return data;
+  return { ...data, blocks: { ...data.blocks, staff: data.blocks.staff.filter(b => !teamSeedFor(b.id)) } };
 }

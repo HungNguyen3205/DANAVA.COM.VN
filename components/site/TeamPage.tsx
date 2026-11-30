@@ -13,6 +13,7 @@ import { Crumbs, SectionHeading, CtaBand } from './ui';
 import { pageCopy } from '@/lib/blocks';
 import { rich } from './rich';
 import { cmsText, ct } from './cms';
+import { TEAM_GROUPS, teamGroupOf, type TeamGroup } from '@/lib/team-seed';
 
 const STAFF = { scope: 'record', scopeLabel: 'Hồ sơ nhân sự' } as const;
 const PROJECT = { scope: 'record', scopeLabel: 'Hồ sơ dự án' } as const;
@@ -39,17 +40,16 @@ export default function TeamPage() {
   }, [staff]);
 
   const shown = dept === 'all' ? staff : staff.filter(p => staffDetailFor(data, p).departmentId === dept);
-  // Nhóm theo chức danh: người sáng lập (CEO) → ban điều hành (C-level, giám đốc) → đội ngũ → ban cố vấn
-  const groups = useMemo(() => {
-    const out = { founder: [] as Person[], leaders: [] as Person[], team: [] as Person[], advisors: [] as Person[] };
-    for (const p of shown) {
-      if (/cố vấn|advisor/i.test(p.role)) out.advisors.push(p);
-      else if (!out.founder.length && /founder\s*&\s*ceo|^ceo\b|nhà sáng lập/i.test(p.role)) out.founder.push(p);
-      else if (/founder|\b(ceo|cto|cfo|cdo|cmo|coo)\b|giám đốc|director|trưởng/i.test(p.role)) out.leaders.push(p);
-      else out.team.push(p);
-    }
-    return out;
-  }, [shown]);
+  // 4 nhóm theo tài liệu đội ngũ (lib/team-seed.ts TEAM_GROUPS), xếp theo chức danh; trong nhóm giữ thứ tự của quản trị viên
+  const byGroup = (list: Person[]) => TEAM_GROUPS.map(g => ({ ...g, people: list.filter(p => teamGroupOf(p.role) === g.id) }));
+  // Số thứ tự 01, 02… cố định theo danh sách đầy đủ (lọc phòng ban không làm đổi số)
+  const numberOf = useMemo(() => {
+    const ordered = byGroup(staff).flatMap(g => g.people);
+    return new Map(ordered.map((p, i) => [p.id, String(i + 1).padStart(2, '0')]));
+  }, [staff]);
+  const groups = byGroup(shown).filter(g => g.people.length);
+  // Người sáng lập: thẻ lớn đầu nhóm lãnh đạo
+  const founderId = staff.find(p => teamGroupOf(p.role) === 'lanh-dao' && /founder|\bceo\b/i.test(p.role))?.id;
   const tabs = STAFF_DEPARTMENTS.filter(d => d.id === 'all' || counts[d.id]);
 
   const projects: Project[] = useMemo(() => {
@@ -66,31 +66,28 @@ export default function TeamPage() {
   const pjTitle = t('projects.title', 'Đội ngũ đã cùng làm', 'Tiêu đề');
   const pjLead = t('projects.lead', 'Các dự án triển khai thực tế, có thể đối chiếu trên trang Dự án.', 'Câu dẫn', { multiline: true });
   const pjButton = t('projects.button', 'Tất cả dự án', 'Nút');
-  const leadKicker = t('groups.leaders.kicker', 'BAN ĐIỀU HÀNH', 'Nhóm: dòng chữ nhỏ');
-  const leadTitle = t('groups.leaders.title', 'Những người dẫn dắt DANAVA', 'Nhóm: tiêu đề');
-  const teamKicker = t('groups.team.kicker', 'ĐỘI NGŨ & CỐ VẤN', 'Nhóm: dòng chữ nhỏ');
-  const teamTitle = t('groups.team.title', 'Đồng hành cùng khách hàng mỗi ngày', 'Nhóm: tiêu đề');
-  const advBadge = t('groups.advisors.badge', 'Cố vấn', 'Nhãn thẻ cố vấn');
+  const groupText = (g: TeamGroup, label: string, title: string) => ({
+    kicker: t(`groups.${g}.kicker`, label, 'Nhóm: dòng chữ nhỏ'),
+    title: t(`groups.${g}.title`, title, 'Nhóm: tiêu đề')
+  });
 
   /**
-   * Thẻ ảnh dọc: tên, chức danh trên nền ảnh; rê chuột hiện chuyên môn + nút xem hồ sơ.
-   * hero = người sáng lập (thẻ lớn 2×2 ô, luôn hiện lời giới thiệu); badge = nhãn góc (mặc định: phòng ban).
+   * Thẻ ảnh dọc: số thứ tự, tên, chức danh trên nền ảnh; rê chuột hiện tiểu sử + nút xem hồ sơ.
+   * hero = người sáng lập (thẻ lớn 2×2 ô, luôn hiện tiểu sử).
    */
-  function Portrait({ p, hero, badge }: { p: Person; hero?: boolean; badge?: string }) {
+  function Portrait({ p, hero }: { p: Person; hero?: boolean }) {
     const detail = staffDetailFor(data, p), photo = personPhoto(p);
     return (
-      <article className={`tm-card${hero ? ' tm-card--hero' : ''}${badge ? ' tm-card--advisor' : ''}`}>
+      <article className={`tm-card${hero ? ' tm-card--hero' : ''}${photo ? '' : ' tm-card--nophoto'}`}>
         <span className="tm-card__media">
-          {photo ? <img src={photo} alt={`Ảnh ${p.name}`} loading={hero ? 'eager' : 'lazy'} /> : <span className="tm-card__ph">{getStaffInitials(p.name)}</span>}
+          {photo ? <img src={photo} alt={`Ảnh ${p.name}`} loading={hero ? 'eager' : 'lazy'} /> : <span className="tm-card__ph">{getStaffInitials(p.name.replace(/^(dr|mr|ms|mrs)\.?\s+/i, ''))}</span>}
         </span>
-        <span className="tm-card__dept">{badge || detail.departmentName}</span>
+        <span className="tm-card__no" aria-hidden="true">{numberOf.get(p.id)}</span>
+        <span className="tm-card__dept">{detail.departmentName}</span>
         <div className="tm-card__info">
-          {hero && <p className="tm-card__kicker">{detail.departmentKicker}</p>}
           <h3 className="tm-card__name"><Link className="s-card__cover" href={`/doi-ngu/${p.id}/`}><span {...cmsText(`rec.staff.${p.id}.name`, 'Họ tên', STAFF)}>{p.name}</span></Link></h3>
           <p className="tm-card__role" {...cmsText(`rec.staff.${p.id}.role`, 'Chức vụ', STAFF)}>{p.role}</p>
-          {hero
-            ? <p className="tm-card__bio">{detail.bio}</p>
-            : <p className="tm-card__more">{detail.expertise.slice(0, 3).join(' · ')}</p>}
+          <p className={hero ? 'tm-card__bio' : 'tm-card__more'}>{detail.bio}</p>
           <span className="tm-card__cta"><span {...cardCta.a}>{cardCta.v}</span><ArrowRight aria-hidden="true" /></span>
         </div>
       </article>
@@ -138,26 +135,19 @@ export default function TeamPage() {
 
           {shown.length ? (
             <div className="tm">
-              {(groups.founder.length + groups.leaders.length) > 0 && (
-                <section className="tm-group" aria-label={leadTitle.v}>
-                  <header className="tm-group__head"><p className="tm-kicker" {...leadKicker.a}>{leadKicker.v}</p><h2 {...leadTitle.a}>{leadTitle.v}</h2></header>
-                  {/* Người sáng lập: thẻ lớn 2×2 ô bên trái; ban điều hành xếp 2×2 bên phải */}
-                  <div className="tm-grid">
-                    {groups.founder.map(p => <Portrait key={p.id} p={p} hero />)}
-                    {groups.leaders.map(p => <Portrait key={p.id} p={p} />)}
-                  </div>
-                </section>
-              )}
-
-              {(groups.team.length + groups.advisors.length) > 0 && (
-                <section className="tm-group" aria-label={teamTitle.v}>
-                  <header className="tm-group__head"><p className="tm-kicker" {...teamKicker.a}>{teamKicker.v}</p><h2 {...teamTitle.a}>{teamTitle.v}</h2></header>
-                  <div className="tm-grid">
-                    {groups.team.map(p => <Portrait key={p.id} p={p} />)}
-                    {groups.advisors.map(p => <Portrait key={p.id} p={p} badge={advBadge.v} />)}
-                  </div>
-                </section>
-              )}
+              {groups.map(g => {
+                const text = groupText(g.id, `${g.no}. ${g.label}`, g.title);
+                const lead = g.id === 'lanh-dao';
+                return (
+                  <section key={g.id} className={`tm-group tm-group--${g.id}`} aria-label={g.label}>
+                    <header className="tm-group__head"><p className="tm-kicker" {...text.kicker.a}>{text.kicker.v}</p><h2 {...text.title.a}>{text.title.v}</h2></header>
+                    {/* Ban lãnh đạo: lưới 3 cột, người sáng lập chiếm 2×2 ô; nhóm khác: hàng thẻ căn giữa */}
+                    <div className={lead ? 'tm-grid' : 'tm-row'}>
+                      {g.people.map(p => <Portrait key={p.id} p={p} hero={lead && p.id === founderId} />)}
+                    </div>
+                  </section>
+                );
+              })}
             </div>
           ) : (
             <p className="s-empty" {...empty.a}>{empty.v}</p>
