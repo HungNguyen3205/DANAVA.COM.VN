@@ -315,3 +315,11 @@
 .ts-card.is-cut .ts-card__media { clip-path: inset(-60% 0 0 0 round 0 0 22px 22px); }
 .ts-card.is-active { z-index: 3; }
 .ts-card.is-active .ts-card__label { z-index: 4; }
+
+/* =================== Thẻ giữ nguyên; người trượt lên khi tới lượt ===================
+ * Mọi thẻ cùng cỡ, khung không đổi. Người mặc định nằm thấp, gọn trong thẻ;
+ * thẻ ở giữa / đang rê chuột → người trượt lên, nhô cao khỏi khung. */
+.ts-card, .ts-card.is-active, .ts-card:hover:not(.is-active) { transform: none !important; }
+.ts-card.is-active::before, .ts-card.is-cut.is-active::before { top: 24% !important; }
+.ts-card.is-cut .ts-card__media img { transform: translateY(20%) !important; transform-origin: 50% 0 !important; transition: transform .7s cubic-bezier(.22, .8, .24, 1) !important; }
+.ts-card.is-cut.is-active .ts-card__media img, .ts-card.is-cut:hover .ts-card__media img, .ts-card.is-cut:focus-visible .ts-card__media img { transform: translateY(-6%) scale(1.08) !important; }
