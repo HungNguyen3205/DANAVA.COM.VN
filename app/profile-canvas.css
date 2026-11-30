@@ -246,32 +246,56 @@ a.nl-tile:hover .nl-tile__img img { transform: scale(1.05); }
 .bc .bc__name { margin: 8px 0 0 !important; font-size: clamp(28px, 4.2cqw, 40px) !important; line-height: 1.1 !important; font-weight: 800 !important; color: #13244f !important; }
 
 /* =================== Danh thiếp trên điện thoại (khung ≤ 560px) ===================
-   Ảnh thấp hơn, tên + chức danh căn giữa, nút Gọi / Lưu danh bạ ngay dưới chức danh,
-   liên hệ thành các dòng thẻ, mã QR nhỏ gọn ở cuối. */
+   Phần trên là MỘT TẤM DANH THIẾP: nền navy, logo trắng, tên + chức danh bên trái, ảnh tách nền đứng bên phải
+   trên mảng cam chéo. Bên dưới: nút Gọi / Lưu danh bạ, giới thiệu, chuyên môn, liên hệ, mã QR.
+   Không đổi HTML: .bc__main dùng display: contents để tên/chức danh nằm chung lưới với tấm thẻ. */
 @container (max-width: 560px) {
-  .bc { border-radius: 24px; }
-  .bc__side { min-height: 0; height: clamp(230px, 62cqw, 300px); }
-  .bc__logo { top: 16px; left: 18px; width: 104px; }
-  .bc__ring { width: 64%; bottom: 10%; box-shadow: 0 0 0 10px #f2850e0d, 0 0 0 22px #2b42940a; }
-  .bc__photo.is-cut { width: 78%; height: 90%; }
-  .bc__side::before { content: ''; position: absolute; inset: auto 0 0; z-index: 2; height: 36px; background: linear-gradient(180deg, #fff0, #fff); pointer-events: none; }
-  .bc__main { display: flex; flex-direction: column; padding: 4px 20px 22px !important; }
-  .bc__kicker { order: 1; text-align: center; font-size: 11px; letter-spacing: .12em; }
-  .bc .bc__name { order: 2; text-align: center; font-size: clamp(26px, 8cqw, 32px) !important; }
-  .bc__name::after { left: 50%; transform: translateX(-50%); }
-  .bc__role { order: 3; margin-top: 10px; text-align: center; font-size: 15px; }
-  .bc__btns { order: 4; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
+  .bc { display: grid; grid-template-columns: 26px minmax(0, 1fr) 26px; grid-template-rows: 74px auto auto auto 34px; border-radius: 24px; }
+  .bc__main { display: contents; }
+  .bc__main > *, .bc__qr { grid-column: 2; position: relative; z-index: 2; }
+
+  /* Tấm thẻ */
+  .bc__side { grid-column: 1 / -1; grid-row: 1 / 6; min-height: 0; margin: 10px 10px 0; border-radius: 20px; overflow: hidden;
+    background: radial-gradient(90% 70% at 0% 0%, #3a58c4 0%, transparent 60%), linear-gradient(150deg, #2b4294 0%, #13244f 75%) !important;
+    box-shadow: 0 22px 40px -22px #13244fcc; }
+  .bc__side::before { content: ''; position: absolute; z-index: 0; right: -16%; bottom: -38%; width: 58%; aspect-ratio: 1; border-radius: 42% 58% 0 60%;
+    background: linear-gradient(160deg, #ffc65a 0%, #f2850e 60%, #e0650a 100%); transform: rotate(-14deg); }
+  .bc__side::after { content: ''; position: absolute; inset: 0; width: auto; aspect-ratio: auto; border-radius: 0; z-index: 0;
+    background: repeating-linear-gradient(120deg, #ffffff07 0 2px, transparent 2px 14px); pointer-events: none; }
+  .bc__ring { display: none; }
+  .bc__logo { top: 16px; left: 16px; width: 98px; filter: brightness(0) invert(1); }
+  .bc__photo { z-index: 1; }
+  .bc__photo.is-cut { left: auto; right: -1%; bottom: 0; width: 48%; height: 90%; transform: none; object-position: 50% 0; filter: drop-shadow(0 10px 18px #0b132b66); }
+  .bc__photo:not(.is-cut) { left: auto; right: 0; width: 42%; height: 100%; -webkit-mask: linear-gradient(90deg, transparent, #000 30%); mask: linear-gradient(90deg, transparent, #000 30%); }
+  .bc__ph { inset: auto 18px 18px auto; z-index: 1; width: 92px; height: 92px; border-radius: 50%; background: #ffffff1f; font-size: 32px; }
+
+  /* Chữ trên thẻ */
+  .bc__kicker { grid-row: 2; max-width: 54%; font-size: 10.5px; letter-spacing: .12em; line-height: 1.5; color: #ffc65a; }
+  .bc__kicker i { margin: 0 5px; color: #ffffff55; }
+  .bc .bc__name { grid-row: 3; max-width: 56%; margin-top: 6px !important; padding-bottom: 10px; font-size: clamp(22px, 7cqw, 27px) !important; color: #fff !important; }
+  .bc__name::after { width: 36px; height: 3px; }
+  .bc__role { grid-row: 4; max-width: 52%; margin-top: 10px; font-size: 13.5px; line-height: 1.45; color: #d5ddf5; }
+
+  /* Phần dưới thẻ */
+  .bc__btns { grid-row: 6; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin-top: 18px; }
   .bc__btn { justify-content: center; min-height: 46px; padding: 0 10px; font-size: 13.5px; white-space: nowrap; }
-  .bc__bio { order: 5; margin-top: 18px; font-size: 14.5px; line-height: 1.7; }
-  .bc__chips { order: 6; }
-  .bc__contact { order: 7; grid-template-columns: 1fr; gap: 8px; margin-top: 18px; padding-top: 16px; }
+  .bc__bio { grid-row: 7; margin-top: 18px; font-size: 14.5px; line-height: 1.7; }
+  .bc__chips { grid-row: 8; }
+  .bc__contact { grid-row: 9; grid-template-columns: 1fr; gap: 8px; margin-top: 18px; padding-top: 16px; }
   .bc__contact li { padding: 8px 12px 8px 8px; border-radius: 14px; background: #f7f9fd; border: 1px solid #e9edf6; font-size: 14px; }
   .bc__contact svg { width: 32px; height: 32px; padding: 7px; }
-  .bc__qr { display: flex; align-items: center; gap: 14px; width: auto; margin: 0 20px 22px !important; padding: 10px 14px 10px 10px; text-align: left; }
+  .bc__qr { grid-row: 10; display: flex; align-items: center; gap: 14px; width: auto; margin: 16px 0 22px !important; padding: 10px 14px 10px 10px; text-align: left; }
   .bc__qr .nl-qr { width: 84px; height: 84px; }
   .bc__qr figcaption { margin: 0; font-size: 13px; }
+  .bc__main > :last-child:not(.bc__qr) { margin-bottom: 22px; }
 }
 /* Trang danh thiếp trên điện thoại: đã có nút liên hệ trên thẻ → ẩn nút nổi Zalo/Messenger/gọi và ANNA để không đè chữ */
 @media (max-width: 640px) {
   body:has(.bc) .cd, body:has(.bc) .an-launch { display: none !important; }
+}
+/* Điện thoại: 3 nút chia sẻ chung 1 hàng */
+@media (max-width: 640px) {
+  .nl-share { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; }
+  .nl-share button { justify-content: center; min-height: 38px; padding: 0 6px; gap: 5px; font-size: 12.5px; white-space: nowrap; }
+  .nl-share svg { width: 14px; height: 14px; flex-shrink: 0; }
 }
