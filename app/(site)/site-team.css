@@ -618,3 +618,12 @@
 /* Dải ảnh: thêm chỗ phía trên để người ở giữa trồi lên không bị cắt đầu (dải cuộn ngang cắt mọi thứ vượt mép trên) */
 .ts-track { padding-top: 132px !important; }
 @media (max-width: 640px) { .tm-hero .ts-track { padding-top: 112px !important; } }
+
+/* Ô tên trên thẻ thành viên: mọi người cao bằng nhau — họ tên và chức danh mỗi thứ 1 dòng (dài quá thì "…", rê chuột xem đủ) */
+.tx-acc__label { min-height: 0; }
+.tx-acc__label b, .tx-acc__label small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tx-acc__label b { font-size: clamp(13px, 1.05vw, 15px); }
+.tx-acc__label small { font-size: clamp(11.5px, .9vw, 12.5px); }
+/* Tên / chức danh dài: chữ nhỏ hơn chút để vẫn nằm gọn 1 dòng, không bị cắt "…" */
+.tx-acc__label b.is-long { font-size: clamp(11.5px, .9vw, 13.5px); letter-spacing: -.01em; }
+.tx-acc__label small.is-long { font-size: clamp(10px, .78vw, 11.5px); letter-spacing: -.01em; }
