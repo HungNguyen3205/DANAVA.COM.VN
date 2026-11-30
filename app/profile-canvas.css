@@ -395,3 +395,30 @@ a.nl-tile:hover .nl-tile__img img { transform: scale(1.05); }
 .vc-share__ico--fb i { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
 .vc-share__ico--pdf i { background: linear-gradient(135deg, #2b4294, #13244f); }
 @media print { .vc-share { display: none; } }
+
+/* ---- Máy tính: thẻ và khung giới thiệu cao bằng nhau; nút "Lật thẻ" nằm dưới thẻ (ngoài luồng) ---- */
+@container (min-width: 901px) {
+  .vc { align-items: stretch; margin-bottom: 64px; }
+  .vc-flipwrap { position: relative; display: flex; }
+  .vc-flip, .vc-flip__in, .vc-face--front { display: flex; flex: 1 1 auto; min-width: 0; }
+  .vc-face--front > .vc-card { flex: 1 1 auto; height: auto; min-height: 100%; }
+  .vc-fliphint { position: absolute; left: 50%; top: calc(100% + 16px); margin: 0; transform: translateX(-50%); }
+  .vc-info { display: flex; flex-direction: column; }
+  .vc-info .vc-share { margin-top: auto; }
+  .vc-info .bc__chips + .vc-share, .vc-info .vc-bio + .vc-share { margin-top: max(24px, auto); }
+}
+
+/* ---- Mục chia sẻ: khối navy nổi bật, tách khỏi phần trên ---- */
+.vc-share { margin-top: 24px !important; padding: 18px; border: 0; border-radius: 20px; color: #fff;
+  background: radial-gradient(80% 120% at 100% 0%, #3a58c4 0%, transparent 60%), linear-gradient(135deg, #1c3170 0%, #13244f 100%); box-shadow: 0 18px 36px -24px #13244fcc; }
+.vc-share .vc-info__kicker { margin-bottom: 10px; color: #ffbf3f; }
+.vc-share__link { background: #ffffff14; border-color: #ffffff26; }
+.vc-share__link > svg { color: #ffbf3f; }
+.vc-share__link span { color: #e3e9fb; }
+.vc-share__link button { background: linear-gradient(135deg, #ffbf3f, #f2850e); color: #2a1500; box-shadow: 0 8px 18px -10px #f2850ecc; }
+.vc-share__link button.is-done { background: linear-gradient(135deg, #34d399, #10b981); color: #052e1c; }
+.vc-share__row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.vc-share__ico { flex: 1 1 0; flex-direction: row; justify-content: center; gap: 8px; min-width: max-content; padding: 6px 12px 6px 6px; border-radius: 999px; border: 1px solid #ffffff26; background: #ffffff0f; color: #fff; font-size: 13px; }
+.vc-share__ico:hover { background: #ffffff1f; border-color: #ffffff40; box-shadow: none; }
+.vc-share__ico i { width: 30px; height: 30px; }
+.vc-share__ico i svg { width: 15px; height: 15px; }
