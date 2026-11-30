@@ -362,3 +362,15 @@ a.nl-tile:hover .nl-tile__img img { transform: scale(1.05); }
 .vc-slogan b { font-size: 3cqw; line-height: 0; font-style: normal; color: #f2850e; vertical-align: -.6cqw; margin: 0 .3cqw; }
 .vc-back__in q { margin-top: 1.4cqw; font-size: 2.1cqw; font-style: italic; font-weight: 600; color: #ffffffd9; quotes: '“' '”'; }
 .vc-front__mark { bottom: 15%; }
+
+/* ---- Cân đối mặt trước: QR ngang hàng liên hệ, slogan 1 dòng ở dải dưới, cột trái thẳng hàng với cột phải ---- */
+.vc-front__mark { display: none; }
+.vc-photo { top: 13%; height: 53%; }
+.vc-brand { top: 70%; }
+.vc-id { top: 13%; }
+.vc-contact { width: 66%; gap: 1cqw; }
+.vc-contact li { font-size: 2.2cqw; }
+.vc-qr { top: 45%; bottom: auto; right: 5.5%; width: 17%; }
+.vc-slogan { left: 40%; right: 5.5%; bottom: 8.5%; white-space: nowrap; font-size: 1.9cqw; }
+/* Thanh điều hướng + chân trang cùng bề rộng với khối danh thiếp */
+.nl-page:has(.vc) .nl-page__bar, .nl-page:has(.vc) .nl-page__foot { max-width: 1180px; margin-left: auto; margin-right: auto; }

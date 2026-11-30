@@ -87,7 +87,7 @@ export default function BusinessCard({ card, url, first = true }: { card: TeamCa
               {tel && <li><Phone aria-hidden="true" /><a href={`tel:${tel}`}>{card.phone}</a></li>}
               {tel && <li><MessageCircle aria-hidden="true" /><a href={zalo} target="_blank" rel="noopener noreferrer">Zalo {card.phone}</a></li>}
               {card.email && <li><Mail aria-hidden="true" /><a href={`mailto:${card.email}`}>{card.email}</a></li>}
-              <li className="is-wrap"><MapPin aria-hidden="true" /><span>{CONTACT.address}</span></li>
+              <li className="is-wrap"><MapPin aria-hidden="true" /><span>{CONTACT.address.replace(/ (\S+)$/, ' $1')}</span></li>
               {card.website && <li><Globe aria-hidden="true" /><a href={card.website} target="_blank" rel="noopener noreferrer">{host(card.website)}</a></li>}
             </ul>
           </div>
