@@ -627,3 +627,11 @@
 /* Tên / chức danh dài: chữ nhỏ hơn chút để vẫn nằm gọn 1 dòng, không bị cắt "…" */
 .tx-acc__label b.is-long { font-size: clamp(11.5px, .9vw, 13.5px); letter-spacing: -.01em; }
 .tx-acc__label small.is-long { font-size: clamp(10px, .78vw, 11.5px); letter-spacing: -.01em; }
+.tx-acc__label small.is-xlong { font-size: clamp(9.5px, .68vw, 10.5px); letter-spacing: -.015em; }
+
+/* Ô tên đều nhau: chiều cao cố định đủ cho tên (1 dòng) + chức danh (tối đa 2 dòng), nội dung căn giữa theo chiều dọc */
+.tx-acc__label { justify-content: center; min-height: 70px; }
+.tx-acc__label small, .tx-acc__label small.is-long, .tx-acc__label small.is-xlong {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow: hidden;
+  font-size: clamp(11px, .85vw, 12.5px); line-height: 1.3; letter-spacing: 0; }
+@media (hover: none), (max-width: 900px) { .tx-acc__label { min-height: 62px; } }

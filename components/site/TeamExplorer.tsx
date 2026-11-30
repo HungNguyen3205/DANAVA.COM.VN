@@ -78,7 +78,7 @@ export default function TeamExplorer({ data, groups, numberOf }: {
                         <span className="tx-acc__no">{numberOf.get(p.id)}</span>
                         <span className="tx-acc__label">
                           <b title={p.name} className={p.name.length > 16 ? 'is-long' : undefined} {...cmsText(`rec.staff.${p.id}.name`, 'Họ tên', STAFF)}>{p.name}</b>
-                          <small title={shortRole(staffRole(data, p))} className={shortRole(staffRole(data, p)).length > 18 ? 'is-long' : undefined}>{shortRole(staffRole(data, p))}</small>
+                          <small title={shortRole(staffRole(data, p))} className={shortRole(staffRole(data, p)).length > 26 ? 'is-long is-xlong' : shortRole(staffRole(data, p)).length > 18 ? 'is-long' : undefined}>{shortRole(staffRole(data, p))}</small>
                         </span>
                       </Link>
                       <div className="tx-acc__info">

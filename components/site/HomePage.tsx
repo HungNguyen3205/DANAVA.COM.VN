@@ -8,7 +8,7 @@
  */
 import Link from 'next/link';
 import { shortRole, staffRole } from '@/lib/team-i18n';
-import { cutoutOf, teamGroupOf } from '@/lib/team-seed';
+import { cutoutOf, groupOf } from '@/lib/team-seed';
 import { personPhoto } from '@/lib/media';
 import { cropStyle } from '@/lib/image-crop';
 import { getStaffInitials } from '@/lib/staff';
@@ -295,11 +295,10 @@ export default function HomePage({ data }: { data: SiteData }) {
       {(() => {
         const people = data.staff.filter(p => p.visible);
         // Hàng giữa: ban lãnh đạo + quản lý vận hành; hàng dưới: các quản lý / chuyên viên còn lại
-        const mid = (p: (typeof people)[number]) => teamGroupOf(p.role) === 'lanh-dao' || /^Quản lý vận hành/i.test(p.role);
         const rows = [
-          people.filter(p => teamGroupOf(p.role) === 'co-van'),
-          people.filter(mid),
-          people.filter(p => !mid(p) && (teamGroupOf(p.role) === 'quan-ly' || teamGroupOf(p.role) === 'chuyen-vien'))
+          people.filter(p => groupOf(p) === 'co-van'),
+          people.filter(p => groupOf(p) === 'lanh-dao'),
+          people.filter(p => groupOf(p) === 'chuyen-vien')
         ].filter(r => r.length);
         if (!rows.length) return null;
         return (
@@ -310,7 +309,7 @@ export default function HomePage({ data }: { data: SiteData }) {
                 <Title t={t} k="team.title" def="Hội tụ chuyên môn – *Cùng bạn phát triển.*" id="t-team" />
               </div>
               {rows.map((row, i) => (
-                <div key={i} className={`hb-team__row${row.some(p => teamGroupOf(p.role) === 'lanh-dao') ? ' hb-team__row--lead' : ''}`}>
+                <div key={i} className={`hb-team__row${row.some(p => groupOf(p) === 'lanh-dao') ? ' hb-team__row--lead' : ''}`}>
                   {row.map(p => {
                     const photo = personPhoto(p), cut = cutoutOf(photo);
                     return (

@@ -66,10 +66,12 @@ test('vai trò Nhân viên: chỉ soạn hồ sơ của mình + tải ảnh; qu�
   assert.ok(canManageProfiles('admin') && canManageProfiles('editor') && canManageProfiles('owner'));
 });
 
-test('4 nhóm đội ngũ theo chức danh: 6 lãnh đạo, 3 cố vấn, 2 quản lý, 3 chuyên viên', async () => {
-  const { teamGroupOf } = await import('../lib/team-seed.ts');
-  const count = (g: string) => TEAM_SEED.filter(p => teamGroupOf(p.role) === g).length;
-  assert.deepEqual([count('lanh-dao'), count('co-van'), count('quan-ly'), count('chuyen-vien')], [6, 3, 2, 3]);
+test('3 nhóm đội ngũ: 4 cố vấn (gồm Trần Danh Nam), 6 lãnh đạo, 4 quản lý & chuyên viên', async () => {
+  const { teamGroupOf, groupOf, TEAM_GROUPS } = await import('../lib/team-seed.ts');
+  assert.deepEqual(TEAM_GROUPS.map(g => g.id), ['co-van', 'lanh-dao', 'chuyen-vien']);
+  const count = (g: string) => TEAM_SEED.filter(p => groupOf(p) === g).length;
+  assert.deepEqual([count('co-van'), count('lanh-dao'), count('chuyen-vien')], [4, 6, 4]);
+  assert.equal(groupOf({ id: 'tran-danh-nam', role: 'Quản lý vận hành' }), 'co-van');
   assert.equal(teamGroupOf('Trưởng phòng CSKH'), 'quan-ly');
   assert.equal(teamGroupOf('Chuyên viên thiết kế'), 'chuyen-vien');
 });

@@ -19,7 +19,7 @@ import { ABOUT_DANAVA } from '@/lib/about-danava';
 import { Layers, Sparkle, UserRound, Users } from 'lucide-react';
 import { homePartners } from '@/lib/site-queries';
 import { markOf } from '@/lib/partner-marks';
-import { TEAM_GROUPS, teamGroupOf, type TeamGroup } from '@/lib/team-seed';
+import { TEAM_GROUPS, groupOf, type TeamGroup } from '@/lib/team-seed';
 import { groupLabel, staffRole } from '@/lib/team-i18n';
 import { cropStyle } from '@/lib/image-crop';
 
@@ -48,8 +48,8 @@ export default function TeamPage() {
   }, [staff]);
 
   const shown = dept === 'all' ? staff : staff.filter(p => staffDetailFor(data, p).departmentId === dept);
-  // 4 nhóm theo tài liệu đội ngũ (lib/team-seed.ts TEAM_GROUPS), xếp theo chức danh; trong nhóm giữ thứ tự của quản trị viên
-  const byGroup = (list: Person[]) => TEAM_GROUPS.map(g => ({ ...g, people: list.filter(p => teamGroupOf(p.role) === g.id) }));
+  // 3 nhóm (lib/team-seed.ts TEAM_GROUPS + groupOf); trong nhóm giữ thứ tự của quản trị viên
+  const byGroup = (list: Person[]) => TEAM_GROUPS.map(g => ({ ...g, people: list.filter(p => groupOf(p) === g.id) }));
   // Số thứ tự 01, 02… cố định theo danh sách đầy đủ (lọc phòng ban không làm đổi số)
   const numberOf = useMemo(() => {
     const ordered = byGroup(staff).flatMap(g => g.people);
@@ -74,7 +74,7 @@ export default function TeamPage() {
   const heroList = t('hero.list', 'Xem toàn bộ đội ngũ', 'Đầu trang: nút xem danh sách');
   const heroCta = t('hero.cta', 'Nhận tư vấn', 'Đầu trang: nút liên hệ');
   const statMembers = t('hero.stat.members', 'thành viên & chuyên gia', 'Số liệu: thành viên');
-  const statGroups = t('hero.stat.groups', 'lãnh đạo · cố vấn · quản lý · chuyên viên', 'Số liệu: các nhóm');
+  const statGroups = t('hero.stat.groups', 'cố vấn · lãnh đạo · quản lý & chuyên viên', 'Số liệu: các nhóm');
   const statGroupsShort = t('hero.stat.groupsShort', 'nhóm chuyên môn', 'Số liệu: các nhóm (bản ngắn, điện thoại)');
   const statSince = t('hero.stat.since', 'đồng hành cộng đồng Wellness', 'Số liệu: năm bắt đầu');
   const logosTitle = t('hero.logos', 'Đồng hành cùng các thương hiệu', 'Đầu trang: tiêu đề dải logo');

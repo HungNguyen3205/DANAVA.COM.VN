@@ -12,12 +12,11 @@ export type TeamSeed = Person & { bio: string; dept: 'ky-thuat' | 'truyen-thong'
 /** Đổi giá trị này khi cập nhật đội ngũ mặc định → dữ liệu đã lưu được cập nhật lại đúng một lần. */
 export const TEAM_SEED_MARK = 'team-danava-2026-11-30';
 
-/** 4 nhóm trên trang Đội ngũ, theo thứ tự hiển thị. */
+/** 3 nhóm trên trang Đội ngũ, theo thứ tự hiển thị (theo anh Thành 30/11/2026): Ban cố vấn → Ban lãnh đạo → quản lý & chuyên viên. */
 export const TEAM_GROUPS: { id: TeamGroup; no: string; label: string; title: string }[] = [
-  { id: 'lanh-dao', no: 'I', label: 'Ban lãnh đạo', title: 'Những người dẫn dắt DANAVA' },
-  { id: 'co-van', no: 'II', label: 'Ban cố vấn', title: 'Chuyên gia đồng hành' },
-  { id: 'quan-ly', no: 'III', label: 'Đội ngũ quản lý', title: 'Vận hành & phát triển kinh doanh' },
-  { id: 'chuyen-vien', no: 'IV', label: 'Đội ngũ chuyên viên', title: 'Trực tiếp triển khai cho khách hàng' }
+  { id: 'co-van', no: 'I', label: 'Ban cố vấn', title: 'Chuyên gia đồng hành' },
+  { id: 'lanh-dao', no: 'II', label: 'Ban lãnh đạo', title: 'Những người dẫn dắt DANAVA' },
+  { id: 'chuyen-vien', no: 'III', label: 'Đội ngũ quản lý & chuyên viên', title: 'Trực tiếp triển khai cho khách hàng' }
 ];
 
 /**
@@ -29,6 +28,17 @@ export function teamGroupOf(role: string): TeamGroup {
   if (/founder|\b(ceo|cto|cfo|cdo|cmo|cso|coo)\b|giám đốc|director/i.test(role)) return 'lanh-dao';
   if (/quản lý|manager|trưởng/i.test(role)) return 'quan-ly';
   return 'chuyen-vien';
+}
+
+/** Xếp riêng một số thành viên vào nhóm khác với chức danh (theo yêu cầu ban lãnh đạo). */
+const GROUP_OVERRIDES: Record<string, TeamGroup> = { 'tran-danh-nam': 'co-van' };
+/**
+ * Nhóm hiển thị của một người: xếp riêng (GROUP_OVERRIDES) → theo chức danh;
+ * "quản lý" hiển thị chung nhóm III với chuyên viên.
+ */
+export function groupOf(p: { id: string; role: string }): TeamGroup {
+  const g = GROUP_OVERRIDES[p.id] || teamGroupOf(p.role);
+  return g === 'quan-ly' ? 'chuyen-vien' : g;
 }
 
 const img = (id: string) => `/assets/team/${id}.webp`;
