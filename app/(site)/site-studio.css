@@ -253,3 +253,10 @@
   .s-app .st-users--run ul.st-users__cases { grid-template-columns: 1fr; }
   .st-users__count { font-size: 13px; } .st-users__count b { font-size: 19px; }
 }
+
+/* Tiêu đề "DANAVA Studio": chữ đậm, màu chuyển navy → xanh → cam, nét cọ cam bên dưới */
+.s-app .st-hero__title { position: relative; display: inline-block; padding-bottom: .12em; font-weight: 800 !important; font-size: clamp(48px, 6.6vw, 96px); letter-spacing: -.035em; line-height: .98;
+  background: linear-gradient(180deg, #13244f 0%, #2b4294 45%, #f5a623 50%, #f2850e 72%, #e0650a 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 10px 22px #2b42942e); }
+.s-app .st-hero__title::after { content: ''; position: absolute; left: 2%; bottom: -.02em; width: 58%; height: .09em; border-radius: 99px;
+  background: linear-gradient(90deg, #ffbf3f, #f2850e 60%, #f2850e00); transform: rotate(-1.2deg); }

@@ -82,6 +82,8 @@ export function StudioPage({ service, data }: { service: Service; data: SiteData
   const usersLabel = t('users.label', 'Đang vận hành tại', 'Nhãn khách hàng đang dùng');
   const caseLink = t('users.case', 'Xem case study', 'Chữ liên kết case study');
   const placeLink = t('users.place', 'Xem cơ sở', 'Chữ liên kết trang cơ sở');
+  // Con số hiển thị (gồm cả cơ sở chưa đưa logo lên web) — sửa trong trình chỉnh trang
+  const usersTotal = t('users.total', '100+', 'Số phòng tập đang dùng (con số)');
   const usersCount = t('users.count', 'phòng tập & studio tin dùng DANAVA Studio', 'Số khách hàng đang dùng: chữ sau con số');
   const dayK = t('day.kicker', 'Tham quan phần mềm', 'Dòng chữ nhỏ');
   const dayT = t('day.title', 'Một ngày ở phòng tập, *mỗi người một màn hình.*', 'Tiêu đề', { rich: true });
@@ -134,7 +136,7 @@ export function StudioPage({ service, data }: { service: Service; data: SiteData
           <div className="s-container st-users st-users--run">
             <div className="st-users__head">
               <p {...usersLabel.a}>{usersLabel.v}</p>
-              <span className="st-users__count"><b>{users.length}</b> <span {...usersCount.a}>{usersCount.v}</span></span>
+              <span className="st-users__count"><b {...usersTotal.a}>{usersTotal.v}</b> <span {...usersCount.a}>{usersCount.v}</span></span>
             </div>
             {/* Thẻ nổi bật (FEATURED) kèm link case study / trang cơ sở */}
             {featured.length > 0 && (
