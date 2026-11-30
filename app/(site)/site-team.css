@@ -292,3 +292,9 @@
 .ts-card.is-cut .ts-card__media img { mix-blend-mode: normal; filter: none; }
 .ts-card.is-cut .ts-card__media { overflow: visible; }
 .ts-card.is-cut.is-active::before, .ts-card.is-cut:hover::before { border: 2px solid #f2850e; box-shadow: 0 30px 56px -30px #13244f55; }
+
+/* Ảnh tách nền: người to hơn (×1.3 quanh đỉnh đầu), mép trên khung ngang VAI; đáy ảnh cắt theo góc bo của khung */
+.ts-card.is-cut::before { inset: 40% 0 0; }
+.ts-card.is-cut .ts-card__media { overflow: visible; clip-path: inset(-80% 0 0 0 round 0 0 22px 22px); }
+.ts-card.is-cut .ts-card__media img { transform: scale(1.3) !important; transform-origin: 50% 6% !important; transition: transform .6s var(--s-ease, ease); }
+.ts-card.is-cut:hover .ts-card__media img, .ts-card.is-cut.is-active .ts-card__media img { transform: scale(1.34) !important; }
