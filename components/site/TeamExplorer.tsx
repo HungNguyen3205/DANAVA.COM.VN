@@ -18,11 +18,11 @@ import { staffDetailFor } from '@/lib/blocks';
 import { cropStyle } from '@/lib/image-crop';
 import type { TeamGroup } from '@/lib/team-seed';
 import { cmsText } from './cms';
+import { txt } from '@/lib/site-text';
+import { shortRole, staffBio, staffDept, staffRole, staffSkills } from '@/lib/team-i18n';
 
 const STAFF = { scope: 'record', scopeLabel: 'Hồ sơ nhân sự' } as const;
 const initials = (name: string) => getStaffInitials(name.replace(/^(dr|mr|ms|mrs)\.?\s+/i, ''));
-/** "CDO – Giám đốc Phát triển đối tác" → "CDO" trên thẻ thu gọn; chức danh đầy đủ khi mở */
-const shortRole = (role: string) => role.split(/\s+[–-]\s+/)[0];
 const touchOnly = () => matchMedia('(hover: none), (max-width: 900px)').matches;
 
 /** Mở thẻ gần cuối hàng → trượt cả hàng sang trái vừa đủ để thẻ đã mở nằm trọn trong hàng */
@@ -47,14 +47,14 @@ export default function TeamExplorer({ data, groups, numberOf }: {
     const d = staffDetailFor(data, p);
     return (
       <>
-        <p className="tx-info__kicker">{groupOf(p.id)?.label}<i aria-hidden="true">·</i>{d.departmentName}</p>
+        <p className="tx-info__kicker">{groupOf(p.id)?.label}<i aria-hidden="true">·</i>{staffDept(data, d.departmentId, d.departmentName)}</p>
         <h3 className="tx-info__name">{p.name}</h3>
-        <p className="tx-info__role">{p.role}</p>
-        <p className="tx-info__bio">{d.bio}</p>
-        {d.expertise.length > 0 && <ul className="tx-info__chips">{d.expertise.slice(0, 2).map((x, i) => <li key={i}>{x}</li>)}</ul>}
+        <p className="tx-info__role">{staffRole(data, p)}</p>
+        <p className="tx-info__bio">{staffBio(data, p.id, d.bio)}</p>
+        {d.expertise.length > 0 && <ul className="tx-info__chips">{staffSkills(data, p.id, d.expertise.slice(0, 2)).map((x, i) => <li key={i}>{x}</li>)}</ul>}
         <div className="tx-info__btns">
-          <Link className="tx-btn tx-btn--main" href={`/doi-ngu/${p.id}/`}>Xem hồ sơ <ArrowUpRight aria-hidden="true" /></Link>
-          <Link className="tx-btn" href={`/lien-he/?ref=${encodeURIComponent(p.id)}`}><MessageCircle aria-hidden="true" /> Liên hệ</Link>
+          <Link className="tx-btn tx-btn--main" href={`/doi-ngu/${p.id}/`}>{txt(data, 'team.card.view', 'Xem hồ sơ')} <ArrowUpRight aria-hidden="true" /></Link>
+          <Link className="tx-btn" href={`/lien-he/?ref=${encodeURIComponent(p.id)}`}><MessageCircle aria-hidden="true" /> {txt(data, 'team.card.contact', 'Liên hệ')}</Link>
         </div>
       </>
     );
@@ -78,7 +78,7 @@ export default function TeamExplorer({ data, groups, numberOf }: {
                         <span className="tx-acc__no">{numberOf.get(p.id)}</span>
                         <span className="tx-acc__label">
                           <b {...cmsText(`rec.staff.${p.id}.name`, 'Họ tên', STAFF)}>{p.name}</b>
-                          <small>{shortRole(p.role)}</small>
+                          <small>{shortRole(staffRole(data, p))}</small>
                         </span>
                       </Link>
                       <div className="tx-acc__info">

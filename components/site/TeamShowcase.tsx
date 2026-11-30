@@ -27,7 +27,8 @@ function arrange(list: Person[]): Person[] {
   return [...left.reverse(), first, ...right];
 }
 
-export default function TeamShowcase({ people }: { people: Person[] }) {
+/** roleOf: chức danh theo ngôn ngữ đang xem (mặc định chức danh gốc) */
+export default function TeamShowcase({ people, roleOf = p => p.role }: { people: Person[]; roleOf?: (p: Person) => string }) {
   const row = useMemo(() => arrange(people), [people]);
   const track = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(-1);
@@ -102,7 +103,7 @@ export default function TeamShowcase({ people }: { people: Person[] }) {
               </span>
               <span className="ts-card__label">
                 <b>{p.name}</b>
-                <small>{shortRole(p.role)}</small>
+                <small>{shortRole(roleOf(p))}</small>
               </span>
             </Link>
           );

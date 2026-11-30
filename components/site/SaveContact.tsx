@@ -5,7 +5,7 @@ import type { TeamCard } from '@/lib/team-card';
 
 const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/[,;]/g, m => '\\' + m);
 
-export default function SaveContact({ card, url }: { card: TeamCard; url: string }) {
+export default function SaveContact({ card, url, label = 'Lưu danh bạ' }: { card: TeamCard; url: string; label?: string }) {
   function save() {
     const lines = [
       'BEGIN:VCARD', 'VERSION:3.0',
@@ -23,5 +23,5 @@ export default function SaveContact({ card, url }: { card: TeamCard; url: string
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
-  return <button type="button" className="bc__btn" onClick={save}><UserPlus aria-hidden="true" />Lưu danh bạ</button>;
+  return <button type="button" className="bc__btn" onClick={save}><UserPlus aria-hidden="true" />{label}</button>;
 }

@@ -12,16 +12,12 @@ import type { TeamCard } from '@/lib/team-card';
 import { cropStyle } from '@/lib/image-crop';
 import { telOf } from '@/lib/staff-page';
 import { getStaffInitials } from '@/lib/staff';
-import { CONTACT } from '@/lib/company';
 import { QrSvg } from './ProfileCanvas';
 import SaveContact from './SaveContact';
 import CardFlip from './CardFlip';
 import CardShare from './CardShare';
 
 const host = (u: string) => u.replace(/^https:\/\//, '').replace(/\/$/, '');
-const TAGLINE = 'Cùng bạn phát triển';
-const ECOSYSTEM = 'Hệ sinh thái Chuyển đổi số & Wellness';
-const SLOGAN = 'Công nghệ tạo khả năng, con người tạo giá trị.';
 
 /** Dải sóng trang trí mặt trước: góc trên phải + góc dưới trái */
 function FrontWaves() {
@@ -60,14 +56,14 @@ function BackWaves() {
 }
 
 export default function BusinessCard({ card, url, first = true }: { card: TeamCard; url: string; first?: boolean }) {
-  const tel = telOf(card.phone), H = first ? 'h1' : 'h2';
+  const tel = telOf(card.phone), H = first ? 'h1' : 'h2', ui = card.ui;
   const zalo = tel ? `https://zalo.me/${tel.replace(/^\+84/, '0')}` : '';
   const kicker = <>{card.group}{card.group && card.dept ? <i aria-hidden="true">·</i> : null}{card.dept}</>;
   return (
     <div className="bc-wrap">
       <div className="vc">
-        <CardFlip label={`danh thiếp ${card.name}`} front={
-        <article className="vc-card vc-front" aria-label={`Danh thiếp ${card.name}`}>
+        <CardFlip label={card.name} ui={{ flip: ui.flip, front: ui.front, hint: ui.flipHint }} front={
+        <article className="vc-card vc-front" aria-label={card.name}>
           <FrontWaves />
           <span className="vc-front__mark" aria-hidden="true">DANAVA</span>
           <span className="vc-shine" aria-hidden="true" />
@@ -78,7 +74,7 @@ export default function BusinessCard({ card, url, first = true }: { card: TeamCa
           </div>
           <div className="vc-brand">
             <img src="/assets/danava-logo-trim.png" alt="DANAVA Solutions" width={554} height={135} />
-            <small>{TAGLINE}</small>
+            <small>{ui.tagline}</small>
           </div>
           <div className="vc-id">
             <p className="vc-kicker">{kicker}</p>
@@ -88,15 +84,15 @@ export default function BusinessCard({ card, url, first = true }: { card: TeamCa
               {tel && <li><Phone aria-hidden="true" /><a href={`tel:${tel}`}>{card.phone}</a></li>}
               {tel && <li><MessageCircle aria-hidden="true" /><a href={zalo} target="_blank" rel="noopener noreferrer">Zalo {card.phone}</a></li>}
               {card.email && <li><Mail aria-hidden="true" /><a href={`mailto:${card.email}`}>{card.email}</a></li>}
-              <li className="is-wrap"><MapPin aria-hidden="true" /><span>{CONTACT.address.replace(/ (\S+)$/, ' $1')}</span></li>
+              <li className="is-wrap"><MapPin aria-hidden="true" /><span>{ui.address.replace(/ (\S+)$/, ' $1')}</span></li>
               {card.website && <li><Globe aria-hidden="true" /><a href={card.website} target="_blank" rel="noopener noreferrer">{host(card.website)}</a></li>}
             </ul>
           </div>
-          <p className="vc-slogan"><b aria-hidden="true">“</b>{SLOGAN}<b aria-hidden="true">”</b></p>
+          <p className="vc-slogan"><b aria-hidden="true">“</b>{ui.slogan}<b aria-hidden="true">”</b></p>
           {url && (
             <figure className="vc-qr">
               <QrSvg value={url} label={`Mã QR mở danh thiếp của ${card.name}`} />
-              <figcaption>Quét để lưu liên hệ</figcaption>
+              <figcaption>{ui.scan}</figcaption>
             </figure>
           )}
         </article>} back={
@@ -105,26 +101,26 @@ export default function BusinessCard({ card, url, first = true }: { card: TeamCa
           <span className="vc-shine" aria-hidden="true" />
           <div className="vc-back__in">
             <img src="/assets/danava-logo-light.png" alt="" width={554} height={135} />
-            <b>{TAGLINE}</b>
-            <span>{ECOSYSTEM}</span>
-            <q>{SLOGAN}</q>
+            <b>{ui.tagline}</b>
+            <span>{ui.ecosystem}</span>
+            <q>{ui.slogan}</q>
             <small>{kicker}</small>
             <em>danava.com.vn</em>
           </div>
         </div>} />
 
       {/* Thông tin thêm: cạnh thẻ (máy tính) / dưới thẻ (điện thoại) */}
-      <section className="vc-info" aria-label={`Giới thiệu ${card.name}`}>
-        <p className="vc-info__kicker">Giới thiệu</p>
+      <section className="vc-info" aria-label={`${ui.intro} · ${card.name}`}>
+        <p className="vc-info__kicker">{ui.intro}</p>
         <div className="vc-btns">
-          {tel && <a className="bc__btn bc__btn--main" href={`tel:${tel}`}><Phone aria-hidden="true" />Gọi ngay</a>}
+          {tel && <a className="bc__btn bc__btn--main" href={`tel:${tel}`}><Phone aria-hidden="true" />{ui.call}</a>}
           {tel && <a className="bc__btn" href={zalo} target="_blank" rel="noopener noreferrer"><MessageCircle aria-hidden="true" />Zalo</a>}
-          <SaveContact card={card} url={url} />
-          {card.website && <a className="bc__btn" href={card.website} target="_blank" rel="noopener noreferrer"><Globe aria-hidden="true" />Website riêng</a>}
+          <SaveContact card={card} url={url} label={ui.save} />
+          {card.website && <a className="bc__btn" href={card.website} target="_blank" rel="noopener noreferrer"><Globe aria-hidden="true" />{ui.website}</a>}
         </div>
         {card.bio && <p className="vc-bio">{card.bio}</p>}
         {card.skills.length > 0 && <ul className="bc__chips">{card.skills.map((s, i) => <li key={i}>{s}</li>)}</ul>}
-        {first && url && <CardShare url={url} name={card.name} />}
+        {first && url && <CardShare url={url} name={card.name} ui={{ title: ui.share, copy: ui.copy, copied: ui.copied, share: ui.shareBtn, pdf: ui.pdf }} />}
       </section>
       </div>
     </div>

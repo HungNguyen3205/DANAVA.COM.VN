@@ -1,5 +1,8 @@
 import { notFound } from 'next/navigation';
-import { getSiteContent } from '@/lib/database';
+import { getSiteContent, requestLocale } from '@/lib/database';
+import { localePath } from '@/lib/i18n';
+import { txt } from '@/lib/site-text';
+import { staffRole } from '@/lib/team-i18n';
 import { seo, jsonLD, siteURL, breadcrumbLD, ORG_ID } from '@/lib/seo';
 import { personPhoto } from '@/lib/media';
 import MemberProfile from '@/components/site/MemberProfile';
@@ -19,9 +22,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   }
 
   const photo = personPhoto(person) || '/assets/legacy/founder.webp';
+  // Tiêu đề / mô tả theo ngôn ngữ đang xem (chức danh: lib/team-i18n.ts; mô tả: khóa txt.card.metaDesc, {name} = họ tên)
   return seo(
-    `${person.name} — ${person.role}`,
-    `Hồ sơ năng lực, kỹ năng chuyên sâu, các dự án triển khai thực tế và vai trò đảm nhiệm của ${person.name} tại DANAVA Solutions.`,
+    `${person.name} — ${staffRole(data, person)}`,
+    txt(data, 'card.metaDesc', 'Hồ sơ năng lực, chuyên môn và vai trò của {name} tại DANAVA Solutions.').replace('{name}', person.name),
     `/doi-ngu/${slug}/`,
     photo
   );
@@ -60,7 +64,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLD(breadcrumbLD([{ label: 'Trang chủ', href: '/' }, { label: 'Đội ngũ', href: '/doi-ngu/' }, { label: person.name, href: `/doi-ngu/${slug}/` }])) }}
       />
-      <MemberProfile page={saved} card={card} name={person.name} url={`${siteURL}/doi-ngu/${slug}/`} />
+      <MemberProfile page={saved} card={card} name={person.name} url={`${siteURL}${localePath(`/doi-ngu/${slug}/`, await requestLocale())}`} />
     </>
   );
 }

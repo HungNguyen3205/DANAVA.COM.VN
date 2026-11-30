@@ -17,7 +17,8 @@ const shortRole = (role: string) => role.split(/\s+[–-]\s+/)[0];
 const initials = (name: string) => getStaffInitials(name.replace(/^(dr|mr|ms|mrs)\.?\s+/i, ''));
 const DELAY = 5000;
 
-export default function TeamSpotlight({ people }: { people: Person[] }) {
+/** roleOf: chức danh theo ngôn ngữ đang xem (mặc định chức danh gốc) */
+export default function TeamSpotlight({ people, roleOf = p => p.role }: { people: Person[]; roleOf?: (p: Person) => string }) {
   const [i, setI] = useState(0);
   const [hold, setHold] = useState(false);
   const n = people.length;
@@ -40,7 +41,7 @@ export default function TeamSpotlight({ people }: { people: Person[] }) {
         </span>
         <span className="ts-card__label">
           <b>{p.name}</b>
-          <small>{shortRole(p.role)}</small>
+          <small>{shortRole(roleOf(p))}</small>
         </span>
       </Link>
       {n > 1 && (

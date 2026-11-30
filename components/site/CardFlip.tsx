@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { RotateCw } from 'lucide-react';
 
-export default function CardFlip({ front, back, label }: { front: ReactNode; back: ReactNode; label: string }) {
+export default function CardFlip({ front, back, label, ui }: { front: ReactNode; back: ReactNode; label: string; ui: { flip: string; front: string; hint: string } }) {
   const [flipped, setFlipped] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
@@ -39,8 +39,8 @@ export default function CardFlip({ front, back, label }: { front: ReactNode; bac
           <div className="vc-face vc-face--back" aria-hidden={!flipped}>{back}</div>
         </div>
       </div>
-      <button type="button" className="vc-fliphint" onClick={() => setFlipped(v => !v)} aria-pressed={flipped} aria-label={`Lật ${label}`}>
-        <RotateCw aria-hidden="true" />{flipped ? 'Xem mặt trước' : 'Lật thẻ'}<small>· chạm vào thẻ để lật</small>
+      <button type="button" className="vc-fliphint" onClick={() => setFlipped(v => !v)} aria-pressed={flipped} aria-label={`${ui.flip} · ${label}`}>
+        <RotateCw aria-hidden="true" />{flipped ? ui.front : ui.flip}<small>{ui.hint}</small>
       </button>
     </div>
   );

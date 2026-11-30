@@ -20,6 +20,7 @@ import { ArrowRight, Sparkle, Users } from 'lucide-react';
 import { homePartners } from '@/lib/site-queries';
 import { markOf } from '@/lib/partner-marks';
 import { TEAM_GROUPS, teamGroupOf, type TeamGroup } from '@/lib/team-seed';
+import { groupLabel, staffRole } from '@/lib/team-i18n';
 import { cropStyle } from '@/lib/image-crop';
 
 const STAFF = { scope: 'record', scopeLabel: 'Hồ sơ nhân sự' } as const;
@@ -140,12 +141,12 @@ export default function TeamPage() {
           </div>
           {/* Cột phải: một người nổi bật (components/site/TeamSpotlight.tsx) */}
           <div className="tm-split__stage">
-            <TeamSpotlight people={byGroup(staff).flatMap(g => g.people)} />
+            <TeamSpotlight people={byGroup(staff).flatMap(g => g.people)} roleOf={p => staffRole(data, p)} />
           </div>
         </div>
         </div>
         {/* Dải ảnh lướt toàn bộ đội ngũ, full chiều ngang dưới màn hình đầu */}
-        <TeamShowcase people={byGroup(staff).flatMap(g => g.people)} />
+        <TeamShowcase people={byGroup(staff).flatMap(g => g.people)} roleOf={p => staffRole(data, p)} />
         {logos.length > 0 && (
           <div className="tm-logos">
             <p {...logosTitle.a}>{logosTitle.v}</p>
@@ -177,7 +178,7 @@ export default function TeamPage() {
             <TeamExplorer data={data} numberOf={numberOf} total={staff.length} groups={groups.map(g => {
               const text = groupText(g.id, `${g.no}. ${g.label}`, g.title);
               return {
-                id: g.id, label: g.label, people: g.people,
+                id: g.id, label: groupLabel(data, g.id, g.label), people: g.people,
                 head: <header className="tx-group__head"><p className="tm-kicker" {...text.kicker.a}>{text.kicker.v}</p><h2 {...text.title.a}>{text.title.v}</h2></header>
               };
             })} />

@@ -468,3 +468,5 @@ a.nl-tile:hover .nl-tile__img img { transform: scale(1.05); }
 /* Logo ngang hàng với dòng nhóm · phòng ban + họ tên (cùng mép trên 13%) */
 .vc-brand { top: 13%; }
 .vc-photo { top: 37%; height: 46%; }
+/* Chữ Nhật: không in nghiêng (chữ Kana/Kanji nghiêng nhìn méo) */
+html[lang="ja"] .vc-bio, html[lang="ja"] .vc-slogan, html[lang="ja"] .vc-back__in q { font-style: normal; }

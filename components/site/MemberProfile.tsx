@@ -13,12 +13,12 @@ export default function MemberProfile({ page, card, name, url }: { page?: StaffP
     <main id="main" className="nl-page">
       <div className="s-container">
         <nav className="nl-page__bar" aria-label="Điều hướng hồ sơ">
-          <Link href="/doi-ngu/" className="nl-page__back"><ArrowLeft aria-hidden="true" />Đội ngũ DANAVA</Link>
+          <Link href="/doi-ngu/" className="nl-page__back"><ArrowLeft aria-hidden="true" />{card?.ui.back || 'Đội ngũ DANAVA'}</Link>
           {/* Danh thiếp có mục chia sẻ riêng trong khung giới thiệu */}
           {!card && <ProfileShare url={url} name={name} />}
         </nav>
         {card ? <BusinessCard card={card} url={url} /> : page ? <ProfileCanvas page={page} name={name} url={url} /> : null}
-        <p className="nl-page__foot">Hồ sơ năng lực · <b>DANAVA Solutions</b> · 08 Đặng Vũ Hỷ, An Hải, Đà Nẵng · danava.com.vn</p>
+        <p className="nl-page__foot">{card?.ui.foot || 'Hồ sơ năng lực'} · <b>DANAVA Solutions</b> · {card?.ui.address || '08 Đặng Vũ Hỷ, An Hải, Đà Nẵng'} · danava.com.vn</p>
       </div>
     </main>
   );

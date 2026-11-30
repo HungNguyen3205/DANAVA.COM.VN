@@ -7,6 +7,7 @@
  * → Ảnh doanh nghiệp → Sản phẩm tự phát triển → Quy trình 7 bước → Cảm nhận → Blogs → Liên hệ. Mỗi mục có icon nét mảnh (components/site/icons.tsx).
  */
 import Link from 'next/link';
+import { shortRole, staffRole } from '@/lib/team-i18n';
 import { cutoutOf, teamGroupOf } from '@/lib/team-seed';
 import { personPhoto } from '@/lib/media';
 import { cropStyle } from '@/lib/image-crop';
@@ -318,7 +319,7 @@ export default function HomePage({ data }: { data: SiteData }) {
                           {photo ? <img src={cut || photo} alt={`Ảnh ${p.name}`} loading="lazy" style={cut ? undefined : cropStyle(p.crop)} className={cut ? 'is-cut' : ''} /> : <b>{getStaffInitials(p.name.replace(/^(dr|mr|ms|mrs)\.?\s+/i, ''))}</b>}
                         </span>
                         <b className="hb-team__name">{p.name}</b>
-                        <small className="hb-team__role" title={p.role.split(/\s+[–-]\s+/)[0]}>{p.role.split(/\s+[–-]\s+/)[0]}</small>
+                        {(() => { const r = shortRole(staffRole(data, p)); return <small className="hb-team__role" title={r}>{r}</small>; })()}
                       </Link>
                     );
                   })}
