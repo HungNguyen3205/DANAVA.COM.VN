@@ -10,6 +10,7 @@
  */
 import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight, ArrowUpRight, MessageCircle, X } from 'lucide-react';
 import type { Person, SiteData } from '@/lib/content';
 import { personPhoto } from '@/lib/media';
@@ -57,8 +58,11 @@ export default function TeamExplorer({ data, groups, numberOf, total }: {
     if (!sheet) return;
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setSheet(''); };
     addEventListener('keydown', esc);
-    document.documentElement.style.overflow = 'hidden';
-    return () => { removeEventListener('keydown', esc); document.documentElement.style.overflow = ''; };
+    const root = document.documentElement;
+    // Khung đang mở: khóa cuộn trang + ẩn thanh menu dưới / nút liên hệ nổi / ANNA để không đè lên khung
+    root.style.overflow = 'hidden';
+    root.classList.add('tx-open');
+    return () => { removeEventListener('keydown', esc); root.style.overflow = ''; root.classList.remove('tx-open'); };
   }, [sheet]);
 
   function Info({ p }: { p: Person }) {
@@ -119,7 +123,8 @@ export default function TeamExplorer({ data, groups, numberOf, total }: {
       ))}
 
       {/* Điện thoại: thông tin trượt lên từ dưới */}
-      {sheetPerson && (
+      {/* Gắn thẳng vào <body> để nằm trên thanh menu / các lớp nổi của trang */}
+      {sheetPerson && createPortal(
         <>
           <div className="tx-backdrop" onClick={() => setSheet('')} aria-hidden="true" />
           <aside className="tx-sheet" role="dialog" aria-modal="true" aria-label={`Thông tin ${sheetPerson.name}`}>
@@ -137,7 +142,8 @@ export default function TeamExplorer({ data, groups, numberOf, total }: {
               </nav>
             </div>
           </aside>
-        </>
+        </>,
+        document.body
       )}
     </div>
   );
