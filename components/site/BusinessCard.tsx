@@ -7,12 +7,12 @@
  * Chữ trên thẻ co giãn theo bề rộng thẻ (đơn vị cqw) nên thẻ giữ đúng tỉ lệ ở mọi màn hình.
  * Không dùng hook → chạy được ở trang công khai (server) lẫn bản xem trước trong admin.
  */
-import { Globe, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
+import { Globe, Mail, MapPin, MessageCircle, Phone, Smartphone } from 'lucide-react';
 import type { TeamCard } from '@/lib/team-card';
 import { cropStyle } from '@/lib/image-crop';
 import { telOf } from '@/lib/staff-page';
 import { getStaffInitials } from '@/lib/staff';
-import { QrSvg } from './ProfileCanvas';
+import BrandQr from './BrandQr';
 import SaveContact from './SaveContact';
 import CardFlip from './CardFlip';
 import CardShare from './CardShare';
@@ -91,8 +91,9 @@ export default function BusinessCard({ card, url, first = true }: { card: TeamCa
           <p className="vc-slogan"><b aria-hidden="true">“</b>{ui.slogan}<b aria-hidden="true">”</b></p>
           {url && (
             <figure className="vc-qr">
-              <QrSvg value={url} label={`Mã QR mở danh thiếp của ${card.name}`} />
-              <figcaption>{ui.scan}</figcaption>
+              <span className="vc-qr__spark vc-qr__spark--a" aria-hidden="true" /><span className="vc-qr__spark vc-qr__spark--b" aria-hidden="true" />
+              <BrandQr value={url} label={`QR · ${card.name}`} />
+              <figcaption><Smartphone aria-hidden="true" />{ui.scan}</figcaption>
             </figure>
           )}
         </article>} back={

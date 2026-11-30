@@ -470,3 +470,19 @@ a.nl-tile:hover .nl-tile__img img { transform: scale(1.05); }
 .vc-photo { top: 37%; height: 46%; }
 /* Chữ Nhật: không in nghiêng (chữ Kana/Kanji nghiêng nhìn méo) */
 html[lang="ja"] .vc-bio, html[lang="ja"] .vc-slogan, html[lang="ja"] .vc-back__in q { font-style: normal; }
+
+/* ---- Mã QR nổi bật: khung viền chuyển màu cam–xanh, phát sáng, lấp lánh, chú thích có biểu tượng điện thoại ---- */
+.vc-qr { padding: 1.1cqw 1.1cqw .9cqw; border: .32cqw solid transparent; border-radius: 2.2cqw;
+  background: linear-gradient(#fff, #fff) padding-box, linear-gradient(135deg, #ffbf3f, #f2850e 35%, #5d8ff0 70%, #2b4294) border-box;
+  box-shadow: 0 0 0 .5cqw #8fb1ff26, 0 1.4cqw 3.2cqw -1.2cqw #2b429466, 0 0 3cqw -.6cqw #f2850e55; overflow: visible; }
+.vc-qr .vc-qrcode { border-radius: 1.2cqw; }
+.vc-qr figcaption { display: flex; align-items: center; justify-content: center; gap: .5cqw; margin-top: .6cqw; font-size: 1.35cqw; font-weight: 800; color: #2b4294; white-space: nowrap; }
+.vc-qr figcaption svg { flex-shrink: 0; width: 1.7cqw; height: 1.7cqw; color: #e0650a; }
+.vc-qr__spark { position: absolute; z-index: 2; width: 2.2cqw; height: 2.2cqw; pointer-events: none;
+  background: radial-gradient(circle, #fff 0 18%, transparent 20%), conic-gradient(from 45deg, transparent 0 20%, #ffd27a 22% 28%, transparent 30% 45%, #ffd27a 47% 53%, transparent 55% 70%, #ffd27a 72% 78%, transparent 80% 95%, #ffd27a 97%);
+  -webkit-mask: radial-gradient(circle, #000 0 55%, transparent 60%); mask: radial-gradient(circle, #000 0 55%, transparent 60%); animation: vc-twinkle 2.4s ease-in-out infinite; }
+.vc-qr__spark--a { top: -1.1cqw; right: -1.1cqw; }
+.vc-qr__spark--b { bottom: 18%; left: -1.2cqw; width: 1.6cqw; height: 1.6cqw; animation-delay: -1.2s; }
+@keyframes vc-twinkle { 0%, 100% { opacity: .35; transform: scale(.7) rotate(0deg); } 50% { opacity: 1; transform: scale(1.1) rotate(45deg); } }
+@media (prefers-reduced-motion: reduce) { .vc-qr__spark { animation: none; } }
+.vc-qr { top: 40%; width: 21%; right: 5%; }
