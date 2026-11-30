@@ -1,6 +1,6 @@
 import type{Person}from'./content';
 const root='/assets/legacy/';
-export const staffPhotos:Record<string,string>={thanh:root+'founder.webp',trang:root+'pham-trang.webp',nam:root+'tran-van-nam.webp',avinash:root+'avinash.webp',thong:root+'dang-ngoc-thong.webp'};
+export const staffPhotos:Record<string,string>={'le-tan-thanh':root+'founder.webp','pham-thi-trang':root+'pham-trang.webp','tran-van-nam':root+'tran-van-nam.webp',avinash:root+'avinash.webp',thong:root+'dang-ngoc-thong.webp'};
 export const personPhoto=(p:Person)=>p.image===undefined?(staffPhotos[p.id]||''):p.image;
 // Ảnh chia sẻ (Open Graph) cho trang giải pháp: chỉ dùng tư liệu thật của DANAVA, không dùng ảnh stock.
 export const servicePhotos:Record<string,string>={website:'/assets/portfolio/vinhomes/desktop-hero.webp',studio:'/assets/presentation/studio-dashboard.webp',events:'/assets/profile/set-stage.webp',travel:root+'community.webp',community:root+'community.webp'};

@@ -12,6 +12,7 @@ import { MARKETING_ENGAGEMENTS } from './marketing-portfolio.ts';
 import { LEGACY_SEED_IDS } from './equipment.ts';
 import { EQUIPMENT_SEEDS } from './equipment-seeds.ts';
 import { normalizeTemplates } from './web-templates.ts';
+import { migrateStaffIds, seedTeam, TEAM_SEED_MARK } from './team-seed.ts';
 
 /* ------------------------------------------------------------------ Dịch vụ */
 type ServiceSeed = Pick<Service, 'heroLead' | 'audience' | 'problems' | 'process' | 'faqs' | 'pricing' | 'productUrl' | 'productLabel'>;
@@ -466,6 +467,8 @@ const fill = <T,>(value: T | undefined, fallback: T): T => (value === undefined 
  * Điền các trường còn thiếu, đồng bộ tên giải pháp và cập nhật nội dung mẫu cũ.
  */
 export function normalizeContent(data: SiteData): SiteData {
+  // Mã nhân sự cũ (thanh, trang, nam) → mã theo tên: đường dẫn /doi-ngu/<tên>/ (lib/team-seed.ts)
+  data = migrateStaffIds(data);
   const topics = fill(data.topics, TOPIC_SEEDS.map(t => ({ ...t, serviceIds: [...t.serviceIds] })))
     .filter(t => !RETIRED_TOPICS.includes(t.id))
     .map(t => ({ ...t, serviceIds: t.serviceIds.filter(id => !RETIRED_IDS.includes(id)) }));
@@ -482,6 +485,8 @@ export function normalizeContent(data: SiteData): SiteData {
   }
   return {
     ...data,
+    // Đội ngũ theo danava.vn/about: bổ sung một lần (lib/team-seed.ts)
+    staff: seedTeam(data.staff, data.seeded),
     // Giờ làm việc mặc định cũ (18:00, chưa/có nghỉ trưa) → giờ mới 08:00 – 17:30, nghỉ trưa 11:30 – 14:00; giờ do quản trị viên tự sửa thì giữ nguyên
     ...(data.blocks?.company && ['Thứ Hai – Thứ Bảy, 08:00 – 18:00', 'Thứ Hai – Thứ Bảy, 08:00 – 18:00 (nghỉ trưa 11:30 – 14:00)'].includes((data.blocks.company as { hours?: string }).hours || '')
       ? { blocks: { ...data.blocks, company: { ...data.blocks.company, hours: 'Thứ Hai – Thứ Bảy, 08:00 – 17:30 (nghỉ trưa 11:30 – 14:00)' } } } : {}),
@@ -546,7 +551,7 @@ export function normalizeContent(data: SiteData): SiteData {
     equipment: !data.equipment || (data.equipment.every(x => LEGACY_SEED_IDS.includes(x.id) && !x.price && !x.image && !x.model)) ? structuredClone(EQUIPMENT_SEEDS) : data.equipment,
     // Kho mẫu website: chưa lưu → mẫu mặc định; đã lưu → giữ nguyên, thêm mẫu demo mới có trong mã
     webTemplates: normalizeTemplates(data.webTemplates),
-    seeded: Array.from(new Set([...(data.seeded || []), PARTNER_SEED, MARKETING_SEED, SERVICE_RENAME_SEED])),
+    seeded: Array.from(new Set([...(data.seeded || []), PARTNER_SEED, MARKETING_SEED, SERVICE_RENAME_SEED, TEAM_SEED_MARK])),
     testimonials: fill(data.testimonials, []),
     posts: data.posts.filter(p => !REMOVED_POST_IDS.includes(p.id)).map(p => {
       const saved = fill(p.topicId, POST_TOPICS[p.id] || '');

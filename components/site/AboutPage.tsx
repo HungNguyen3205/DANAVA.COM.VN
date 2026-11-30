@@ -19,7 +19,7 @@ const STAFF = { scope: 'record', scopeLabel: 'Hồ sơ nhân sự' } as const;
 export default function AboutPage() {
   const { data } = useSite();
   const staff = data.staff.filter(p => p.visible);
-  const founder = staff.find(p => p.id === 'thanh');
+  const founder = staff.find(p => p.id === 'le-tan-thanh');
   const phone = data.phone || CONTACT.phone;
   const co = block(data, 'company');
   const copy = pageCopy(data, 've-danava');

@@ -1807,7 +1807,7 @@ export function MarketingServicePage({ service }: { service: Service }) {
     image: '/assets/verified/post-13591.webp'
   };
 
-  const marketingDirector = data.staff?.find(s => s.id === 'nam') || {
+  const marketingDirector = data.staff?.find(s => s.id === 'tran-van-nam') || {
     name: 'Trần Văn Nam',
     role: 'Marketing Director',
     image: '/assets/legacy/tran-van-nam.webp'
@@ -3490,24 +3490,24 @@ export function ProjectsPage() {
 export function getProjectTeam(projectId: string, staffList: Person[]): Array<Person & { projectRole: string }> {
   const projectStaffRoles: Record<string, Record<string, string>> = {
     'hariver-studio': {
-      thanh: 'Chỉ đạo giải pháp & Kiến trúc hệ thống DANAVA Studio',
-      trang: 'Triển khai vận hành quầy & Đào tạo nghiệp vụ lễ tân',
+      'le-tan-thanh': 'Chỉ đạo giải pháp & Kiến trúc hệ thống DANAVA Studio',
+      'pham-thi-trang': 'Triển khai vận hành quầy & Đào tạo nghiệp vụ lễ tân',
       avinash: 'Thiết kế nhận diện số & Giao diện app hội viên HARIVER',
       thong: 'Quản lý triển khai kỹ thuật & Tích hợp thiết bị check-in'
     },
     'hue-studio': {
-      thanh: 'Chỉ đạo giải pháp & Tối ưu luồng đặt lịch Pilates/Yoga',
-      trang: 'Đào tạo nhân sự & Hướng dẫn hội viên sử dụng app',
+      'le-tan-thanh': 'Chỉ đạo giải pháp & Tối ưu luồng đặt lịch Pilates/Yoga',
+      'pham-thi-trang': 'Đào tạo nhân sự & Hướng dẫn hội viên sử dụng app',
       avinash: 'Thiết kế giao diện thời khóa biểu & Trải nghiệm đặt chỗ',
       thong: 'Quản lý triển khai hệ thống & Kiểm thử sĩ số lớp học'
     }
   };
 
   const projectMap = projectStaffRoles[projectId] || {
-    thanh: 'Chỉ đạo giải pháp & Kiến trúc hệ thống',
+    'le-tan-thanh': 'Chỉ đạo giải pháp & Kiến trúc hệ thống',
     avinash: 'Giám đốc sáng tạo & Thiết kế giao diện UI/UX',
-    nam: 'Định hướng truyền thông & Phân luồng khách hàng',
-    trang: 'Triển khai & Chăm sóc khách hàng đối tác'
+    'tran-van-nam': 'Định hướng truyền thông & Phân luồng khách hàng',
+    'pham-thi-trang': 'Triển khai & Chăm sóc khách hàng đối tác'
   };
 
   return staffList

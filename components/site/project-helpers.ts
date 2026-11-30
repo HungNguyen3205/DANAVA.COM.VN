@@ -3,14 +3,14 @@ import type { Person, Project } from '@/lib/content';
 
 const PROJECT_ROLES: Record<string, Record<string, string>> = {
   'hariver-studio': {
-    thanh: 'Chỉ đạo giải pháp & kiến trúc hệ thống',
-    trang: 'Triển khai vận hành quầy & đào tạo lễ tân',
+    'le-tan-thanh': 'Chỉ đạo giải pháp & kiến trúc hệ thống',
+    'pham-thi-trang': 'Triển khai vận hành quầy & đào tạo lễ tân',
     avinash: 'Thiết kế nhận diện số & giao diện app hội viên',
     thong: 'Quản lý triển khai kỹ thuật & thiết bị check-in'
   },
   'hue-studio': {
-    thanh: 'Chỉ đạo giải pháp & luồng đặt lịch',
-    trang: 'Đào tạo nhân sự & hướng dẫn hội viên',
+    'le-tan-thanh': 'Chỉ đạo giải pháp & luồng đặt lịch',
+    'pham-thi-trang': 'Đào tạo nhân sự & hướng dẫn hội viên',
     avinash: 'Thiết kế thời khóa biểu & trải nghiệm đặt chỗ',
     thong: 'Quản lý triển khai & kiểm thử sĩ số lớp'
   }

@@ -45,6 +45,7 @@ export const adminNav: { group: string; items: AdminItem[] }[] = [
           { id: 'doi-ngu', label: 'Đội ngũ' },
           { id: 'ho-so-nhan-su', label: 'Hồ sơ nhân sự' }, { id: 'so-lieu', label: 'Số liệu công bố' },
         ] },
+      { slug: 'ho-so-nang-luc', label: 'Hồ sơ năng lực', perm: 'profile.self', desc: 'Trang hồ sơ riêng của từng thành viên để gửi khách: tự ghép từ 7 khung mẫu, chia khung, căn lề, nhập HTML/CSS, mã QR và lưu PDF.' },
     ],
   },
   {
@@ -78,6 +79,7 @@ export const adminNav: { group: string; items: AdminItem[] }[] = [
           { id: 'theo-doi', label: 'Theo dõi', perm: 'system.manage' }, { id: 'seo', label: 'SEO từng trang' }, { id: 'chuyen-huong', label: 'Chuyển hướng' },
           { id: 'kiem-tra', label: 'Kiểm tra SEO' }, { id: 'tich-hop', label: 'Tích hợp', perm: 'integrations.read' },
         ] },
+      { slug: 'doi-mat-khau', label: 'Đổi mật khẩu', desc: 'Đổi mật khẩu đăng nhập của chính bạn.' },
       { slug: 'tai-khoan', label: 'Tài khoản & quyền', perm: 'users.manage', desc: 'Tài khoản đăng nhập admin và vai trò. Tách biệt với hồ sơ nhân sự hiển thị trên website.' },
       { slug: 'nhat-ky', label: 'Nhật ký & sao lưu', perm: 'content.read', desc: 'Lịch sử xuất bản, khôi phục phiên bản, nhật ký thao tác và sao lưu dữ liệu.',
         tabs: [{ id: 'phien-ban', label: 'Phiên bản' }, { id: 'nhat-ky', label: 'Nhật ký thao tác', perm: 'system.manage' }, { id: 'sao-luu', label: 'Sao lưu & nhập', perm: 'system.manage' }] },

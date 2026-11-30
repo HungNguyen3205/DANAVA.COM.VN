@@ -15,6 +15,7 @@ export const MEDIA_GROUPS: MediaGroup[] = [
   { id: 'profile', section: 'Thương hiệu', label: 'Hồ sơ năng lực', prefix: '/assets/profile/', hint: 'Ảnh hồ sơ năng lực 2026: sân khấu, sự kiện, đội ngũ' },
   { id: 'anna', section: 'Thương hiệu', label: 'Trợ lý ANNA', prefix: '/assets/anna/', hint: 'Hình ANNA (đã tách nền) dùng ở dải cuối trang' },
   { id: 'about', section: 'Thương hiệu', label: 'Giới thiệu & văn phòng', prefix: '/assets/about/', hint: 'Trang Về DANAVA, ảnh văn phòng, nhà sáng lập' },
+  { id: 'team', section: 'Thương hiệu', label: 'Đội ngũ', prefix: '/assets/team/', hint: 'Ảnh chân dung thành viên DANAVA (trang Đội ngũ, hồ sơ năng lực)' },
 
   { id: 'products-work', section: 'Sản phẩm', label: 'DANAVA Work', prefix: '/assets/products/danava-work/', hint: 'Ảnh màn hình DANAVA Work' },
   { id: 'products-go', section: 'Sản phẩm', label: 'DANAVA GO (sản phẩm)', prefix: '/assets/products/go/', hint: 'Ảnh màn hình DANAVA GO' },

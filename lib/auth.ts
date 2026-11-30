@@ -45,6 +45,11 @@ async function findSession() {
 }
 
 /** Không đọc được database → coi như chưa đăng nhập. */
+/** Mã băm của phiên hiện tại (để giữ phiên này khi đổi mật khẩu). */
+export async function currentSessionKey() {
+  try { return (await findSession())?.key || ''; } catch { return ''; }
+}
+
 export async function session() {
   try {
     const found = await findSession();

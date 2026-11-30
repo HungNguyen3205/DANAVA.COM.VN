@@ -115,7 +115,7 @@ test('getStaffProfile constructs full portfolio with role in projects, contribut
     }
 
     // Với 5 nhân sự nòng cốt có dự án thực tế
-    if (['thanh', 'avinash', 'trang', 'thong', 'nam'].includes(person.id)) {
+    if (['le-tan-thanh', 'avinash', 'pham-thi-trang', 'thong', 'tran-van-nam'].includes(person.id)) {
       assert.ok(profile.projects.length >= 2, `${person.name} must have at least 2 real projects from same relation in /du-an/[slug]`);
       for (const proj of profile.projects) {
         assert.ok(proj.roleInProject.length > 0, 'Must state clear role in project');
@@ -158,7 +158,7 @@ test('getStaffProfile isolates unpublished projects from individual portfolios',
     }
   ];
 
-  const thanh = initial.staff.find(p => p.id === 'thanh')!;
+  const thanh = initial.staff.find(p => p.id === 'le-tan-thanh')!;
   const profile = getStaffProfile(thanh, mockProjects);
 
   assert.ok(profile.projects.some(p => p.projectId === 'hariver-studio'));

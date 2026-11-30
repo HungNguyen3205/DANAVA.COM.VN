@@ -174,6 +174,25 @@ const MIGRATIONS: Migration[] = [
       'CREATE TABLE IF NOT EXISTS gym_designs (code TEXT PRIMARY KEY, token_hash TEXT NOT NULL, version INTEGER NOT NULL, json TEXT NOT NULL, preview TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)',
       'CREATE INDEX IF NOT EXISTS gym_designs_updated ON gym_designs(updated_at)'
     ]
+  },
+  {
+    // Hồ sơ năng lực từng thành viên (lib/staff-page.ts) + tài khoản gắn với một người trong Đội ngũ (SiteData.staff[].id)
+    version: 3,
+    name: 'ho-so-nang-luc-nhan-vien',
+    mysql: [
+      `CREATE TABLE IF NOT EXISTS staff_pages (
+        staff_id VARCHAR(100) PRIMARY KEY,
+        json MEDIUMTEXT NOT NULL,
+        published TINYINT NOT NULL DEFAULT 0,
+        updated_at BIGINT NOT NULL,
+        updated_by VARCHAR(150) NULL
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+      'ALTER TABLE users ADD COLUMN staff_id VARCHAR(100) NULL'
+    ],
+    sqlite: [
+      'CREATE TABLE IF NOT EXISTS staff_pages (staff_id TEXT PRIMARY KEY, json TEXT NOT NULL, published INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL, updated_by TEXT)',
+      'ALTER TABLE users ADD COLUMN staff_id TEXT'
+    ]
   }
 ];
 

@@ -1,5 +1,6 @@
 import type { Person, Project } from './content';
 import { verifiedProjects } from './verified-projects.ts';
+import { teamSeedFor } from './team-seed.ts';
 
 export type StaffDeptId = 'all' | 'ky-thuat' | 'truyen-thong' | 'kinh-doanh' | 'van-hanh';
 
@@ -76,7 +77,7 @@ export const STAFF_DEPARTMENTS: { id: StaffDeptId; label: string; shortDesc: str
 // Bản đồ phân công vai trò trong từng dự án thực tế (đồng bộ tuyệt đối với /du-an/[slug])
 export const PROJECT_STAFF_ASSIGNMENTS: Record<string, Record<string, { role: string; contributions: string[]; resultHighlight?: string }>> = {
   'hariver-studio': {
-    thanh: {
+    'le-tan-thanh': {
       role: 'Chỉ đạo giải pháp & Kiến trúc hệ thống DANAVA Studio',
       contributions: [
         'Thiết kế kiến trúc cơ sở dữ liệu hội viên và cơ chế quản lý thời hạn thẻ tập',
@@ -85,7 +86,7 @@ export const PROJECT_STAFF_ASSIGNMENTS: Record<string, Record<string, { role: st
       ],
       resultHighlight: 'Xử lý mượt mà hơn 150 lượt check-in mỗi giờ cao điểm không xảy ra nghẽn mạng'
     },
-    trang: {
+    'pham-thi-trang': {
       role: 'Triển khai vận hành quầy & Đào tạo nghiệp vụ lễ tân',
       contributions: [
         'Khảo sát trực tiếp luồng khách ra vào thực tế tại trung tâm HARIVER Đà Nẵng',
@@ -112,7 +113,7 @@ export const PROJECT_STAFF_ASSIGNMENTS: Record<string, Record<string, { role: st
       ],
       resultHighlight: 'Cụm thiết bị phần cứng vận hành ổn định liên tục 7 ngày trong tuần'
     },
-    nam: {
+    'tran-van-nam': {
       role: 'Chiến lược truyền thông số & Ra mắt nhận diện app hội viên',
       contributions: [
         'Hoạch định kênh tiếp cận hội viên tại khu vực Đà Nẵng qua Fanpage và Zalo OA',
@@ -123,7 +124,7 @@ export const PROJECT_STAFF_ASSIGNMENTS: Record<string, Record<string, { role: st
     }
   },
   'hue-studio': {
-    thanh: {
+    'le-tan-thanh': {
       role: 'Chỉ đạo giải pháp & Tối ưu luồng đặt lịch Pilates/Yoga',
       contributions: [
         'Xây dựng thuật toán xếp lịch lớp và cơ chế tự động khóa ca tập khi đủ sĩ số',
@@ -132,7 +133,7 @@ export const PROJECT_STAFF_ASSIGNMENTS: Record<string, Record<string, { role: st
       ],
       resultHighlight: 'Chấm dứt hoàn toàn tình trạng trùng lịch và vượt sĩ số lớp Reformer'
     },
-    trang: {
+    'pham-thi-trang': {
       role: 'Đào tạo nhân sự & Hướng dẫn hội viên sử dụng app',
       contributions: [
         'Onboarding trực tiếp đội ngũ nhân sự và huấn luyện viên tại TP. Huế',
@@ -159,7 +160,7 @@ export const PROJECT_STAFF_ASSIGNMENTS: Record<string, Record<string, { role: st
       ],
       resultHighlight: 'Bàn giao đúng tiến độ cam kết trước ngày khai trương chính thức'
     },
-    nam: {
+    'tran-van-nam': {
       role: 'Tư vấn truyền thông thương hiệu & Thu hút học viên lớp tập',
       contributions: [
         'Xây dựng thông điệp truyền thông về mô hình tập luyện chuyên sâu ít người',
@@ -171,8 +172,15 @@ export const PROJECT_STAFF_ASSIGNMENTS: Record<string, Record<string, { role: st
   }
 };
 
+const SEED_DEPTS = {
+  'ky-thuat': { name: 'Kỹ thuật', kicker: 'CÔNG NGHỆ & SẢN PHẨM' },
+  'truyen-thong': { name: 'Truyền thông', kicker: 'MARKETING & CHĂM SÓC KHÁCH HÀNG' },
+  'kinh-doanh': { name: 'Kinh doanh', kicker: 'CHIẾN LƯỢC & PHÁT TRIỂN ĐỐI TÁC' },
+  'van-hanh': { name: 'Vận hành', kicker: 'VẬN HÀNH & TÀI CHÍNH' }
+} as const;
+
 export function getStaffDetail(person: Person): StaffDetail {
-  if (person.id === 'thanh') {
+  if (person.id === 'le-tan-thanh') {
     return {
       departmentId: 'ky-thuat',
       departmentName: 'Kỹ thuật',
@@ -232,7 +240,7 @@ export function getStaffDetail(person: Person): StaffDetail {
     };
   }
 
-  if (person.id === 'nam') {
+  if (person.id === 'tran-van-nam') {
     return {
       departmentId: 'truyen-thong',
       departmentName: 'Truyền thông',
@@ -262,7 +270,7 @@ export function getStaffDetail(person: Person): StaffDetail {
     };
   }
 
-  if (person.id === 'trang') {
+  if (person.id === 'pham-thi-trang') {
     return {
       departmentId: 'kinh-doanh',
       departmentName: 'Kinh doanh',
@@ -322,6 +330,18 @@ export function getStaffDetail(person: Person): StaffDetail {
     };
   }
 
+  // Thành viên theo danava.vn/about (lib/team-seed.ts): tiểu sử và chuyên môn thật
+  const seed = teamSeedFor(person.id);
+  if (seed) {
+    const d = SEED_DEPTS[seed.dept];
+    return {
+      departmentId: seed.dept, departmentName: d.name, departmentKicker: d.kicker, expertise: [...seed.skills], bio: seed.bio,
+      portfolio: [
+        { title: 'Hồ sơ dự án thực tế DANAVA', href: '/du-an/', desc: 'Các dự án chuyển đổi số và truyền thông thương hiệu đã nghiệm thu', badge: 'Dự án thực tế' },
+        { title: 'Hệ sinh thái giải pháp số', href: '/giai-phap/', desc: 'Bộ công cụ số hóa dành cho doanh nghiệp Wellness', badge: 'Hệ sinh thái' }
+      ]
+    };
+  }
   // Fallback thông minh cho nhân sự mới thêm từ CMS
   const r = (person.role || '').toLowerCase();
   let deptId: 'ky-thuat' | 'truyen-thong' | 'kinh-doanh' | 'van-hanh' = 'ky-thuat';
@@ -415,7 +435,7 @@ export function getStaffProfile(person: Person, allProjects: Project[]): StaffFu
   }
 
   // 2. Kỹ năng chuyên môn, sản phẩm cá nhân và link nghề nghiệp theo từng nhân sự
-  if (person.id === 'thanh') {
+  if (person.id === 'le-tan-thanh') {
     return {
       id: person.id,
       name: person.name,
@@ -497,7 +517,7 @@ export function getStaffProfile(person: Person, allProjects: Project[]): StaffFu
     };
   }
 
-  if (person.id === 'nam') {
+  if (person.id === 'tran-van-nam') {
     return {
       id: person.id,
       name: person.name,
@@ -533,7 +553,7 @@ export function getStaffProfile(person: Person, allProjects: Project[]): StaffFu
     };
   }
 
-  if (person.id === 'trang') {
+  if (person.id === 'pham-thi-trang') {
     return {
       id: person.id,
       name: person.name,

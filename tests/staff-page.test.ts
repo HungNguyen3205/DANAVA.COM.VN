@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { initial } from '../lib/content.ts';
+import { normalizeContent } from '../lib/content-defaults.ts';
+import { cleanPage, defaultPage, newBlock, staffPageError, TEMPLATES } from '../lib/staff-page.ts';
+import { migrateStaffIds, staffSlug, uniqueStaffId, TEAM_SEED } from '../lib/team-seed.ts';
+import { ASSIGNABLE_ROLES, can, canManageProfiles } from '../lib/permissions.ts';
+
+test('đội ngũ mặc định: 9 thành viên theo danava.vn/about, mã = họ tên không dấu', () => {
+  assert.equal(TEAM_SEED.length, 9);
+  for (const p of TEAM_SEED) assert.equal(p.id, staffSlug(p.name), `${p.name} → /doi-ngu/${staffSlug(p.name)}/`);
+  assert.deepEqual(initial.staff.map(p => p.id), TEAM_SEED.map(p => p.id));
+});
+
+test('mã đường dẫn: bỏ dấu, chữ đ, trùng tên thêm -2', () => {
+  assert.equal(staffSlug('Đoàn Thị Ngọc Hân'), 'doan-thi-ngoc-han');
+  assert.equal(staffSlug('  Dr. Shivam Mishra '), 'dr-shivam-mishra');
+  assert.equal(uniqueStaffId('Lê Tấn Thành', ['le-tan-thanh']), 'le-tan-thanh-2');
+});
+
+test('dữ liệu cũ: mã thanh/trang/nam đổi sang mã theo tên, kể cả tác giả bài viết và chữ đã sửa', () => {
+  const old = structuredClone(initial);
+  old.staff = [{ id: 'thanh', name: 'Lê Tấn Thành', role: 'CEO', visible: true }, { id: 'avinash', name: 'Avinash Saini', role: 'Creative Director', visible: true }];
+  old.posts[0].authorId = 'thanh';
+  old.texts = { 'rec.staff.thanh.name': 'Lê Tấn Thành', 'pages.home.title': 'x' };
+  old.seeded = [];
+  const v = normalizeContent(old);
+  assert.equal(v.posts[0].authorId, 'le-tan-thanh');
+  assert.ok(v.texts?.['rec.staff.le-tan-thanh.name']);
+  assert.ok(!v.staff.some(p => p.id === 'thanh'));
+  assert.equal(v.staff.find(p => p.id === 'avinash')?.visible, false, 'nhân sự mẫu cũ bị ẩn');
+  assert.equal(v.staff.filter(p => p.visible).length, 9);
+  // chạy lại: không đổi gì thêm, quản trị viên tự sửa danh sách sau đó được giữ nguyên
+  const again = normalizeContent({ ...v, staff: v.staff.slice(0, 3) });
+  assert.equal(again.staff.length, 3);
+  assert.equal(migrateStaffIds(v), v);
+});
+
+test('hồ sơ gợi ý hợp lệ; 7 mẫu khung đều tạo được khung hợp lệ', () => {
+  const p = defaultPage(initial.staff[0], '/assets/team/le-tan-thanh.webp');
+  assert.equal(staffPageError(p), null);
+  assert.equal(TEMPLATES.length, 7);
+  for (const t of TEMPLATES) assert.equal(staffPageError({ blocks: [newBlock(t.type)] }), null, t.label);
+});
+
+test('kiểm tra hồ sơ: chặn ảnh ngoài thư viện, link javascript:, bố cục sai, HTML quá dài', () => {
+  const ok = () => ({ blocks: [newBlock('cards'), newBlock('html')] });
+  const a = ok(); a.blocks[0].image = 'https://evil.example/x.png'; assert.ok(staffPageError(a));
+  const b = ok(); b.blocks[0].items[0].link = 'javascript:alert(1)'; assert.ok(staffPageError(b));
+  const c = ok(); (c.blocks[0] as { span: string }).span = 'huge'; assert.ok(staffPageError(c));
+  const d = ok(); d.blocks[0].cols = 7; assert.ok(staffPageError(d));
+  const e = ok(); e.blocks[1].html = 'x'.repeat(60001); assert.ok(staffPageError(e));
+  const f = ok(); f.blocks[1].id = f.blocks[0].id; assert.ok(staffPageError(f), 'mã khung trùng');
+  // cleanPage bỏ trường lạ và mã HTML của khung không phải HTML
+  const g = ok(); (g.blocks[0] as unknown as Record<string, unknown>).evil = 1; g.blocks[0].html = '<b>x</b>';
+  const clean = cleanPage(g);
+  assert.ok(!('evil' in clean.blocks[0]));
+  assert.equal(clean.blocks[0].html, '');
+});
+
+test('vai trò Nhân viên: chỉ soạn hồ sơ của mình + tải ảnh; quản trị/biên tập soạn mọi hồ sơ', () => {
+  assert.ok(ASSIGNABLE_ROLES.includes('staff'));
+  assert.ok(can('staff', 'profile.self') && can('staff', 'media.write'));
+  assert.ok(!can('staff', 'content.read') && !can('staff', 'leads.read') && !can('staff', 'users.manage'));
+  assert.ok(!canManageProfiles('staff') && !canManageProfiles('sales'));
+  assert.ok(canManageProfiles('admin') && canManageProfiles('editor') && canManageProfiles('owner'));
+});

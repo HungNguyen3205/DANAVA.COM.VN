@@ -8,6 +8,7 @@ import { validTextStyles, type TextStyles } from './text-styles.ts';
 import { equipmentError, type Equipment } from './equipment.ts';
 import { webTemplatesError, type WebTemplate } from './web-templates.ts';
 import { validTranslations, type ForeignLocale, type TranslationMap, type Translations } from './i18n.ts';
+import { TEAM_SEED } from './team-seed.ts';
 
 /** Ngôn ngữ đang hiển thị (chỉ khi xem /en/, /ja/; không lưu): bản dịch chữ cố định txt.* và SEO meta:… — lib/i18n-server.ts */
 export type LocaleView = { loc: ForeignLocale; tr: TranslationMap };
@@ -323,13 +324,7 @@ export const initial: SiteData = {
     { id: 'clients', label: 'Khách hàng đồng hành', value: '', visible: false },
     { id: 'experience', label: 'Năm kinh nghiệm', value: '', visible: false }
   ],
-  staff: [
-    { id: 'thanh', name: 'Lê Tấn Thành', role: 'Founder & CEO', visible: true },
-    { id: 'trang', name: 'Phạm Trang', role: 'Trưởng phòng CSKH', visible: true },
-    { id: 'nam', name: 'Trần Văn Nam', role: 'Marketing Director', visible: true },
-    { id: 'avinash', name: 'Avinash Saini', role: 'Creative Director', visible: true },
-    { id: 'thong', name: 'Đặng Ngọc Thông', role: 'Manager', visible: true }
-  ],
+  staff: TEAM_SEED.map(({ id, name, role, visible, image }) => ({ id, name, role, visible, image })),
   services: [
     { id: 'website', slug: 'thiet-ke-website', title: 'Website & Landing Page', description: 'Một không gian số thể hiện đúng bản sắc và mục tiêu của doanh nghiệp.', items: ['Website doanh nghiệp, cá nhân, bán hàng và cộng đồng', 'Landing page giới thiệu dịch vụ và chiến dịch', 'Giao diện thích ứng điện thoại', 'Tổ chức nội dung và hành trình liên hệ'] },
     { id: 'studio', slug: 'danava-studio', title: 'DANAVA Studio', description: 'Phần mềm quản trị dành cho Gym, Yoga, Pilates, bể bơi và Spa.', items: ['Quản lý hội viên và gói dịch vụ', 'Lịch lớp, đặt chỗ và check-in', 'Theo dõi hạn gói và gia hạn', 'Báo cáo và phân quyền theo phạm vi gói'] },

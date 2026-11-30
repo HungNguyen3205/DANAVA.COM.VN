@@ -21,10 +21,13 @@ async function call<T>(url: string, init: RequestInit = {}): Promise<T> {
 }
 
 /* ================================================================ Tài khoản & quyền */
-type User = { id: string; username: string; name: string; role: Role; active: boolean; createdAt: number; lastLogin: number | null };
+type User = { id: string; username: string; name: string; role: Role; active: boolean; createdAt: number; lastLogin: number | null; staffId: string };
 
 export function UsersScreen() {
   const me = useAdminUser();
+  const { data } = useSite();
+  const staff = data.staff;
+  const staffName = (id: string) => staff.find(p => p.id === id)?.name || id;
   const [list, setList] = useState<User[] | null>(null);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
@@ -41,9 +44,9 @@ export function UsersScreen() {
     const f = new FormData(form);
     setBusy(true); setMsg('');
     try {
-      await call('/api/admin/users/', { method: 'POST', body: JSON.stringify({ username: String(f.get('username') || '').trim().toLowerCase(), name: f.get('name'), role: f.get('role'), password: f.get('password') }) });
+      await call('/api/admin/users/', { method: 'POST', body: JSON.stringify({ username: String(f.get('username') || '').trim().toLowerCase(), name: f.get('name'), role: f.get('role'), password: f.get('password'), staffId: String(f.get('staffId') || '') }) });
       form.reset();
-      setMsg('Đã tạo tài khoản. Gửi tên đăng nhập và mật khẩu cho người dùng qua kênh riêng.');
+      setMsg('Đã tạo tài khoản. Gửi tên đăng nhập và mật khẩu cho người dùng qua kênh riêng; họ đăng nhập tại /admin/ và nên đổi mật khẩu ở mục Đổi mật khẩu.');
       load();
     } catch (err) { setMsg((err as Error).message); }
     setBusy(false);
@@ -74,7 +77,7 @@ export function UsersScreen() {
         {error ? <ErrorBox retry={load}>{error}</ErrorBox> : !list ? <Loading /> : !list.length ? <Empty>Chưa có tài khoản nào ngoài chủ website. Tạo tài khoản cho từng người bên dưới.</Empty> : (
           <div className="table-wrap">
             <table>
-              <thead><tr><th>Người dùng</th><th>Vai trò</th><th>Trạng thái</th><th>Đăng nhập gần nhất</th><th>Thao tác</th></tr></thead>
+              <thead><tr><th>Người dùng</th><th>Vai trò</th><th>Hồ sơ năng lực</th><th>Trạng thái</th><th>Đăng nhập gần nhất</th><th>Thao tác</th></tr></thead>
               <tbody>
                 {list.map(u => (
                   <tr key={u.id}>
@@ -82,6 +85,13 @@ export function UsersScreen() {
                     <td>
                       <select aria-label={`Vai trò của ${u.name}`} value={u.role} disabled={busy || u.id === me.id} onChange={e => patch(u, { role: e.target.value as Role }, `Đã đổi vai trò của ${u.name}.`)}>
                         {ASSIGNABLE_ROLES.map(r => <option key={r} value={r}>{ROLES[r].label}</option>)}
+                      </select>
+                    </td>
+                    <td>
+                      <select aria-label={`Hồ sơ năng lực của ${u.name}`} value={u.staffId} disabled={busy} onChange={e => patch(u, { staffId: e.target.value }, e.target.value ? `Đã gắn ${u.name} với hồ sơ ${staffName(e.target.value)}.` : `Đã bỏ gắn hồ sơ của ${u.name}.`)}>
+                        <option value="">— Chưa gắn —</option>
+                        {u.staffId && !staff.some(p => p.id === u.staffId) && <option value={u.staffId}>{u.staffId} (không còn trong Đội ngũ)</option>}
+                        {staff.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
                       </select>
                     </td>
                     <td><span className={`badge ${u.active ? 'green' : ''}`}>{u.active ? 'Đang hoạt động' : 'Đã khóa'}</span></td>
@@ -114,6 +124,19 @@ export function UsersScreen() {
             <label>Vai trò
               <select name="role" defaultValue="editor">{ASSIGNABLE_ROLES.map(r => <option key={r} value={r}>{ROLES[r].label}</option>)}</select>
             </label>
+            <label>Gắn với thành viên (hồ sơ năng lực)
+              <select name="staffId" defaultValue="" onChange={e => {
+                const p = staff.find(x => x.id === e.target.value);
+                const form = e.currentTarget.form;
+                if (!p || !form) return;
+                const name = form.elements.namedItem('name') as HTMLInputElement, role = form.elements.namedItem('role') as HTMLSelectElement;
+                if (!name.value) name.value = p.name;
+                role.value = 'staff';
+              }}>
+                <option value="">— Không gắn —</option>
+                {staff.map(p => <option key={p.id} value={p.id}>{p.name} · {p.role}</option>)}
+              </select>
+              <small className="field-note">Chọn người trong Đội ngũ → tài khoản tự chuyển sang vai trò Nhân viên: đăng nhập là vào soạn hồ sơ của chính họ.</small></label>
             <label>Mật khẩu ban đầu<input name="password" type="password" required minLength={10} maxLength={256} autoComplete="new-password" /></label>
             <button className="admin-primary" disabled={busy}>Tạo tài khoản</button>
           </form>
@@ -128,6 +151,44 @@ export function UsersScreen() {
         </section>
       </div>
     </div>
+  );
+}
+
+/* ================================================================ Đổi mật khẩu (mọi tài khoản) */
+export function AccountScreen() {
+  const me = useAdminUser();
+  const [msg, setMsg] = useState('');
+  const [ok, setOk] = useState(false);
+  const [busy, setBusy] = useState(false);
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget, f = new FormData(form);
+    const password = String(f.get('password') || ''), again = String(f.get('again') || '');
+    setOk(false);
+    if (password !== again) { setMsg('Hai lần nhập mật khẩu mới không khớp.'); return; }
+    setBusy(true); setMsg('');
+    try {
+      await call('/api/admin/account/', { method: 'PATCH', body: JSON.stringify({ current: f.get('current'), password }) });
+      form.reset(); setOk(true);
+      setMsg('Đã đổi mật khẩu. Lần đăng nhập sau dùng mật khẩu mới; các thiết bị khác đã bị đăng xuất.');
+    } catch (err) { setMsg((err as Error).message); }
+    setBusy(false);
+  }
+  if (me.id === 'owner') return (
+    <Empty>Bạn đang đăng nhập bằng mật khẩu chủ website. Mật khẩu này đặt trên máy chủ (biến <code>DANAVA_ADMIN_PASSWORD_HASH</code>), không đổi trong admin.</Empty>
+  );
+  return (
+    <section className="admin-panel" style={{ maxWidth: 520 }}>
+      <h2>Đổi mật khẩu</h2>
+      <p className="field-note">Tài khoản: <b>{me.name}</b>. Mật khẩu mới tối thiểu 10 ký tự; nên gồm chữ, số và ký tự đặc biệt.</p>
+      {msg && <p className={`adm-inline-msg${ok ? '' : ' is-error'}`} role="status">{msg}</p>}
+      <form className="adm-form" onSubmit={submit}>
+        <label>Mật khẩu hiện tại<input name="current" type="password" required maxLength={256} autoComplete="current-password" /></label>
+        <label>Mật khẩu mới<input name="password" type="password" required minLength={10} maxLength={256} autoComplete="new-password" /></label>
+        <label>Nhập lại mật khẩu mới<input name="again" type="password" required minLength={10} maxLength={256} autoComplete="new-password" /></label>
+        <button className="admin-primary" disabled={busy}>{busy ? 'Đang lưu…' : 'Đổi mật khẩu'}</button>
+      </form>
+    </section>
   );
 }
 

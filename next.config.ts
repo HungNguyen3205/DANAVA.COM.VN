@@ -1,4 +1,5 @@
 import { legacyRedirects } from './lib/legacy-redirects';
+import { LEGACY_STAFF_IDS } from './lib/team-seed';
 import type { NextConfig } from 'next';
 
 const isVercel = !!process.env.VERCEL;
@@ -27,6 +28,8 @@ const config: NextConfig = {
       { source: '/kien-thuc', destination: '/blogs/', permanent: true },
       { source: '/kien-thuc/:path*', destination: '/blogs/:path*', permanent: true },
       { source: '/favicon.ico', destination: '/icon.png', permanent: true },
+      // Hồ sơ đội ngũ: mã cũ → đường dẫn theo tên (lib/team-seed.ts LEGACY_STAFF_IDS)
+      ...Object.entries(LEGACY_STAFF_IDS).map(([from, to]) => ({ source: `/doi-ngu/${from}/`, destination: `/doi-ngu/${to}/`, permanent: true })),
       { source: '/kien-thuc/chu-de/digital-marketing/', destination: '/blogs/', permanent: true },
       // Bài digital marketing đã gỡ (lib/content-defaults.ts REMOVED_POST_IDS)
       ...['digital-marketing', 'tat-tan-tat-kien-thuc-chuyen-mon-ve-marketing-thoi-dai-moi', 'doi-tac-do-luong-di-dong-chon-appsflyer-adjust-kochava-hay-branch',

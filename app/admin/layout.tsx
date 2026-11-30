@@ -3,6 +3,8 @@ import '../globals.css';
 import './admin-studio.css';
 import './admin-login.css';
 import './admin-ui.css';
+import '../profile-canvas.css';
+import './admin-profile.css';
 import AdminGate from '@/components/AdminGate';
 
 /**

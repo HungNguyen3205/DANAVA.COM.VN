@@ -24,10 +24,12 @@ import { CAREERS_SAMPLE } from '@/lib/careers';
 import { BLOCK_META, PAGE_NAMES } from './adminBlockConfig';
 import { block, blockDefaults, savedBlock, withBlock, type BlockKey } from '@/lib/blocks';
 import { can } from '@/lib/permissions';
+import { uniqueStaffId } from '@/lib/team-seed';
 import { ContactBook, FormsReport, SourcesReport } from './admin/CustomerReports';
 import { EDITOR_LAST_KEY, EDITOR_SLUG, editorPages, legacyEditorTarget, recordOf } from './admin/websiteEditorData';
 import { SITE_PAGES } from './admin/websitePages';
-import { AuditScreen, RevisionsScreen, UsersScreen } from './admin/SystemScreens';
+import { AccountScreen, AuditScreen, RevisionsScreen, UsersScreen } from './admin/SystemScreens';
+import ProfileBuilder from './admin/ProfileBuilder';
 import { GroupsScreen, ProductsScreen } from './admin/ProductsScreen';
 import { PostsScreen } from './admin/PostsScreen';
 import { BlockLibraryScreen, LandingsScreen } from './admin/LandingsScreen';
@@ -91,6 +93,10 @@ function AdminWorkspace({ section }: { section: string }) {
   useEffect(() => {
     setDraft(data);
   }, [data, ready]);
+  // Tài khoản Nhân viên chỉ dùng Hồ sơ năng lực: đăng nhập xong vào thẳng hồ sơ của mình
+  useEffect(() => {
+    if (user.role === 'staff' && section === 'tong-quan') router.replace('/admin/ho-so-nang-luc/');
+  }, [user.role, section, router]);
   const dirty = JSON.stringify(draft) !== JSON.stringify(data);
   const [edPath, setEdPath] = useQueryParam('path');
   const [edPanel, setEdPanel] = useQueryParam('panel');
@@ -298,7 +304,12 @@ function AdminWorkspace({ section }: { section: string }) {
     <section className="admin-panel">
       <div className="panel-heading">
         <h2>Đội ngũ hiển thị trên website</h2>
-        <button className="admin-secondary" onClick={() => setDraft({ ...draft, staff: [...draft.staff, { id: uid(), name: 'Nhân sự mới', role: 'Chức danh', visible: false }] })}>
+        <button className="admin-secondary" onClick={() => {
+          // Mã = họ tên không dấu → trang hồ sơ /doi-ngu/<ten-khong-dau>/ (không đổi sau khi tạo để giữ đường link)
+          const name = prompt('Họ tên thành viên mới (dùng làm đường dẫn hồ sơ /doi-ngu/…):')?.trim();
+          if (!name) return;
+          setDraft({ ...draft, staff: [...draft.staff, { id: uniqueStaffId(name, draft.staff.map(p => p.id)), name: name.slice(0, 150), role: 'Chức danh', visible: false }] });
+        }}>
           + Thêm nhân sự
         </button>
       </div>
@@ -319,6 +330,7 @@ function AdminWorkspace({ section }: { section: string }) {
           <div className="staff-image-field">
             <MediaPicker label="Ảnh nhân sự" value={personPhoto(p)} onChange={(image) => setDraft({ ...draft, staff: draft.staff.map((x) => (x.id === p.id ? { ...x, image } : x)) })} />
           </div>
+          <a className="field-note staff-path" href={`/doi-ngu/${p.id}/`} target="_blank" rel="noreferrer">/doi-ngu/{p.id}/</a>
           <label className="toggle-label">
             <input type="checkbox" checked={p.visible} onChange={(e) => setDraft({ ...draft, staff: draft.staff.map((x) => (x.id === p.id ? { ...x, visible: e.target.checked } : x)) })} />
             Hiển thị
@@ -440,6 +452,8 @@ function AdminWorkspace({ section }: { section: string }) {
           default: return blockPanel('company');
         }
       case 'tai-khoan': return <UsersScreen />;
+      case 'ho-so-nang-luc': return <ProfileBuilder />;
+      case 'doi-mat-khau': return <AccountScreen />;
       case 'nhat-ky':
         if (tab === 'nhat-ky') return <AuditScreen />;
         if (tab === 'sao-luu') return backupPanel;
