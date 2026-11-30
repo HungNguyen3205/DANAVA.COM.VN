@@ -71,6 +71,10 @@ export default function TeamPage() {
   const pjButton = t('projects.button', 'Tất cả dự án', 'Nút');
   const heroList = t('hero.list', 'Xem toàn bộ đội ngũ', 'Đầu trang: nút xem danh sách');
   const heroCta = t('hero.cta', 'Nhận tư vấn', 'Đầu trang: nút liên hệ');
+  const badgeMore = t('hero.badge', 'thành viên · Tuyển dụng', 'Đầu trang: nhãn số thành viên');
+  const statMembers = t('hero.stat.members', 'thành viên & chuyên gia', 'Số liệu: thành viên');
+  const statGroups = t('hero.stat.groups', 'lãnh đạo · cố vấn · quản lý · chuyên viên', 'Số liệu: các nhóm');
+  const statSince = t('hero.stat.since', 'đồng hành cộng đồng Wellness', 'Số liệu: năm bắt đầu');
   const logosTitle = t('hero.logos', 'Đồng hành cùng các thương hiệu', 'Đầu trang: tiêu đề dải logo');
   // Logo đối tác đã xác minh (giống khối logo trang chủ)
   const logos = useMemo(() => homePartners(data).filter(c => c.logo).slice(0, 14).map(c => ({ name: c.name, src: markOf(c.logo).src })), [data]);
@@ -83,18 +87,22 @@ export default function TeamPage() {
     <main id="main">
       {/* Đầu trang + danh sách chung một nền liền mạch (app/(site)/site-team.css) */}
       <div className="tm-page">
-      <header className="tm-hero">
+      <header className="tm-hero tm-hero--split">
         <div className="tm-dots tm-dots--left" aria-hidden="true" />
-        <div className="tm-dots tm-dots--right" aria-hidden="true" />
         <div className="tm-blob tm-blob--a" aria-hidden="true" />
-        <div className="tm-blob tm-blob--b" aria-hidden="true" />
+        {/* Mảng màu trang trí: cam góc trên phải, navy bên phải, viên cam nhỏ */}
+        <span className="tm-shape tm-shape--orange" aria-hidden="true" />
+        <span className="tm-shape tm-shape--navy" aria-hidden="true" />
+        <span className="tm-pill tm-pill--a" aria-hidden="true" />
+        <span className="tm-pill tm-pill--b" aria-hidden="true" />
+        <span className="tm-pill tm-pill--c" aria-hidden="true" />
         <div className="tm-hero__top">
-        <div className="s-container">
-          <div className="tm-hero__text">
+        <div className="s-container tm-split">
+          <div className="tm-hero__text tm-split__text">
           <Crumbs data={data} items={[{ href: '/', label: 'Trang chủ' }, { href: '/ve-danava/', label: 'Về DANAVA' }, { label: 'Đội ngũ' }]} />
           <Link className="tm-badge" href="/tuyen-dung/">
             <i aria-hidden="true" /><span {...cmsText('pages.doi-ngu.kicker', 'Dòng chữ nhỏ')}>{copy.kicker}</span>
-            <span className="tm-badge__more">{staff.length} thành viên · Tuyển dụng <ArrowRight aria-hidden="true" /></span>
+            <span className="tm-badge__more">{staff.length} <span {...badgeMore.a}>{badgeMore.v}</span> <ArrowRight aria-hidden="true" /></span>
           </Link>
           <h1 className="tm-hero__title">
             <span {...cmsText('pages.doi-ngu.title', 'Tiêu đề trang', { rich: true })}>{rich(copy.title)}</span>
@@ -105,8 +113,8 @@ export default function TeamPage() {
           </h1>
           {copy.lead && <p className="tm-hero__lead"><span {...cmsText('pages.doi-ngu.lead', 'Câu dẫn', { multiline: true })}>{copy.lead}</span></p>}
           <div className="tm-hero__btns">
-            <a className="tm-btn tm-btn--ghost" href="#danh-sach-doi-ngu"><span className="tm-btn__play" aria-hidden="true"><Users /></span>{heroList.v}</a>
-            <Link className="tm-btn tm-btn--dark" href="/lien-he/">{heroCta.v}</Link>
+            <a className="tm-btn tm-btn--ghost" href="#danh-sach-doi-ngu"><span className="tm-btn__play" aria-hidden="true"><Users /></span><span {...heroList.a}>{heroList.v}</span></a>
+            <Link className="tm-btn tm-btn--dark" href="/lien-he/"><span {...heroCta.a}>{heroCta.v}</span></Link>
           </div>
           {/* Điểm nhấn: 3 thẻ số liệu thật (số thành viên, số nhóm, năm bắt đầu) */}
           <ul className="tm-stats">
@@ -117,21 +125,24 @@ export default function TeamPage() {
                   return <span key={p.id} className="tm-stack__face">{ph ? <img src={ph} alt="" style={cropStyle(p.crop)} /> : getStaffInitials(p.name)}</span>;
                 })}
               </span>
-              <span><b>{staff.length}</b><small>thành viên & chuyên gia</small></span>
+              <span><b>{staff.length}</b><small {...statMembers.a}>{statMembers.v}</small></span>
             </li>
             <li className="tm-stat">
               <span className="tm-stat__ico" aria-hidden="true"><Users /></span>
-              <span><b>{TEAM_GROUPS.length}</b><small>{TEAM_GROUPS.map(g => g.label.replace(/^(Ban|Đội ngũ) /, '')).join(' · ')}</small></span>
+              <span><b>{TEAM_GROUPS.length}</b><small {...statGroups.a}>{statGroups.v}</small></span>
             </li>
             <li className="tm-stat">
               <span className="tm-stat__ico" aria-hidden="true"><Sparkle /></span>
-              <span><b>{ABOUT_DANAVA.story[0].year}</b><small>đồng hành cộng đồng Wellness</small></span>
+              <span><b>{ABOUT_DANAVA.story[0].year}</b><small {...statSince.a}>{statSince.v}</small></span>
             </li>
           </ul>
           </div>
+          {/* Cột phải: dải ảnh đội ngũ (giống bản cũ, thu nhỏ) */}
+          <div className="tm-split__stage">
+            <TeamShowcase people={byGroup(staff).flatMap(g => g.people)} />
+          </div>
         </div>
         </div>
-        <TeamShowcase people={byGroup(staff).flatMap(g => g.people)} />
         {logos.length > 0 && (
           <div className="tm-logos">
             <p {...logosTitle.a}>{logosTitle.v}</p>

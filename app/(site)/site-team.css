@@ -479,3 +479,47 @@
   .hb-team__row { flex-wrap: nowrap; gap: 16px; }
   .hb-team__card { width: auto; flex: 0 1 190px; min-width: 0; }
 }
+
+/* =================== Màn hình đầu chia đôi: chữ + số liệu trái, dải ảnh cũ thu nhỏ ở góc phải =================== */
+.tm-hero--split { overflow: hidden; }
+.tm-hero--split > .tm-hero__top { position: relative; z-index: 2; }
+/* Mảng màu trang trí: cam góc trên phải, navy mép phải, viên cam nhỏ */
+.tm-shape { position: absolute; z-index: 0; pointer-events: none; }
+.tm-shape--orange { top: -170px; right: -120px; width: min(520px, 38vw); aspect-ratio: 1.45; border-radius: 58% 42% 55% 45% / 52% 60% 40% 48%;
+  background: linear-gradient(140deg, #ffcf7a 0%, #f5ae1b 30%, #f2850e 65%, #e0650a 100%); transform: rotate(-12deg); opacity: .9; }
+.tm-shape--navy { top: 420px; right: -150px; width: min(260px, 18vw); aspect-ratio: .8; border-radius: 60% 40% 45% 55% / 50% 45% 55% 50%;
+  background: linear-gradient(160deg, #2b4294 0%, #13244f 80%); transform: rotate(18deg); }
+.tm-pill { position: absolute; z-index: 1; width: 20px; height: 34px; border-radius: 999px; background: linear-gradient(160deg, #ffbf3f, #e0650a); pointer-events: none; box-shadow: 0 10px 20px -10px #e0650a99; animation: tm-bob 6s ease-in-out infinite alternate; }
+.tm-pill--a { top: 130px; right: 40%; transform: rotate(-35deg); }
+.tm-pill--b { top: 420px; right: 44%; width: 12px; height: 12px; animation-duration: 7s; }
+.tm-pill--c { top: 150px; right: 3%; width: 28px; height: 46px; animation-duration: 8s; animation-delay: -3s; }
+/* Dải ảnh giữ nguyên kiểu cũ (thẻ trắng, người ở giữa cao lên), chỉ nhỏ lại và nền trong suốt */
+.tm-split__stage { position: relative; min-width: 0; }
+.tm-split__stage .ts { margin: 0 !important; --ts-w: clamp(230px, 17.5vw, 320px); }
+.tm-split__stage .ts-track { background: transparent !important; padding-top: 110px !important; padding-bottom: 88px !important; gap: 20px; }
+.tm-split__stage .ts-card__label b { font-size: 17px; }
+.tm-split__stage .ts-card__label small { font-size: 14px; }
+
+@media (min-width: 1100px) {
+  .tm-hero--split .tm-hero__top { min-height: 0 !important; padding: 8px 0 32px; display: block; }
+  .tm-split { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(20px, 2.5vw, 40px); align-items: center; }
+  .tm-hero--split .tm-split__text { max-width: none !important; margin: 0 !important; text-align: left !important; }
+  .tm-hero--split .s-crumbs { justify-content: flex-start !important; }
+  .tm-hero--split .tm-hero__title { margin: 16px 0 0 !important; font-size: clamp(42px, 3.7vw, 60px) !important; }
+  .tm-hero--split .tm-swoosh { left: 0; width: 62%; }
+  .tm-hero--split .tm-hero__lead { margin: 14px 0 0 !important; max-width: 48ch !important; font-size: 17px !important; }
+  .tm-hero--split .tm-hero__btns { justify-content: flex-start !important; margin-top: 24px; }
+  /* Thẻ số liệu: thẻ thành viên rộng trên, 2 thẻ dưới */
+  .tm-hero--split .tm-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: 100%; max-width: 560px; margin: 24px 0 0; left: auto; transform: none; position: static; }
+  .tm-hero--split .tm-stat:first-child { grid-column: 1 / -1; }
+  .tm-hero--split .tm-stat { padding: 12px 16px 12px 12px; }
+  .tm-hero--split .tm-stat small { text-wrap: balance; }
+  /* Mép trái/phải dải ảnh mờ dần vào nền */
+  .tm-split__stage .ts::before, .tm-split__stage .ts::after { width: 12% !important; }
+}
+@media (max-width: 1099px) {
+  .tm-split__stage { margin-top: 24px; }
+  .tm-split__stage .ts { --ts-w: clamp(210px, 56vw, 280px); }
+  .tm-shape--navy, .tm-pill { display: none; }
+  .tm-shape--orange { width: 240px; top: -130px; right: -110px; opacity: .6; }
+}
