@@ -37,7 +37,7 @@ const ROWS: Row[] = [
   // I. Ban lãnh đạo
   ['le-tan-thanh', 'Lê Tấn Thành', 'Founder & CEO – Giám đốc điều hành', 'kinh-doanh', img('le-tan-thanh'), ['Quản trị doanh nghiệp', 'Chuyển đổi số', 'Phát triển cộng đồng Wellness'],
     'Nhà sáng lập DANAVA Solutions, có kinh nghiệm trong quản trị doanh nghiệp, chuyển đổi số, truyền thông và phát triển cộng đồng Wellness. Anh trực tiếp hoạch định chiến lược, phát triển hệ sinh thái sản phẩm và mở rộng thị trường.'],
-  ['le-minh-nga', 'Lê Minh Nga', 'CDO – Giám đốc Phát triển', 'kinh-doanh', img('le-minh-nga'), ['Phát triển kinh doanh', 'Kết nối đối tác', 'Quản trị quan hệ khách hàng'],
+  ['le-minh-nga', 'Lê Minh Nga', 'Co-founder & CDO – Giám đốc Phát triển', 'kinh-doanh', img('le-minh-nga'), ['Phát triển kinh doanh', 'Kết nối đối tác', 'Quản trị quan hệ khách hàng'],
     'Có chuyên môn trong phát triển kinh doanh, kết nối đối tác và quản trị quan hệ khách hàng. Chị phụ trách xây dựng mạng lưới hợp tác chiến lược, mở rộng thị trường và phát triển hệ sinh thái đối tác DANAVA.'],
   ['pham-thi-trang', 'Phạm Thị Trang', 'CFO – Giám đốc Tài chính', 'van-hanh', img('pham-thi-trang'), ['Quản trị tài chính', 'Kế toán', 'Kiểm soát ngân sách'],
     'Có chuyên môn về quản trị tài chính, kế toán và kiểm soát ngân sách. Chị phụ trách hoạch định tài chính, tối ưu nguồn lực và xây dựng nền tảng tài chính bền vững cho doanh nghiệp.'],
@@ -142,12 +142,13 @@ export function resetSeedStaffBlocks<T extends { seeded?: string[]; blocks?: { s
  * Chức danh đã đổi theo yêu cầu của thành viên: chỉ đổi khi dữ liệu đã lưu còn đúng chức danh cũ
  * (quản trị viên đã tự sửa khác thì giữ nguyên). Chạy lại không đổi gì thêm.
  */
-const ROLE_RENAMES: Record<string, [from: string, to: string]> = {
-  'le-minh-nga': ['CDO – Giám đốc Phát triển đối tác', 'CDO – Giám đốc Phát triển']
+const ROLE_RENAMES: Record<string, { from: string[]; to: string }> = {
+  'le-minh-nga': { from: ['CDO – Giám đốc Phát triển đối tác', 'CDO – Giám đốc Phát triển'], to: 'Co-founder & CDO – Giám đốc Phát triển' }
 };
+const renamed = (p: Person) => (ROLE_RENAMES[p.id]?.from.includes(p.role) ? ROLE_RENAMES[p.id].to : null);
 export function renameSeedRoles<T extends { staff: Person[] }>(data: T): T {
-  if (!data.staff.some(p => ROLE_RENAMES[p.id]?.[0] === p.role)) return data;
-  return { ...data, staff: data.staff.map(p => (ROLE_RENAMES[p.id]?.[0] === p.role ? { ...p, role: ROLE_RENAMES[p.id][1] } : p)) };
+  if (!data.staff.some(renamed)) return data;
+  return { ...data, staff: data.staff.map(p => { const r = renamed(p); return r ? { ...p, role: r } : p; }) };
 }
 
 export function fillSeedPhotos(staff: Person[]): Person[] {
