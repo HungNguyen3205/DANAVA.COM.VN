@@ -156,3 +156,49 @@
 .nlb-stage--phone.nlb-stage--card .bc { grid-template-columns: 1fr; }
 .nlb-stage--phone.nlb-stage--card .bc__qr { position: static; width: fit-content; margin: 0 auto 20px; }
 .nlb-stage--phone.nlb-stage--card .bc__main { padding-right: 22px; }
+
+/* =================== Đội ngũ (admin → Hồ sơ thương hiệu): mỗi người một thẻ gọn ===================
+   Lớp mới stf-* (không dùng .staff-editor cũ bị nhiều quy tắc chồng lên nhau làm vỡ bố cục). */
+.stf-card { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 16px; padding: 18px 0; border-top: 1px solid #e7edf6; }
+.stf-avatar { display: grid; place-items: center; width: 56px; height: 56px; margin-top: 22px; border-radius: 50%; overflow: hidden; background: #e7edf9; color: #2b4294; font-weight: 800; }
+.stf-avatar img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
+.stf-body { display: grid; gap: 12px; min-width: 0; }
+.stf-row { display: grid; gap: 12px 16px; align-items: end; }
+.stf-row--main { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto; }
+.stf-row--contact { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto; }
+.admin-panel .stf-card label { margin: 0 !important; display: block; font-size: 12px; font-weight: 600; color: #506381; }
+.admin-panel .stf-card label input { margin-top: 6px; }
+.stf-actions { display: flex; align-items: center; gap: 8px; padding-bottom: 2px; }
+.admin-panel .stf-card label.stf-toggle { display: inline-flex !important; align-items: center; gap: 8px; margin-right: 4px !important; white-space: nowrap; font-size: 12.5px; }
+.stf-toggle input { width: 16px !important; height: 16px; margin: 0 !important; accent-color: #f2850e; }
+.stf-btn { min-width: 38px; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid #dce5f3; background: #f4f7fc; font: inherit; font-size: 13px; font-weight: 700; color: #2b4294; cursor: pointer; }
+.stf-btn:disabled { opacity: .35; cursor: default; }
+.stf-btn--danger { color: #c2410c; background: #fff; border-color: #f5c9b5; }
+.stf-link { display: grid; gap: 6px; padding-bottom: 10px; font-size: 12px; font-weight: 600; color: #506381; white-space: nowrap; }
+.stf-link a { color: #2b4294; font-weight: 600; text-decoration: none; }
+.stf-link a:hover { text-decoration: underline; }
+.stf-photo { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; align-items: end; }
+.stf-photo .media-picker { margin: 0; padding: 12px; }
+.stf-photo .media-picker-preview { max-height: 110px; }
+.stf-photo .field-note { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 1100px) {
+  .stf-row--main, .stf-row--contact { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .stf-actions, .stf-link { grid-column: 1 / -1; }
+  .stf-link { padding-bottom: 0; }
+}
+@media (max-width: 640px) {
+  .stf-card { grid-template-columns: 44px minmax(0, 1fr); gap: 12px; }
+  .stf-avatar { width: 44px; height: 44px; }
+  .stf-row--main, .stf-row--contact, .stf-photo { grid-template-columns: 1fr; }
+}
+
+/* Công tắc "Hiện trên website" (thay ô đánh dấu thô): rãnh + núm trượt, bật màu xanh lá */
+.nlb-switch { position: relative; display: inline-flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 14px 0 8px; border-radius: 999px;
+  background: #f4f6fb; border: 1px solid #e1e7f2; font-size: 13px; font-weight: 700; color: #13244f; cursor: pointer; user-select: none; transition: background .2s, border-color .2s; }
+.nlb-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.nlb-switch > i { position: relative; flex-shrink: 0; width: 38px; height: 22px; border-radius: 999px; background: #c9d2e3; transition: background .2s; }
+.nlb-switch > i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #13244f55; transition: transform .2s; }
+.nlb-switch.is-on { background: #ecf8f2; border-color: #b7e3cb; color: #0f6b47; }
+.nlb-switch.is-on > i { background: #16a34a; }
+.nlb-switch.is-on > i::after { transform: translateX(16px); }
+.nlb-switch:has(input:focus-visible) { outline: 3px solid #53a5db80; outline-offset: 2px; }

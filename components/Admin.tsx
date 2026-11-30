@@ -316,44 +316,55 @@ function AdminWorkspace({ section }: { section: string }) {
         </button>
       </div>
       <div className="field-note">
-        Hồ sơ nhân sự công khai tách biệt với tài khoản đăng nhập admin: thêm người ở đây không cấp quyền quản trị. Có thể tải ảnh mới trực tiếp hoặc chọn từ Thư viện.
+        Hồ sơ nhân sự công khai tách biệt với tài khoản đăng nhập admin: thêm người ở đây không cấp quyền quản trị. Số điện thoại / email công khai hiện trên danh thiếp của từng người;
+        giới thiệu, chuyên môn, website riêng và ngày sinh sửa ở mục <b>Hồ sơ năng lực</b> (nhân viên tự sửa được khi đăng nhập).
       </div>
-      {draft.staff.map((p, i) => (
-        <div className="staff-editor" key={p.id}>
-          <span className="staff-avatar">{personPhoto(p) ? <img src={personPhoto(p)} alt={p.name} style={cropStyle(p.crop)} /> : p.name.split(' ').slice(-1)[0]?.[0]}</span>
-          <label>
-            Họ tên
-            <input maxLength={150} value={p.name} onChange={(e) => setDraft({ ...draft, staff: draft.staff.map((x) => (x.id === p.id ? { ...x, name: e.target.value } : x)) })} />
-          </label>
-          <label>
-            Chức danh
-            <input maxLength={200} value={p.role} onChange={(e) => setDraft({ ...draft, staff: draft.staff.map((x) => (x.id === p.id ? { ...x, role: e.target.value } : x)) })} />
-          </label>
-          <div className="staff-image-field">
-            <MediaPicker label="Ảnh nhân sự" value={personPhoto(p)} onChange={(image) => setDraft({ ...draft, staff: draft.staff.map((x) => (x.id === p.id ? { ...x, image, crop: undefined } : x)) })} />
-            {!personPhoto(p) && <p className="field-note staff-nophoto">Chưa có ảnh đại diện: bấm “↑ Tải ảnh mới” để tải ảnh chân dung (dọc, rõ mặt).</p>}
-            <CropButton src={personPhoto(p)} value={p.crop} frames={[FRAMES.card, FRAMES.circle]}
-              onChange={(crop) => setDraft({ ...draft, staff: draft.staff.map((x) => (x.id === p.id ? { ...x, crop: crop || undefined } : x)) })} />
-          </div>
-          <label>
-            Số điện thoại (công khai)
-            <input maxLength={20} inputMode="tel" placeholder="Trống = hotline công ty" value={p.phone || ''} onChange={(e) => setDraft({ ...draft, staff: draft.staff.map((x) => (x.id === p.id ? { ...x, phone: e.target.value.replace(/[^0-9+ .()-]/g, '') || undefined } : x)) })} />
-          </label>
-          <label>
-            Email (công khai)
-            <input maxLength={150} type="email" placeholder="Trống = hello@danava.vn" value={p.email || ''} onChange={(e) => setDraft({ ...draft, staff: draft.staff.map((x) => (x.id === p.id ? { ...x, email: e.target.value.trim() || undefined } : x)) })} />
-          </label>
-          <a className="field-note staff-path" href={`/doi-ngu/${p.id}/`} target="_blank" rel="noreferrer">/doi-ngu/{p.id}/</a>
-          <label className="toggle-label">
-            <input type="checkbox" checked={p.visible} onChange={(e) => setDraft({ ...draft, staff: draft.staff.map((x) => (x.id === p.id ? { ...x, visible: e.target.checked } : x)) })} />
-            Hiển thị
-          </label>
-          <div className="row-actions">
-            <button disabled={i === 0} aria-label={`Đưa ${p.name} lên trên`} onClick={() => { const staff = [...draft.staff]; [staff[i - 1], staff[i]] = [staff[i], staff[i - 1]]; setDraft({ ...draft, staff }); }}>↑</button>
-            <button className="danger" onClick={() => removePerson(p.id)}>Xóa</button>
-          </div>
-        </div>
-      ))}
+      {draft.staff.map((p, i) => {
+        const upd = (patch: Partial<typeof p>) => setDraft({ ...draft, staff: draft.staff.map((x) => (x.id === p.id ? { ...x, ...patch } : x)) });
+        return (
+          <article className="stf-card" key={p.id}>
+            <span className="stf-avatar">{personPhoto(p) ? <img src={personPhoto(p)} alt={p.name} style={cropStyle(p.crop)} /> : p.name.split(' ').slice(-1)[0]?.[0]}</span>
+            <div className="stf-body">
+              {/* Hàng 1: họ tên, chức danh, hiển thị, thứ tự, xóa */}
+              <div className="stf-row stf-row--main">
+                <label>Họ tên
+                  <input maxLength={150} value={p.name} onChange={(e) => upd({ name: e.target.value })} />
+                </label>
+                <label>Chức danh
+                  <input maxLength={200} value={p.role} onChange={(e) => upd({ role: e.target.value })} />
+                </label>
+                <div className="stf-actions">
+                  <label className="stf-toggle">
+                    <input type="checkbox" checked={p.visible} onChange={(e) => upd({ visible: e.target.checked })} />
+                    Hiển thị
+                  </label>
+                  <button type="button" className="stf-btn" disabled={i === 0} aria-label={`Đưa ${p.name} lên trên`} onClick={() => { const staff = [...draft.staff]; [staff[i - 1], staff[i]] = [staff[i], staff[i - 1]]; setDraft({ ...draft, staff }); }}>↑</button>
+                  <button type="button" className="stf-btn stf-btn--danger" onClick={() => removePerson(p.id)}>Xóa</button>
+                </div>
+              </div>
+              {/* Hàng 2: liên hệ công khai (hiện trên danh thiếp), đường dẫn hồ sơ */}
+              <div className="stf-row stf-row--contact">
+                <label>Số điện thoại (công khai)
+                  <input maxLength={20} inputMode="tel" placeholder="Trống = hotline công ty" value={p.phone || ''} onChange={(e) => upd({ phone: e.target.value.replace(/[^0-9+ .()-]/g, '') || undefined })} />
+                </label>
+                <label>Email (công khai)
+                  <input maxLength={150} type="email" placeholder="Trống = hello@danava.vn" value={p.email || ''} onChange={(e) => upd({ email: e.target.value.trim() || undefined })} />
+                </label>
+                <div className="stf-link">
+                  <span>Hồ sơ / danh thiếp</span>
+                  <a href={`/doi-ngu/${p.id}/`} target="_blank" rel="noreferrer">/doi-ngu/{p.id}/ ↗</a>
+                </div>
+              </div>
+              {/* Hàng 3: ảnh */}
+              <div className="stf-photo">
+                <MediaPicker label="Ảnh nhân sự" value={personPhoto(p)} onChange={(image) => upd({ image, crop: undefined })} />
+                {!personPhoto(p) && <p className="field-note">Chưa có ảnh đại diện: bấm “↑ Tải ảnh mới” để tải ảnh chân dung (dọc, rõ mặt).</p>}
+                <CropButton src={personPhoto(p)} value={p.crop} frames={[FRAMES.card, FRAMES.circle]} onChange={(crop) => upd({ crop: crop || undefined })} />
+              </div>
+            </div>
+          </article>
+        );
+      })}
     </section>
   );
 

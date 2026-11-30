@@ -204,9 +204,14 @@ function Editor({ id, canSwitch, onBack }: { id: string; canSwitch: boolean; onB
           <div><b>{m.name}</b><small>{m.role}{m.birthday ? ` · sinh nhật ${m.birthday}` : ''}{loaded.updatedAt ? ` · lưu ${timeAgo(loaded.updatedAt)}${loaded.updatedBy ? ` bởi ${loaded.updatedBy}` : ''}` : ' · hồ sơ gợi ý, chưa lưu'}</small></div>
         </div>
         <div className="nlb-top__actions">
-          <label className="nlb-switch">
-            <input type="checkbox" checked={published} onChange={e => setPublished(e.target.checked)} />
-            <span title="Tắt: website hiện hồ sơ tự động (giới thiệu, chuyên môn, liên hệ theo dữ liệu Đội ngũ)">Hiển thị bản tôi soạn</span>
+          {/* Công tắc: bật = website hiện bản đã soạn (danh thiếp kèm website riêng, hoặc trang nhiều khung); tắt = hồ sơ tự động */}
+          <label className={`nlb-switch${published ? ' is-on' : ''}`}
+            title={page.layout === 'blocks'
+              ? 'Bật: website hiện trang nhiều khung bạn soạn. Tắt: website hiện danh thiếp tự động.'
+              : 'Bật: website hiện danh thiếp kèm website riêng bạn nhập. Tắt: danh thiếp tự động (không có website riêng).'}>
+            <input type="checkbox" role="switch" checked={published} onChange={e => setPublished(e.target.checked)} />
+            <i aria-hidden="true" />
+            <span>{page.layout === 'blocks' ? 'Hiện bản nhiều khung' : 'Hiện trên website'}</span>
           </label>
           {!m.visible && <span className="badge" title="Bật hiển thị người này ở Hồ sơ thương hiệu → Đội ngũ">Thành viên đang ẩn</span>}
           <a className="admin-secondary" href={`/doi-ngu/${id}/`} target="_blank" rel="noreferrer"><ExternalLink size={15} /> Xem trang</a>
