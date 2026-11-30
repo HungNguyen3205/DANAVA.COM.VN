@@ -323,3 +323,10 @@
 .ts-card.is-active::before, .ts-card.is-cut.is-active::before { top: 24% !important; }
 .ts-card.is-cut .ts-card__media img { transform: translateY(20%) !important; transform-origin: 50% 0 !important; transition: transform .7s cubic-bezier(.22, .8, .24, 1) !important; }
 .ts-card.is-cut.is-active .ts-card__media img, .ts-card.is-cut:hover .ts-card__media img, .ts-card.is-cut:focus-visible .ts-card__media img { transform: translateY(-6%) scale(1.08) !important; }
+
+/* Thẻ và người to hơn (~20%) */
+.ts { --ts-w: clamp(240px, 24vw, 340px); }
+.ts-track { gap: 24px; }
+.ts-card__label b { font-size: 17px; }
+.ts-card__label small { font-size: 14px; }
+@media (max-width: 700px) { .ts { --ts-w: 220px; } .ts-track { gap: 14px; } }
