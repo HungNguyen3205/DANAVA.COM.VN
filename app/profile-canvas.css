@@ -244,3 +244,34 @@ a.nl-tile:hover .nl-tile__img img { transform: scale(1.05); }
 .bc__ring { border-color: #f2850e66; box-shadow: 0 0 0 14px #f2850e0d, 0 0 0 30px #2b42940a; }
 .bc__contact li.is-wide { grid-column: 1 / -1; }
 .bc .bc__name { margin: 8px 0 0 !important; font-size: clamp(28px, 4.2cqw, 40px) !important; line-height: 1.1 !important; font-weight: 800 !important; color: #13244f !important; }
+
+/* =================== Danh thiếp trên điện thoại (khung ≤ 560px) ===================
+   Ảnh thấp hơn, tên + chức danh căn giữa, nút Gọi / Lưu danh bạ ngay dưới chức danh,
+   liên hệ thành các dòng thẻ, mã QR nhỏ gọn ở cuối. */
+@container (max-width: 560px) {
+  .bc { border-radius: 24px; }
+  .bc__side { min-height: 0; height: clamp(230px, 62cqw, 300px); }
+  .bc__logo { top: 16px; left: 18px; width: 104px; }
+  .bc__ring { width: 64%; bottom: 10%; box-shadow: 0 0 0 10px #f2850e0d, 0 0 0 22px #2b42940a; }
+  .bc__photo.is-cut { width: 78%; height: 90%; }
+  .bc__side::before { content: ''; position: absolute; inset: auto 0 0; z-index: 2; height: 36px; background: linear-gradient(180deg, #fff0, #fff); pointer-events: none; }
+  .bc__main { display: flex; flex-direction: column; padding: 4px 20px 22px !important; }
+  .bc__kicker { order: 1; text-align: center; font-size: 11px; letter-spacing: .12em; }
+  .bc .bc__name { order: 2; text-align: center; font-size: clamp(26px, 8cqw, 32px) !important; }
+  .bc__name::after { left: 50%; transform: translateX(-50%); }
+  .bc__role { order: 3; margin-top: 10px; text-align: center; font-size: 15px; }
+  .bc__btns { order: 4; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
+  .bc__btn { justify-content: center; min-height: 46px; padding: 0 10px; font-size: 13.5px; white-space: nowrap; }
+  .bc__bio { order: 5; margin-top: 18px; font-size: 14.5px; line-height: 1.7; }
+  .bc__chips { order: 6; }
+  .bc__contact { order: 7; grid-template-columns: 1fr; gap: 8px; margin-top: 18px; padding-top: 16px; }
+  .bc__contact li { padding: 8px 12px 8px 8px; border-radius: 14px; background: #f7f9fd; border: 1px solid #e9edf6; font-size: 14px; }
+  .bc__contact svg { width: 32px; height: 32px; padding: 7px; }
+  .bc__qr { display: flex; align-items: center; gap: 14px; width: auto; margin: 0 20px 22px !important; padding: 10px 14px 10px 10px; text-align: left; }
+  .bc__qr .nl-qr { width: 84px; height: 84px; }
+  .bc__qr figcaption { margin: 0; font-size: 13px; }
+}
+/* Trang danh thiếp trên điện thoại: đã có nút liên hệ trên thẻ → ẩn nút nổi Zalo/Messenger/gọi và ANNA để không đè chữ */
+@media (max-width: 640px) {
+  body:has(.bc) .cd, body:has(.bc) .an-launch { display: none !important; }
+}
