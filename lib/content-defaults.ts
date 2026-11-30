@@ -12,7 +12,7 @@ import { MARKETING_ENGAGEMENTS } from './marketing-portfolio.ts';
 import { LEGACY_SEED_IDS } from './equipment.ts';
 import { EQUIPMENT_SEEDS } from './equipment-seeds.ts';
 import { normalizeTemplates } from './web-templates.ts';
-import { migrateStaffIds, resetSeedStaffBlocks, seedTeam, TEAM_SEED_MARK } from './team-seed.ts';
+import { migrateStaffIds, renameSeedRoles, resetSeedStaffBlocks, seedTeam, TEAM_SEED_MARK } from './team-seed.ts';
 
 /* ------------------------------------------------------------------ Dịch vụ */
 type ServiceSeed = Pick<Service, 'heroLead' | 'audience' | 'problems' | 'process' | 'faqs' | 'pricing' | 'productUrl' | 'productLabel'>;
@@ -468,7 +468,7 @@ const fill = <T,>(value: T | undefined, fallback: T): T => (value === undefined 
  */
 export function normalizeContent(data: SiteData): SiteData {
   // Mã nhân sự cũ (thanh, trang, nam) → mã theo tên: đường dẫn /doi-ngu/<tên>/ (lib/team-seed.ts)
-  data = resetSeedStaffBlocks(migrateStaffIds(data));
+  data = renameSeedRoles(resetSeedStaffBlocks(migrateStaffIds(data)));
   const topics = fill(data.topics, TOPIC_SEEDS.map(t => ({ ...t, serviceIds: [...t.serviceIds] })))
     .filter(t => !RETIRED_TOPICS.includes(t.id))
     .map(t => ({ ...t, serviceIds: t.serviceIds.filter(id => !RETIRED_IDS.includes(id)) }));

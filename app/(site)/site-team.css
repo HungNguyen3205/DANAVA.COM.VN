@@ -614,3 +614,7 @@
 .tm-stat small.tm-stat__short { display: none; }
 /* Điện thoại: bỏ dải số liệu (đầu trang gọn: tiêu đề → câu dẫn → 2 nút → dải ảnh) */
 @media (max-width: 640px) { .tm-hero .tm-stats { display: none !important; } }
+
+/* Dải ảnh: thêm chỗ phía trên để người ở giữa trồi lên không bị cắt đầu (dải cuộn ngang cắt mọi thứ vượt mép trên) */
+.ts-track { padding-top: 132px !important; }
+@media (max-width: 640px) { .tm-hero .ts-track { padding-top: 112px !important; } }
