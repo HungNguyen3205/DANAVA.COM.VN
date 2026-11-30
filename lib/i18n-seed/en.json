@@ -4040,4 +4040,13 @@
 "txt.card.metaDesc":{"t":"Professional profile, expertise and role of {name} at DANAVA Solutions.","h":"iobyud"},
 "txt.team.hero.stat.groupsShort":{"t":"expert groups","h":"1lnztol"},
 "txt.studio.users.count":{"t":"gyms & studios run on DANAVA Studio","h":"119gpv5"},
-"txt.studio.users.place":{"t":"View venue","h":"1m01m5f"}}
+"txt.studio.users.place":{"t":"View venue","h":"1m01m5f"},
+"txt.projects.studio.tag":{"t":"DANAVA Studio","h":"cojll0"},
+"txt.projects.studio.kien-gym.title":{"t":"Running a 3-gym chain on DANAVA Studio","h":"1yxyak8"},
+"txt.projects.studio.kien-gym.text":{"t":"Members, membership packages and check-in for the Âu Cơ, Lê Văn Hiến and Hoà Xuân branches (Da Nang) on one platform.","h":"1k8dt0o"},
+"txt.projects.studio.nui-do.title":{"t":"A wellness space running on DANAVA Studio","h":"97gynt"},
+"txt.projects.studio.nui-do.text":{"t":"Customers, service packages and bookings for a health-care and relaxation space in Da Nang.","h":"hmk25r"},
+"txt.projects.studio.oneness-retreat.title":{"t":"Spa & retreat guest management on DANAVA Studio","h":"god7p8"},
+"txt.projects.studio.oneness-retreat.text":{"t":"Guests, sauna & relaxation packages and bookings for a retreat space in Da Nang.","h":"jojvr8"},
+"txt.projects.studio.bung-healing.title":{"t":"Breathwork classes & training courses on DANAVA Studio","h":"1fnbod7"},
+"txt.projects.studio.bung-healing.text":{"t":"Students, Breathwork & Hara Voice class schedules and coach training courses in Ho Chi Minh City.","h":"xmgnkk"}}

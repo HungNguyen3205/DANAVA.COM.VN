@@ -12,6 +12,7 @@ import { cmsText, ct } from './cms';
 import { rich } from './rich';
 import { HomeCases, type HomeCase } from './HomeCases';
 import { MARKETING_ENGAGEMENTS } from '@/lib/marketing-portfolio';
+import { STUDIO_DEPLOYMENTS } from '@/lib/studio-deployments';
 import { homePartners, projectHref } from '@/lib/site-queries';
 
 export { getProjectTeam, findProject, projectGallery } from './project-helpers';
@@ -50,7 +51,15 @@ export function ProjectsIndex() {
     return [...list.filter(p => p.featured), ...list.filter(p => !p.featured)];
   }, [data.projects]);
   // Cùng nguồn với trang chủ: case study đã xuất bản + dự án marketing đã thực hiện (lib/marketing-portfolio.ts)
+  // Cơ sở vận hành bằng DANAVA Studio (Kiến Gym, spa & wellness) đứng đầu danh sách — lib/studio-deployments.ts
+  const studio: HomeCase[] = useMemo(() => STUDIO_DEPLOYMENTS.map(d => {
+    const c = ct(data, `projects.studio.${d.id}.client`, d.client, 'Khách hàng'), ti = ct(data, `projects.studio.${d.id}.title`, d.title, 'Tên dự án'),
+      tx = ct(data, `projects.studio.${d.id}.text`, d.text, 'Mô tả', { multiline: true }), tg = ct(data, 'projects.studio.tag', 'DANAVA Studio', 'Nhãn');
+    return { id: 's-' + d.id, group: 'product' as const, client: c.v, title: ti.v, text: tx.v, image: d.image, logo: d.logo, href: '/giai-phap/danava-studio/', tag: tg.v, cms: { client: c.a, title: ti.a, text: tx.a, tag: tg.a } };
+  }), [data]);
+  // Thứ tự: Kiến Gym → case study → spa & wellness dùng Studio → dự án marketing
   const cases: HomeCase[] = useMemo(() => [
+    ...studio.slice(0, 1),
     ...projects.map(p => {
       // Nhãn thẻ: ngành → loại dự án → chữ mặc định "Dự án" (sửa được ở chữ cố định)
       const dflt = ct(data, 'projects.card.tag', 'Dự án', 'Nhãn thẻ mặc định');
@@ -60,14 +69,16 @@ export function ProjectsIndex() {
         cms: { client: recP(p.id, 'client', 'Khách hàng'), title: recP(p.id, 'title', 'Tên dự án'), text: recP(p.id, 'summary', 'Tóm tắt dự án', { multiline: true }), tag: tag.a }
       };
     }),
+    ...studio.slice(1),
     ...MARKETING_ENGAGEMENTS.map(m => {
       const c = ct(data, `projects.mkt.${m.id}.client`, m.client, 'Khách hàng'), ti = ct(data, `projects.mkt.${m.id}.title`, m.title, 'Tên hoạt động'), tx = ct(data, `projects.mkt.${m.id}.text`, m.scope.join(' · '), 'Mô tả', { multiline: true }), tg = ct(data, `projects.mkt.${m.id}.tag`, m.throughPartner ? 'Qua đối tác' : 'Marketing', 'Nhãn');
       return { id: 'm-' + m.id, group: 'marketing' as const, client: c.v, title: ti.v, text: tx.v, image: m.image?.src, logo: m.logo, href: '/giai-phap/digital-marketing/#du-an-marketing', tag: tg.v, cms: { client: c.a, title: ti.a, text: tx.a, tag: tg.a } };
     })
-  ], [projects, data]);
+  ], [projects, data, studio]);
   // Cùng con số với trang chủ: khách hàng & đối tác đã xác minh hợp tác
   const brands = useMemo(() => homePartners(data).length, [data]);
-  const mosaic = cases.filter(c => c.image).slice(0, 3);
+  // Khung ảnh đầu trang: Kiến Gym (ảnh lớn), case study đầu tiên, một cơ sở spa & wellness
+  const mosaic = [studio[0], cases.find(c => c.id.startsWith('p-') && c.image), studio[1]].filter((c): c is HomeCase => !!c?.image);
   const web = (data.showcase || []).filter(x => x.published && x.serviceId === 'website');
   const webCase = web.filter(x => x.caseStudy);
   const webLead = webCase.find(x => x.featured) || webCase[0];

@@ -4099,4 +4099,13 @@
 "txt.card.metaDesc":{"t":"DANAVA Solutionsにおける{name}のプロフィール、専門分野、役割。","h":"iobyud"},
 "txt.team.hero.stat.groupsShort":{"t":"の専門グループ","h":"1lnztol"},
 "txt.studio.users.count":{"t":"件のジム・スタジオがDANAVA Studioを利用中","h":"119gpv5"},
-"txt.studio.users.place":{"t":"施設を見る","h":"1m01m5f"}}
+"txt.studio.users.place":{"t":"施設を見る","h":"1m01m5f"},
+"txt.projects.studio.tag":{"t":"DANAVA Studio","h":"cojll0"},
+"txt.projects.studio.kien-gym.title":{"t":"3店舗のジムチェーンをDANAVA Studioで運営","h":"1yxyak8"},
+"txt.projects.studio.kien-gym.text":{"t":"ダナンのÂu Cơ、Lê Văn Hiến、Hoà Xuânの3店舗の会員・プラン・チェックインを1つのプラットフォームで管理。","h":"1k8dt0o"},
+"txt.projects.studio.nui-do.title":{"t":"DANAVA Studioで運営するウェルネス空間","h":"97gynt"},
+"txt.projects.studio.nui-do.text":{"t":"ダナンのヘルスケア・リラクゼーション施設の顧客、サービスプラン、予約を管理。","h":"hmk25r"},
+"txt.projects.studio.oneness-retreat.title":{"t":"スパ＆リトリートの顧客管理をDANAVA Studioで","h":"god7p8"},
+"txt.projects.studio.oneness-retreat.text":{"t":"ダナンのリトリート施設のゲスト、サウナ・リラクゼーションプラン、予約を管理。","h":"jojvr8"},
+"txt.projects.studio.bung-healing.title":{"t":"ブレスワーク教室と講座をDANAVA Studioで","h":"1fnbod7"},
+"txt.projects.studio.bung-healing.text":{"t":"ホーチミン市でのブレスワーク＆Hara Voiceの受講生、クラス日程、講師養成講座を管理。","h":"xmgnkk"}}
