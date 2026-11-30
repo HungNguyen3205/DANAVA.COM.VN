@@ -446,3 +446,9 @@
   .tm-stats { flex-wrap: nowrap; width: min(1060px, 94vw); position: relative; left: 50%; transform: translateX(-50%); margin-left: 0; margin-right: 0; }
   .tm-stat { flex: 1 1 0; min-width: 0; }
 }
+
+/* Phần đầu trang cao đúng một màn hình (trừ menu): dải thẻ thành viên bắt đầu dưới mép màn hình đầu tiên */
+@media (min-width: 900px) {
+  .tm-hero__top { display: flex; flex-direction: column; justify-content: center; min-height: calc(100svh - var(--s-header-h, 72px)); padding-bottom: 56px; }
+  .ts { margin-top: 24px !important; }
+}
