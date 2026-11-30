@@ -16,6 +16,7 @@ import { CONTACT } from '@/lib/company';
 import { QrSvg } from './ProfileCanvas';
 import SaveContact from './SaveContact';
 import CardFlip from './CardFlip';
+import ProfileShare from './ProfileShare';
 
 const host = (u: string) => u.replace(/^https:\/\//, '').replace(/\/$/, '');
 const TAGLINE = 'Cùng bạn phát triển';
@@ -123,6 +124,7 @@ export default function BusinessCard({ card, url, first = true }: { card: TeamCa
         </div>
         {card.bio && <p className="vc-bio">{card.bio}</p>}
         {card.skills.length > 0 && <ul className="bc__chips">{card.skills.map((s, i) => <li key={i}>{s}</li>)}</ul>}
+        {first && url && <ProfileShare url={url} name={card.name} variant="card" />}
       </section>
       </div>
     </div>

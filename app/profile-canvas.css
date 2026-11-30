@@ -306,7 +306,7 @@ a.nl-tile:hover .nl-tile__img img { transform: scale(1.05); }
 
 /* Khung hẹp (điện thoại, bản xem trước): 2 mặt xếp chồng, mặt sau thấp hơn cho đỡ dài */
 @container (max-width: 900px) {
-  .vc { grid-template-columns: 1fr; }
+  .vc { grid-template-columns: minmax(0, 1fr); }
   .vc-btns { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
   .vc-btns .bc__btn { justify-content: center; min-height: 44px; padding: 0 8px; gap: 6px; font-size: 13px; white-space: nowrap; }
 }
@@ -353,7 +353,7 @@ a.nl-tile:hover .nl-tile__img img { transform: scale(1.05); }
 .vc-info__kicker { margin: 0 0 12px; font-size: 12px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: #e0650a; }
 @media (prefers-reduced-motion: reduce) { .vc-flip__in { transition: none; } }
 @media print {
-  .vc { grid-template-columns: 1fr; } .vc-flip__in { transform: none !important; } .vc-face--back { position: static; transform: none; margin-top: 16px; }
+  .vc { grid-template-columns: minmax(0, 1fr); } .vc-flip__in { transform: none !important; } .vc-face--back { position: static; transform: none; margin-top: 16px; }
   .vc-card { box-shadow: none; } .vc-btns, .vc-fliphint, .vc-shine { display: none; }
 }
 
@@ -374,3 +374,24 @@ a.nl-tile:hover .nl-tile__img img { transform: scale(1.05); }
 .vc-slogan { left: 40%; right: 5.5%; bottom: 8.5%; white-space: nowrap; font-size: 1.9cqw; }
 /* Thanh điều hướng + chân trang cùng bề rộng với khối danh thiếp */
 .nl-page:has(.vc) .nl-page__bar, .nl-page:has(.vc) .nl-page__foot { max-width: 1180px; margin-left: auto; margin-right: auto; }
+
+/* Mục "Chia sẻ danh thiếp" (ProfileShare variant="card") trong khung giới thiệu */
+.vc-share { margin-top: 20px; padding-top: 18px; border-top: 1px dashed #e4e8f2; }
+.vc-share__link { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; border-radius: 999px; background: #f4f6fb; border: 1px solid #e4e8f2; }
+.vc-share__link > svg { flex-shrink: 0; width: 17px; height: 17px; color: #2b4294; }
+.vc-share__link span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13.5px; font-weight: 600; color: #4a5578; }
+.vc-share__link button { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px;
+  background: linear-gradient(135deg, #2b4294, #13244f); font: inherit; font-size: 13px; font-weight: 700; color: #fff; cursor: pointer; transition: transform .2s, background .3s; }
+.vc-share__link button:hover { transform: translateY(-1px); }
+.vc-share__link button.is-done { background: linear-gradient(135deg, #22a565, #148a50); }
+.vc-share__link button svg { width: 15px; height: 15px; }
+.vc-share__row { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 10px; margin-top: 12px; }
+.vc-share__ico { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 12px 6px 10px; border-radius: 16px; border: 1px solid #e9edf6; background: #fff;
+  font: inherit; font-size: 12.5px; font-weight: 700; color: #13244f; text-decoration: none; cursor: pointer; transition: transform .25s, box-shadow .25s, border-color .25s; }
+.vc-share__ico:hover { transform: translateY(-3px); border-color: transparent; box-shadow: 0 14px 28px -16px #13244f66; }
+.vc-share__ico i { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: #fff; }
+.vc-share__ico i svg { width: 19px; height: 19px; }
+.vc-share__ico--share i { background: linear-gradient(135deg, #ffbf3f, #e0650a); }
+.vc-share__ico--fb i { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
+.vc-share__ico--pdf i { background: linear-gradient(135deg, #2b4294, #13244f); }
+@media print { .vc-share { display: none; } }
