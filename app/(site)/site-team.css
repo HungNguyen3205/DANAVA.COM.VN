@@ -235,6 +235,14 @@
 .tx-btn:hover { transform: translateY(-2px); }
 .tx-btn--main { border-color: transparent; background: linear-gradient(135deg, #ffbf3f, #f2850e); color: #2a1500; box-shadow: 0 10px 24px -10px #f2850ecc; }
 @media (max-width: 1240px) { .tx { --w: 220px; --info: 310px; } }
+/* Mỗi nhóm 1 hàng: thẻ co cho vừa nhóm đông nhất (--n người); mở thẻ → người bên cạnh bị đẩy ra ngoài màn hình,
+   thẻ gần cuối hàng → cả hàng trượt sang trái (--shift, TeamExplorer.tsx reveal) */
+.tx { container-type: inline-size; }
+@media (hover: hover) and (min-width: 901px) {
+  .tx-row { --w: min(252px, calc((100cqw - 14px * (var(--n, 4) - 1)) / var(--n, 4))); height: clamp(380px, calc(var(--w) * 1.75), 430px);
+    transform: translateX(var(--shift, 0px)); transition: transform .6s cubic-bezier(.22, .8, .24, 1); }
+  .tm-page { overflow-x: clip; }
+}
 @media (prefers-reduced-motion: reduce) { .tx-acc, .tx-acc__inner { transition: none !important; } }
 
 /* Màn hình nhỏ / cảm ứng: lưới 2 cột, chạm ảnh → khung trượt lên từ dưới */

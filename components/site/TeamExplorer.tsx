@@ -1,7 +1,8 @@
 'use client';
 /**
  * Trang Đội ngũ — danh sách theo 4 nhóm, kiểu "thẻ mở rộng" (CSS: app/(site)/site-team.css, tiền tố tx-).
- *  - Mỗi hàng tối đa 3 người; chỉ người đang được rê chuột (hoặc Tab tới) mới mở, rời chuột thì thu lại.
+ *  - Mỗi nhóm 1 hàng (thẻ co cho vừa nhóm đông nhất); chỉ người đang được rê chuột (hoặc Tab tới) mới mở, rời chuột thì thu lại.
+ *  - Người bên cạnh bị đẩy ra ngoài màn hình; mở người gần cuối hàng thì cả hàng trượt sang trái để ô thông tin không bị khuất.
  *  - Thẻ mở rộng sang phải để lộ dần ô thông tin (ảnh và chữ có bề rộng cố định nên không bị xếp lại, không giật)
  *    và ĐẨY người bên cạnh sang phải, không che ai. Thuần CSS (:hover / :focus-within).
  *  - Bấm ảnh → trang hồ sơ năng lực /doi-ngu/<mã>/.
@@ -19,12 +20,21 @@ import type { TeamGroup } from '@/lib/team-seed';
 import { cmsText } from './cms';
 
 const STAFF = { scope: 'record', scopeLabel: 'Hồ sơ nhân sự' } as const;
-const PER_ROW = 3;
 const initials = (name: string) => getStaffInitials(name.replace(/^(dr|mr|ms|mrs)\.?\s+/i, ''));
 /** "CDO – Giám đốc Phát triển đối tác" → "CDO" trên thẻ thu gọn; chức danh đầy đủ khi mở */
 const shortRole = (role: string) => role.split(/\s+[–-]\s+/)[0];
 const touchOnly = () => matchMedia('(hover: none), (max-width: 900px)').matches;
-const chunk = <T,>(list: T[], n: number) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => list.slice(i * n, i * n + n));
+
+/** Mở thẻ gần cuối hàng → trượt cả hàng sang trái vừa đủ để thẻ đã mở nằm trọn trong hàng */
+function reveal(card: HTMLElement) {
+  const row = card.parentElement;
+  if (!row || touchOnly()) return;
+  const css = getComputedStyle(card);
+  const open = card.offsetWidth + (parseFloat(css.getPropertyValue('--info')) || 0);
+  const over = card.offsetLeft + open - row.clientWidth;
+  row.style.setProperty('--shift', `${-Math.max(0, Math.ceil(over))}px`);
+}
+const unshift = (row: HTMLElement) => row.style.setProperty('--shift', '0px');
 
 export type ExplorerGroup = { id: TeamGroup; label: string; head: ReactNode; people: Person[] };
 
@@ -72,17 +82,18 @@ export default function TeamExplorer({ data, groups, numberOf, total }: {
   const at = sheetPerson ? ordered.indexOf(sheetPerson) : -1;
 
   return (
-    <div className="tx">
+    <div className="tx" style={{ ['--n' as string]: Math.max(4, ...groups.map(g => g.people.length)) }}>
       {groups.map(g => (
         <section key={g.id} className="tx-group" aria-label={g.label}>
           {g.head}
-          {chunk(g.people, PER_ROW).map(row => {
+          {g.people.length > 0 && (() => {
+            const row = g.people;
             return (
-              <div key={row[0].id} className="tx-row">
+              <div className="tx-row" onMouseLeave={e => unshift(e.currentTarget)} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) unshift(e.currentTarget); }}>
                 {row.map(p => {
                   const ph = personPhoto(p);
                   return (
-                    <article key={p.id} className="tx-acc">
+                    <article key={p.id} className="tx-acc" onMouseEnter={e => reveal(e.currentTarget)} onFocus={e => reveal(e.currentTarget)}>
                       <Link className="tx-acc__photo" href={`/doi-ngu/${p.id}/`} aria-label={`Hồ sơ năng lực ${p.name}`}
                         onClick={e => { if (touchOnly()) { e.preventDefault(); setSheet(p.id); } }}>
                         {ph ? <img src={ph} alt={`Ảnh ${p.name}`} loading="lazy" style={cropStyle(p.crop)} /> : <span className="tx-card__ph">{initials(p.name)}</span>}
@@ -103,7 +114,7 @@ export default function TeamExplorer({ data, groups, numberOf, total }: {
                 })}
               </div>
             );
-          })}
+          })()}
         </section>
       ))}
 
