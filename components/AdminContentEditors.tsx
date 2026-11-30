@@ -378,6 +378,8 @@ export function ProofEditor({ draft, setDraft, part }: { draft: SiteData; setDra
                   <Switch on={c.onHome !== false} title="Đã xác minh hợp tác" sub="Lên logo trang chủ, cộng vào con số" accent
                     onChange={onHome => setC(c.id, { onHome })} />
                 )}
+                <Switch on={!!c.studio} title="Dùng DANAVA Studio" sub="Hiện ở mục “Đang vận hành tại” (cần có logo)"
+                  onChange={studio => setC(c.id, { studio })} />
               </div>
 
               {/* Không bắt buộc */}

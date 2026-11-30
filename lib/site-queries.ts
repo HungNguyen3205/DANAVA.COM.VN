@@ -112,8 +112,10 @@ export const publicClients = (data: SiteData): Client[] =>
 /** Khách hàng marketing (id "mkt-…"): chỉ quản lý trong admin và dùng cho khối logo/con số trang chủ,
  *  KHÔNG hiện trên trang Đối tác, Hệ sinh thái hay dữ liệu ANNA (giữ các trang đó như trước). */
 const isMarketingClient = (c: Client) => c.id.startsWith('mkt-');
+/** Phòng tập thêm từ danh sách DANAVA Studio (id "studio-…", lib/studio-users.ts): chỉ hiện ở trang DANAVA Studio. */
+const isStudioOnly = (c: Client) => c.id.startsWith('studio-');
 /** Khách hàng + đối tác đồng hành (không gồm địa điểm danh bạ danava.vn/places) — dùng cho trang Đối tác. */
-export const publicPartners = (data: SiteData): Client[] => publicClients(data).filter(c => c.relation !== 'place' && !isMarketingClient(c));
+export const publicPartners = (data: SiteData): Client[] => publicClients(data).filter(c => c.relation !== 'place' && !isMarketingClient(c) && !isStudioOnly(c));
 /** Đối tác/khách hàng đã xác minh hợp tác: khối logo trang chủ và con số "… thương hiệu đã đồng hành" (bỏ trùng theo tên). */
 export const homePartners = (data: SiteData): Client[] => {
   const seen = new Set<string>();

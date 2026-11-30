@@ -211,6 +211,8 @@ export type Client = {
   /** Đã xác minh hợp tác → hiện ở khối logo trang chủ và được đếm ("… thương hiệu đã đồng hành").
    *  undefined = có (dữ liệu trước khi có cờ này); mục mới thêm trong quản trị mặc định false (chờ xác minh). */
   onHome?: boolean;
+  /** Đang dùng phần mềm DANAVA Studio → hiện ở mục "Đang vận hành tại" trang DANAVA Studio (khi có logo và đang hiện) */
+  studio?: boolean;
   /** Thông tin công khai của đối tác (theo trang của họ trên danava.vn) */
   fullName?: string;
   description?: string;
@@ -485,6 +487,7 @@ function validClient(c: unknown) {
     && optStr(c.role, 80) && (c.relation === undefined || c.relation === 'client' || c.relation === 'partner' || c.relation === 'place')
     && (c.verified === undefined || typeof c.verified === 'boolean')
     && (c.onHome === undefined || typeof c.onHome === 'boolean')
+    && (c.studio === undefined || typeof c.studio === 'boolean')
     && optStr(c.fullName, 200) && optStr(c.description, 2000) && optStr(c.address, 300) && optStr(c.city, 100) && optStr(c.hours, 200)
     && optStrList(c.types, 12, 120) && optStrList(c.amenities, 20, 150) && (c.cover === undefined || safeImage(c.cover))
     && typeof c.permission === 'boolean' && typeof c.published === 'boolean' && str(c.note, 1000)

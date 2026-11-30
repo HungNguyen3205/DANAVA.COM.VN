@@ -229,3 +229,27 @@
 
 /* "Xem toàn bộ 42 màn hình": tiêu đề dạng flex bỏ khoảng trắng giữa các phần → dùng gap */
 .st-gallery > summary { gap: .32em; flex-wrap: wrap; }
+
+/* ---- "Đang vận hành tại": con số + thẻ case study + dải logo chạy ngang (thay các thẻ to lệch bề rộng) ---- */
+.s-app .st-users--run { display: block; }
+.st-users--run .st-users__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.st-users--run .st-users__head > p { margin: 0; }
+.st-users__count { font-size: 14px; font-weight: 600; color: #4a5578; }
+.st-users__count b { font-size: 22px; font-weight: 800; color: #e0650a; }
+.s-app .st-users--run ul.st-users__cases { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 14px 0 0; }
+.s-app .st-users--run .st-users__cases a { align-items: center; padding: 8px 14px 8px 8px; border-radius: 16px; }
+.st-users--run .st-users__cases img { width: 44px !important; height: 44px !important; object-fit: contain !important; border-radius: 12px !important; background: #fff; border: 1px solid #eef1f7; }
+.st-users--run .st-users__cases strong { font-size: 14px; line-height: 1.25; }
+.st-users__marquee { position: relative; display: flex; overflow: hidden; margin-top: 14px; padding: 4px 0;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+.s-app .st-users--run ul.st-users__run { display: flex; flex-wrap: nowrap; flex-shrink: 0; gap: 10px; margin: 0; padding: 0 10px 0 0; list-style: none; animation: st-run 60s linear infinite; }
+.st-users__marquee:hover .st-users__run { animation-play-state: paused; }
+.st-users__run li { display: flex; align-items: center; gap: 8px; flex-shrink: 0; padding: 5px 14px 5px 5px; border-radius: 999px; background: #fff; border: 1px solid #e9edf6; box-shadow: 0 6px 16px -14px #13244f80; white-space: nowrap; }
+.st-users__run img { width: 32px !important; height: 32px !important; object-fit: contain !important; border-radius: 50% !important; background: #fff; }
+.st-users__run span { font-size: 13px; font-weight: 700; color: #13244f; }
+@keyframes st-run { to { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) { .st-users__run { animation: none !important; } .st-users__marquee { overflow-x: auto; } }
+@media (max-width: 640px) {
+  .s-app .st-users--run ul.st-users__cases { grid-template-columns: 1fr; }
+  .st-users__count { font-size: 13px; } .st-users__count b { font-size: 19px; }
+}

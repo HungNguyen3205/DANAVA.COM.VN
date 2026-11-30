@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { initial, validateContent } from '../lib/content.ts';
 import { normalizeContent, CLIENT_SEEDS as ALL_SEEDS, MARKETING_CLIENT_SEEDS, MARKETING_SEED, PARTNER_SEED } from '../lib/content-defaults.ts';
+import { STUDIO_USERS_SEED } from '../lib/studio-users.ts';
 // Bản ghi lấy từ danava.vn (bỏ 9 khách hàng marketing có test riêng bên dưới)
 const CLIENT_SEEDS = ALL_SEEDS.filter(c => !c.id.startsWith('mkt-'));
 import { homePartners, publicPartners, publicPlaces, publicContent } from '../lib/site-queries.ts';
@@ -52,11 +53,11 @@ test('dữ liệu khách hàng đã lưu trên production không bị thay bằn
   assert.equal(first.clients!.filter(c => c.id.startsWith('danava-partner-')).length, 13, 'dữ liệu cũ nhận 13 đối tác đồng hành');
   assert.ok(first.seeded!.includes(PARTNER_SEED), 'đánh dấu đã bổ sung');
   // Sau khi đã đánh dấu, quản trị viên xoá đối tác thì không thêm lại
-  const n = normalizeContent({ ...saved, seeded: [PARTNER_SEED, MARKETING_SEED] }).clients!;
+  const n = normalizeContent({ ...saved, seeded: [PARTNER_SEED, MARKETING_SEED, STUDIO_USERS_SEED] }).clients!;
   assert.equal(n.filter(c => c.relation !== 'place').length, 1, 'không thêm lại đối tác đã xoá');
   assert.equal(n.filter(c => c.relation === 'place').length, 32, 'dữ liệu cũ được bổ sung địa điểm một lần');
   saved.clients = [CLIENT_SEEDS[0], { ...CLIENT_SEEDS.find(c => c.relation === 'place')! }];
-  assert.equal(normalizeContent({ ...saved, seeded: [PARTNER_SEED, MARKETING_SEED] }).clients!.length, 2, 'đã có địa điểm thì giữ nguyên lựa chọn');
+  assert.equal(normalizeContent({ ...saved, seeded: [PARTNER_SEED, MARKETING_SEED, STUDIO_USERS_SEED] }).clients!.length, 2, 'đã có địa điểm thì giữ nguyên lựa chọn');
 });
 
 test('24 thương hiệu đã đồng hành: 15 đối tác danava.vn + 9 khách hàng marketing, đã xác minh sẵn', () => {
@@ -107,4 +108,18 @@ test('thông tin chi tiết đối tác lấy từ danava.vn: địa chỉ, gi�
   assert.ok(ycv.address?.includes('1081 Ngô Quyền') && ycv.hours && (ycv.amenities || []).length > 0);
   const src = JSON.parse(fs.readFileSync('public/assets/partners/sources.json', 'utf8'));
   assert.ok(src.partners.every((p: { pageStatus: number }) => typeof p.pageStatus === 'number'));
+});
+
+test('phòng tập đang dùng DANAVA Studio: bật cờ một lần, cơ sở chưa có logo thì ẩn, không lên trang Đối tác', () => {
+  const n = normalizeContent(structuredClone(initial));
+  const studio = n.clients!.filter(c => c.studio);
+  assert.ok(studio.length >= 30, 'đủ danh sách cơ sở');
+  for (const c of studio.filter(c => c.id.startsWith('studio-'))) {
+    if (!c.logo) assert.ok(!c.published && !c.permission, c.name + ': chưa có logo phải ẩn');
+    assert.ok(!/\d{9,}/.test(c.name + c.note), 'không lưu số điện thoại');
+  }
+  assert.equal(publicPartners(n).length, 15, 'trang Đối tác không đổi');
+  // Đã áp rồi → quản trị viên tắt cờ / xoá thì không bật lại
+  const off = normalizeContent({ ...n, clients: n.clients!.map(c => ({ ...c, studio: false })) });
+  assert.equal(off.clients!.filter(c => c.studio).length, 0);
 });

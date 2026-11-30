@@ -50,13 +50,21 @@ const MODELS = [
   { title: 'Bể bơi', text: 'Thẻ bơi theo mùa, vé lượt, lớp học bơi và check-in tại cổng.', sub: 'studio-pool' }
 ];
 
+/** Cơ sở được ghim lên đầu dải "Đang vận hành tại" */
+const PINNED = /kiến gym/i;
+
 export function StudioPage({ service, data }: { service: Service; data: SiteData }) {
   const copy = pageCopy(data, 'studio');
   const contactHref = contactHrefFor(service);
   const phone = data.phone || CONTACT.phone;
   const projects = projectsForService(data, 'studio');
-  // Khách hàng đang dùng DANAVA Studio = khách hàng có case study Studio (không suy ra từ danh sách đối tác).
-  const users = publicClients(data).filter(c => projects.some(p => p.id === c.projectId));
+  // Đang dùng DANAVA Studio = khách hàng bật cờ "Dùng DANAVA Studio" (admin → Khách hàng), đang hiện và có logo;
+  // người có case study Studio đứng đầu (kèm link case study). lib/studio-users.ts: danh sách ban đầu.
+  const caseOf = (c: { projectId: string }) => projects.find(p => p.id === c.projectId);
+  // Thứ tự: có case study → ghim (Kiến Gym, theo yêu cầu đối tác 30/11/2026) → còn lại theo thứ tự trong admin
+  const rank = (c: { name: string; projectId: string }) => (caseOf(c) ? 0 : PINNED.test(c.name) ? 1 : 2);
+  const users = publicClients(data).filter(c => (c.studio || caseOf(c)) && c.logo).sort((a, b) => rank(a) - rank(b));
+  const cases = users.filter(c => caseOf(c));
   const subs = publishedSubServices(data, 'studio');
   const modules = STUDIO_GALLERY.find(g => g.id === 'quan-tri')!.shots;
   const productUrl = service.productUrl || 'https://hello.danava.vn';
@@ -69,6 +77,7 @@ export function StudioPage({ service, data }: { service: Service; data: SiteData
   const kicker = t('hero.kicker', 'Phần mềm quản lý Gym · Yoga · Pilates · Spa · Bể bơi', 'Dòng chữ nhỏ');
   const usersLabel = t('users.label', 'Đang vận hành tại', 'Nhãn khách hàng đang dùng');
   const caseLink = t('users.case', 'Xem case study', 'Chữ liên kết case study');
+  const usersCount = t('users.count', 'phòng tập & studio tin dùng DANAVA Studio', 'Số khách hàng đang dùng: chữ sau con số');
   const dayK = t('day.kicker', 'Tham quan phần mềm', 'Dòng chữ nhỏ');
   const dayT = t('day.title', 'Một ngày ở phòng tập, *mỗi người một màn hình.*', 'Tiêu đề', { rich: true });
   const dayL = t('day.lead', 'Chọn vai trò để xem họ làm việc trên DANAVA Studio thế nào. Ảnh chụp màn hình thật của phần mềm, dùng dữ liệu mẫu.', 'Câu dẫn', { multiline: true });
@@ -117,21 +126,37 @@ export function StudioPage({ service, data }: { service: Service; data: SiteData
 
         {/* 2 · Ai đang dùng */}
         {users.length > 0 && (
-          <div className="s-container st-users">
-            <p {...usersLabel.a}>{usersLabel.v}</p>
-            <ul>
-              {users.map(c => {
-                const p = projects.find(x => x.id === c.projectId)!;
-                return (
-                  <li key={c.id}>
-                    <Link href={`/du-an/${p.slug}/`}>
-                      {c.logo && <img src={c.logo} alt="" width={72} height={48} loading="lazy" />}
-                      <span><strong {...rec(`clients.${c.id}.name`, 'Tên khách hàng', 'Hồ sơ khách hàng')}>{c.name}</strong><small><span {...caseLink.a}>{caseLink.v}</span> <ArrowRight aria-hidden="true" /></small></span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
+          <div className="s-container st-users st-users--run">
+            <div className="st-users__head">
+              <p {...usersLabel.a}>{usersLabel.v}</p>
+              <span className="st-users__count"><b>{users.length}</b> <span {...usersCount.a}>{usersCount.v}</span></span>
+            </div>
+            {/* Có case study: thẻ nổi bật kèm link */}
+            {cases.length > 0 && (
+              <ul className="st-users__cases">
+                {cases.map(c => {
+                  const p = caseOf(c)!;
+                  return (
+                    <li key={c.id}>
+                      <Link href={`/du-an/${p.slug}/`}>
+                        <img src={c.logo} alt="" width={44} height={44} loading="lazy" />
+                        <span><strong {...rec(`clients.${c.id}.name`, 'Tên khách hàng', 'Hồ sơ khách hàng')}>{c.name}</strong><small><span {...caseLink.a}>{caseLink.v}</span> <ArrowRight aria-hidden="true" /></small></span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {/* Tất cả cơ sở: dải logo chạy ngang liên tục (rê chuột thì dừng); bản lặp để nối vòng không lộ chỗ nối */}
+            <div className="st-users__marquee">
+              {[0, 1].map(k => (
+                <ul key={k} className="st-users__run" aria-hidden={k === 1 || undefined}>
+                  {users.map(c => (
+                    <li key={c.id}><img src={c.logo} alt="" width={36} height={36} loading="lazy" /><span>{c.name}</span></li>
+                  ))}
+                </ul>
+              ))}
+            </div>
           </div>
         )}
       </section>
