@@ -33,41 +33,20 @@ export default function TeamShowcase({ people, roleOf = p => p.role }: { people:
   const track = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(-1);
 
-  // Vòng cung + thẻ ở giữa. Vị trí thẻ đo MỘT lần (measure) rồi lưu lại → khi cuộn chỉ tính toán, không đọc bố cục
-  // (đọc offsetLeft sau khi ghi style mỗi khung hình làm trình duyệt tính lại bố cục → giật trên điện thoại).
-  // Điện thoại / màn cảm ứng: bỏ vòng cung, chỉ đổi người ở giữa khi thực sự đổi (setActive không chạy mỗi khung hình).
-  const geo = useRef<{ c: number[]; w: number; arc: boolean }>({ c: [], w: 1, arc: true });
-  const activeRef = useRef(-1);
-  const lastY = useRef<number[]>([]);
-  const measure = useCallback(() => {
-    const el = track.current;
-    if (!el) return;
-    const cards = [...el.children] as HTMLElement[];
-    geo.current = {
-      c: cards.map(c => c.offsetLeft + c.offsetWidth / 2), w: cards[0]?.offsetWidth || 1,
-      arc: !matchMedia('(hover: none), (max-width: 700px)').matches
-    };
-    if (!geo.current.arc) cards.forEach(c => { c.style.removeProperty('--ts-y'); c.style.removeProperty('--ts-r'); });
-    lastY.current = [];
-  }, []);
+  // Vòng cung + thẻ ở giữa: tính theo vị trí từng thẻ so với giữa khung
   const layout = useCallback(() => {
     const el = track.current;
     if (!el) return;
-    const { c, w, arc } = geo.current;
     const mid = el.scrollLeft + el.clientWidth / 2;
     let best = 0, bestD = Infinity;
-    for (let i = 0; i < c.length; i++) {
-      const d = (c[i] - mid) / w;
-      if (Math.abs(d) < bestD) { bestD = Math.abs(d); best = i; }
-      if (!arc) continue;
-      const y = Math.round(Math.min(70, d * d * 12));
-      if (lastY.current[i] === y) continue;
-      lastY.current[i] = y;
-      const card = el.children[i] as HTMLElement;
-      card.style.setProperty('--ts-y', `${y}px`);
+    [...el.children].forEach((c, i) => {
+      const card = c as HTMLElement;
+      const d = (card.offsetLeft + card.offsetWidth / 2 - mid) / card.offsetWidth;
+      card.style.setProperty('--ts-y', `${Math.min(70, d * d * 12)}px`);
       card.style.setProperty('--ts-r', `${Math.max(-6, Math.min(6, d * 1.4))}deg`);
-    }
-    if (best !== activeRef.current) { activeRef.current = best; setActive(best); }
+      if (Math.abs(d) < bestD) { bestD = Math.abs(d); best = i; }
+    });
+    setActive(best);
   }, []);
 
   // Mở trang: đặt người đứng giữa vào chính giữa khung
@@ -76,7 +55,6 @@ export default function TeamShowcase({ people, roleOf = p => p.role }: { people:
     if (!el) return;
     // Đặt người đứng giữa vào chính giữa; chạy lại sau khi ảnh/phông chữ tải xong (bề rộng thẻ có thể đổi)
     const toCenter = () => {
-      measure();
       const center = el.children[Math.max(0, row.indexOf(people[0]))] as HTMLElement | undefined;
       if (center) el.scrollLeft = center.offsetLeft + center.offsetWidth / 2 - el.clientWidth / 2;
       layout();
@@ -86,11 +64,10 @@ export default function TeamShowcase({ people, roleOf = p => p.role }: { people:
     addEventListener('load', toCenter, { once: true });
     let raf = 0;
     const on = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(layout); };
-    const resize = () => { measure(); on(); };
     el.addEventListener('scroll', on, { passive: true });
-    addEventListener('resize', resize);
-    return () => { clearTimeout(t); el.removeEventListener('scroll', on); removeEventListener('resize', resize); removeEventListener('load', toCenter); cancelAnimationFrame(raf); };
-  }, [row, people, layout, measure]);
+    addEventListener('resize', on);
+    return () => { clearTimeout(t); el.removeEventListener('scroll', on); removeEventListener('resize', on); removeEventListener('load', toCenter); cancelAnimationFrame(raf); };
+  }, [row, people, layout]);
 
   // Kéo bằng chuột (máy tính); điện thoại cuộn ngang tự nhiên
   const drag = useRef<{ x: number; left: number; moved: boolean } | null>(null);
