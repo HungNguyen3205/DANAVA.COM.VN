@@ -14,7 +14,7 @@ import { rich } from './rich';
 import { cmsText, ct } from './cms';
 import TeamExplorer from './TeamExplorer';
 import TeamShowcase from './TeamShowcase';
-import { cutoutOf } from '@/lib/team-seed';
+import TeamFlyField from './TeamFlyField';
 import { ArrowRight, Users } from 'lucide-react';
 import { homePartners } from '@/lib/site-queries';
 import { markOf } from '@/lib/partner-marks';
@@ -88,14 +88,9 @@ export default function TeamPage() {
         <div className="tm-dots tm-dots--right" aria-hidden="true" />
         <div className="tm-blob tm-blob--a" aria-hidden="true" />
         <div className="tm-blob tm-blob--b" aria-hidden="true" />
-        {/* Ảnh đại diện bay quanh tiêu đề (trang trí, chỉ màn hình rộng) */}
-        <div className="tm-float" aria-hidden="true">
-          {byGroup(staff).flatMap(g => g.people).slice(1, 7).map(p => {
-            const photo = personPhoto(p), cut = cutoutOf(photo);
-            return <span key={p.id} className="tm-float__item">{photo ? <img src={cut || photo} alt="" style={cut ? undefined : cropStyle(p.crop)} /> : <b>{getStaffInitials(p.name)}</b>}</span>;
-          })}
-        </div>
-        <div className="s-container">
+        <div className="s-container tm-hero__grid">
+          {/* Cột trái: chữ; cột phải: khung ảnh bay 3D (components/site/TeamFlyField.tsx) */}
+          <div className="tm-hero__text">
           <Crumbs data={data} items={[{ href: '/', label: 'Trang chủ' }, { href: '/ve-danava/', label: 'Về DANAVA' }, { label: 'Đội ngũ' }]} />
           <Link className="tm-badge" href="/tuyen-dung/">
             <i aria-hidden="true" /><span {...cmsText('pages.doi-ngu.kicker', 'Dòng chữ nhỏ')}>{copy.kicker}</span>
@@ -113,6 +108,8 @@ export default function TeamPage() {
             <a className="tm-btn tm-btn--ghost" href="#danh-sach-doi-ngu"><span className="tm-btn__play" aria-hidden="true"><Users /></span>{heroList.v}</a>
             <Link className="tm-btn tm-btn--dark" href="/lien-he/">{heroCta.v}</Link>
           </div>
+          </div>
+          <TeamFlyField people={byGroup(staff).flatMap(g => g.people)} />
         </div>
         <TeamShowcase people={byGroup(staff).flatMap(g => g.people)} />
         {logos.length > 0 && (

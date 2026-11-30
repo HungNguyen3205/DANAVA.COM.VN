@@ -394,3 +394,41 @@
 /* Dải ảnh trong suốt (ảnh đã tách nền) → nền màu phía sau chuyển mượt, không bị cắt ngang dưới hai nút */
 .ts-track { background: transparent !important; }
 .ts::before { background: linear-gradient(90deg, #fff, #fff0) !important; }
+
+/* =================== Đầu trang 2 cột: chữ trái + khung ảnh bay 3D phải (kiểu "Who we are") =================== */
+.tm-float { display: none !important; }
+@media (min-width: 1100px) {
+  .tm-hero__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: clamp(40px, 4vw, 72px); align-items: center; text-align: left; }
+  .tm-hero__text .s-crumbs { justify-content: flex-start; }
+  .tm-hero__title { margin-left: 0 !important; max-width: 12ch !important; font-size: clamp(44px, 4.6vw, 72px) !important; }
+  .tm-hero__lead { margin-left: 0 !important; max-width: 46ch !important; }
+  .tm-hero__btns { justify-content: flex-start; }
+  .tm-swoosh { left: 2%; width: 78%; }
+}
+
+/* Khung ảnh bay */
+.tf { position: relative; height: clamp(420px, 40vw, 600px); border-radius: 32px; overflow: hidden; isolation: isolate;
+  background: radial-gradient(60% 55% at 78% 12%, #ffe3b8 0%, transparent 70%), radial-gradient(60% 60% at 12% 92%, #d7e4fb 0%, transparent 70%), linear-gradient(160deg, #f6f8fd 0%, #eceff6 100%);
+  box-shadow: inset 0 0 0 1px #13244f0f, 0 40px 80px -50px #13244f66; }
+.tf::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(75% 75% at 50% 50%, transparent 55%, #eceff6cc 100%); }
+.tf__space { position: absolute; inset: 0; perspective: 640px; perspective-origin: 50% 50%; transform-style: preserve-3d; }
+.tf__item { position: absolute; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); border-radius: 6px; overflow: hidden; background: #fff;
+  box-shadow: 0 6px 14px -6px #13244f59; animation-name: tf-fly; animation-timing-function: linear; animation-iteration-count: infinite; will-change: transform, opacity; }
+.tf__item img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 6%; transform: scale(1.7); transform-origin: 50% 0; }
+@keyframes tf-fly {
+  0% { transform: translateZ(-1500px) rotate(var(--rot)); opacity: 0; }
+  14% { opacity: .95; }
+  86% { opacity: 1; }
+  100% { transform: translateZ(470px) rotate(var(--rot)); opacity: 0; }
+}
+.tf.is-paused .tf__item { animation-play-state: paused; }
+.tf__pause { position: absolute; left: 22px; bottom: 22px; z-index: 3; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; border: 0; background: #ffffffe6; color: #13244f; cursor: pointer; box-shadow: 0 10px 24px -12px #13244f66; transition: transform .2s; }
+.tf__pause:hover { transform: scale(1.06); }
+.tf__pause svg { width: 18px; height: 18px; }
+@media (prefers-reduced-motion: reduce) { .tf__item { animation: none; transform: translateZ(-300px); } }
+@media (max-width: 1099px) { .tf { height: 360px; margin-top: 32px; border-radius: 24px; } }
+@media (min-width: 1100px) {
+  .tm-hero__text .tm-badge { flex-wrap: nowrap; gap: 8px; padding: 6px 8px 6px 12px; font-size: 12.5px; white-space: nowrap; }
+  .tm-hero__text .tm-badge__more { padding-left: 8px; }
+  .tm-hero__title { max-width: none !important; font-size: clamp(44px, 4.1vw, 66px) !important; }
+}
