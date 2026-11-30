@@ -102,9 +102,9 @@ export default function TeamPage() {
         <div className="s-container tm-split">
           <div className="tm-hero__text tm-split__text">
           <Crumbs data={data} items={[{ href: '/', label: 'Trang chủ' }, { href: '/ve-danava/', label: 'Về DANAVA' }, { label: 'Đội ngũ' }]} />
-          <Link className="tm-badge" href="/tuyen-dung/">
-            <i aria-hidden="true" /><span {...cmsText('pages.doi-ngu.kicker', 'Dòng chữ nhỏ')}>{copy.kicker}</span>
-            <span className="tm-badge__more">{staff.length} <span {...badgeMore.a}>{badgeMore.v}</span> <ArrowRight aria-hidden="true" /></span>
+          {/* Nhãn gọn: số thành viên + link Tuyển dụng (bỏ câu khẩu hiệu dài cho đỡ rối) */}
+          <Link className="tm-badge tm-badge--compact" href="/tuyen-dung/">
+            <i aria-hidden="true" /><b>{staff.length}</b> <span {...badgeMore.a}>{badgeMore.v}</span> <ArrowRight aria-hidden="true" />
           </Link>
           <h1 className="tm-hero__title">
             <span {...cmsText('pages.doi-ngu.title', 'Tiêu đề trang', { rich: true })}>{rich(copy.title)}</span>

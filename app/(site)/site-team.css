@@ -556,3 +556,11 @@
   .tm-hero .ts-track { padding-top: 84px !important; padding-bottom: 76px !important; }
 }
 @media (max-width: 380px) { .tm-hero__btns .tm-btn { font-size: 13px; padding: 0 8px; } }
+
+/* Nhãn gọn đầu trang Đội ngũ: ● 14 thành viên · Tuyển dụng → */
+.tm-badge.tm-badge--compact { display: inline-flex !important; flex-direction: row !important; align-items: center; gap: 6px !important; width: auto; max-width: max-content;
+  padding: 6px 14px 6px 12px !important; border-radius: 999px !important; border: 1px solid #f2850e33; background: #fff8ee; font-size: 13px !important; font-weight: 600; color: #8a4a06; }
+.tm-badge--compact > i { display: block !important; width: 7px; height: 7px; }
+.tm-badge--compact b { font-weight: 800; color: #e0650a; }
+.tm-badge--compact svg { width: 14px; height: 14px; transition: transform .2s; }
+.tm-badge--compact:hover svg { transform: translateX(3px); }
