@@ -427,3 +427,11 @@ a.nl-tile:hover .nl-tile__img img { transform: scale(1.05); }
 .vc-brand { top: 9%; }
 .vc-brand img { width: 80%; }
 .vc-photo { top: 34%; height: 49%; }
+
+/* Thẻ chuyên môn trong khung giới thiệu: tách xa nhau, mỗi thẻ một màu nhạt có chấm màu */
+.vc-info .bc__chips { gap: 10px; margin-top: 18px; }
+.vc-info .bc__chips li { display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; border: 0; font-size: 13px; font-weight: 700; }
+.vc-info .bc__chips li::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.vc-info .bc__chips li:nth-child(3n + 1) { background: #fff1de; color: #c25e00; }
+.vc-info .bc__chips li:nth-child(3n + 2) { background: #e8eeff; color: #2b4294; }
+.vc-info .bc__chips li:nth-child(3n + 3) { background: #fde8e1; color: #c2410c; }
