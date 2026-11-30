@@ -287,3 +287,8 @@
 /* Tiêu đề trang Đội ngũ: chữ cam chuyển sắc của thương hiệu */
 .tm-hero__title { color: #f2850e !important; background: linear-gradient(120deg, #f5ae1b 0%, #f2850e 45%, #e0650a 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; padding-bottom: .08em; }
 .tm-hero__title * { -webkit-text-fill-color: transparent; }
+
+/* Ảnh đã tách nền (.is-cut): người nằm ĐÈ lên khung và viền cam, không cần trộn màu */
+.ts-card.is-cut .ts-card__media img { mix-blend-mode: normal; filter: none; }
+.ts-card.is-cut .ts-card__media { overflow: visible; }
+.ts-card.is-cut.is-active::before, .ts-card.is-cut:hover::before { border: 2px solid #f2850e; box-shadow: 0 30px 56px -30px #13244f55; }

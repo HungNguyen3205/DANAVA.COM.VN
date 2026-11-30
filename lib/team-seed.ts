@@ -141,3 +141,14 @@ export function resetSeedStaffBlocks<T extends { seeded?: string[]; blocks?: { s
 export function fillSeedPhotos(staff: Person[]): Person[] {
   return staff.map(p => (!p.image && teamSeedFor(p.id)?.image ? { ...p, image: teamSeedFor(p.id)!.image } : p));
 }
+
+/**
+ * Ảnh đã tách nền (scripts/team-cutouts.mjs → /assets/team/cut/<mã>.webp) cho dải ảnh "người nổi lên khỏi thẻ".
+ * Chỉ dùng khi thành viên vẫn dùng ảnh gốc /assets/team/<mã>.webp; ảnh tải lên sau (chưa tách nền) → null.
+ */
+const TEAM_CUTOUTS = new Set(['doan-thi-ngoc-han', 'dr-shivam-mishra', 'ho-thi-tra-giang', 'le-minh-nga', 'le-tan-thanh', 'nguyen-nam-hung', 'pham-thi-trang',
+  'phan-trong-dong', 'phi-manh-cuong', 'tan-vinh-cong-thuan', 'tien-ngoc', 'tran-danh-dai', 'tran-danh-nam', 'tran-van-nam', 'tran-van-phi']);
+export function cutoutOf(photo: string): string | null {
+  const m = /^\/assets\/team\/([a-z0-9-]+)\.webp$/.exec(photo || '');
+  return m && TEAM_CUTOUTS.has(m[1]) ? `/assets/team/cut/${m[1]}.webp` : null;
+}
