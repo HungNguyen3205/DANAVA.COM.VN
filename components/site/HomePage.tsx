@@ -7,6 +7,10 @@
  * → Ảnh doanh nghiệp → Sản phẩm tự phát triển → Quy trình 7 bước → Cảm nhận → Blogs → Liên hệ. Mỗi mục có icon nét mảnh (components/site/icons.tsx).
  */
 import Link from 'next/link';
+import { cutoutOf, teamGroupOf } from '@/lib/team-seed';
+import { personPhoto } from '@/lib/media';
+import { cropStyle } from '@/lib/image-crop';
+import { getStaffInitials } from '@/lib/staff';
 import { ArrowDown, ArrowRight, ArrowUpRight, AtSign, Globe, Mail, MapPin, Phone, Sparkles } from 'lucide-react';
 import type { SiteData } from '@/lib/content';
 import { getApprovedSocialPosts, isPlatformSourced } from '@/lib/social-feed';
@@ -285,6 +289,44 @@ export default function HomePage({ data }: { data: SiteData }) {
       </section>
 
       <CompanyGallery data={data} />
+
+      {/* Đội ngũ nhân sự: cố vấn → ban lãnh đạo → quản lý & chuyên viên (ảnh tách nền nếu có) */}
+      {(() => {
+        const people = data.staff.filter(p => p.visible);
+        const rows = [
+          people.filter(p => teamGroupOf(p.role) === 'co-van'),
+          people.filter(p => teamGroupOf(p.role) === 'lanh-dao'),
+          people.filter(p => teamGroupOf(p.role) === 'quan-ly' || teamGroupOf(p.role) === 'chuyen-vien')
+        ].filter(r => r.length);
+        if (!rows.length) return null;
+        return (
+          <section className="hb-sec hb-team" id="doi-ngu" aria-labelledby="t-team">
+            <div className="s-container">
+              <div className="hb-team__head">
+                <Eyebrow t={t} k="team.eyebrow" def="Đội ngũ nhân sự DANAVA" />
+                <Title t={t} k="team.title" def="Hội tụ chuyên môn – *Cùng bạn phát triển.*" id="t-team" />
+              </div>
+              {rows.map((row, i) => (
+                <div key={i} className="hb-team__row">
+                  {row.map(p => {
+                    const photo = personPhoto(p), cut = cutoutOf(photo);
+                    return (
+                      <Link key={p.id} className="hb-team__card" href={`/doi-ngu/${p.id}/`}>
+                        <span className="hb-team__media">
+                          {photo ? <img src={cut || photo} alt={`Ảnh ${p.name}`} loading="lazy" style={cut ? undefined : cropStyle(p.crop)} className={cut ? 'is-cut' : ''} /> : <b>{getStaffInitials(p.name.replace(/^(dr|mr|ms|mrs)\.?\s+/i, ''))}</b>}
+                        </span>
+                        <b className="hb-team__name">{p.name}</b>
+                        <small className="hb-team__role">{p.role.split(/\s+[–-]\s+/)[0]}</small>
+                      </Link>
+                    );
+                  })}
+                </div>
+              ))}
+              <div className="hb-team__more"><More t={t} k="team.more" def="Xem toàn bộ đội ngũ" href="/doi-ngu/" /></div>
+            </div>
+          </section>
+        );
+      })()}
 
       {/* Hệ sinh thái sản phẩm */}
       <section className="hb-sec hb-cream" aria-labelledby="t-products">

@@ -452,3 +452,30 @@
   .tm-hero__top { display: flex; flex-direction: column; justify-content: center; min-height: calc(100svh - var(--s-header-h, 72px)); padding-bottom: 56px; }
   .ts { margin-top: 24px !important; }
 }
+
+/* =================== Trang chủ: khối Đội ngũ nhân sự (components/site/HomePage.tsx) =================== */
+.hb-team__head { margin-bottom: 36px; text-align: center; }
+.hb-team__head .hb-eyebrow { justify-content: center; margin-left: auto; margin-right: auto; }
+.hb-team__row { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; margin-top: 26px; }
+.hb-team__card { display: flex; flex-direction: column; align-items: center; width: clamp(150px, 13vw, 200px); color: inherit; text-decoration: none; }
+.hb-team__media { position: relative; display: block; width: 100%; aspect-ratio: 6 / 5; border-radius: 18px; overflow: hidden;
+  background: linear-gradient(180deg, #eef1f7 0%, #e3e8f2 100%); transition: transform .35s var(--s-ease, ease), box-shadow .35s; }
+.hb-team__media img { position: absolute; left: 50%; bottom: 0; width: 86%; height: 100%; object-fit: cover; object-position: 50% 0; transform: translateX(-50%); transition: transform .5s var(--s-ease, ease); }
+.hb-team__media img:not(.is-cut) { left: 0; width: 100%; transform: none; }
+.hb-team__media b { display: grid; place-items: center; height: 100%; font-size: 34px; color: #2b4294; }
+.hb-team__card:hover .hb-team__media { transform: translateY(-5px); box-shadow: 0 22px 40px -26px #13244f80; }
+.hb-team__card:hover .hb-team__media img.is-cut { transform: translateX(-50%) scale(1.05); transform-origin: 50% 100%; }
+.hb-team__name { margin-top: 12px; font-size: 16px; font-weight: 800; color: #13244f; text-align: center; }
+.hb-team__card:hover .hb-team__name { color: #e0650a; }
+.hb-team__role { margin-top: 2px; font-size: 13.5px; color: #66708c; text-align: center; }
+.hb-team__more { display: flex; justify-content: center; margin-top: 34px; }
+@media (max-width: 640px) {
+  .hb-team__row { gap: 12px; margin-top: 18px; }
+  .hb-team__card { width: calc((100% - 12px) / 2); }
+}
+/* Khối rộng hơn trang thường; mỗi hàng nằm trên 1 dòng (thẻ co theo hàng dài nhất, tối đa 7 người) */
+.hb-team > .s-container { max-width: min(1400px, 96vw); }
+@media (min-width: 900px) {
+  .hb-team__row { flex-wrap: nowrap; gap: 16px; }
+  .hb-team__card { width: auto; flex: 0 1 190px; min-width: 0; }
+}
