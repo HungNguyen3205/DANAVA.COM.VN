@@ -309,3 +309,9 @@
 .ts-card__label, .ts-card.is-active .ts-card__label, .ts-card:hover .ts-card__label { background: #ffffff !important; border: 1px solid #eef1f7 !important; box-shadow: 0 10px 24px -14px #13244f59 !important; }
 .ts-card__label small { color: #66708c !important; }
 .ts-card.is-active .ts-card__label small { color: #d4700a !important; }
+
+/* Người ở giữa: to hẳn, vai/thân tràn ra ngoài hai bên khung (đè lên mép thẻ bên cạnh); đầu giữ nguyên chỗ */
+.ts-card.is-cut.is-active .ts-card__media { clip-path: inset(-60% -45% 0 -45% round 0 0 22px 22px); }
+.ts-card.is-cut.is-active .ts-card__media img { transform: scale(1.42) !important; transform-origin: 50% 2% !important; }
+.ts-card.is-active { z-index: 3; }
+.ts-card.is-active .ts-card__label { z-index: 4; }
