@@ -9,7 +9,7 @@ import { STAFF_DEPARTMENTS, getStaffInitials, type StaffDeptId } from '@/lib/sta
 import { staffDetailFor } from '@/lib/blocks';
 import { verifiedProjects } from '@/lib/verified-projects';
 import type { Person, Project } from '@/lib/content';
-import { PageHead, SectionHeading, CtaBand } from './ui';
+import { Crumbs, SectionHeading, CtaBand } from './ui';
 import { pageCopy } from '@/lib/blocks';
 import { rich } from './rich';
 import { cmsText, ct } from './cms';
@@ -99,14 +99,29 @@ export default function TeamPage() {
 
   return (
     <main id="main">
-      <PageHead
-        eyebrow={<span {...cmsText('pages.doi-ngu.kicker', 'Dòng chữ nhỏ')}>{copy.kicker}</span>}
-        title={<span {...cmsText('pages.doi-ngu.title', 'Tiêu đề trang', { rich: true })}>{rich(copy.title)}</span>}
-        lead={copy.lead ? <span {...cmsText('pages.doi-ngu.lead', 'Câu dẫn', { multiline: true })}>{copy.lead}</span> : undefined}
-        crumbs={[{ href: '/', label: 'Trang chủ' }, { href: '/ve-danava/', label: 'Về DANAVA' }, { label: 'Đội ngũ' }]}
-      />
+      {/* Đầu trang + danh sách chung một nền liền mạch (app/(site)/site-team.css) */}
+      <div className="tm-page">
+      <header className="tm-hero">
+        <div className="s-container">
+          <Crumbs data={data} items={[{ href: '/', label: 'Trang chủ' }, { href: '/ve-danava/', label: 'Về DANAVA' }, { label: 'Đội ngũ' }]} />
+          <p className="tm-hero__eyebrow"><span {...cmsText('pages.doi-ngu.kicker', 'Dòng chữ nhỏ')}>{copy.kicker}</span></p>
+          <h1 className="tm-hero__title"><span {...cmsText('pages.doi-ngu.title', 'Tiêu đề trang', { rich: true })}>{rich(copy.title)}</span></h1>
+          {copy.lead && <p className="tm-hero__lead"><span {...cmsText('pages.doi-ngu.lead', 'Câu dẫn', { multiline: true })}>{copy.lead}</span></p>}
+          <div className="tm-hero__meta">
+            <span className="tm-faces" aria-hidden="true">
+              {staff.slice(0, 7).map(p => {
+                const photo = personPhoto(p);
+                return <span key={p.id} className="tm-face">{photo ? <img src={photo} alt="" /> : getStaffInitials(p.name)}</span>;
+              })}
+            </span>
+            <span className="tm-hero__stats">
+              <b>{staff.length}</b> thành viên<i aria-hidden="true">·</i><b>{tabs.length - 1}</b> phòng ban<i aria-hidden="true">·</i>Đà Nẵng, Việt Nam
+            </span>
+          </div>
+        </div>
+      </header>
 
-      <section className="s-section s-section--flush-top" aria-label="Danh sách nhân sự">
+      <section className="tm-list" aria-label="Danh sách nhân sự">
         <div className="s-container">
           {tabs.length > 2 && (
             <div className="s-tabs s-team-tabs" role="tablist" aria-label="Lọc theo phòng ban">
@@ -149,6 +164,8 @@ export default function TeamPage() {
           )}
         </div>
       </section>
+
+      </div>
 
       {projects.length > 0 && (
         <section className="s-section s-section--soft" aria-labelledby="s-team-projects">
