@@ -13,6 +13,10 @@ import { pageCopy } from '@/lib/blocks';
 import { rich } from './rich';
 import { cmsText, ct } from './cms';
 import TeamExplorer from './TeamExplorer';
+import TeamShowcase from './TeamShowcase';
+import { ArrowRight, Users } from 'lucide-react';
+import { homePartners } from '@/lib/site-queries';
+import { markOf } from '@/lib/partner-marks';
 import { TEAM_GROUPS, teamGroupOf, type TeamGroup } from '@/lib/team-seed';
 import { cropStyle } from '@/lib/image-crop';
 
@@ -64,6 +68,11 @@ export default function TeamPage() {
   const pjTitle = t('projects.title', 'Đội ngũ đã cùng làm', 'Tiêu đề');
   const pjLead = t('projects.lead', 'Các dự án triển khai thực tế, có thể đối chiếu trên trang Dự án.', 'Câu dẫn', { multiline: true });
   const pjButton = t('projects.button', 'Tất cả dự án', 'Nút');
+  const heroList = t('hero.list', 'Xem toàn bộ đội ngũ', 'Đầu trang: nút xem danh sách');
+  const heroCta = t('hero.cta', 'Nhận tư vấn', 'Đầu trang: nút liên hệ');
+  const logosTitle = t('hero.logos', 'Đồng hành cùng các thương hiệu', 'Đầu trang: tiêu đề dải logo');
+  // Logo đối tác đã xác minh (giống khối logo trang chủ)
+  const logos = useMemo(() => homePartners(data).filter(c => c.logo).slice(0, 14).map(c => ({ name: c.name, src: markOf(c.logo).src })), [data]);
   const groupText = (g: TeamGroup, label: string, title: string) => ({
     kicker: t(`groups.${g}.kicker`, label, 'Nhóm: dòng chữ nhỏ'),
     title: t(`groups.${g}.title`, title, 'Nhóm: tiêu đề')
@@ -74,26 +83,35 @@ export default function TeamPage() {
       {/* Đầu trang + danh sách chung một nền liền mạch (app/(site)/site-team.css) */}
       <div className="tm-page">
       <header className="tm-hero">
+        <div className="tm-dots tm-dots--left" aria-hidden="true" />
+        <div className="tm-dots tm-dots--right" aria-hidden="true" />
         <div className="s-container">
           <Crumbs data={data} items={[{ href: '/', label: 'Trang chủ' }, { href: '/ve-danava/', label: 'Về DANAVA' }, { label: 'Đội ngũ' }]} />
-          <p className="tm-hero__eyebrow"><span {...cmsText('pages.doi-ngu.kicker', 'Dòng chữ nhỏ')}>{copy.kicker}</span></p>
+          <Link className="tm-badge" href="/tuyen-dung/">
+            <i aria-hidden="true" /><span {...cmsText('pages.doi-ngu.kicker', 'Dòng chữ nhỏ')}>{copy.kicker}</span>
+            <span className="tm-badge__more">{staff.length} thành viên · Tuyển dụng <ArrowRight aria-hidden="true" /></span>
+          </Link>
           <h1 className="tm-hero__title"><span {...cmsText('pages.doi-ngu.title', 'Tiêu đề trang', { rich: true })}>{rich(copy.title)}</span></h1>
           {copy.lead && <p className="tm-hero__lead"><span {...cmsText('pages.doi-ngu.lead', 'Câu dẫn', { multiline: true })}>{copy.lead}</span></p>}
-          <div className="tm-hero__meta">
-            <span className="tm-faces" aria-hidden="true">
-              {staff.slice(0, 7).map(p => {
-                const photo = personPhoto(p);
-                return <span key={p.id} className="tm-face">{photo ? <img src={photo} alt="" style={cropStyle(p.crop)} /> : getStaffInitials(p.name)}</span>;
-              })}
-            </span>
-            <span className="tm-hero__stats">
-              <b>{staff.length}</b> thành viên<i aria-hidden="true">·</i><b>{tabs.length - 1}</b> phòng ban<i aria-hidden="true">·</i>Đà Nẵng, Việt Nam
-            </span>
+          <div className="tm-hero__btns">
+            <a className="tm-btn tm-btn--ghost" href="#danh-sach-doi-ngu"><span className="tm-btn__play" aria-hidden="true"><Users /></span>{heroList.v}</a>
+            <Link className="tm-btn tm-btn--dark" href="/lien-he/">{heroCta.v}</Link>
           </div>
         </div>
+        <TeamShowcase people={byGroup(staff).flatMap(g => g.people)} />
+        {logos.length > 0 && (
+          <div className="tm-logos">
+            <p {...logosTitle.a}>{logosTitle.v}</p>
+            <div className="tm-logos__track" aria-label="Thương hiệu đã đồng hành cùng DANAVA">
+              <div className="tm-logos__run">
+                {[...logos, ...logos].map((l, i) => <img key={i} src={l.src} alt={i < logos.length ? l.name : ''} aria-hidden={i >= logos.length} loading="lazy" />)}
+              </div>
+            </div>
+          </div>
+        )}
       </header>
 
-      <section className="tm-list" aria-label="Danh sách nhân sự">
+      <section className="tm-list" id="danh-sach-doi-ngu" aria-label="Danh sách nhân sự">
         <div className="s-container">
           {tabs.length > 2 && (
             <div className="s-tabs s-team-tabs" role="tablist" aria-label="Lọc theo phòng ban">
