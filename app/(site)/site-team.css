@@ -474,10 +474,15 @@
   .hb-team__card { width: calc((100% - 12px) / 2); }
 }
 /* Khối rộng hơn trang thường; mỗi hàng nằm trên 1 dòng (thẻ co theo hàng dài nhất, tối đa 7 người) */
-.hb-team > .s-container { max-width: min(1400px, 96vw); }
+.hb-team > .s-container { max-width: min(1560px, 98vw); }
 @media (min-width: 900px) {
   .hb-team__row { flex-wrap: nowrap; gap: 16px; }
-  .hb-team__card { width: auto; flex: 0 1 190px; min-width: 0; }
+  .hb-team > .s-container { padding-left: 24px !important; padding-right: 24px !important; }
+  .hb-team__card { width: auto; flex: 0 1 min(180px, 11.2vw); min-width: 0; }
+  /* Hàng ban lãnh đạo: thẻ to hơn hàng cố vấn / nhân viên */
+  .hb-team__row--lead { gap: 18px; }
+  .hb-team__row--lead .hb-team__card { flex-basis: 215px; }
+  .hb-team__row--lead .hb-team__name { font-size: 17px; }
 }
 
 /* =================== Màn hình đầu chia đôi: chữ + số liệu trái, dải ảnh cũ thu nhỏ ở góc phải =================== */

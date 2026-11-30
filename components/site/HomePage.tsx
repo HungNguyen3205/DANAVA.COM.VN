@@ -309,7 +309,7 @@ export default function HomePage({ data }: { data: SiteData }) {
                 <Title t={t} k="team.title" def="Hội tụ chuyên môn – *Cùng bạn phát triển.*" id="t-team" />
               </div>
               {rows.map((row, i) => (
-                <div key={i} className="hb-team__row">
+                <div key={i} className={`hb-team__row${row.some(p => teamGroupOf(p.role) === 'lanh-dao') ? ' hb-team__row--lead' : ''}`}>
                   {row.map(p => {
                     const photo = personPhoto(p), cut = cutoutOf(photo);
                     return (
