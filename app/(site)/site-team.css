@@ -330,3 +330,24 @@
 .ts-card__label b { font-size: 17px; }
 .ts-card__label small { font-size: 14px; }
 @media (max-width: 700px) { .ts { --ts-w: 220px; } .ts-track { gap: 14px; } }
+
+/* =================== Đầu trang Đội ngũ trên điện thoại =================== */
+@media (max-width: 640px) {
+  .tm-hero { padding-top: 18px !important; }
+  .tm-hero .s-crumbs { font-size: 13px; }
+  /* Nhãn: khẩu hiệu 1 dòng + chip nhỏ bên dưới, không vạch ngăn */
+  .tm-badge { flex-direction: column; gap: 8px; margin-top: 16px; padding: 10px 14px 12px; border-radius: 18px; max-width: 100%; text-align: center; }
+  .tm-badge > i { display: none; }
+  .tm-badge > span:first-of-type { font-size: 12.5px; font-weight: 700; line-height: 1.4; color: #13244f; }
+  .tm-badge__more { padding: 4px 12px; border: 0; border-radius: 999px; background: #fff4e5; font-size: 12px; font-weight: 700; color: #c25e00; }
+  /* Tiêu đề, câu dẫn */
+  .tm-hero__title { margin-top: 18px !important; font-size: clamp(34px, 10.5vw, 44px) !important; line-height: 1.06 !important; letter-spacing: -.03em !important; }
+  .tm-hero__lead { margin-top: 14px !important; font-size: 15px !important; line-height: 1.65 !important; }
+  /* Nút: xếp dọc, rộng bằng nhau, tránh vùng nút nổi bên phải */
+  .tm-hero__btns { flex-direction: column; align-items: stretch; gap: 10px; width: min(100%, 300px); margin: 22px auto 0; }
+  .tm-btn { justify-content: center; min-height: 50px; font-size: 15px; }
+  .tm-btn--ghost { padding-left: 22px; }
+  .tm-btn__play { width: 28px; height: 28px; }
+  .tm-dots { opacity: .25; }
+}
+@media (max-width: 640px) { .tm-badge > span:first-of-type, .tm-hero__lead, .tm-hero__title { text-wrap: balance; } }
