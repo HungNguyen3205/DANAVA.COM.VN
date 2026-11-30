@@ -68,24 +68,29 @@ export default function TeamPage() {
   const pjButton = t('projects.button', 'Tất cả dự án', 'Nút');
   const leadKicker = t('groups.leaders.kicker', 'BAN ĐIỀU HÀNH', 'Nhóm: dòng chữ nhỏ');
   const leadTitle = t('groups.leaders.title', 'Những người dẫn dắt DANAVA', 'Nhóm: tiêu đề');
-  const teamKicker = t('groups.team.kicker', 'ĐỘI NGŨ', 'Nhóm: dòng chữ nhỏ');
+  const teamKicker = t('groups.team.kicker', 'ĐỘI NGŨ & CỐ VẤN', 'Nhóm: dòng chữ nhỏ');
   const teamTitle = t('groups.team.title', 'Đồng hành cùng khách hàng mỗi ngày', 'Nhóm: tiêu đề');
-  const advKicker = t('groups.advisors.kicker', 'BAN CỐ VẤN', 'Nhóm: dòng chữ nhỏ');
-  const advTitle = t('groups.advisors.title', 'Chuyên gia đồng hành', 'Nhóm: tiêu đề');
+  const advBadge = t('groups.advisors.badge', 'Cố vấn', 'Nhãn thẻ cố vấn');
 
-  /** Thẻ ảnh dọc: tên, chức danh trên nền ảnh; rê chuột hiện chuyên môn + nút xem hồ sơ. */
-  function Portrait({ p }: { p: Person }) {
+  /**
+   * Thẻ ảnh dọc: tên, chức danh trên nền ảnh; rê chuột hiện chuyên môn + nút xem hồ sơ.
+   * hero = người sáng lập (thẻ lớn 2×2 ô, luôn hiện lời giới thiệu); badge = nhãn góc (mặc định: phòng ban).
+   */
+  function Portrait({ p, hero, badge }: { p: Person; hero?: boolean; badge?: string }) {
     const detail = staffDetailFor(data, p), photo = personPhoto(p);
     return (
-      <article className="tm-card">
+      <article className={`tm-card${hero ? ' tm-card--hero' : ''}${badge ? ' tm-card--advisor' : ''}`}>
         <span className="tm-card__media">
-          {photo ? <img src={photo} alt={`Ảnh ${p.name}`} loading="lazy" /> : <span className="tm-card__ph">{getStaffInitials(p.name)}</span>}
+          {photo ? <img src={photo} alt={`Ảnh ${p.name}`} loading={hero ? 'eager' : 'lazy'} /> : <span className="tm-card__ph">{getStaffInitials(p.name)}</span>}
         </span>
-        <span className="tm-card__dept">{detail.departmentName}</span>
+        <span className="tm-card__dept">{badge || detail.departmentName}</span>
         <div className="tm-card__info">
+          {hero && <p className="tm-card__kicker">{detail.departmentKicker}</p>}
           <h3 className="tm-card__name"><Link className="s-card__cover" href={`/doi-ngu/${p.id}/`}><span {...cmsText(`rec.staff.${p.id}.name`, 'Họ tên', STAFF)}>{p.name}</span></Link></h3>
           <p className="tm-card__role" {...cmsText(`rec.staff.${p.id}.role`, 'Chức vụ', STAFF)}>{p.role}</p>
-          <p className="tm-card__more">{detail.expertise.slice(0, 3).join(' · ')}</p>
+          {hero
+            ? <p className="tm-card__bio">{detail.bio}</p>
+            : <p className="tm-card__more">{detail.expertise.slice(0, 3).join(' · ')}</p>}
           <span className="tm-card__cta"><span {...cardCta.a}>{cardCta.v}</span><ArrowRight aria-hidden="true" /></span>
         </div>
       </article>
@@ -118,62 +123,23 @@ export default function TeamPage() {
 
           {shown.length ? (
             <div className="tm">
-              {/* Người sáng lập: khung lớn ảnh chân dung + lời giới thiệu */}
-              {groups.founder.map(p => {
-                const detail = staffDetailFor(data, p), photo = personPhoto(p);
-                return (
-                  <article key={p.id} className="tm-founder">
-                    <Link href={`/doi-ngu/${p.id}/`} className="tm-founder__photo" aria-label={`Hồ sơ ${p.name}`}>
-                      {photo ? <img src={photo} alt={`Ảnh ${p.name}`} /> : <span>{getStaffInitials(p.name)}</span>}
-                    </Link>
-                    <div className="tm-founder__text">
-                      <p className="tm-kicker">{detail.departmentKicker}</p>
-                      <h2 className="tm-founder__name"><Link href={`/doi-ngu/${p.id}/`}><span {...cmsText(`rec.staff.${p.id}.name`, 'Họ tên', STAFF)}>{p.name}</span></Link></h2>
-                      <p className="tm-founder__role" {...cmsText(`rec.staff.${p.id}.role`, 'Chức vụ', STAFF)}>{p.role}</p>
-                      <blockquote className="tm-founder__bio">{detail.bio}</blockquote>
-                      <ul className="tm-chips">{detail.expertise.slice(0, 4).map((x, i) => <li key={i}>{x}</li>)}</ul>
-                      <Link className="tm-btn" href={`/doi-ngu/${p.id}/`}><span {...cardCta.a}>{cardCta.v}</span><ArrowRight aria-hidden="true" /></Link>
-                    </div>
-                  </article>
-                );
-              })}
-
-              {groups.leaders.length > 0 && (
+              {(groups.founder.length + groups.leaders.length) > 0 && (
                 <section className="tm-group" aria-label={leadTitle.v}>
                   <header className="tm-group__head"><p className="tm-kicker" {...leadKicker.a}>{leadKicker.v}</p><h2 {...leadTitle.a}>{leadTitle.v}</h2></header>
-                  <div className="tm-portraits">
+                  {/* Người sáng lập: thẻ lớn 2×2 ô bên trái; ban điều hành xếp 2×2 bên phải */}
+                  <div className="tm-grid">
+                    {groups.founder.map(p => <Portrait key={p.id} p={p} hero />)}
                     {groups.leaders.map(p => <Portrait key={p.id} p={p} />)}
                   </div>
                 </section>
               )}
 
-              {groups.team.length > 0 && (
+              {(groups.team.length + groups.advisors.length) > 0 && (
                 <section className="tm-group" aria-label={teamTitle.v}>
                   <header className="tm-group__head"><p className="tm-kicker" {...teamKicker.a}>{teamKicker.v}</p><h2 {...teamTitle.a}>{teamTitle.v}</h2></header>
-                  <div className="tm-portraits tm-portraits--team">
+                  <div className="tm-grid">
                     {groups.team.map(p => <Portrait key={p.id} p={p} />)}
-                  </div>
-                </section>
-              )}
-
-              {groups.advisors.length > 0 && (
-                <section className="tm-group" aria-label={advTitle.v}>
-                  <header className="tm-group__head"><p className="tm-kicker" {...advKicker.a}>{advKicker.v}</p><h2 {...advTitle.a}>{advTitle.v}</h2></header>
-                  <div className="tm-advisors">
-                    {groups.advisors.map(p => {
-                      const detail = staffDetailFor(data, p), photo = personPhoto(p);
-                      return (
-                        <Link key={p.id} href={`/doi-ngu/${p.id}/`} className="tm-advisor">
-                          <span className="tm-advisor__photo">{photo ? <img src={photo} alt="" loading="lazy" /> : getStaffInitials(p.name)}</span>
-                          <span className="tm-advisor__text">
-                            <b {...cmsText(`rec.staff.${p.id}.name`, 'Họ tên', STAFF)}>{p.name}</b>
-                            <small {...cmsText(`rec.staff.${p.id}.role`, 'Chức vụ', STAFF)}>{p.role}</small>
-                            <span>{detail.bio}</span>
-                          </span>
-                          <ArrowRight className="tm-advisor__go" aria-hidden="true" />
-                        </Link>
-                      );
-                    })}
+                    {groups.advisors.map(p => <Portrait key={p.id} p={p} badge={advBadge.v} />)}
                   </div>
                 </section>
               )}
