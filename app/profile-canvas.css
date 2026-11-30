@@ -291,7 +291,7 @@ a.nl-tile:hover .nl-tile__img img { transform: scale(1.05); }
 
 /* Mặt sau */
 .vc-back { background: radial-gradient(60% 70% at 30% 40%, #2f4aa8 0%, transparent 70%), radial-gradient(#ffffff1f 1px, transparent 1.4px) 0 0 / 2.2cqw 2.2cqw, linear-gradient(150deg, #1c3170 0%, #13244f 70%); color: #fff; }
-.vc-back__in { position: absolute; z-index: 1; inset: 0 22% 0 12%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.vc-back__in { position: absolute; z-index: 1; inset: 0 15%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .vc-back__in img { width: 72%; height: auto; filter: drop-shadow(0 1cqw 2cqw #0006); }
 .vc-back__in b { margin-top: 1.4cqw; font-size: 2.4cqw; font-weight: 800; letter-spacing: .24em; text-transform: uppercase; color: #ffffff; }
 .vc-back__in span { margin-top: 2.4cqw; padding-top: 2cqw; border-top: .25cqw solid #f2850e; font-size: 3.2cqw; font-weight: 800; line-height: 1.25; color: #ffbf3f; }
