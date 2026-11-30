@@ -258,7 +258,7 @@ a.nl-tile:hover .nl-tile__img img { transform: scale(1.05); }
 
 /* =================== Danh thiếp 2 mặt (components/site/BusinessCard.tsx, tiền tố vc-) ===================
    Thẻ giữ tỉ lệ như bản in; chữ trong thẻ tính theo bề rộng thẻ (cqw). Máy tính: 2 mặt cạnh nhau; khung hẹp: xếp chồng. */
-.vc { display: grid; grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr); gap: clamp(16px, 2.4vw, 28px); align-items: center; max-width: 1180px; margin: 0 auto; }
+.vc { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: clamp(20px, 3vw, 44px); align-items: center; max-width: 1180px; margin: 0 auto; }
 .vc-card { position: relative; container-type: inline-size; aspect-ratio: 1.62; overflow: hidden; border-radius: 3.4cqw; isolation: isolate;
   box-shadow: 0 2px 6px #13244f14, 0 30px 60px -30px #13244f73; }
 .vc-waves { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -299,18 +299,66 @@ a.nl-tile:hover .nl-tile__img img { transform: scale(1.05); }
 .vc-back__in small i { margin: 0 1cqw; font-style: normal; color: #f2850e; }
 
 /* Thông tin dưới thẻ */
-.vc-info { max-width: 1180px; margin: clamp(18px, 2.6vw, 28px) auto 0; padding: clamp(18px, 2.6vw, 28px); border-radius: 24px; background: #fff; border: 1px solid #e9edf6; box-shadow: 0 20px 44px -34px #13244f66; }
+.vc-info { margin: 0; padding: clamp(18px, 2.6vw, 28px); border-radius: 24px; background: #fff; border: 1px solid #e9edf6; box-shadow: 0 20px 44px -34px #13244f66; }
 .vc-btns { display: flex; flex-wrap: wrap; gap: 10px; }
 .vc-bio { margin: 18px 0 0; font-size: 15px; line-height: 1.75; color: #4a5578; }
 .vc-info .bc__chips { margin-top: 14px; }
 
 /* Khung hẹp (điện thoại, bản xem trước): 2 mặt xếp chồng, mặt sau thấp hơn cho đỡ dài */
-@container (max-width: 760px) {
+@container (max-width: 900px) {
   .vc { grid-template-columns: 1fr; }
-  .vc-back { aspect-ratio: 2.4; }
-  .vc-back__in { inset: 0 18% 0 8%; }
-  .vc-back__in img { width: 56%; }
   .vc-btns { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
   .vc-btns .bc__btn { justify-content: center; min-height: 44px; padding: 0 8px; gap: 6px; font-size: 13px; white-space: nowrap; }
 }
-@media print { .vc-card { box-shadow: none; } .vc-btns { display: none; } }
+
+
+/* ---- Sáng tạo hơn: thẻ 3D lật được (CardFlip.tsx), ảnh nhô khỏi khung, sọc thương hiệu, chữ chìm, vệt sáng ép kim ---- */
+.vc-flipwrap { perspective: 1800px; }
+.vc-flip { --rx: 0deg; --ry: 0deg; --flip: 0deg; --peek: 0deg; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.vc-flip.is-flipped { --flip: 180deg; }
+.vc-flip.is-peek { --peek: -28deg; }
+.vc-flip__in { position: relative; transform-style: preserve-3d; transform: rotateX(var(--rx)) rotateY(calc(var(--ry) + var(--flip) + var(--peek)));
+  transition: transform .8s cubic-bezier(.2, .8, .2, 1); }
+.vc-flip:hover .vc-flip__in { transition-duration: .45s; }
+.vc-face { -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.vc-face--back { position: absolute; inset: 0; transform: rotateY(180deg); }
+.vc-face--back .vc-card { height: 100%; aspect-ratio: auto; }
+.vc-fliphint { display: flex; align-items: center; gap: 8px; margin: 16px auto 0; padding: 8px 16px; border: 1px solid #c9d4f5; border-radius: 999px; background: #fff; font: inherit; font-size: 13.5px; font-weight: 700; color: #13244f; cursor: pointer; box-shadow: 0 8px 20px -14px #13244f66; }
+.vc-fliphint svg { width: 16px; height: 16px; color: #e0650a; transition: transform .6s; }
+.vc-fliphint:hover svg { transform: rotate(180deg); }
+.vc-fliphint small { font-size: 12px; font-weight: 600; color: #7a849f; }
+@media (hover: hover) { .vc-fliphint small { display: none; } }
+
+/* Vệt sáng ép kim theo chuột */
+.vc-shine { position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; transition: opacity .4s;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 30%), #ffffff73 0%, transparent 42%),
+    linear-gradient(115deg, transparent 30%, #ffd27a2e 44%, #8fb1ff2e 56%, transparent 70%); background-size: 100% 100%, 220% 100%;
+  background-position: 0 0, calc(var(--mx, 50%) * -1) 0; mix-blend-mode: screen; }
+.vc-flip:hover .vc-shine { opacity: 1; }
+.vc-front .vc-shine { mix-blend-mode: multiply; background: linear-gradient(115deg, transparent 30%, #ffe2b04d 44%, #c9d8ff4d 56%, transparent 70%); background-size: 220% 100%; background-position: calc(var(--mx, 50%) * -1) 0; }
+
+/* Mặt trước: sọc thương hiệu mép trái + chữ DANAVA in chìm */
+.vc-front::before { content: ''; position: absolute; z-index: 2; left: 0; top: 0; bottom: 0; width: 1.1cqw; background: linear-gradient(180deg, #ffbf3f, #f2850e 45%, #2b4294 55%, #13244f); }
+.vc-front__mark { position: absolute; z-index: 0; left: 38%; bottom: 7%; font-size: 15cqw; font-weight: 900; line-height: 1; letter-spacing: .02em; color: transparent; -webkit-text-stroke: .16cqw #2b42941c; pointer-events: none; user-select: none; }
+/* Ảnh tách nền nhô lên khỏi khung */
+.vc-photo { overflow: visible; }
+.vc-photo img.is-cut { height: 118%; clip-path: inset(0 0 0 0 round 0 0 3cqw 3cqw); filter: drop-shadow(0 1cqw 1.4cqw #13244f40); }
+.vc-photo::after { content: ''; position: absolute; inset: auto 8% -1.4cqw; height: 2.6cqw; border-radius: 50%; background: radial-gradient(closest-side, #13244f33, transparent); z-index: -1; }
+/* Biểu tượng liên hệ: ô navy chữ vàng */
+.vc-contact svg { border-radius: .9cqw; background: linear-gradient(135deg, #2b4294, #13244f); color: #ffbf3f; }
+.vc-card .vc-name { background: linear-gradient(90deg, #13244f 0%, #2b4294 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+/* Mặt sau: tên miền dưới cùng */
+.vc-back__in em { margin-top: 2.2cqw; font-size: 1.9cqw; font-style: normal; font-weight: 700; letter-spacing: .2em; color: #ffffff99; }
+
+.vc-info__kicker { margin: 0 0 12px; font-size: 12px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: #e0650a; }
+@media (prefers-reduced-motion: reduce) { .vc-flip__in { transition: none; } }
+@media print {
+  .vc { grid-template-columns: 1fr; } .vc-flip__in { transform: none !important; } .vc-face--back { position: static; transform: none; margin-top: 16px; }
+  .vc-card { box-shadow: none; } .vc-btns, .vc-fliphint, .vc-shine { display: none; }
+}
+
+/* Slogan: mặt trước (dải dưới, cạnh logo) + mặt sau */
+.vc-slogan { position: absolute; z-index: 1; left: 40%; right: 25%; bottom: 9%; margin: 0; font-size: 1.95cqw; font-style: italic; font-weight: 700; line-height: 1.3; color: #2b4294; }
+.vc-slogan b { font-size: 3cqw; line-height: 0; font-style: normal; color: #f2850e; vertical-align: -.6cqw; margin: 0 .3cqw; }
+.vc-back__in q { margin-top: 1.4cqw; font-size: 2.1cqw; font-style: italic; font-weight: 600; color: #ffffffd9; quotes: '“' '”'; }
+.vc-front__mark { bottom: 15%; }

@@ -1,5 +1,5 @@
 /**
- * Hồ sơ năng lực mẫu "Danh thiếp": tấm danh thiếp 2 mặt như bản in (CSS: app/profile-canvas.css, tiền tố vc-)
+ * Hồ sơ năng lực mẫu "Danh thiếp": tấm danh thiếp 2 mặt như bản in, lật 3D được (CardFlip.tsx; CSS: app/profile-canvas.css, tiền tố vc-)
  *  - Mặt trước (nền trắng, dải sóng cam/xanh): ảnh trong khung bo góc + logo, nhóm · phòng ban, họ tên, chức danh,
  *    điện thoại / Zalo / email / địa chỉ / website riêng, mã QR lưu liên hệ.
  *  - Mặt sau (nền navy): logo lớn, khẩu hiệu, nhóm · phòng ban.
@@ -15,10 +15,12 @@ import { getStaffInitials } from '@/lib/staff';
 import { CONTACT } from '@/lib/company';
 import { QrSvg } from './ProfileCanvas';
 import SaveContact from './SaveContact';
+import CardFlip from './CardFlip';
 
 const host = (u: string) => u.replace(/^https:\/\//, '').replace(/\/$/, '');
 const TAGLINE = 'Cùng bạn phát triển';
 const ECOSYSTEM = 'Hệ sinh thái Chuyển đổi số & Wellness';
+const SLOGAN = 'Công nghệ tạo khả năng, con người tạo giá trị.';
 
 /** Dải sóng trang trí mặt trước: góc trên phải + góc dưới trái */
 function FrontWaves() {
@@ -63,9 +65,11 @@ export default function BusinessCard({ card, url, first = true }: { card: TeamCa
   return (
     <div className="bc-wrap">
       <div className="vc">
-        {/* Mặt trước */}
+        <CardFlip label={`danh thiếp ${card.name}`} front={
         <article className="vc-card vc-front" aria-label={`Danh thiếp ${card.name}`}>
           <FrontWaves />
+          <span className="vc-front__mark" aria-hidden="true">DANAVA</span>
+          <span className="vc-shine" aria-hidden="true" />
           <div className="vc-photo">
             {card.photo
               ? <img className={card.cut ? 'is-cut' : ''} src={card.cut || card.photo} alt={`Ảnh ${card.name}`} style={card.cut ? undefined : cropStyle(card.crop)} />
@@ -87,28 +91,30 @@ export default function BusinessCard({ card, url, first = true }: { card: TeamCa
               {card.website && <li><Globe aria-hidden="true" /><a href={card.website} target="_blank" rel="noopener noreferrer">{host(card.website)}</a></li>}
             </ul>
           </div>
+          <p className="vc-slogan"><b aria-hidden="true">“</b>{SLOGAN}<b aria-hidden="true">”</b></p>
           {url && (
             <figure className="vc-qr">
               <QrSvg value={url} label={`Mã QR mở danh thiếp của ${card.name}`} />
               <figcaption>Quét để lưu liên hệ</figcaption>
             </figure>
           )}
-        </article>
-
-        {/* Mặt sau */}
-        <div className="vc-card vc-back" aria-hidden="true">
+        </article>} back={
+        <div className="vc-card vc-back">
           <BackWaves />
+          <span className="vc-shine" aria-hidden="true" />
           <div className="vc-back__in">
             <img src="/assets/danava-logo-light.png" alt="" width={554} height={135} />
             <b>{TAGLINE}</b>
             <span>{ECOSYSTEM}</span>
+            <q>{SLOGAN}</q>
             <small>{kicker}</small>
+            <em>danava.com.vn</em>
           </div>
-        </div>
-      </div>
+        </div>} />
 
-      {/* Thông tin thêm bên dưới thẻ */}
+      {/* Thông tin thêm: cạnh thẻ (máy tính) / dưới thẻ (điện thoại) */}
       <section className="vc-info" aria-label={`Giới thiệu ${card.name}`}>
+        <p className="vc-info__kicker">Giới thiệu</p>
         <div className="vc-btns">
           {tel && <a className="bc__btn bc__btn--main" href={`tel:${tel}`}><Phone aria-hidden="true" />Gọi ngay</a>}
           {tel && <a className="bc__btn" href={zalo} target="_blank" rel="noopener noreferrer"><MessageCircle aria-hidden="true" />Zalo</a>}
@@ -118,6 +124,7 @@ export default function BusinessCard({ card, url, first = true }: { card: TeamCa
         {card.bio && <p className="vc-bio">{card.bio}</p>}
         {card.skills.length > 0 && <ul className="bc__chips">{card.skills.map((s, i) => <li key={i}>{s}</li>)}</ul>}
       </section>
+      </div>
     </div>
   );
 }
