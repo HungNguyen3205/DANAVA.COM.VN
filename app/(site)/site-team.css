@@ -490,15 +490,16 @@
   /* Hàng ban lãnh đạo: thẻ to hơn hàng cố vấn / nhân viên */
   .hb-team__row--lead { gap: 18px; }
   .hb-team__row--lead .hb-team__card { flex-basis: 215px; }
-  .hb-team__row--lead .hb-team__name { font-size: 17px; }
+  .hb-team__row--lead .hb-team__name { font-size: clamp(14px, 1.15vw, 17px); }
   /* Chức danh 1 dòng: được tràn sang khoảng hở giữa các thẻ, quá dài mới cắt "…" */
-  .hb-team__row:not(.hb-team__row--lead) { gap: 28px; }
-  .hb-team__role { max-width: calc(100% + 26px); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hb-team__row:not(.hb-team__row--lead) { --g: clamp(56px, 5vw, 72px); gap: var(--g); }
+  .hb-team__row:not(.hb-team__row--lead) :is(.hb-team__name, .hb-team__role) { max-width: calc(100% + var(--g) - 6px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hb-team__role { font-size: clamp(12px, .95vw, 13px); }
 }
 
 /* =================== Màn hình đầu chia đôi: chữ + số liệu trái, dải ảnh cũ thu nhỏ ở góc phải =================== */
 .tm-hero--split { overflow: hidden; }
-.tm-hero--split > .tm-hero__top { position: relative; z-index: 2; }
+.tm-hero--split > .tm-hero__top { position: relative; z-index: 2; min-height: 0 !important; display: block; }
 /* Mảng màu trang trí: cam góc trên phải, navy mép phải, viên cam nhỏ */
 .tm-shape { position: absolute; z-index: 0; pointer-events: none; }
 .tm-shape--orange { top: -170px; right: -120px; width: min(520px, 38vw); aspect-ratio: 1.45; border-radius: 58% 42% 55% 45% / 52% 60% 40% 48%;
@@ -517,11 +518,11 @@
 .tsp .ts-card__label small { font-size: clamp(14px, 1vw, 16px); }
 .tsp-nav { position: static !important; transform: none !important; margin-top: 34px; display: flex; align-items: center; gap: 14px; }
 .tsp-count { min-width: 52px; text-align: center; font-size: 14px; font-weight: 700; color: #5b6480; font-variant-numeric: tabular-nums; }
-@keyframes tsp-in { from { opacity: 0; transform: translateY(16px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes tsp-in { from { opacity: .4; transform: translateY(16px) scale(.97); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .tsp .ts-card { animation: none; } }
 
 @media (min-width: 1100px) {
-  .tm-hero--split .tm-hero__top { min-height: calc(100svh - var(--s-header-h, 72px) - 24px); padding: 0 0 40px; display: grid; align-content: start; }
+  .tm-hero--split .tm-hero__top { min-height: 0 !important; padding: 0 0 8px; display: block; }
   .tm-hero.tm-hero--split { padding-top: 14px !important; }
   .tm-split { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(20px, 2.5vw, 40px); align-items: center; }
   .tm-hero--split .tm-split__text { max-width: none !important; margin: 0 !important; text-align: left !important; }
@@ -537,8 +538,17 @@
   .tm-hero--split .tm-stat small { text-wrap: balance; }
 }
 @media (max-width: 1099px) {
-  .tm-split__stage { margin-top: 24px; }
+  /* Màn hình nhỏ: bỏ thẻ 1 người (dải ảnh lướt ngay bên dưới đã có đủ mọi người) */
+  .tm-split__stage { display: none; }
   .tsp { --ts-w: clamp(240px, 66vw, 320px); padding-top: 60px; }
   .tm-shape--navy, .tm-pill { display: none; }
   .tm-shape--orange { width: 240px; top: -130px; right: -110px; opacity: .6; }
+}
+
+/* Máy tính bảng (cảm ứng hoặc 700–900px): danh sách 3 cột, màn rộng 4 cột — thẻ không quá to */
+@media (hover: none) and (min-width: 700px), (min-width: 700px) and (max-width: 900px) {
+  .tx-row { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+}
+@media (hover: none) and (min-width: 1000px) {
+  .tx-row { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
 }
