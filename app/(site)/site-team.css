@@ -189,3 +189,21 @@
   .tm-logos__run { gap: 36px; }
   .tm-logos__run img { height: 30px; }
 }
+
+/* =================== Màu thương hiệu DANAVA cho đầu trang Đội ngũ (navy #13244f · xanh #2b4294 · cam #f2850e · vàng #f5ae1b) =================== */
+.tm-hero__title { color: #13244f !important; }
+/* Thẻ chưa chọn: nền xanh nhạt, ảnh ánh navy (duotone) */
+.ts-card { background: #dfe6f7; outline-color: #2b42941f; }
+.ts-card__media { background: linear-gradient(170deg, #eef2fa 0%, #d9e2f6 100%); }
+.ts-card__media img { filter: grayscale(1) sepia(.25) hue-rotate(185deg) saturate(1.6) contrast(1.04); }
+.ts-card__ph { background: radial-gradient(60% 50% at 50% 30%, #3a58c4, transparent 70%), #13244f; }
+/* Thẻ đang chọn / rê chuột: ảnh màu thật trên nền chuyển sắc cam nhạt → xanh nhạt, viền cam */
+.ts-card__media::before { background: radial-gradient(70% 60% at 85% 10%, #ffd88a 0%, transparent 70%), linear-gradient(160deg, #fff1d2 0%, #fde6cf 35%, #eaeefb 75%, #c9d4f5 100%); }
+.ts-card.is-active, .ts-card:hover, .ts-card:focus-visible { box-shadow: 0 30px 60px -26px #13244f80, 0 0 0 2px #f2850e !important; }
+/* Nhãn kính mờ ánh navy; thẻ đang chọn có vạch cam */
+.ts-card__label { border-color: #ffffff59; background: linear-gradient(180deg, #2b429433, #13244fb3); }
+.ts-card.is-active .ts-card__label { background: linear-gradient(180deg, #2b42944d, #13244fd9); box-shadow: inset 3px 0 0 #f2850e; }
+.ts-card.is-active .ts-card__label small, .ts-card:hover .ts-card__label small { color: #ffd88a; opacity: 1; }
+.ts-nav button:hover { color: #f2850e; }
+/* Logo đối tác: ánh navy thay vì xám */
+.tm-logos__run img { filter: grayscale(1) sepia(.3) hue-rotate(185deg) saturate(1.8); opacity: .7; }
