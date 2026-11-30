@@ -6,8 +6,8 @@ import { cleanPage, defaultPage, newBlock, staffPageError, TEMPLATES } from '../
 import { migrateStaffIds, staffSlug, uniqueStaffId, TEAM_SEED } from '../lib/team-seed.ts';
 import { ASSIGNABLE_ROLES, can, canManageProfiles } from '../lib/permissions.ts';
 
-test('đội ngũ mặc định: 14 thành viên theo tài liệu đội ngũ, mã = họ tên không dấu', () => {
-  assert.equal(TEAM_SEED.length, 14);
+test('đội ngũ mặc định: 15 thành viên theo tài liệu đội ngũ, mã = họ tên không dấu', () => {
+  assert.equal(TEAM_SEED.length, 15);
   for (const p of TEAM_SEED) assert.equal(p.id, staffSlug(p.name), `${p.name} → /doi-ngu/${staffSlug(p.name)}/`);
   assert.deepEqual(initial.staff.map(p => p.id), TEAM_SEED.map(p => p.id));
 });
@@ -29,7 +29,7 @@ test('dữ liệu cũ: mã thanh/trang/nam đổi sang mã theo tên, kể cả 
   assert.ok(v.texts?.['rec.staff.le-tan-thanh.name']);
   assert.ok(!v.staff.some(p => p.id === 'thanh'));
   assert.equal(v.staff.find(p => p.id === 'avinash')?.visible, false, 'nhân sự mẫu cũ bị ẩn');
-  assert.equal(v.staff.filter(p => p.visible).length, 14);
+  assert.equal(v.staff.filter(p => p.visible).length, 15);
   // chạy lại: không đổi gì thêm, quản trị viên tự sửa danh sách sau đó được giữ nguyên
   const again = normalizeContent({ ...v, staff: v.staff.slice(0, 3) });
   assert.equal(again.staff.length, 3);
@@ -66,12 +66,14 @@ test('vai trò Nhân viên: chỉ soạn hồ sơ của mình + tải ảnh; qu�
   assert.ok(canManageProfiles('admin') && canManageProfiles('editor') && canManageProfiles('owner'));
 });
 
-test('3 nhóm đội ngũ: 4 cố vấn (gồm Trần Danh Nam), 6 lãnh đạo, 4 quản lý & chuyên viên', async () => {
+test('3 nhóm đội ngũ: 3 cố vấn, 7 lãnh đạo (gồm Trần Danh Nam), 5 quản lý & chuyên viên', async () => {
   const { teamGroupOf, groupOf, TEAM_GROUPS } = await import('../lib/team-seed.ts');
   assert.deepEqual(TEAM_GROUPS.map(g => g.id), ['co-van', 'lanh-dao', 'chuyen-vien']);
-  const count = (g: string) => TEAM_SEED.filter(p => groupOf(p) === g).length;
-  assert.deepEqual([count('co-van'), count('lanh-dao'), count('chuyen-vien')], [4, 6, 4]);
-  assert.equal(groupOf({ id: 'tran-danh-nam', role: 'Quản lý vận hành' }), 'co-van');
+  const count = (g: string) => TEAM_SEED.filter(p => groupOf({ id: p.id, role: p.role }) === g).length;
+  assert.deepEqual([count('co-van'), count('lanh-dao'), count('chuyen-vien')], [3, 7, 5]);
+  assert.equal(groupOf({ id: 'tran-danh-nam', role: 'Quản lý vận hành' }), 'lanh-dao');
+  // Quản trị viên chọn hàng trong admin → ưu tiên hơn chức danh
+  assert.equal(groupOf({ id: 'x', role: 'CTO', group: 'co-van' }), 'co-van');
   assert.equal(teamGroupOf('Trưởng phòng CSKH'), 'quan-ly');
   assert.equal(teamGroupOf('Chuyên viên thiết kế'), 'chuyen-vien');
 });

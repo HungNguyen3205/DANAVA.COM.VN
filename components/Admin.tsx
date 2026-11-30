@@ -25,7 +25,7 @@ import { CAREERS_SAMPLE } from '@/lib/careers';
 import { BLOCK_META, PAGE_NAMES } from './adminBlockConfig';
 import { block, blockDefaults, savedBlock, withBlock, type BlockKey } from '@/lib/blocks';
 import { can } from '@/lib/permissions';
-import { uniqueStaffId } from '@/lib/team-seed';
+import { TEAM_GROUPS, groupOf, uniqueStaffId } from '@/lib/team-seed';
 import { CropButton, FRAMES } from './admin/ImageCrop';
 import { cropStyle } from '@/lib/image-crop';
 import { ContactBook, FormsReport, SourcesReport } from './admin/CustomerReports';
@@ -340,6 +340,7 @@ function AdminWorkspace({ section }: { section: string }) {
                     Hiển thị
                   </label>
                   <button type="button" className="stf-btn" disabled={i === 0} aria-label={`Đưa ${p.name} lên trên`} onClick={() => { const staff = [...draft.staff]; [staff[i - 1], staff[i]] = [staff[i], staff[i - 1]]; setDraft({ ...draft, staff }); }}>↑</button>
+                  <button type="button" className="stf-btn" disabled={i === draft.staff.length - 1} aria-label={`Đưa ${p.name} xuống dưới`} onClick={() => { const staff = [...draft.staff]; [staff[i + 1], staff[i]] = [staff[i], staff[i + 1]]; setDraft({ ...draft, staff }); }}>↓</button>
                   <button type="button" className="stf-btn stf-btn--danger" onClick={() => removePerson(p.id)}>Xóa</button>
                 </div>
               </div>
@@ -350,6 +351,12 @@ function AdminWorkspace({ section }: { section: string }) {
                 </label>
                 <label>Email (công khai)
                   <input maxLength={150} type="email" placeholder="Trống = hello@danava.vn" value={p.email || ''} onChange={(e) => upd({ email: e.target.value.trim() || undefined })} />
+                </label>
+                <label>Hàng hiển thị
+                  <select value={p.group || ''} onChange={(e) => upd({ group: (e.target.value || undefined) as typeof p.group })}>
+                    <option value="">Tự động theo chức danh ({TEAM_GROUPS.find(g => g.id === groupOf({ id: p.id, role: p.role }))?.no}. {TEAM_GROUPS.find(g => g.id === groupOf({ id: p.id, role: p.role }))?.label})</option>
+                    {TEAM_GROUPS.map(g => <option key={g.id} value={g.id}>{g.no}. {g.label}</option>)}
+                  </select>
                 </label>
                 <div className="stf-link">
                   <span>Hồ sơ / danh thiếp</span>

@@ -247,3 +247,7 @@
   .tsr-bar, .tsr-hide-sm { display: none; }
   .tsr-detail, .tsr-maker__row { grid-template-columns: 1fr; }
 }
+/* Hàng liên hệ có thêm ô "Hàng hiển thị" */
+.stf-row--contact { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr) auto; }
+.stf-card select { display: block; width: 100%; margin-top: 6px; padding: 9px 10px; border: 1px solid #d9e2f0; border-radius: 6px; background: #fff; font: inherit; font-size: 13px; color: #233859; }
+@media (max-width: 1100px) { .stf-row--contact { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }

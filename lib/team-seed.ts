@@ -7,7 +7,7 @@
 import type { Person } from './content';
 
 export type TeamGroup = 'lanh-dao' | 'co-van' | 'quan-ly' | 'chuyen-vien';
-export type TeamSeed = Person & { bio: string; dept: 'ky-thuat' | 'truyen-thong' | 'kinh-doanh' | 'van-hanh'; skills: string[]; group: TeamGroup };
+export type TeamSeed = Omit<Person, 'group'> & { bio: string; dept: 'ky-thuat' | 'truyen-thong' | 'kinh-doanh' | 'van-hanh'; skills: string[]; group: TeamGroup };
 
 /** Đổi giá trị này khi cập nhật đội ngũ mặc định → dữ liệu đã lưu được cập nhật lại đúng một lần. */
 export const TEAM_SEED_MARK = 'team-danava-2026-11-30';
@@ -31,13 +31,14 @@ export function teamGroupOf(role: string): TeamGroup {
 }
 
 /** Xếp riêng một số thành viên vào nhóm khác với chức danh (theo yêu cầu ban lãnh đạo). */
-const GROUP_OVERRIDES: Record<string, TeamGroup> = { 'tran-danh-nam': 'co-van' };
+const GROUP_OVERRIDES: Record<string, TeamGroup> = { 'tran-danh-nam': 'lanh-dao' };
 /**
  * Nhóm hiển thị của một người: xếp riêng (GROUP_OVERRIDES) → theo chức danh;
  * "quản lý" hiển thị chung nhóm III với chuyên viên.
  */
-export function groupOf(p: { id: string; role: string }): TeamGroup {
-  const g = GROUP_OVERRIDES[p.id] || teamGroupOf(p.role);
+export function groupOf(p: { id: string; role: string; group?: TeamGroup }): TeamGroup {
+  // Quản trị viên chọn hàng (admin → Hồ sơ thương hiệu → Đội ngũ) → ưu tiên; không chọn → xếp riêng / theo chức danh
+  const g = p.group || GROUP_OVERRIDES[p.id] || teamGroupOf(p.role);
   return g === 'quan-ly' ? 'chuyen-vien' : g;
 }
 
@@ -75,7 +76,9 @@ const ROWS: Row[] = [
   ['nguyen-nam-hung', 'Nguyễn Nam Hùng', 'Chuyên viên phát triển phần mềm – IT Developer', 'ky-thuat', img('nguyen-nam-hung'), ['Lập trình', 'Phát triển ứng dụng', 'Tích hợp hệ thống'],
     'Có chuyên môn trong lập trình, phát triển ứng dụng và tích hợp hệ thống. Anh tham gia xây dựng, bảo trì và tối ưu các sản phẩm công nghệ thuộc hệ sinh thái DANAVA.'],
   ['doan-thi-ngoc-han', 'Đoàn Thị Ngọc Hân', 'Chuyên viên kiểm thử phần mềm – Software Tester', 'ky-thuat', img('doan-thi-ngoc-han'), ['Kiểm thử chức năng', 'Trải nghiệm người dùng', 'Kiểm soát chất lượng'],
-    'Có chuyên môn về kiểm thử chức năng, đánh giá trải nghiệm người dùng và kiểm soát chất lượng phần mềm. Chị phối hợp cùng đội ngũ kỹ thuật để đảm bảo sản phẩm hoạt động ổn định và đáp ứng yêu cầu khách hàng.']
+    'Có chuyên môn về kiểm thử chức năng, đánh giá trải nghiệm người dùng và kiểm soát chất lượng phần mềm. Chị phối hợp cùng đội ngũ kỹ thuật để đảm bảo sản phẩm hoạt động ổn định và đáp ứng yêu cầu khách hàng.'],
+  ['ngo-tien-ngoc', 'Ngô Tiến Ngọc', 'Chuyên viên Quảng cáo – Advertising Specialist', 'truyen-thong', img('ngo-tien-ngoc'), ['Quảng cáo trực tuyến', 'Tối ưu chiến dịch', 'Nhắm khách hàng mục tiêu'],
+    'Phụ trách triển khai, quản lý và tối ưu các chiến dịch quảng cáo trực tuyến, giúp doanh nghiệp tiếp cận đúng khách hàng mục tiêu, nâng cao nhận diện thương hiệu và hiệu quả chuyển đổi.']
 ];
 
 export const TEAM_SEED: TeamSeed[] = ROWS.map(([id, name, role, dept, image, skills, bio]) => ({ id, name, role, visible: true, image, dept, skills, bio, group: teamGroupOf(role) }));
@@ -88,8 +91,18 @@ const RETIRED = ['avinash', 'thong'];
  * người đã có (cùng mã) được cập nhật họ tên/chức danh/ảnh và xếp theo thứ tự tài liệu; người mới thêm vào;
  * hai nhân sự mẫu cũ bị ẩn; người quản trị viên tự thêm được giữ ở cuối. Sau lần này danh sách do quản trị viên quyết định.
  */
+/** Thành viên bổ sung sau đợt đội ngũ đầu tiên: thêm một lần vào dữ liệu đã lưu (xóa sau đó thì không thêm lại). */
+export const TEAM_ADD_MARK = 'team-add-ngo-tien-ngoc-2026-11-30';
+const ADDED_MEMBERS = ['ngo-tien-ngoc'];
+function addMembers(staff: Person[], seeded: string[] | undefined): Person[] {
+  if ((seeded || []).includes(TEAM_ADD_MARK)) return staff;
+  const add = TEAM_SEED.filter(x => ADDED_MEMBERS.includes(x.id) && !staff.some(p => p.id === x.id))
+    .map(({ id, name, role, visible, image }) => ({ id, name, role, visible, image }));
+  return add.length ? [...staff, ...add] : staff;
+}
+
 export function seedTeam(staff: Person[], seeded: string[] | undefined): Person[] {
-  if ((seeded || []).includes(TEAM_SEED_MARK)) return fillSeedPhotos(staff);
+  if ((seeded || []).includes(TEAM_SEED_MARK)) return fillSeedPhotos(addMembers(staff, seeded));
   const byId = new Map(staff.map(p => [p.id, p]));
   const out: Person[] = TEAM_SEED.map(({ id, name, role, visible, image }) => ({ ...(byId.get(id) || {}), id, name, role, visible, image }));
   for (const p of staff) if (!out.some(x => x.id === p.id)) out.push(RETIRED.includes(p.id) ? { ...p, visible: false } : p);
@@ -170,7 +183,7 @@ export function fillSeedPhotos(staff: Person[]): Person[] {
  * Chỉ dùng khi thành viên vẫn dùng ảnh gốc /assets/team/<mã>.webp; ảnh tải lên sau (chưa tách nền) → null.
  */
 const TEAM_CUTOUTS = new Set(['doan-thi-ngoc-han', 'dr-shivam-mishra', 'ho-thi-tra-giang', 'le-minh-nga', 'le-tan-thanh', 'nguyen-nam-hung', 'pham-thi-trang',
-  'phan-trong-dong', 'phi-manh-cuong', 'tan-vinh-cong-thuan', 'tien-ngoc', 'tran-danh-dai', 'tran-danh-nam', 'tran-van-nam', 'tran-van-phi']);
+  'ngo-tien-ngoc', 'phan-trong-dong', 'phi-manh-cuong', 'tan-vinh-cong-thuan', 'tran-danh-dai', 'tran-danh-nam', 'tran-van-nam', 'tran-van-phi']);
 export function cutoutOf(photo: string): string | null {
   const m = /^\/assets\/team\/([a-z0-9-]+)\.webp$/.exec(photo || '');
   return m && TEAM_CUTOUTS.has(m[1]) ? `/assets/team/cut/${m[1]}.webp` : null;
