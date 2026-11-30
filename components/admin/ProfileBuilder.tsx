@@ -7,10 +7,12 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AlignCenter, AlignLeft, AlignRight, ArrowDown, ArrowUp, BarChart3, Code2, Copy, FileUp, ExternalLink, Eye, EyeOff, LayoutGrid, Monitor,
+  AlignCenter, AlignLeft, IdCard, AlignRight, ArrowDown, ArrowUp, BarChart3, Code2, Copy, FileUp, ExternalLink, Eye, EyeOff, LayoutGrid, Monitor,
   Phone, Plus, RotateCcw, Smartphone, Sparkles, Star, Trash2, Type, User, X
 } from 'lucide-react';
 import ProfileCanvas from '../site/ProfileCanvas';
+import BusinessCard from '../site/BusinessCard';
+import type { TeamCard } from '@/lib/team-card';
 import MediaPicker, { LibraryButton, uploadMedia } from '../MediaPicker';
 import { CropButton, FRAMES } from './ImageCrop';
 import { cropStyle } from '@/lib/image-crop';
@@ -23,7 +25,7 @@ import {
 } from '@/lib/staff-page';
 
 type Member = { id: string; name: string; role: string; visible: boolean; photo: string; crop?: string; birthday?: string; hasPage?: boolean; published?: boolean; updatedAt?: number; updatedBy?: string };
-type Loaded = { member: Member; page: StaffPage; published: boolean; updatedAt: number; updatedBy: string; isDefault: boolean };
+type Loaded = { member: Member; page: StaffPage; published: boolean; updatedAt: number; updatedBy: string; isDefault: boolean; card: TeamCard };
 
 const ICONS: Record<string, typeof User> = { user: User, text: Type, chart: BarChart3, star: Star, grid: LayoutGrid, phone: Phone, code: Code2 };
 const ALIGN_ICON = { left: AlignLeft, center: AlignCenter, right: AlignRight } as const;
@@ -122,7 +124,8 @@ function Editor({ id, canSwitch, onBack }: { id: string; canSwitch: boolean; onB
   const load = useCallback(() => {
     setError('');
     call<Loaded>(`/api/admin/staff-pages/?id=${encodeURIComponent(id)}`).then(v => {
-      setLoaded(v); setPage(v.page); setPublished(v.published); setSel(v.page.blocks[0]?.id || '');
+      const page = { ...v.page, layout: v.page.layout || (v.isDefault ? 'card' as const : 'blocks' as const), website: v.page.website || '' };
+      setLoaded({ ...v, page }); setPage(page); setPublished(v.published); setSel(v.page.blocks[0]?.id || '');
     }).catch(e => setError(e.message));
   }, [id]);
   useEffect(load, [load]);
@@ -191,6 +194,7 @@ function Editor({ id, canSwitch, onBack }: { id: string; canSwitch: boolean; onB
   }
 
   const m = loaded.member;
+  const isCard = page.layout === 'card';
   return (
     <div className="nlb">
       <header className="nlb-top admin-panel">
@@ -213,12 +217,50 @@ function Editor({ id, canSwitch, onBack }: { id: string; canSwitch: boolean; onB
         {msg && <p className="adm-inline-msg nlb-top__msg" role="status">{msg}</p>}
       </header>
 
+      <section className="admin-panel nlb-mode">
+        <b>Mẫu hồ sơ</b>
+        <span className="nlb-seg" role="radiogroup" aria-label="Mẫu hồ sơ">
+          <button type="button" role="radio" aria-checked={isCard} aria-pressed={isCard} onClick={() => setPage({ ...page, layout: 'card' })}><IdCard size={15} /> Danh thiếp (đơn giản)</button>
+          <button type="button" role="radio" aria-checked={!isCard} aria-pressed={!isCard} onClick={() => setPage({ ...page, layout: 'blocks' })}><LayoutGrid size={15} /> Trang nhiều khung</button>
+        </span>
+        <small className="field-note">{isCard
+          ? 'Một tấm danh thiếp gọn: ảnh, chức danh, giới thiệu, chuyên môn, liên hệ, mã QR, lưu danh bạ. Muốn giới thiệu thêm thì gắn link website riêng.'
+          : 'Tự ghép trang từ 7 khung mẫu: chia khung, căn lề, màu nền, nhập HTML/CSS.'}</small>
+      </section>
+
+      {isCard ? (
+        <div className="nlb-body">
+          <aside className="nlb-side">
+            <AvatarPanel member={m} onSaved={(photo, crop) => setLoaded({ ...loaded, member: { ...m, photo, crop }, card: { ...loaded.card, photo, crop, cut: '' } })} />
+            <section className="admin-panel adm-form">
+              <h3>Website riêng <small>(không bắt buộc)</small></h3>
+              <label>Đường dẫn
+                <input type="url" inputMode="url" maxLength={300} placeholder="https://ten-cua-ban.com" value={page.website || ''}
+                  onChange={e => setPage({ ...page, website: e.target.value.trim() })} />
+              </label>
+              <p className="field-note">Hiện thành nút “Website riêng” trên danh thiếp. Họ tên, chức danh, giới thiệu, chuyên môn và số điện thoại/email lấy từ <b>Hồ sơ thương hiệu → Đội ngũ</b> (quản trị viên cập nhật).</p>
+            </section>
+          </aside>
+          <section className="nlb-preview">
+            <div className="nlb-preview__bar">
+              <span><Sparkles size={15} /> Xem trước danh thiếp</span>
+              <span className="nlb-seg">
+                <button type="button" aria-pressed={device === 'desktop'} onClick={() => setDevice('desktop')}><Monitor size={15} /> Máy tính</button>
+                <button type="button" aria-pressed={device === 'phone'} onClick={() => setDevice('phone')}><Smartphone size={15} /> Điện thoại</button>
+              </span>
+            </div>
+            <div className={`nlb-stage nlb-stage--${device} nlb-stage--card`}>
+              <BusinessCard card={{ ...loaded.card, website: /^https:\/\/[^\s]+\.[a-z]{2,}/i.test(page.website || '') ? page.website! : '' }} url={url} first={false} />
+            </div>
+          </section>
+        </div>
+      ) : (
       <div className="nlb-body">
         <aside className="nlb-side">
           <AvatarPanel member={m} onSaved={(photo, crop) => {
-            setLoaded({ ...loaded, member: { ...m, photo, crop } });
+            setLoaded({ ...loaded, member: { ...m, photo, crop }, card: { ...loaded.card, photo, crop, cut: '' } });
             // Ảnh bìa đang dùng ảnh đại diện cũ (hoặc chưa có ảnh) → đổi theo ảnh mới
-            setPage(cur => ({ blocks: cur.blocks.map(b => (b.type === 'hero' && (!b.image || b.image === m.photo) ? { ...b, image: photo, crop } : b)) }));
+            setPage(cur => ({ ...cur, blocks: cur.blocks.map(b => (b.type === 'hero' && (!b.image || b.image === m.photo) ? { ...b, image: photo, crop } : b)) }));
           }} />
           <section className="admin-panel nlb-list">
             <div className="nlb-list__head">
@@ -275,6 +317,7 @@ function Editor({ id, canSwitch, onBack }: { id: string; canSwitch: boolean; onB
           </div>
         </section>
       </div>
+      )}
 
       {adding && <TemplatePicker onPick={add} onClose={() => setAdding(false)} />}
     </div>

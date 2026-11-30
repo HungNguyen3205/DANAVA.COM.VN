@@ -190,3 +190,57 @@ a.nl-tile:hover .nl-tile__img img { transform: scale(1.05); }
 .nl-b--html { padding: clamp(14px, 2vw, 24px); }
 /* Xuống dòng trong ô nhập được giữ nguyên */
 .nl-tile__text, .nl-stat dd, .nl-hero__sub, .nl-title, .nl-hero__name { white-space: pre-line; }
+
+/* =================== Hồ sơ mẫu "Danh thiếp" (components/site/BusinessCard.tsx) =================== */
+.bc { position: relative; display: grid; grid-template-columns: minmax(260px, 340px) 1fr; max-width: 980px; margin: 0 auto; border-radius: 28px; overflow: hidden; background: #fff;
+  border: 1px solid #e4e8f2; box-shadow: 0 2px 6px #18234f0a, 0 40px 80px -40px #13244f73; font-family: var(--font-sans, 'Be Vietnam Pro', system-ui, sans-serif); color: #18234f; }
+.bc *, .bc *::before, .bc *::after { box-sizing: border-box; }
+/* Cột trái: nền navy thương hiệu, vòng cam, ảnh người */
+.bc__side { position: relative; min-height: 420px; overflow: hidden; background: radial-gradient(80% 60% at 20% 0%, #3a58c4 0%, transparent 70%), linear-gradient(160deg, #2b4294 0%, #13244f 70%); }
+.bc__side::after { content: ''; position: absolute; inset: auto -30% -40% auto; width: 120%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #f2850e33, transparent 60%); pointer-events: none; }
+.bc__logo { position: absolute; top: 22px; left: 24px; z-index: 2; width: 128px; height: auto; }
+.bc__ring { position: absolute; left: 50%; bottom: 16%; width: 78%; aspect-ratio: 1; border-radius: 50%; transform: translateX(-50%); border: 2px solid #f5ae1b88; box-shadow: 0 0 0 14px #ffffff0d, 0 0 0 30px #ffffff08; }
+.bc__photo { position: absolute; left: 50%; bottom: 0; z-index: 1; width: 92%; height: 84%; object-fit: cover; object-position: 50% 0; transform: translateX(-50%); }
+.bc__photo:not(.is-cut) { width: 100%; height: 100%; left: 0; transform: none; }
+.bc__ph { position: absolute; inset: 0; display: grid; place-items: center; font-size: 72px; font-weight: 800; color: #fff; }
+/* Cột phải: thông tin */
+.bc__main { position: relative; padding: clamp(26px, 3.4vw, 44px) clamp(24px, 3.4vw, 44px) clamp(24px, 3vw, 36px); padding-right: clamp(24px, 14vw, 190px); }
+.bc__kicker { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #c25e00; }
+.bc__kicker i { margin: 0 8px; font-style: normal; color: #c9d4f5; }
+.bc__name { position: relative; margin: 8px 0 0; padding-bottom: 12px; font-size: clamp(28px, 3.4vw, 40px); line-height: 1.1; font-weight: 800; letter-spacing: -.02em; color: #13244f; }
+.bc__name::after { content: ''; position: absolute; left: 0; bottom: 0; width: 48px; height: 4px; border-radius: 4px; background: linear-gradient(90deg, #ffbf3f, #f2850e); }
+.bc__role { margin: 12px 0 0; font-size: 16px; font-weight: 700; color: #2b4294; }
+.bc__bio { margin: 14px 0 0; font-size: 15px; line-height: 1.75; color: #4a5578; }
+.bc__chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 0; padding: 0; list-style: none; }
+.bc__chips li { padding: 5px 12px; border-radius: 999px; border: 1px solid #c9d4f5; font-size: 12.5px; font-weight: 600; color: #2b4294; }
+.bc__contact { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; margin: 20px 0 0; padding: 16px 0 0; border-top: 1px dashed #e4e8f2; list-style: none; }
+.bc__contact li { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 14.5px; }
+.bc__contact svg { flex-shrink: 0; width: 34px; height: 34px; padding: 8px; border-radius: 10px; background: #fff4e3; color: #e0650a; }
+.bc__contact a { overflow: hidden; color: #13244f; font-weight: 600; text-decoration: none; white-space: nowrap; text-overflow: ellipsis; }
+.bc__contact a:hover { color: #e0650a; }
+.bc__btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.bc__btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1.5px solid #c9d4f5; background: #fff; font: inherit; font-size: 14px; font-weight: 700; color: #13244f; text-decoration: none; cursor: pointer; transition: transform .2s; }
+.bc__btn svg { width: 17px; height: 17px; }
+.bc__btn:hover { transform: translateY(-2px); }
+.bc__btn--main { border-color: transparent; background: linear-gradient(135deg, #ffbf3f, #f2850e); color: #2a1500; box-shadow: 0 10px 24px -10px #f2850ecc; }
+/* Mã QR ở góc */
+.bc__qr { position: absolute; top: clamp(24px, 3vw, 36px); right: clamp(20px, 3vw, 36px); margin: 0; padding: 10px; border-radius: 16px; background: #fff; border: 1px solid #e4e8f2; box-shadow: 0 14px 30px -18px #13244f55; text-align: center; }
+.bc__qr .nl-qr { width: 112px; height: 112px; }
+.bc__qr figcaption { margin-top: 6px; font-size: 11.5px; font-weight: 700; color: #13244f; }
+/* Bố cục theo bề rộng khung chứa (trang thật hay bản xem trước trong admin đều đúng) */
+.bc-wrap { container-type: inline-size; }
+.bc__main { padding-right: 190px; }
+@container (max-width: 820px) {
+  .bc { grid-template-columns: 1fr; }
+  .bc__side { min-height: 340px; }
+  .bc__main { padding-right: clamp(22px, 5cqw, 32px); }
+  .bc__qr { position: static; width: fit-content; margin: 0 auto 26px; }
+  .bc__contact { grid-template-columns: 1fr; }
+}
+@media print { .bc { box-shadow: none; } .bc__btns { display: none; } }
+/* Danh thiếp: cột ảnh nền sáng (ảnh tách nền không lộ viền trắng), email/website trọn dòng */
+.bc__side { background: radial-gradient(70% 55% at 80% 8%, #ffe3b8 0%, transparent 70%), radial-gradient(70% 60% at 10% 100%, #d7e4fb 0%, transparent 70%), linear-gradient(170deg, #fffaf2 0%, #eef2fa 100%); }
+.bc__side::after { background: radial-gradient(circle, #f2850e1f, transparent 60%); }
+.bc__ring { border-color: #f2850e66; box-shadow: 0 0 0 14px #f2850e0d, 0 0 0 30px #2b42940a; }
+.bc__contact li.is-wide { grid-column: 1 / -1; }
+.bc .bc__name { margin: 8px 0 0 !important; font-size: clamp(28px, 4.2cqw, 40px) !important; line-height: 1.1 !important; font-weight: 800 !important; color: #13244f !important; }

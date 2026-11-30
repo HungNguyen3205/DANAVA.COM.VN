@@ -4,7 +4,7 @@ import { seo, jsonLD, siteURL, breadcrumbLD, ORG_ID } from '@/lib/seo';
 import { personPhoto } from '@/lib/media';
 import MemberProfile from '@/components/site/MemberProfile';
 import { publicStaffPage } from '@/lib/staff-pages-db';
-import { defaultPage } from '@/lib/staff-page';
+import { teamCard } from '@/lib/team-card';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -37,8 +37,9 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     notFound();
   }
 
-  // Hồ sơ năng lực: bản thành viên tự soạn (đã bật hiển thị) hoặc hồ sơ tự động (lib/staff-page.ts defaultPage)
-  const page = (await publicStaffPage(person.id)) || defaultPage(person, personPhoto(person));
+  // Hồ sơ năng lực: trang nhiều khung thành viên tự soạn (đã bật hiển thị); còn lại → mẫu danh thiếp
+  const saved = await publicStaffPage(person.id);
+  const card = saved?.layout === 'blocks' ? undefined : teamCard(data, person, saved?.website || '');
 
   const schema = {
     '@context': 'https://schema.org',
@@ -59,7 +60,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLD(breadcrumbLD([{ label: 'Trang chủ', href: '/' }, { label: 'Đội ngũ', href: '/doi-ngu/' }, { label: person.name, href: `/doi-ngu/${slug}/` }])) }}
       />
-      <MemberProfile page={page} name={person.name} url={`${siteURL}/doi-ngu/${slug}/`} />
+      <MemberProfile page={saved} card={card} name={person.name} url={`${siteURL}/doi-ngu/${slug}/`} />
     </>
   );
 }

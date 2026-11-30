@@ -9,6 +9,7 @@ import { personPhoto } from '@/lib/media';
 import { defaultPage, staffPageError, type StaffPage } from '@/lib/staff-page';
 import { deleteStaffPage, getStaffPage, listStaffPages, saveStaffPage } from '@/lib/staff-pages-db';
 import { staffIdOf } from '@/lib/users';
+import { teamCard } from '@/lib/team-card';
 import { BIRTHDAY, birthdays, setBirthday } from '@/lib/staff-private';
 
 export const runtime = 'nodejs';
@@ -49,9 +50,11 @@ export async function GET(req: Request) {
   if (!person) return bad('Không tìm thấy thành viên này trong Đội ngũ.', 404);
   const stored = await getStaffPage(id);
   const member = { id: person.id, name: person.name, role: person.role, visible: person.visible, photo: personPhoto(person), crop: person.crop || '', birthday: bdays[person.id] || '' };
+  // Dữ liệu danh thiếp (xem trước mẫu "Danh thiếp" trong trình soạn)
+  const card = teamCard(data, person, stored?.page.website || '');
   return NextResponse.json(stored
-    ? { member, page: stored.page, published: stored.published, updatedAt: stored.updatedAt, updatedBy: stored.updatedBy, isDefault: false }
-    : { member, page: defaultPage(person, personPhoto(person)), published: false, updatedAt: 0, updatedBy: '', isDefault: true }, { headers: noStore });
+    ? { member, page: stored.page, published: stored.published, updatedAt: stored.updatedAt, updatedBy: stored.updatedBy, isDefault: false, card }
+    : { member, page: defaultPage(person, personPhoto(person)), published: false, updatedAt: 0, updatedBy: '', isDefault: true, card }, { headers: noStore });
 }
 
 /** Lưu: { id, page, published } */

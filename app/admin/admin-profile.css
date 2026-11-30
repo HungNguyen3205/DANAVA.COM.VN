@@ -146,3 +146,13 @@
 .nlb-bday { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-weight: 600; color: #13244f; }
 .nlb-bday small { font-weight: 400; color: #66708c; }
 .nlb-bday input { width: 76px; }
+
+/* Chọn mẫu hồ sơ: Danh thiếp / Trang nhiều khung */
+.nlb-mode { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.nlb-mode > b { color: #13244f; }
+.nlb-mode .nlb-seg button { display: inline-flex; align-items: center; gap: 6px; }
+.nlb-mode > small { flex-basis: 100%; margin: 0; }
+.nlb-stage--card { padding: 22px; }
+.nlb-stage--phone.nlb-stage--card .bc { grid-template-columns: 1fr; }
+.nlb-stage--phone.nlb-stage--card .bc__qr { position: static; width: fit-content; margin: 0 auto 20px; }
+.nlb-stage--phone.nlb-stage--card .bc__main { padding-right: 22px; }

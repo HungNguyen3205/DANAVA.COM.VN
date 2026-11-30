@@ -21,11 +21,12 @@ export async function getStaffPage(staffId: string): Promise<StoredPage | null> 
   return r ? toStored(r) : null;
 }
 
-/** Hồ sơ đang hiển thị trên website (null khi chưa soạn, đang tắt hoặc không đọc được database). */
+/** Hồ sơ đang hiển thị trên website (null khi chưa soạn, đang tắt hoặc không đọc được database → website hiện danh thiếp tự động). */
 export async function publicStaffPage(staffId: string): Promise<StaffPage | null> {
   try {
     const s = await getStaffPage(staffId);
-    return s?.published && s.page.blocks.some(b => !b.hidden) ? s.page : null;
+    if (!s?.published) return null;
+    return s.page.layout === 'card' || s.page.blocks.some(b => !b.hidden) ? s.page : null;
   } catch { return null; }
 }
 

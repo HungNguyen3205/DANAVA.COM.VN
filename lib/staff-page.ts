@@ -28,7 +28,11 @@ export type ProfileBlock = {
   html: string;
   items: ProfileItem[];
 };
-export type StaffPage = { blocks: ProfileBlock[] };
+/**
+ * layout: 'card' = danh thiếp gọn (mặc định — thông tin lấy từ Đội ngũ + website riêng nếu có);
+ *         'blocks' = trang nhiều khung tự thiết kế.
+ */
+export type StaffPage = { blocks: ProfileBlock[]; layout?: 'card' | 'blocks'; website?: string };
 
 /* ------------------------------------------------------------------ Mẫu khung */
 type FieldKey = 'kicker' | 'heading' | 'sub' | 'body' | 'image' | 'phone' | 'zalo' | 'email' | 'link' | 'linkLabel';
@@ -176,7 +180,9 @@ const email = (v: unknown) => typeof v === 'string' && (v === '' || (/^[^\s@<>"]
 /** Lỗi đầu tiên (tiếng Việt) hoặc null khi hợp lệ. */
 export function staffPageError(v: unknown): string | null {
   if (!v || typeof v !== 'object' || !Array.isArray((v as StaffPage).blocks)) return 'Dữ liệu hồ sơ không hợp lệ.';
-  const blocks = (v as StaffPage).blocks;
+  const pg = v as StaffPage, blocks = pg.blocks;
+  if (pg.layout !== undefined && pg.layout !== 'card' && pg.layout !== 'blocks') return 'Mẫu hồ sơ không hợp lệ.';
+  if (pg.website !== undefined && (typeof pg.website !== 'string' || (pg.website !== '' && !/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(\/[^\s"'<>]*)?$/i.test(pg.website)) || pg.website.length > 300)) return 'Website riêng phải bắt đầu bằng https://';
   if (blocks.length > 40) return 'Tối đa 40 khung trong một hồ sơ.';
   const ids = new Set<string>();
   for (const [i, b] of blocks.entries()) {
@@ -211,6 +217,8 @@ export function staffPageError(v: unknown): string | null {
 /** Chỉ giữ đúng các trường đã biết (bỏ trường lạ trước khi lưu). */
 export function cleanPage(p: StaffPage): StaffPage {
   return {
+    // Hồ sơ lưu trước khi có mẫu danh thiếp (không có layout) là trang nhiều khung
+    layout: p.layout === 'card' ? 'card' : 'blocks', website: p.website || '',
     blocks: p.blocks.map(b => ({
       id: b.id, type: b.type, hidden: b.hidden, span: b.span, align: b.align, tone: b.tone, cols: b.cols,
       kicker: b.kicker, heading: b.heading, sub: b.sub, body: b.body, image: b.image, crop: b.crop || '', phone: b.phone, zalo: b.zalo, email: b.email,

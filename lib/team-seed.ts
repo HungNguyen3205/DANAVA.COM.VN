@@ -61,7 +61,7 @@ const ROWS: Row[] = [
     'Có chuyên môn trong tư vấn giải pháp, phát triển thị trường và chăm sóc khách hàng. Anh phụ trách triển khai kế hoạch kinh doanh và đồng hành cùng khách hàng trong quá trình chuyển đổi số.'],
   // IV. Đội ngũ chuyên viên
   ['tran-van-phi', 'Trần Văn Phi', 'Chuyên viên Marketing – Marketing Specialist', 'truyen-thong', img('tran-van-phi'), ['Sáng tạo nội dung', 'Digital Marketing', 'Truyền thông đa nền tảng'],
-    'Có chuyên môn về sáng tạo nội dung, Digital Marketing và truyền thông đa nền tảng. Anh tham gia triển khai các chiến dịch marketing, phát triển hình ảnh thương hiệu và kết nối khách hàng.'],
+    'Có kinh nghiệm trong lĩnh vực Marketing với thế mạnh về sáng tạo nội dung, Digital Marketing và truyền thông đa nền tảng. Trực tiếp tham gia xây dựng và triển khai các chiến lược, chiến dịch marketing. Phát triển hình ảnh thương hiệu, tối ưu hiệu quả truyền thông và mở rộng khả năng tiếp cận khách hàng. Luôn hướng đến việc kết hợp tư duy sáng tạo với chiến lược tiếp thị nhằm nâng cao giá trị thương hiệu và thúc đẩy hiệu quả kinh doanh.'],
   ['nguyen-nam-hung', 'Nguyễn Nam Hùng', 'Chuyên viên phát triển phần mềm – IT Developer', 'ky-thuat', img('nguyen-nam-hung'), ['Lập trình', 'Phát triển ứng dụng', 'Tích hợp hệ thống'],
     'Có chuyên môn trong lập trình, phát triển ứng dụng và tích hợp hệ thống. Anh tham gia xây dựng, bảo trì và tối ưu các sản phẩm công nghệ thuộc hệ sinh thái DANAVA.'],
   ['doan-thi-ngoc-han', 'Đoàn Thị Ngọc Hân', 'Chuyên viên kiểm thử phần mềm – Software Tester', 'ky-thuat', img('doan-thi-ngoc-han'), ['Kiểm thử chức năng', 'Trải nghiệm người dùng', 'Kiểm soát chất lượng'],
