@@ -293,10 +293,12 @@ export default function HomePage({ data }: { data: SiteData }) {
       {/* Đội ngũ nhân sự: cố vấn → ban lãnh đạo → quản lý & chuyên viên (ảnh tách nền nếu có) */}
       {(() => {
         const people = data.staff.filter(p => p.visible);
+        // Hàng giữa: ban lãnh đạo + quản lý vận hành; hàng dưới: các quản lý / chuyên viên còn lại
+        const mid = (p: (typeof people)[number]) => teamGroupOf(p.role) === 'lanh-dao' || /^Quản lý vận hành/i.test(p.role);
         const rows = [
           people.filter(p => teamGroupOf(p.role) === 'co-van'),
-          people.filter(p => teamGroupOf(p.role) === 'lanh-dao'),
-          people.filter(p => teamGroupOf(p.role) === 'quan-ly' || teamGroupOf(p.role) === 'chuyen-vien')
+          people.filter(mid),
+          people.filter(p => !mid(p) && (teamGroupOf(p.role) === 'quan-ly' || teamGroupOf(p.role) === 'chuyen-vien'))
         ].filter(r => r.length);
         if (!rows.length) return null;
         return (
