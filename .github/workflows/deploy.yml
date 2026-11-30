@@ -78,6 +78,7 @@ jobs:
           printf '.data/\n.env\ntmp/\nnode_modules\n!standalone/node_modules\n' > "$OUT/.gitignore"
           echo "Built from ${GITHUB_SHA} at $(date -u +%FT%TZ)" > "$OUT/BUILD.txt"
           cp deploy.sh "$OUT/deploy.sh"
+          cp auto-deploy.sh "$OUT/auto-deploy.sh"
 
       - uses: actions/upload-artifact@v4
         with:
