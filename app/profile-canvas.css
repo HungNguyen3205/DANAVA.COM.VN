@@ -422,3 +422,8 @@ a.nl-tile:hover .nl-tile__img img { transform: scale(1.05); }
 .vc-share__ico:hover { background: #ffffff1f; border-color: #ffffff40; box-shadow: none; }
 .vc-share__ico i { width: 30px; height: 30px; }
 .vc-share__ico i svg { width: 15px; height: 15px; }
+
+/* Mặt trước: logo ở trên, ảnh người ở dưới (đầu nhô lên khỏi khung nhưng không chạm logo) */
+.vc-brand { top: 9%; }
+.vc-brand img { width: 80%; }
+.vc-photo { top: 34%; height: 49%; }
