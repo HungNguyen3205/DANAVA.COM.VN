@@ -292,3 +292,20 @@
 .ts-card.is-cut .ts-card__media img { mix-blend-mode: normal; filter: none; }
 .ts-card.is-cut .ts-card__media { overflow: visible; }
 .ts-card.is-cut.is-active::before, .ts-card.is-cut:hover::before { border: 2px solid #f2850e; box-shadow: 0 30px 56px -30px #13244f55; }
+
+/* =================== Dải ảnh theo mẫu: không viền cam, người giữa to hơn, khung trắng–xám nhạt =================== */
+.ts-track { padding-top: 120px !important; padding-bottom: 96px !important; }
+.ts-card::before { background: linear-gradient(180deg, #f9fafd 0%, #eef1f8 100%) !important; border: 1px solid #e6eaf3 !important; box-shadow: 0 2px 6px #18234f08, 0 22px 44px -30px #13244f40 !important; }
+.ts-card.is-active::before, .ts-card:hover::before, .ts-card:focus-visible::before,
+.ts-card.is-cut.is-active::before, .ts-card.is-cut:hover::before { background: linear-gradient(180deg, #ffffff 0%, #f3f5fb 100%) !important; border: 1px solid #e6eaf3 !important; box-shadow: 0 2px 8px #18234f0d, 0 36px 64px -30px #13244f59 !important; }
+/* Người to hơn trong thẻ (phóng quanh đỉnh đầu nên đầu không bị đẩy lên quá khung cuộn) */
+.ts-card.is-cut .ts-card__media { overflow: visible; clip-path: inset(-60% 0 0 0 round 0 0 22px 22px); }
+.ts-card.is-cut .ts-card__media img { transform: scale(1.1) !important; transform-origin: 50% 0 !important; }
+/* Người ở giữa: cả thẻ to hơn, nổi lên trên các thẻ bên cạnh */
+.ts-card { transform-origin: 50% 100%; transition: top .45s var(--s-ease, ease), transform .5s var(--s-ease, ease) !important; }
+.ts-card.is-active { transform: scale(1.16) !important; z-index: 2; }
+.ts-card:hover:not(.is-active) { transform: scale(1.04) !important; z-index: 1; }
+/* Nhãn: trắng, bóng nhẹ, không vạch cam; chức danh cam ở người giữa */
+.ts-card__label, .ts-card.is-active .ts-card__label, .ts-card:hover .ts-card__label { background: #ffffff !important; border: 1px solid #eef1f7 !important; box-shadow: 0 10px 24px -14px #13244f59 !important; }
+.ts-card__label small { color: #66708c !important; }
+.ts-card.is-active .ts-card__label small { color: #d4700a !important; }

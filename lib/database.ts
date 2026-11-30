@@ -193,6 +193,13 @@ const MIGRATIONS: Migration[] = [
       'CREATE TABLE IF NOT EXISTS staff_pages (staff_id TEXT PRIMARY KEY, json TEXT NOT NULL, published INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL, updated_by TEXT)',
       'ALTER TABLE users ADD COLUMN staff_id TEXT'
     ]
+  },
+  {
+    // Thông tin nội bộ của thành viên (ngày sinh) — không nằm trong nội dung website công khai (lib/staff-private.ts)
+    version: 4,
+    name: 'thong-tin-noi-bo-nhan-su',
+    mysql: ['CREATE TABLE IF NOT EXISTS staff_private (staff_id VARCHAR(100) PRIMARY KEY, birthday VARCHAR(5) NULL, updated_at BIGINT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4'],
+    sqlite: ['CREATE TABLE IF NOT EXISTS staff_private (staff_id TEXT PRIMARY KEY, birthday TEXT, updated_at INTEGER NOT NULL)']
   }
 ];
 

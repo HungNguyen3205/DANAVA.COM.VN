@@ -22,7 +22,7 @@ import {
   type BlockType, type ProfileBlock, type ProfileItem, type StaffPage, type Template
 } from '@/lib/staff-page';
 
-type Member = { id: string; name: string; role: string; visible: boolean; photo: string; crop?: string; hasPage?: boolean; published?: boolean; updatedAt?: number; updatedBy?: string };
+type Member = { id: string; name: string; role: string; visible: boolean; photo: string; crop?: string; birthday?: string; hasPage?: boolean; published?: boolean; updatedAt?: number; updatedBy?: string };
 type Loaded = { member: Member; page: StaffPage; published: boolean; updatedAt: number; updatedBy: string; isDefault: boolean };
 
 const ICONS: Record<string, typeof User> = { user: User, text: Type, chart: BarChart3, star: Star, grid: LayoutGrid, phone: Phone, code: Code2 };
@@ -95,7 +95,8 @@ function MemberGrid({ members, manage, onOpen }: { members: Member[]; manage: bo
             {m.photo ? <img src={m.photo} alt="" style={cropStyle(m.crop)} /> : <span className="nlb-member__ph">{m.name.replace(/^(dr|mr|ms)\.?\s+/i, '').slice(0, 1)}</span>}
             <b>{m.name}</b>
             <small>{m.role}</small>
-            <span className={`badge ${m.published ? 'green' : ''}`}>{m.published ? 'Đang hiển thị' : m.hasPage ? 'Đang ẩn' : 'Chưa soạn'}</span>
+            {m.birthday && <small className="nlb-member__bday">🎂 Sinh nhật {m.birthday}</small>}
+            <span className={`badge ${m.published ? 'green' : ''}`}>{m.published ? 'Bản tự soạn' : m.hasPage ? 'Nháp (đang hiện tự động)' : 'Hồ sơ tự động'}</span>
             {!m.photo && <span className="badge nlb-nophoto">Chưa có ảnh đại diện</span>}
             {!!m.updatedAt && <small className="nlb-member__time">Sửa {timeAgo(m.updatedAt)}{m.updatedBy ? ` · ${m.updatedBy}` : ''}</small>}
           </button>
@@ -177,7 +178,7 @@ function Editor({ id, canSwitch, onBack }: { id: string; canSwitch: boolean; onB
     try {
       const r = await call<{ updatedAt: number; updatedBy: string }>('/api/admin/staff-pages/', { method: 'PUT', body: JSON.stringify({ id, page, published }) });
       setLoaded({ ...loaded!, page, published, updatedAt: r.updatedAt, updatedBy: r.updatedBy, isDefault: false });
-      setMsg(published ? 'Đã lưu. Hồ sơ đang hiển thị trên website.' : 'Đã lưu. Hồ sơ đang ẩn — bật “Hiển thị trên website” khi đã hoàn thiện.');
+      setMsg(published ? 'Đã lưu. Website đang hiện bản bạn soạn.' : 'Đã lưu nháp. Website vẫn hiện hồ sơ tự động — bật “Hiển thị bản tôi soạn” khi đã hoàn thiện.');
     } catch (e) { setMsg((e as Error).message); }
     setBusy(false);
   }
@@ -196,12 +197,12 @@ function Editor({ id, canSwitch, onBack }: { id: string; canSwitch: boolean; onB
         <div className="nlb-top__who">
           {canSwitch && <button type="button" className="admin-secondary" onClick={async () => { if (!dirty || await ask('Rời trình soạn?', { body: 'Có thay đổi chưa lưu sẽ mất.', confirmLabel: 'Rời đi' })) onBack(); }}>← Đội ngũ</button>}
           {m.photo && <img src={m.photo} alt="" style={cropStyle(m.crop)} />}
-          <div><b>{m.name}</b><small>{m.role}{loaded.updatedAt ? ` · lưu ${timeAgo(loaded.updatedAt)}${loaded.updatedBy ? ` bởi ${loaded.updatedBy}` : ''}` : ' · hồ sơ gợi ý, chưa lưu'}</small></div>
+          <div><b>{m.name}</b><small>{m.role}{m.birthday ? ` · sinh nhật ${m.birthday}` : ''}{loaded.updatedAt ? ` · lưu ${timeAgo(loaded.updatedAt)}${loaded.updatedBy ? ` bởi ${loaded.updatedBy}` : ''}` : ' · hồ sơ gợi ý, chưa lưu'}</small></div>
         </div>
         <div className="nlb-top__actions">
           <label className="nlb-switch">
             <input type="checkbox" checked={published} onChange={e => setPublished(e.target.checked)} />
-            <span>Hiển thị trên website</span>
+            <span title="Tắt: website hiện hồ sơ tự động (giới thiệu, chuyên môn, liên hệ theo dữ liệu Đội ngũ)">Hiển thị bản tôi soạn</span>
           </label>
           {!m.visible && <span className="badge" title="Bật hiển thị người này ở Hồ sơ thương hiệu → Đội ngũ">Thành viên đang ẩn</span>}
           <a className="admin-secondary" href={`/doi-ngu/${id}/`} target="_blank" rel="noreferrer"><ExternalLink size={15} /> Xem trang</a>
@@ -502,6 +503,15 @@ function AvatarPanel({ member, onSaved }: { member: Member; onSaved: (photo: str
           <CropButton src={member.photo} value={member.crop} frames={[FRAMES.card, FRAMES.circle]} onChange={crop => save(member.photo, crop, 'Đã lưu vùng cắt ảnh.')} />
         </div>
         <input ref={file} hidden type="file" accept="image/png,image/jpeg,image/webp" onChange={e => upload(e.target.files?.[0])} />
+        <label className="nlb-bday">Sinh nhật <small>(nội bộ, không hiện trên website)</small>
+          <input defaultValue={member.birthday || ''} placeholder="dd/mm" maxLength={5} inputMode="numeric"
+            onBlur={async e => {
+              const v = e.currentTarget.value.trim();
+              if (v === (member.birthday || '')) return;
+              try { await call('/api/admin/staff-pages/', { method: 'PATCH', body: JSON.stringify({ id: member.id, birthday: v }) }); setMsg(v ? `Đã lưu sinh nhật ${v}.` : 'Đã xóa sinh nhật.'); }
+              catch (err) { setMsg((err as Error).message); }
+            }} />
+        </label>
         {msg && <p className="field-note" role="status">{msg}</p>}
       </div>
     </section>

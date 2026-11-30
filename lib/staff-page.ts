@@ -129,11 +129,14 @@ export function defaultPage(person: Person, photo: string): StaffPage {
   // Ảnh bìa dùng luôn vùng cắt đã chọn cho ảnh thành viên (Hồ sơ thương hiệu → Đội ngũ)
   const d = getStaffDetail(person);
   const seed = teamSeedFor(person.id);
+  // Liên hệ riêng của thành viên (Admin → Đội ngũ), không thì hotline/email công ty
+  const phone = person.phone || CONTACT.phone, email = person.email || CONTACT.email;
+  const callName = person.name.replace(/^(dr|mr|ms|mrs)\.?\s+/i, '').trim().split(/\s+/).slice(-1)[0];
   return {
     blocks: [
       newBlock('hero', {
         image: photo, crop: person.crop || '', heading: person.name, kicker: person.role, sub: 'DANAVA Solutions · Giải pháp số cho doanh nghiệp Wellness',
-        body: seed?.bio || d.bio, phone: CONTACT.phone, zalo: CONTACT.phone,
+        body: seed?.bio || d.bio, phone, zalo: phone,
         items: [item({ title: d.departmentName }), item({ title: 'Đà Nẵng · Toàn quốc' })]
       }),
       newBlock('stats', {
@@ -157,7 +160,7 @@ export function defaultPage(person: Person, photo: string): StaffPage {
         ]
       }),
       newBlock('contact', {
-        phone: CONTACT.phone, zalo: CONTACT.phone, email: CONTACT.email,
+        heading: `Trao đổi cùng ${callName}`, phone, zalo: phone, email,
         link: `/lien-he/?ref=${person.id}`, linkLabel: 'Đặt lịch tư vấn'
       })
     ]

@@ -9,6 +9,7 @@ import { personPhoto } from '@/lib/media';
 import { defaultPage, staffPageError, type StaffPage } from '@/lib/staff-page';
 import { deleteStaffPage, getStaffPage, listStaffPages, saveStaffPage } from '@/lib/staff-pages-db';
 import { staffIdOf } from '@/lib/users';
+import { BIRTHDAY, birthdays, setBirthday } from '@/lib/staff-private';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -34,10 +35,11 @@ export async function GET(req: Request) {
   const { data } = await getWorkingContent();
   const { mine, ok } = await access(user, id);
   const manage = canManageProfiles(user.role);
+  const bdays = await birthdays();
   if (!id) {
     const pages = await listStaffPages();
     const members = data.staff.filter(p => manage || p.id === mine).map(p => ({
-      id: p.id, name: p.name, role: p.role, visible: p.visible, photo: personPhoto(p), crop: p.crop || '',
+      id: p.id, name: p.name, role: p.role, visible: p.visible, photo: personPhoto(p), crop: p.crop || '', birthday: bdays[p.id] || '',
       hasPage: !!pages[p.id], published: !!pages[p.id]?.published, updatedAt: pages[p.id]?.updatedAt || 0, updatedBy: pages[p.id]?.updatedBy || ''
     }));
     return NextResponse.json({ manage, mine, members }, { headers: noStore });
@@ -46,7 +48,7 @@ export async function GET(req: Request) {
   const person = data.staff.find(p => p.id === id);
   if (!person) return bad('Không tìm thấy thành viên này trong Đội ngũ.', 404);
   const stored = await getStaffPage(id);
-  const member = { id: person.id, name: person.name, role: person.role, visible: person.visible, photo: personPhoto(person), crop: person.crop || '' };
+  const member = { id: person.id, name: person.name, role: person.role, visible: person.visible, photo: personPhoto(person), crop: person.crop || '', birthday: bdays[person.id] || '' };
   return NextResponse.json(stored
     ? { member, page: stored.page, published: stored.published, updatedAt: stored.updatedAt, updatedBy: stored.updatedBy, isDefault: false }
     : { member, page: defaultPage(person, personPhoto(person)), published: false, updatedAt: 0, updatedBy: '', isDefault: true }, { headers: noStore });
@@ -77,8 +79,15 @@ export async function PATCH(req: Request) {
   if (Number(req.headers.get('content-length') || 0) > 4096) return new Response(null, { status: 413 });
   const user = await requirePermission(req, 'profile.self', true);
   if (user instanceof Response) return user;
-  let v: { id?: unknown; image?: unknown; crop?: unknown };
+  let v: { id?: unknown; image?: unknown; crop?: unknown; birthday?: unknown };
   try { v = await req.json(); } catch { return bad('Không đọc được dữ liệu gửi lên.'); }
+  // Ngày sinh (nội bộ, chỉ hiện trong admin): { id, birthday: 'dd/mm' | '' }
+  if (v.birthday !== undefined) {
+    if (typeof v.id !== 'string' || typeof v.birthday !== 'string' || (v.birthday && !BIRTHDAY.test(v.birthday))) return bad('Ngày sinh dạng ngày/tháng, ví dụ 08/06.');
+    if (!(await access(user, v.id)).ok) return bad('Bạn chỉ sửa được thông tin của chính mình.', 403);
+    await setBirthday(v.id, v.birthday);
+    return NextResponse.json({ ok: true }, { headers: noStore });
+  }
   if (typeof v.id !== 'string' || typeof v.image !== 'string' || typeof v.crop !== 'string') return bad('Thiếu thông tin ảnh.');
   if (!okImage(v.image) || v.image.length > 250) return bad('Ảnh phải chọn từ Thư viện ảnh hoặc tải lên.');
   if (!validCrop(v.crop)) return bad('Vùng cắt ảnh không hợp lệ.');

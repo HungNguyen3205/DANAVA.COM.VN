@@ -152,3 +152,4 @@ export function cutoutOf(photo: string): string | null {
   const m = /^\/assets\/team\/([a-z0-9-]+)\.webp$/.exec(photo || '');
   return m && TEAM_CUTOUTS.has(m[1]) ? `/assets/team/cut/${m[1]}.webp` : null;
 }
+

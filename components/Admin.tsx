@@ -335,6 +335,14 @@ function AdminWorkspace({ section }: { section: string }) {
             <CropButton src={personPhoto(p)} value={p.crop} frames={[FRAMES.card, FRAMES.circle]}
               onChange={(crop) => setDraft({ ...draft, staff: draft.staff.map((x) => (x.id === p.id ? { ...x, crop: crop || undefined } : x)) })} />
           </div>
+          <label>
+            Số điện thoại (công khai)
+            <input maxLength={20} inputMode="tel" placeholder="Trống = hotline công ty" value={p.phone || ''} onChange={(e) => setDraft({ ...draft, staff: draft.staff.map((x) => (x.id === p.id ? { ...x, phone: e.target.value.replace(/[^0-9+ .()-]/g, '') || undefined } : x)) })} />
+          </label>
+          <label>
+            Email (công khai)
+            <input maxLength={150} type="email" placeholder="Trống = hello@danava.vn" value={p.email || ''} onChange={(e) => setDraft({ ...draft, staff: draft.staff.map((x) => (x.id === p.id ? { ...x, email: e.target.value.trim() || undefined } : x)) })} />
+          </label>
           <a className="field-note staff-path" href={`/doi-ngu/${p.id}/`} target="_blank" rel="noreferrer">/doi-ngu/{p.id}/</a>
           <label className="toggle-label">
             <input type="checkbox" checked={p.visible} onChange={(e) => setDraft({ ...draft, staff: draft.staff.map((x) => (x.id === p.id ? { ...x, visible: e.target.checked } : x)) })} />

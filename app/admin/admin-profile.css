@@ -142,3 +142,7 @@
 .nlb-imgfield .icr-btn { align-self: flex-start; }
 .staff-nophoto { margin: 6px 0 0; padding: 6px 10px; border-radius: 8px; background: #fff1d2; color: #9c4a00 !important; }
 .staff-image-field .icr-btn { margin-top: 8px; }
+.nlb-member__bday { color: #c25e00 !important; font-weight: 600; }
+.nlb-bday { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-weight: 600; color: #13244f; }
+.nlb-bday small { font-weight: 400; color: #66708c; }
+.nlb-bday input { width: 76px; }
