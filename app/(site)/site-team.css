@@ -614,3 +614,26 @@
 .tm-stat small.tm-stat__short { display: none; }
 /* Điện thoại: bỏ dải số liệu (đầu trang gọn: tiêu đề → câu dẫn → 2 nút → dải ảnh) */
 @media (max-width: 640px) { .tm-hero .tm-stats { display: none !important; } }
+
+/* ---- Lướt dải ảnh mượt trên điện thoại / màn cảm ứng ----
+   Không vòng cung (không đổi `top` khi cuộn), không trộn màu ảnh, bóng đổ nhẹ, mỗi thẻ là một lớp riêng (contain). */
+@media (hover: none), (max-width: 700px) {
+  .ts-track { overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; scroll-snap-type: x mandatory; }
+  .ts-card, .ts-card.is-active, .ts-card:hover, .ts-card:focus-visible { top: 0 !important; transition: none !important; contain: layout style; }
+  .ts-card__media img { mix-blend-mode: normal !important; filter: none !important; will-change: transform; }
+  .ts-card::before, .ts-card.is-active::before, .ts-card.is-cut.is-active::before { box-shadow: 0 6px 16px -10px #13244f40 !important; transition: top .4s ease !important; }
+  .ts-card__label, .ts-card.is-active .ts-card__label { box-shadow: 0 6px 14px -10px #13244f40 !important; }
+  .ts::before, .ts::after { display: none !important; }
+}
+
+/* ---- Màn cảm ứng: chạm vào thẻ không có hiệu ứng (không co/giãn, không phóng ảnh) → mở hồ sơ ngay ---- */
+@media (hover: none), (max-width: 900px) {
+  .tx-acc, .tx-acc:hover, .tx-acc:focus-within, .tx-acc:active { transition: none !important; transform: none !important; will-change: auto; }
+  .tx-acc:hover .tx-acc__photo img, .tx-acc:focus-within .tx-acc__photo img, .tx-acc__photo img { transform: none !important; transition: none !important; }
+  .tx-acc:hover, .tx-acc:focus-within { border-color: #e4e8f2 !important; box-shadow: 0 2px 6px #18234f0a, 0 14px 30px -22px #2b429455 !important; }
+  .tx-acc__label, .tx-acc:hover .tx-acc__label, .tx-acc:focus-within .tx-acc__label { transition: none !important; transform: none !important; opacity: 1 !important; }
+  .tx-acc__no, .tx-acc:hover .tx-acc__no { transition: none !important; }
+  .tx-acc__photo { -webkit-tap-highlight-color: transparent; }
+  .ts-card, .ts-card * { -webkit-tap-highlight-color: transparent; }
+  .ts-card:hover:not(.is-active) .ts-card__media img, .ts-card:hover:not(.is-active)::before { transition: none !important; }
+}
