@@ -491,3 +491,8 @@ html[lang="ja"] .vc-bio, html[lang="ja"] .vc-slogan, html[lang="ja"] .vc-back__i
 .vc-flip__in { transition: none !important; transform: rotateY(var(--flip)) !important; }
 .vc-flip.is-peek { --peek: 0deg; }
 .vc-shine { display: none !important; }
+
+/* Danh thiếp: chỉ giữ hiệu ứng LẬT khi bấm (xoay 3D mượt quanh trục dọc); vẫn không hé lật lúc mở trang, không nghiêng theo chuột */
+.vc-flipwrap { perspective: 1400px; }
+.vc-flip__in { transform: rotateY(var(--flip)) !important; transition: transform .75s cubic-bezier(.3, .7, .2, 1) !important; }
+@media (prefers-reduced-motion: reduce) { .vc-flip__in { transition: none !important; } }
