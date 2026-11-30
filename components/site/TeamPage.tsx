@@ -6,7 +6,7 @@ import { ArrowRight } from 'lucide-react';
 import { useSite } from '../SiteStore';
 import { personPhoto } from '@/lib/media';
 import { STAFF_DEPARTMENTS, getStaffInitials, type StaffDeptId } from '@/lib/staff';
-import { block, staffDetailFor } from '@/lib/blocks';
+import { staffDetailFor } from '@/lib/blocks';
 import { verifiedProjects } from '@/lib/verified-projects';
 import type { Person, Project } from '@/lib/content';
 import { PageHead, SectionHeading, CtaBand } from './ui';
@@ -39,6 +39,17 @@ export default function TeamPage() {
   }, [staff]);
 
   const shown = dept === 'all' ? staff : staff.filter(p => staffDetailFor(data, p).departmentId === dept);
+  // Nhóm theo chức danh: người sáng lập (CEO) → ban điều hành (C-level, giám đốc) → đội ngũ → ban cố vấn
+  const groups = useMemo(() => {
+    const out = { founder: [] as Person[], leaders: [] as Person[], team: [] as Person[], advisors: [] as Person[] };
+    for (const p of shown) {
+      if (/cố vấn|advisor/i.test(p.role)) out.advisors.push(p);
+      else if (!out.founder.length && /founder\s*&\s*ceo|^ceo\b|nhà sáng lập/i.test(p.role)) out.founder.push(p);
+      else if (/founder|\b(ceo|cto|cfo|cdo|cmo|coo)\b|giám đốc|director|trưởng/i.test(p.role)) out.leaders.push(p);
+      else out.team.push(p);
+    }
+    return out;
+  }, [shown]);
   const tabs = STAFF_DEPARTMENTS.filter(d => d.id === 'all' || counts[d.id]);
 
   const projects: Project[] = useMemo(() => {
@@ -47,7 +58,6 @@ export default function TeamPage() {
   }, [data.projects]);
   // Dự án lấy từ dữ liệu (không phải danh sách mặc định) mới sửa được trên trang
   const projectsEditable = !!(data.projects && data.projects.length);
-  const staffBlocks = block(data, 'staff');
 
   const t = (k: string, def: string, label: string, opts: { rich?: boolean; multiline?: boolean } = {}) => ct(data, `team.${k}`, def, label, opts);
   const cardCta = t('card.cta', 'Xem hồ sơ', 'Chữ liên kết thẻ');
@@ -56,6 +66,31 @@ export default function TeamPage() {
   const pjTitle = t('projects.title', 'Đội ngũ đã cùng làm', 'Tiêu đề');
   const pjLead = t('projects.lead', 'Các dự án triển khai thực tế, có thể đối chiếu trên trang Dự án.', 'Câu dẫn', { multiline: true });
   const pjButton = t('projects.button', 'Tất cả dự án', 'Nút');
+  const leadKicker = t('groups.leaders.kicker', 'BAN ĐIỀU HÀNH', 'Nhóm: dòng chữ nhỏ');
+  const leadTitle = t('groups.leaders.title', 'Những người dẫn dắt DANAVA', 'Nhóm: tiêu đề');
+  const teamKicker = t('groups.team.kicker', 'ĐỘI NGŨ', 'Nhóm: dòng chữ nhỏ');
+  const teamTitle = t('groups.team.title', 'Đồng hành cùng khách hàng mỗi ngày', 'Nhóm: tiêu đề');
+  const advKicker = t('groups.advisors.kicker', 'BAN CỐ VẤN', 'Nhóm: dòng chữ nhỏ');
+  const advTitle = t('groups.advisors.title', 'Chuyên gia đồng hành', 'Nhóm: tiêu đề');
+
+  /** Thẻ ảnh dọc: tên, chức danh trên nền ảnh; rê chuột hiện chuyên môn + nút xem hồ sơ. */
+  function Portrait({ p }: { p: Person }) {
+    const detail = staffDetailFor(data, p), photo = personPhoto(p);
+    return (
+      <article className="tm-card">
+        <span className="tm-card__media">
+          {photo ? <img src={photo} alt={`Ảnh ${p.name}`} loading="lazy" /> : <span className="tm-card__ph">{getStaffInitials(p.name)}</span>}
+        </span>
+        <span className="tm-card__dept">{detail.departmentName}</span>
+        <div className="tm-card__info">
+          <h3 className="tm-card__name"><Link className="s-card__cover" href={`/doi-ngu/${p.id}/`}><span {...cmsText(`rec.staff.${p.id}.name`, 'Họ tên', STAFF)}>{p.name}</span></Link></h3>
+          <p className="tm-card__role" {...cmsText(`rec.staff.${p.id}.role`, 'Chức vụ', STAFF)}>{p.role}</p>
+          <p className="tm-card__more">{detail.expertise.slice(0, 3).join(' · ')}</p>
+          <span className="tm-card__cta"><span {...cardCta.a}>{cardCta.v}</span><ArrowRight aria-hidden="true" /></span>
+        </div>
+      </article>
+    );
+  }
 
   return (
     <main id="main">
@@ -82,28 +117,66 @@ export default function TeamPage() {
           )}
 
           {shown.length ? (
-            <div className="s-grid s-grid--3">
-              {shown.map(p => {
-                const detail = staffDetailFor(data, p);
-                const bi = staffBlocks.findIndex(x => x.id === p.id);
+            <div className="tm">
+              {/* Người sáng lập: khung lớn ảnh chân dung + lời giới thiệu */}
+              {groups.founder.map(p => {
+                const detail = staffDetailFor(data, p), photo = personPhoto(p);
                 return (
-                  <article key={p.id} className="s-card s-card--link s-card--pad s-team-card">
-                    <StaffAvatar person={p} />
-                    <div className="s-team-card__body">
-                      <p className="s-card__tag" {...(bi >= 0 ? cmsText(`block.staff.${bi}.departmentName`, 'Phòng ban') : {})}>{detail.departmentName}</p>
-                      <h2 className="s-card__title">
-                        <Link className="s-card__cover" href={`/doi-ngu/${p.id}/`}><span {...cmsText(`rec.staff.${p.id}.name`, 'Họ tên', STAFF)}>{p.name}</span></Link>
-                      </h2>
-                      <p className="s-team-card__role" {...cmsText(`rec.staff.${p.id}.role`, 'Chức vụ', STAFF)}>{p.role}</p>
-                      <p className="s-card__text">{detail.expertise.slice(0, 3).map((x, i) => <span key={i}>{i > 0 && ' · '}<span {...(bi >= 0 ? cmsText(`block.staff.${bi}.expertise.${i}`, 'Chuyên môn') : {})}>{x}</span></span>)}</p>
-                    </div>
-                    <div className="s-card__foot">
-                      <span className="s-link" {...cardCta.a}>{cardCta.v}</span>
-                      <span className="s-card__arrow" aria-hidden="true"><ArrowRight /></span>
+                  <article key={p.id} className="tm-founder">
+                    <Link href={`/doi-ngu/${p.id}/`} className="tm-founder__photo" aria-label={`Hồ sơ ${p.name}`}>
+                      {photo ? <img src={photo} alt={`Ảnh ${p.name}`} /> : <span>{getStaffInitials(p.name)}</span>}
+                    </Link>
+                    <div className="tm-founder__text">
+                      <p className="tm-kicker">{detail.departmentKicker}</p>
+                      <h2 className="tm-founder__name"><Link href={`/doi-ngu/${p.id}/`}><span {...cmsText(`rec.staff.${p.id}.name`, 'Họ tên', STAFF)}>{p.name}</span></Link></h2>
+                      <p className="tm-founder__role" {...cmsText(`rec.staff.${p.id}.role`, 'Chức vụ', STAFF)}>{p.role}</p>
+                      <blockquote className="tm-founder__bio">{detail.bio}</blockquote>
+                      <ul className="tm-chips">{detail.expertise.slice(0, 4).map((x, i) => <li key={i}>{x}</li>)}</ul>
+                      <Link className="tm-btn" href={`/doi-ngu/${p.id}/`}><span {...cardCta.a}>{cardCta.v}</span><ArrowRight aria-hidden="true" /></Link>
                     </div>
                   </article>
                 );
               })}
+
+              {groups.leaders.length > 0 && (
+                <section className="tm-group" aria-label={leadTitle.v}>
+                  <header className="tm-group__head"><p className="tm-kicker" {...leadKicker.a}>{leadKicker.v}</p><h2 {...leadTitle.a}>{leadTitle.v}</h2></header>
+                  <div className="tm-portraits">
+                    {groups.leaders.map(p => <Portrait key={p.id} p={p} />)}
+                  </div>
+                </section>
+              )}
+
+              {groups.team.length > 0 && (
+                <section className="tm-group" aria-label={teamTitle.v}>
+                  <header className="tm-group__head"><p className="tm-kicker" {...teamKicker.a}>{teamKicker.v}</p><h2 {...teamTitle.a}>{teamTitle.v}</h2></header>
+                  <div className="tm-portraits tm-portraits--team">
+                    {groups.team.map(p => <Portrait key={p.id} p={p} />)}
+                  </div>
+                </section>
+              )}
+
+              {groups.advisors.length > 0 && (
+                <section className="tm-group" aria-label={advTitle.v}>
+                  <header className="tm-group__head"><p className="tm-kicker" {...advKicker.a}>{advKicker.v}</p><h2 {...advTitle.a}>{advTitle.v}</h2></header>
+                  <div className="tm-advisors">
+                    {groups.advisors.map(p => {
+                      const detail = staffDetailFor(data, p), photo = personPhoto(p);
+                      return (
+                        <Link key={p.id} href={`/doi-ngu/${p.id}/`} className="tm-advisor">
+                          <span className="tm-advisor__photo">{photo ? <img src={photo} alt="" loading="lazy" /> : getStaffInitials(p.name)}</span>
+                          <span className="tm-advisor__text">
+                            <b {...cmsText(`rec.staff.${p.id}.name`, 'Họ tên', STAFF)}>{p.name}</b>
+                            <small {...cmsText(`rec.staff.${p.id}.role`, 'Chức vụ', STAFF)}>{p.role}</small>
+                            <span>{detail.bio}</span>
+                          </span>
+                          <ArrowRight className="tm-advisor__go" aria-hidden="true" />
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
             </div>
           ) : (
             <p className="s-empty" {...empty.a}>{empty.v}</p>

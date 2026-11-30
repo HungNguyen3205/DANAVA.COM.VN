@@ -179,7 +179,16 @@ const SEED_DEPTS = {
   'van-hanh': { name: 'Vận hành', kicker: 'VẬN HÀNH & TÀI CHÍNH' }
 } as const;
 
+/** Thành viên theo danava.vn/about: phòng ban, chuyên môn, tiểu sử lấy từ lib/team-seed.ts (dự án/portfolio cũ giữ nguyên). */
 export function getStaffDetail(person: Person): StaffDetail {
+  const base = baseStaffDetail(person);
+  const seed = teamSeedFor(person.id);
+  if (!seed) return base;
+  const d = SEED_DEPTS[seed.dept];
+  return { ...base, departmentId: seed.dept, departmentName: d.name, departmentKicker: d.kicker, expertise: [...seed.skills], bio: seed.bio };
+}
+
+function baseStaffDetail(person: Person): StaffDetail {
   if (person.id === 'le-tan-thanh') {
     return {
       departmentId: 'ky-thuat',
@@ -398,6 +407,14 @@ export function getStaffInitials(name: string): string {
  * Tạo hồ sơ Portfolio cá nhân đầy đủ và đã xác minh từ dữ liệu thực
  */
 export function getStaffProfile(person: Person, allProjects: Project[]): StaffFullProfile {
+  const base = baseStaffProfile(person, allProjects);
+  const seed = teamSeedFor(person.id);
+  if (!seed) return base;
+  const d = SEED_DEPTS[seed.dept];
+  return { ...base, departmentId: seed.dept, departmentName: d.name, departmentKicker: d.kicker, intro: seed.bio };
+}
+
+function baseStaffProfile(person: Person, allProjects: Project[]): StaffFullProfile {
   const detail = getStaffDetail(person);
 
   // 1. Trích xuất các dự án đã tham gia từ quan hệ đồng nhất với /du-an/[slug]
