@@ -451,3 +451,26 @@
 @media (max-width: 1099px) { .tf--sides { display: none; } }
 /* Ảnh bay chỉ trong vùng chữ phía trên (không tràn xuống dải thẻ / logo) */
 .tm-hero__top { position: relative; padding-bottom: 24px; }
+
+/* =================== Ảnh bay hai bên: tinh tế hơn, không bao giờ đè chữ =================== */
+/* Vùng bay = phần trống ngoài cột chữ (cột chữ rộng tối đa 820px) */
+.tf--sides .tf__space { top: 0; bottom: 0; width: calc((100% - 860px) / 2); perspective: 520px; }
+.tf--sides .tf__space--left { -webkit-mask: linear-gradient(90deg, #000 45%, transparent 100%); mask: linear-gradient(90deg, #000 45%, transparent 100%); }
+.tf--sides .tf__space--right { -webkit-mask: linear-gradient(270deg, #000 45%, transparent 100%); mask: linear-gradient(270deg, #000 45%, transparent 100%); }
+/* Ảnh tròn, viền trắng + vòng màu thương hiệu xen kẽ cam / xanh */
+.tf--sides .tf__item { border-radius: 50%; border: 3px solid #fff; background: radial-gradient(circle at 50% 30%, #fff4e3, #e6ecf8);
+  box-shadow: 0 0 0 2px #f5ae1b, 0 14px 30px -14px #13244f66; animation-name: tf-fly-soft; }
+.tf--sides .tf__item:nth-child(3n + 2) { box-shadow: 0 0 0 2px #53a5db, 0 14px 30px -14px #13244f66; }
+.tf--sides .tf__item:nth-child(3n) { box-shadow: 0 0 0 2px #2b4294, 0 14px 30px -14px #13244f66; }
+.tf--sides .tf__item img { object-position: 50% 4%; transform: scale(2.1); transform-origin: 50% 8%; }
+/* Chiều sâu: xa thì nhòe, gần thì nét rồi tan */
+@keyframes tf-fly-soft {
+  0% { transform: translateZ(-1300px); opacity: 0; filter: blur(4px); }
+  18% { opacity: .85; filter: blur(2px); }
+  45% { filter: blur(0); }
+  82% { opacity: 1; }
+  100% { transform: translateZ(380px); opacity: 0; filter: blur(0); }
+}
+.tf--sides .tf__pause { width: 40px; height: 40px; left: 20px; bottom: 16px; }
+@media (max-width: 1279px) { .tf--sides { display: none; } }
+@media (prefers-reduced-motion: reduce) { .tf--sides .tf__item { animation: none; transform: translateZ(-250px); filter: none; } }

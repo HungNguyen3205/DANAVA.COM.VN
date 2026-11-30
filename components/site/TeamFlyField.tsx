@@ -11,7 +11,7 @@ import type { Person } from '@/lib/content';
 import { personPhoto } from '@/lib/media';
 import { cropStyle } from '@/lib/image-crop';
 
-const COUNT = 42;
+const COUNT = 42, SIDE_COUNT = 30;
 function rng(seed: number) {
   return () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
@@ -22,14 +22,14 @@ export default function TeamFlyField({ people, mode = 'panel' }: { people: Perso
   const withPhoto = people.filter(p => personPhoto(p));
   if (!withPhoto.length) return null;
   const r = rng(20261130);
-  const items = Array.from({ length: COUNT }, (_, i) => {
+  const items = Array.from({ length: mode === 'sides' ? SIDE_COUNT : COUNT }, (_, i) => {
     const p = withPhoto[i % withPhoto.length];
-    const dur = 13 + r() * 9;
+    const dur = mode === 'sides' ? 17 + r() * 10 : 13 + r() * 9;
     return {
       key: `${p.id}-${i}`, p,
       style: {
         left: `${6 + r() * 88}%`, top: `${6 + r() * 88}%`,
-        ['--s' as string]: `${30 + r() * 46}px`,
+        ['--s' as string]: `${mode === 'sides' ? 34 + r() * 30 : 30 + r() * 46}px`,
         ['--rot' as string]: `${(r() - .5) * 10}deg`,
         animationDuration: `${dur}s`, animationDelay: `${-r() * dur}s`
       }
