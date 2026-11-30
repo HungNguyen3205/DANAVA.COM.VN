@@ -13,6 +13,7 @@ import {
 import ProfileCanvas from '../site/ProfileCanvas';
 import BusinessCard from '../site/BusinessCard';
 import type { TeamCard } from '@/lib/team-card';
+import { CONTACT } from '@/lib/company';
 import MediaPicker, { LibraryButton, uploadMedia } from '../MediaPicker';
 import { CropButton, FRAMES } from './ImageCrop';
 import { cropStyle } from '@/lib/image-crop';
@@ -24,7 +25,7 @@ import {
   type BlockType, type ProfileBlock, type ProfileItem, type StaffPage, type Template
 } from '@/lib/staff-page';
 
-type Member = { id: string; name: string; role: string; visible: boolean; photo: string; crop?: string; birthday?: string; hasPage?: boolean; published?: boolean; updatedAt?: number; updatedBy?: string };
+type Member = { id: string; name: string; role: string; visible: boolean; photo: string; crop?: string; birthday?: string; phone?: string; email?: string; hasPage?: boolean; published?: boolean; updatedAt?: number; updatedBy?: string };
 type Loaded = { member: Member; page: StaffPage; published: boolean; updatedAt: number; updatedBy: string; isDefault: boolean; card: TeamCard };
 
 const ICONS: Record<string, typeof User> = { user: User, text: Type, chart: BarChart3, star: Star, grid: LayoutGrid, phone: Phone, code: Code2 };
@@ -120,17 +121,25 @@ function Editor({ id, canSwitch, onBack }: { id: string; canSwitch: boolean; onB
   const [tab, setTab] = useState<'noi-dung' | 'bo-cuc'>('noi-dung');
   const [adding, setAdding] = useState(false);
   const [device, setDevice] = useState<'desktop' | 'phone'>('desktop');
+  // Danh thiếp: một khung thông tin dùng chung (liên hệ, giới thiệu, chuyên môn, sinh nhật) — lưu cùng một nút
+  type CardForm = { phone: string; email: string; bio: string; skills: string; birthday: string };
+  const [form, setForm] = useState<CardForm>({ phone: '', email: '', bio: '', skills: '', birthday: '' });
+  const [form0, setForm0] = useState<CardForm>(form);
 
   const load = useCallback(() => {
     setError('');
     call<Loaded>(`/api/admin/staff-pages/?id=${encodeURIComponent(id)}`).then(v => {
       const page = { ...v.page, layout: v.page.layout || (v.isDefault ? 'card' as const : 'blocks' as const), website: v.page.website || '' };
       setLoaded({ ...v, page }); setPage(page); setPublished(v.published); setSel(v.page.blocks[0]?.id || '');
+      const f = { phone: v.member.phone || '', email: v.member.email || '', bio: v.card.bio || '', skills: (v.card.skills || []).join('\n'), birthday: v.member.birthday || '' };
+      setForm(f); setForm0(f);
     }).catch(e => setError(e.message));
   }, [id]);
   useEffect(load, [load]);
 
-  const dirty = !!loaded && (loaded.isDefault || JSON.stringify(page) !== JSON.stringify(loaded.page) || published !== loaded.published);
+  const formDirty = JSON.stringify(form) !== JSON.stringify(form0);
+  const pageDirty = !!loaded && (loaded.isDefault || JSON.stringify(page) !== JSON.stringify(loaded.page) || published !== loaded.published);
+  const dirty = !!loaded && (page.layout === 'card' ? formDirty || pageDirty : pageDirty);
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => { if (dirty) e.preventDefault(); };
     addEventListener('beforeunload', warn);
@@ -177,11 +186,27 @@ function Editor({ id, canSwitch, onBack }: { id: string; canSwitch: boolean; onB
   }
 
   async function save() {
+    if (page.layout === 'card') return saveCard();
     setBusy(true); setMsg('');
     try {
       const r = await call<{ updatedAt: number; updatedBy: string }>('/api/admin/staff-pages/', { method: 'PUT', body: JSON.stringify({ id, page, published }) });
       setLoaded({ ...loaded!, page, published, updatedAt: r.updatedAt, updatedBy: r.updatedBy, isDefault: false });
       setMsg(published ? 'Đã lưu. Website đang hiện bản bạn soạn.' : 'Đã lưu nháp. Website vẫn hiện hồ sơ tự động — bật “Hiển thị bản tôi soạn” khi đã hoàn thiện.');
+    } catch (e) { setMsg((e as Error).message); }
+    setBusy(false);
+  }
+  /** Danh thiếp: lưu thông tin (liên hệ, giới thiệu, chuyên môn) + sinh nhật + website riêng → website đổi ngay */
+  async function saveCard() {
+    setBusy(true); setMsg('');
+    try {
+      const skills = form.skills.split(/\n|,/).map(x => x.trim()).filter(Boolean).slice(0, 6);
+      if (form.phone !== form0.phone || form.email !== form0.email || form.bio !== form0.bio || form.skills !== form0.skills)
+        await call('/api/admin/staff-pages/', { method: 'PATCH', body: JSON.stringify({ id, card: { phone: form.phone, email: form.email, bio: form.bio, skills } }) });
+      if (form.birthday !== form0.birthday)
+        await call('/api/admin/staff-pages/', { method: 'PATCH', body: JSON.stringify({ id, birthday: form.birthday.trim() }) });
+      if (pageDirty) await call('/api/admin/staff-pages/', { method: 'PUT', body: JSON.stringify({ id, page: { ...page, layout: 'card' }, published: true }) });
+      setLoaded(null); load();
+      setMsg('Đã lưu. Danh thiếp trên website đã cập nhật.');
     } catch (e) { setMsg((e as Error).message); }
     setBusy(false);
   }
@@ -205,24 +230,24 @@ function Editor({ id, canSwitch, onBack }: { id: string; canSwitch: boolean; onB
         </div>
         <div className="nlb-top__actions">
           {/* Công tắc: bật = website hiện bản đã soạn (danh thiếp kèm website riêng, hoặc trang nhiều khung); tắt = hồ sơ tự động */}
-          <label className={`nlb-switch${published ? ' is-on' : ''}`}
+          {page.layout === 'blocks' && <label className={`nlb-switch${published ? ' is-on' : ''}`}
             title={page.layout === 'blocks'
               ? 'Bật: website hiện trang nhiều khung bạn soạn. Tắt: website hiện danh thiếp tự động.'
               : 'Bật: website hiện danh thiếp kèm website riêng bạn nhập. Tắt: danh thiếp tự động (không có website riêng).'}>
             <input type="checkbox" role="switch" checked={published} onChange={e => setPublished(e.target.checked)} />
             <i aria-hidden="true" />
             <span>{page.layout === 'blocks' ? 'Hiện bản nhiều khung' : 'Hiện trên website'}</span>
-          </label>
+          </label>}
           {!m.visible && <span className="badge" title="Bật hiển thị người này ở Hồ sơ thương hiệu → Đội ngũ">Thành viên đang ẩn</span>}
           <a className="admin-secondary" href={`/doi-ngu/${id}/`} target="_blank" rel="noreferrer"><ExternalLink size={15} /> Xem trang</a>
-          {!loaded.isDefault && <button type="button" className="admin-secondary" disabled={busy} onClick={reset}><RotateCcw size={15} /> Làm lại</button>}
-          {dirty && !loaded.isDefault && <button type="button" className="admin-secondary" disabled={busy} onClick={() => { setPage(loaded.page); setPublished(loaded.published); }}>Hoàn tác</button>}
-          <button type="button" className="admin-primary" disabled={busy || !dirty} onClick={save}>{busy ? 'Đang lưu…' : dirty ? 'Lưu hồ sơ' : 'Đã lưu'}</button>
+          {!isCard && !loaded.isDefault && <button type="button" className="admin-secondary" disabled={busy} onClick={reset}><RotateCcw size={15} /> Làm lại</button>}
+          {dirty && !loaded.isDefault && <button type="button" className="admin-secondary" disabled={busy} onClick={() => { setPage(loaded.page); setPublished(loaded.published); setForm(form0); }}>Hoàn tác</button>}
+          <button type="button" className="admin-primary" disabled={busy || !dirty} onClick={save}>{busy ? 'Đang lưu…' : dirty ? (isCard ? 'Lưu danh thiếp' : 'Lưu hồ sơ') : 'Đã lưu'}</button>
         </div>
         {msg && <p className="adm-inline-msg nlb-top__msg" role="status">{msg}</p>}
       </header>
 
-      <section className="admin-panel nlb-mode">
+      {!isCard && <section className="admin-panel nlb-mode">
         <b>Mẫu hồ sơ</b>
         <span className="nlb-seg" role="radiogroup" aria-label="Mẫu hồ sơ">
           <button type="button" role="radio" aria-checked={isCard} aria-pressed={isCard} onClick={() => setPage({ ...page, layout: 'card' })}><IdCard size={15} /> Danh thiếp (đơn giản)</button>
@@ -231,19 +256,37 @@ function Editor({ id, canSwitch, onBack }: { id: string; canSwitch: boolean; onB
         <small className="field-note">{isCard
           ? 'Một tấm danh thiếp gọn: ảnh, chức danh, giới thiệu, chuyên môn, liên hệ, mã QR, lưu danh bạ. Muốn giới thiệu thêm thì gắn link website riêng.'
           : 'Tự ghép trang từ 7 khung mẫu: chia khung, căn lề, màu nền, nhập HTML/CSS.'}</small>
-      </section>
+      </section>}
 
       {isCard ? (
         <div className="nlb-body">
           <aside className="nlb-side">
             <AvatarPanel member={m} onSaved={(photo, crop) => setLoaded({ ...loaded, member: { ...m, photo, crop }, card: { ...loaded.card, photo, crop, cut: '' } })} />
-            <section className="admin-panel adm-form">
-              <h3>Website riêng <small>(không bắt buộc)</small></h3>
-              <label>Đường dẫn
-                <input type="url" inputMode="url" maxLength={300} placeholder="https://ten-cua-ban.com" value={page.website || ''}
-                  onChange={e => setPage({ ...page, website: e.target.value.trim() })} />
+            {/* Một khung thông tin dùng chung cho danh thiếp — gõ là bản xem trước đổi theo, bấm "Lưu danh thiếp" để lên website */}
+            <section className="admin-panel adm-form nlb-cardform">
+              <h3>Thông tin danh thiếp</h3>
+              <div className="nlb-cardform__two">
+                <label>Số điện thoại
+                  <input inputMode="tel" maxLength={20} placeholder={`Trống = ${CONTACT.phone}`} value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value.replace(/[^0-9+ .()-]/g, '') })} />
+                </label>
+                <label>Email
+                  <input type="email" maxLength={150} placeholder={`Trống = ${CONTACT.email}`} value={form.email} onChange={e => setForm({ ...form, email: e.target.value.trim() })} />
+                </label>
+              </div>
+              <label>Website riêng <small>(không bắt buộc)</small>
+                <input type="url" inputMode="url" maxLength={300} placeholder="https://ten-cua-ban.com" value={page.website || ''} onChange={e => setPage({ ...page, website: e.target.value.trim() })} />
               </label>
-              <p className="field-note">Hiện thành nút “Website riêng” trên danh thiếp. Họ tên, chức danh, giới thiệu, chuyên môn và số điện thoại/email lấy từ <b>Hồ sơ thương hiệu → Đội ngũ</b> (quản trị viên cập nhật).</p>
+              <label>Giới thiệu
+                <textarea rows={4} maxLength={1200} value={form.bio} onChange={e => setForm({ ...form, bio: e.target.value })} />
+              </label>
+              <label>Chuyên môn <small>(mỗi dòng một mục, tối đa 6)</small>
+                <textarea rows={3} value={form.skills} onChange={e => setForm({ ...form, skills: e.target.value })} />
+              </label>
+              <label>Sinh nhật <small>(nội bộ, không hiện trên website)</small>
+                <input placeholder="dd/mm" maxLength={5} inputMode="numeric" value={form.birthday} onChange={e => setForm({ ...form, birthday: e.target.value })} />
+              </label>
+              <p className="field-note">Họ tên và chức danh do quản trị viên sửa ở <b>Hồ sơ thương hiệu → Đội ngũ</b>.</p>
+              <button type="button" className="nlb-cardform__adv" onClick={() => setPage({ ...page, layout: 'blocks' })}><LayoutGrid size={14} /> Tự thiết kế trang nhiều khung (nâng cao)</button>
             </section>
           </aside>
           <section className="nlb-preview">
@@ -255,7 +298,9 @@ function Editor({ id, canSwitch, onBack }: { id: string; canSwitch: boolean; onB
               </span>
             </div>
             <div className={`nlb-stage nlb-stage--${device} nlb-stage--card`}>
-              <BusinessCard card={{ ...loaded.card, website: /^https:\/\/[^\s]+\.[a-z]{2,}/i.test(page.website || '') ? page.website! : '' }} url={url} first={false} />
+              <BusinessCard card={{ ...loaded.card, phone: form.phone || CONTACT.phone, email: form.email || CONTACT.email, bio: form.bio,
+                skills: form.skills.split(/\n|,/).map(x => x.trim()).filter(Boolean).slice(0, 4),
+                website: /^https:\/\/[^\s]+\.[a-z]{2,}/i.test(page.website || '') ? page.website! : '' }} url={url} first={false} />
             </div>
           </section>
         </div>
@@ -551,15 +596,6 @@ function AvatarPanel({ member, onSaved }: { member: Member; onSaved: (photo: str
           <CropButton src={member.photo} value={member.crop} frames={[FRAMES.card, FRAMES.circle]} onChange={crop => save(member.photo, crop, 'Đã lưu vùng cắt ảnh.')} />
         </div>
         <input ref={file} hidden type="file" accept="image/png,image/jpeg,image/webp" onChange={e => upload(e.target.files?.[0])} />
-        <label className="nlb-bday">Sinh nhật <small>(nội bộ, không hiện trên website)</small>
-          <input defaultValue={member.birthday || ''} placeholder="dd/mm" maxLength={5} inputMode="numeric"
-            onBlur={async e => {
-              const v = e.currentTarget.value.trim();
-              if (v === (member.birthday || '')) return;
-              try { await call('/api/admin/staff-pages/', { method: 'PATCH', body: JSON.stringify({ id: member.id, birthday: v }) }); setMsg(v ? `Đã lưu sinh nhật ${v}.` : 'Đã xóa sinh nhật.'); }
-              catch (err) { setMsg((err as Error).message); }
-            }} />
-        </label>
         {msg && <p className="field-note" role="status">{msg}</p>}
       </div>
     </section>

@@ -202,3 +202,15 @@
 .nlb-switch.is-on > i { background: #16a34a; }
 .nlb-switch.is-on > i::after { transform: translateX(16px); }
 .nlb-switch:has(input:focus-visible) { outline: 3px solid #53a5db80; outline-offset: 2px; }
+
+/* Khung "Thông tin danh thiếp" (một khung dùng chung, một nút lưu) */
+.nlb-cardform h3 { margin: 0 0 12px; }
+.nlb-cardform label { display: block; margin: 0 0 12px !important; font-size: 12.5px; font-weight: 600; color: #506381; }
+.nlb-cardform label small { font-weight: 500; color: #8a94ab; }
+.nlb-cardform input, .nlb-cardform textarea { margin-top: 6px !important; }
+.nlb-cardform textarea { min-height: 0 !important; line-height: 1.6; }
+.nlb-cardform__two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+.nlb-cardform .field-note { margin: 4px 0 10px; }
+.nlb-cardform__adv { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 600; color: #2b4294; cursor: pointer; }
+.nlb-cardform__adv:hover { text-decoration: underline; }
+@media (max-width: 640px) { .nlb-cardform__two { grid-template-columns: 1fr; } }

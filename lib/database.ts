@@ -643,6 +643,42 @@ export async function getLeads(limit = 50): Promise<LeadRecord[]> {
  * Dùng cho Hồ sơ năng lực: nhân viên tự tải ảnh của mình mà không cần quyền sửa nội dung website.
  * Tăng mã phiên bản để trình soạn đang mở không ghi đè mất ảnh mới (sẽ báo "đã có người lưu").
  */
+/**
+ * Thông tin trên danh thiếp do thành viên tự sửa (admin → Hồ sơ năng lực): số điện thoại / email công khai (Đội ngũ)
+ * + giới thiệu / chuyên môn (hồ sơ nhân sự, khối staff). Ghi thẳng vào bản đang xuất bản (và bản nháp nếu có) → website đổi ngay.
+ * Trường undefined = giữ nguyên; chuỗi rỗng = xóa (số / email rỗng → dùng hotline / email công ty).
+ */
+export async function updateStaffCard(staffId: string, v: { phone?: string; email?: string; bio?: string; skills?: string[] }, actor: Actor): Promise<boolean> {
+  const { block, withBlock } = await import('./blocks.ts');
+  return (await db()).tx(async sql => {
+    const row = await readRow(sql, true);
+    if (!row) return false;
+    const patch = (json: string) => {
+      let d = parseContent(json);
+      const p = d.staff.find(x => x.id === staffId);
+      if (!p) return null;
+      if (v.phone !== undefined) { if (v.phone) p.phone = v.phone; else delete p.phone; }
+      if (v.email !== undefined) { if (v.email) p.email = v.email; else delete p.email; }
+      if (v.bio !== undefined || v.skills !== undefined) {
+        const list = block(d, 'staff').map(b => (b.id !== staffId ? b : {
+          ...b, ...(v.bio !== undefined ? { bio: v.bio } : {}), ...(v.skills !== undefined ? { expertise: v.skills } : {})
+        }));
+        d = withBlock(d, 'staff', list);
+      }
+      if (!validateContent(d)) throw Error('Invalid content');
+      return JSON.stringify(d).normalize('NFC');
+    };
+    const pub = patch(row.json);
+    if (!pub) return false;
+    const draft = row.draft_json ? patch(row.draft_json) : null;
+    const next = tokenOf(row) + 1;
+    const published = Number(row.published_revision || row.revision || 0) + 1;
+    await sql.run('UPDATE content SET json=?, revision=?, published_revision=?, draft_json=?, draft_revision=? WHERE id=1', [pub, next, published, draft, next]);
+    await snapshot(sql, next, 'publish', pub, actor, `Danh thiếp: ${staffId}`);
+    return true;
+  });
+}
+
 export async function updateStaffPhoto(staffId: string, image: string, crop: string, actor: Actor): Promise<boolean> {
   return (await db()).tx(async sql => {
     const row = await readRow(sql, true);
