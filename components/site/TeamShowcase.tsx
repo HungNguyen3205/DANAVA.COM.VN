@@ -51,14 +51,20 @@ export default function TeamShowcase({ people }: { people: Person[] }) {
   useEffect(() => {
     const el = track.current;
     if (!el) return;
-    const center = el.children[Math.max(0, row.indexOf(people[0]))] as HTMLElement | undefined;
-    if (center) el.scrollLeft = center.offsetLeft + center.offsetWidth / 2 - el.clientWidth / 2;
-    layout();
+    // Đặt người đứng giữa vào chính giữa; chạy lại sau khi ảnh/phông chữ tải xong (bề rộng thẻ có thể đổi)
+    const toCenter = () => {
+      const center = el.children[Math.max(0, row.indexOf(people[0]))] as HTMLElement | undefined;
+      if (center) el.scrollLeft = center.offsetLeft + center.offsetWidth / 2 - el.clientWidth / 2;
+      layout();
+    };
+    toCenter();
+    const t = setTimeout(toCenter, 400);
+    addEventListener('load', toCenter, { once: true });
     let raf = 0;
     const on = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(layout); };
     el.addEventListener('scroll', on, { passive: true });
     addEventListener('resize', on);
-    return () => { el.removeEventListener('scroll', on); removeEventListener('resize', on); cancelAnimationFrame(raf); };
+    return () => { clearTimeout(t); el.removeEventListener('scroll', on); removeEventListener('resize', on); removeEventListener('load', toCenter); cancelAnimationFrame(raf); };
   }, [row, people, layout]);
 
   // Kéo bằng chuột (máy tính); điện thoại cuộn ngang tự nhiên
