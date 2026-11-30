@@ -6,12 +6,11 @@
  *  - Thẻ mở rộng sang phải để lộ dần ô thông tin (ảnh và chữ có bề rộng cố định nên không bị xếp lại, không giật)
  *    và ĐẨY người bên cạnh sang phải, không che ai. Thuần CSS (:hover / :focus-within).
  *  - Bấm ảnh → trang hồ sơ năng lực /doi-ngu/<mã>/.
- *  - Màn hình cảm ứng: lưới 2 cột, chạm ảnh → thông tin trượt lên từ dưới.
+ *  - Màn hình cảm ứng: lưới 2 cột, chạm ảnh → mở thẳng trang danh thiếp của người đó.
  */
 import Link from 'next/link';
-import { useEffect, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
-import { ArrowLeft, ArrowRight, ArrowUpRight, MessageCircle, X } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { ArrowUpRight, MessageCircle } from 'lucide-react';
 import type { Person, SiteData } from '@/lib/content';
 import { personPhoto } from '@/lib/media';
 import { getStaffInitials } from '@/lib/staff';
@@ -39,31 +38,10 @@ const unshift = (row: HTMLElement) => row.style.setProperty('--shift', '0px');
 
 export type ExplorerGroup = { id: TeamGroup; label: string; head: ReactNode; people: Person[] };
 
-export default function TeamExplorer({ data, groups, numberOf, total }: {
-  data: SiteData; groups: ExplorerGroup[]; numberOf: Map<string, string>; total: number;
+export default function TeamExplorer({ data, groups, numberOf }: {
+  data: SiteData; groups: ExplorerGroup[]; numberOf: Map<string, string>; total?: number;
 }) {
-  const ordered = groups.flatMap(g => g.people);
   const groupOf = (id: string) => groups.find(g => g.people.some(p => p.id === id));
-  const [sheet, setSheet] = useState('');
-
-  useEffect(() => {
-    const u = new URL(location.href), id = u.searchParams.get('nguoi');
-    if (!id) return;
-    if (touchOnly()) setSheet(id);
-    // Chỉ dùng để mở sẵn thông tin trên điện thoại: xóa khỏi thanh địa chỉ để link trang Đội ngũ luôn gọn
-    u.searchParams.delete('nguoi');
-    history.replaceState(null, '', u);
-  }, []);
-  useEffect(() => {
-    if (!sheet) return;
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setSheet(''); };
-    addEventListener('keydown', esc);
-    const root = document.documentElement;
-    // Khung đang mở: khóa cuộn trang + ẩn thanh menu dưới / nút liên hệ nổi / ANNA để không đè lên khung
-    root.style.overflow = 'hidden';
-    root.classList.add('tx-open');
-    return () => { removeEventListener('keydown', esc); root.style.overflow = ''; root.classList.remove('tx-open'); };
-  }, [sheet]);
 
   function Info({ p }: { p: Person }) {
     const d = staffDetailFor(data, p);
@@ -82,9 +60,6 @@ export default function TeamExplorer({ data, groups, numberOf, total }: {
     );
   }
 
-  const sheetPerson = ordered.find(p => p.id === sheet);
-  const at = sheetPerson ? ordered.indexOf(sheetPerson) : -1;
-
   return (
     <div className="tx" style={{ ['--n' as string]: Math.max(4, ...groups.map(g => g.people.length)) }}>
       {groups.map(g => (
@@ -98,8 +73,7 @@ export default function TeamExplorer({ data, groups, numberOf, total }: {
                   const ph = personPhoto(p);
                   return (
                     <article key={p.id} className="tx-acc" onMouseEnter={e => reveal(e.currentTarget)} onFocus={e => reveal(e.currentTarget)}>
-                      <Link className="tx-acc__photo" href={`/doi-ngu/${p.id}/`} aria-label={`Hồ sơ năng lực ${p.name}`}
-                        onClick={e => { if (touchOnly()) { e.preventDefault(); setSheet(p.id); } }}>
+                      <Link className="tx-acc__photo" href={`/doi-ngu/${p.id}/`} aria-label={`Hồ sơ năng lực ${p.name}`}>
                         {ph ? <img src={ph} alt={`Ảnh ${p.name}`} loading="lazy" style={cropStyle(p.crop)} /> : <span className="tx-card__ph">{initials(p.name)}</span>}
                         <span className="tx-acc__no">{numberOf.get(p.id)}</span>
                         <span className="tx-acc__label">
@@ -121,30 +95,6 @@ export default function TeamExplorer({ data, groups, numberOf, total }: {
           })()}
         </section>
       ))}
-
-      {/* Điện thoại: thông tin trượt lên từ dưới */}
-      {/* Gắn thẳng vào <body> để nằm trên thanh menu / các lớp nổi của trang */}
-      {sheetPerson && createPortal(
-        <>
-          <div className="tx-backdrop" onClick={() => setSheet('')} aria-hidden="true" />
-          <aside className="tx-sheet" role="dialog" aria-modal="true" aria-label={`Thông tin ${sheetPerson.name}`}>
-            <button type="button" className="tx-sheet__close" aria-label="Đóng" onClick={() => setSheet('')}><X size={20} /></button>
-            <div key={sheetPerson.id} className="tx-sheet__inner">
-              <div className="tx-sheet__photo">
-                {personPhoto(sheetPerson) ? <img src={personPhoto(sheetPerson)} alt={`Ảnh ${sheetPerson.name}`} style={cropStyle(sheetPerson.crop)} /> : <span className="tx-card__ph">{initials(sheetPerson.name)}</span>}
-                <span className="tx-sheet__no">{numberOf.get(sheetPerson.id)}<small>/{String(total).padStart(2, '0')}</small></span>
-              </div>
-              <div className="tx-sheet__body"><Info p={sheetPerson} /></div>
-              <nav className="tx-sheet__nav" aria-label="Xem người khác">
-                <button type="button" onClick={() => setSheet(ordered[(at - 1 + ordered.length) % ordered.length].id)} aria-label="Người trước"><ArrowLeft aria-hidden="true" /></button>
-                <span>{at + 1} / {ordered.length}</span>
-                <button type="button" onClick={() => setSheet(ordered[(at + 1) % ordered.length].id)} aria-label="Người tiếp theo"><ArrowRight aria-hidden="true" /></button>
-              </nav>
-            </div>
-          </aside>
-        </>,
-        document.body
-      )}
     </div>
   );
 }
