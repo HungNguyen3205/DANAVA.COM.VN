@@ -5,6 +5,7 @@
 import qrcode from 'qrcode-generator';
 import { ArrowUpRight, Mail, MessageCircle, Phone } from 'lucide-react';
 import HtmlFrame from './HtmlFrame';
+import { cropStyle } from '@/lib/image-crop';
 import { splitSkills, telOf, type ProfileBlock, type StaffPage } from '@/lib/staff-page';
 
 /** Mã QR dạng SVG (một path) cho đường link hồ sơ. */
@@ -56,7 +57,7 @@ function Hero({ b, first, name }: { b: ProfileBlock; first: boolean; name: strin
       {b.image && (
         <figure className="nl-hero__photo">
           <span className="nl-hero__ring" aria-hidden="true" />
-          <img src={b.image} alt={b.heading || name} loading={first ? 'eager' : 'lazy'} />
+          <span className="nl-hero__frame"><img src={b.image} alt={b.heading || name} loading={first ? 'eager' : 'lazy'} style={cropStyle(b.crop)} /></span>
         </figure>
       )}
       <div className="nl-hero__text">
@@ -77,7 +78,7 @@ function Body({ b, first, name, url }: { b: ProfileBlock; first: boolean; name: 
     case 'hero': return <Hero b={b} first={first} name={name} />;
     case 'text': return (
       <div className={`nl-text${b.image ? ' nl-text--img' : ''}`}>
-        {b.image && <img className="nl-text__img" src={b.image} alt={b.heading || ''} loading="lazy" />}
+        {b.image && <span className="nl-text__img"><img src={b.image} alt={b.heading || ''} loading="lazy" style={cropStyle(b.crop, 50)} /></span>}
         <div>
           <Head b={b} />
           {b.body && <div className="nl-prose">{paragraphs(b.body).map((p, i) => <p key={i}>{p}</p>)}</div>}
@@ -112,7 +113,7 @@ function Body({ b, first, name, url }: { b: ProfileBlock; first: boolean; name: 
           {b.items.map((x, i) => {
             const inner = (
               <>
-                {x.image && <span className="nl-tile__img"><img src={x.image} alt="" loading="lazy" /></span>}
+                {x.image && <span className="nl-tile__img"><img src={x.image} alt="" loading="lazy" style={cropStyle(x.crop, 50)} /></span>}
                 <span className="nl-tile__body">
                   {x.tag && <span className="nl-tag">{x.tag}</span>}
                   {x.title && <strong>{x.title}</strong>}

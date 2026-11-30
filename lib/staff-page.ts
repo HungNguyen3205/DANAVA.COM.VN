@@ -5,6 +5,7 @@
  */
 import type { Person } from './content';
 import { okImage, okLink } from './page-blocks.ts';
+import { validCrop } from './image-crop.ts';
 import { ABOUT_DANAVA } from './about-danava.ts';
 import { CONTACT } from './company.ts';
 import { getStaffDetail } from './staff.ts';
@@ -16,11 +17,12 @@ export type Span = 'full' | 'wide' | 'half' | 'third';
 export type Align = 'left' | 'center' | 'right';
 export type Tone = 'white' | 'soft' | 'navy' | 'orange' | 'gradient';
 
-export type ProfileItem = { title: string; text: string; image: string; link: string; tag: string };
+/** crop: vùng cắt ảnh "x,y,zoom" (lib/image-crop.ts); '' = mặc định. */
+export type ProfileItem = { title: string; text: string; image: string; crop: string; link: string; tag: string };
 export type ProfileBlock = {
   id: string; type: BlockType; hidden: boolean;
   span: Span; align: Align; tone: Tone; cols: number;
-  kicker: string; heading: string; sub: string; body: string; image: string;
+  kicker: string; heading: string; sub: string; body: string; image: string; crop: string;
   phone: string; zalo: string; email: string; link: string; linkLabel: string; qr: boolean;
   /** Khung HTML: mã HTML (kèm <style>) hiển thị trong khung cô lập (iframe sandbox, không chạy script) */
   html: string;
@@ -110,26 +112,27 @@ export const TONES: { id: Tone; label: string }[] = [
 
 /* ------------------------------------------------------------------ Tạo khung */
 export function item(v: Partial<ProfileItem> = {}): ProfileItem {
-  return { title: '', text: '', image: '', link: '', tag: '', ...v };
+  return { title: '', text: '', image: '', crop: '', link: '', tag: '', ...v };
 }
 const rid = () => 'b' + Math.random().toString(36).slice(2, 10);
 
 export function newBlock(type: BlockType, v: Partial<ProfileBlock> = {}): ProfileBlock {
   return {
     id: rid(), type, hidden: false, span: 'full', align: 'left', tone: 'white', cols: 3,
-    kicker: '', heading: '', sub: '', body: '', image: '', phone: '', zalo: '', email: '', link: '', linkLabel: '', qr: false, html: '', items: [],
+    kicker: '', heading: '', sub: '', body: '', image: '', crop: '', phone: '', zalo: '', email: '', link: '', linkLabel: '', qr: false, html: '', items: [],
     ...templateOf(type).make(), ...v
   };
 }
 
 /** Hồ sơ gợi ý khi thành viên chưa soạn: lấy họ tên, ảnh, tiểu sử, chuyên môn có sẵn và số liệu thật của DANAVA. */
 export function defaultPage(person: Person, photo: string): StaffPage {
+  // Ảnh bìa dùng luôn vùng cắt đã chọn cho ảnh thành viên (Hồ sơ thương hiệu → Đội ngũ)
   const d = getStaffDetail(person);
   const seed = teamSeedFor(person.id);
   return {
     blocks: [
       newBlock('hero', {
-        image: photo, heading: person.name, kicker: person.role, sub: 'DANAVA Solutions · Giải pháp số cho doanh nghiệp Wellness',
+        image: photo, crop: person.crop || '', heading: person.name, kicker: person.role, sub: 'DANAVA Solutions · Giải pháp số cho doanh nghiệp Wellness',
         body: seed?.bio || d.bio, phone: CONTACT.phone, zalo: CONTACT.phone,
         items: [item({ title: d.departmentName }), item({ title: 'Đà Nẵng · Toàn quốc' })]
       }),
@@ -186,6 +189,7 @@ export function staffPageError(v: unknown): string | null {
     if (!str(b.body, 3000)) return `${at}: nội dung tối đa 3000 ký tự.`;
     if (!str(b.html, HTML_MAX)) return `${at}: mã HTML tối đa ${HTML_MAX.toLocaleString('vi-VN')} ký tự.`;
     if (!okImage(b.image)) return `${at}: ảnh phải chọn từ Thư viện ảnh.`;
+    if (!validCrop(b.crop)) return `${at}: vùng cắt ảnh không hợp lệ.`;
     if (!phone(b.phone) || !phone(b.zalo)) return `${at}: số điện thoại chỉ gồm chữ số.`;
     if (!email(b.email)) return `${at}: email không hợp lệ.`;
     if (!okLink(b.link)) return `${at}: đường dẫn phải bắt đầu bằng / hoặc https://`;
@@ -194,6 +198,7 @@ export function staffPageError(v: unknown): string | null {
       const it = `${at}, mục ${j + 1}`;
       if (!x || typeof x !== 'object' || !str(x.title, 200) || !str(x.text, 1000) || !str(x.tag, 80)) return `${it}: chữ quá dài.`;
       if (!okImage(x.image)) return `${it}: ảnh phải chọn từ Thư viện ảnh.`;
+      if (!validCrop(x.crop)) return `${it}: vùng cắt ảnh không hợp lệ.`;
       if (!okLink(x.link)) return `${it}: đường dẫn phải bắt đầu bằng / hoặc https://`;
     }
   }
@@ -205,9 +210,9 @@ export function cleanPage(p: StaffPage): StaffPage {
   return {
     blocks: p.blocks.map(b => ({
       id: b.id, type: b.type, hidden: b.hidden, span: b.span, align: b.align, tone: b.tone, cols: b.cols,
-      kicker: b.kicker, heading: b.heading, sub: b.sub, body: b.body, image: b.image, phone: b.phone, zalo: b.zalo, email: b.email,
+      kicker: b.kicker, heading: b.heading, sub: b.sub, body: b.body, image: b.image, crop: b.crop || '', phone: b.phone, zalo: b.zalo, email: b.email,
       link: b.link, linkLabel: b.linkLabel, qr: b.qr, html: b.type === 'html' ? b.html : '',
-      items: b.items.map(x => ({ title: x.title, text: x.text, image: x.image, link: x.link, tag: x.tag }))
+      items: b.items.map(x => ({ title: x.title, text: x.text, image: x.image, crop: x.crop || '', link: x.link, tag: x.tag }))
     }))
   };
 }

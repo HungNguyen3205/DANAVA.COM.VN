@@ -73,3 +73,17 @@ test('4 nhóm đội ngũ theo chức danh: 6 lãnh đạo, 3 cố vấn, 2 qu�
   assert.equal(teamGroupOf('Trưởng phòng CSKH'), 'quan-ly');
   assert.equal(teamGroupOf('Chuyên viên thiết kế'), 'chuyen-vien');
 });
+
+test('cắt ảnh: đọc/ghi "x,y,zoom", mặc định giữ phần đầu, chặn giá trị sai', async () => {
+  const { parseCrop, cropString, cropStyle, validCrop } = await import('../lib/image-crop.ts');
+  assert.deepEqual(parseCrop(''), { x: 50, y: 15, zoom: 1 });
+  assert.deepEqual(parseCrop('30,22.5,1.4'), { x: 30, y: 22.5, zoom: 1.4 });
+  assert.equal(cropString({ x: 30.04, y: 22.55, zoom: 1.456 }), '30,22.6,1.46');
+  assert.deepEqual(cropStyle('40,10,2'), { objectPosition: '40% 10%', transform: 'scale(2)', transformOrigin: '40% 10%' });
+  assert.ok(validCrop('') && validCrop(undefined) && validCrop('0,100,3'));
+  for (const bad of ['101,5,1', '5,5,4', '5,5,0.5', 'a,b,c', '5;5;1', '1,2', 5]) assert.ok(!validCrop(bad), String(bad));
+  const page = { blocks: [newBlock('hero', { image: '/assets/team/le-tan-thanh.webp', crop: '50,10,1.2' })] };
+  assert.equal(staffPageError(page), null);
+  page.blocks[0].crop = '50,10,9';
+  assert.ok(staffPageError(page));
+});

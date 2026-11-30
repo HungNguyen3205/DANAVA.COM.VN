@@ -9,6 +9,7 @@ import { equipmentError, type Equipment } from './equipment.ts';
 import { webTemplatesError, type WebTemplate } from './web-templates.ts';
 import { validTranslations, type ForeignLocale, type TranslationMap, type Translations } from './i18n.ts';
 import { TEAM_SEED } from './team-seed.ts';
+import { validCrop } from './image-crop.ts';
 
 /** Ngôn ngữ đang hiển thị (chỉ khi xem /en/, /ja/; không lưu): bản dịch chữ cố định txt.* và SEO meta:… — lib/i18n-server.ts */
 export type LocaleView = { loc: ForeignLocale; tr: TranslationMap };
@@ -26,7 +27,8 @@ export type Faq = { q: string; a: string };
 export type Feature = { title: string; text: string };
 export type GalleryImage = { src: string; caption: string };
 
-export type Person = { id: string; name: string; role: string; visible: boolean; image?: string };
+/** crop: vùng cắt ảnh "x,y,zoom" (lib/image-crop.ts), '' hoặc không có = mặc định giữ phần đầu ảnh chân dung. */
+export type Person = { id: string; name: string; role: string; visible: boolean; image?: string; crop?: string };
 
 export type Project = {
   id: string; slug: string; title: string; category: string; client: string;
@@ -516,7 +518,7 @@ export function validateContent(v: unknown): v is SiteData {
   if (v.localeView !== undefined) return false; // dữ liệu hiển thị theo ngôn ngữ, không bao giờ được lưu
   if (v.presentation !== undefined && !validPresentation(v.presentation)) return false;
   if (!validBlocks(v.blocks) || !validExtras(v.extras) || !validCareers(v.careers) || !validFooter(v.footer)) return false;
-  if (!Array.isArray(v.staff) || v.staff.length > 100 || !v.staff.every(p => object(p) && str(p.id, 100) && str(p.name, 150) && str(p.role, 200) && typeof p.visible === 'boolean' && (p.image === undefined || p.image === '' || (str(p.image, 250) && safeImage(p.image))))) return false;
+  if (!Array.isArray(v.staff) || v.staff.length > 100 || !v.staff.every(p => object(p) && str(p.id, 100) && str(p.name, 150) && str(p.role, 200) && typeof p.visible === 'boolean' && (p.image === undefined || p.image === '' || (str(p.image, 250) && safeImage(p.image))) && validCrop(p.crop))) return false;
   if (v.projects !== undefined && (!Array.isArray(v.projects) || v.projects.length > 500 || !v.projects.every(validProject) || !uniqueBy(v.projects as Project[], p => p.slug) || !uniqueBy(v.projects as Project[], p => p.id))) return false;
   if (!Array.isArray(v.posts) || v.posts.length > 500 || !v.posts.every(validPost)) return false;
   if (!Array.isArray(v.metrics) || v.metrics.length > 20 || !v.metrics.every(m => object(m) && str(m.id, 100) && str(m.label, 150) && str(m.value, 50) && typeof m.visible === 'boolean')) return false;
@@ -682,7 +684,7 @@ export function contentError(v: unknown): string | null {
   }
 
   const serviceIds = new Set([...(Array.isArray(v.services) ? (v.services as Service[]).map(s => s.id) : []), ...initial.services.map(s => s.id), ...RETIRED_SERVICES.map(s => s.id)]);
-  const staffOk = (p: unknown) => object(p) && str(p.id, 100) && str(p.name, 150) && str(p.role, 200) && typeof p.visible === 'boolean' && (p.image === undefined || p.image === '' || (str(p.image, 250) && safeImage(p.image)));
+  const staffOk = (p: unknown) => object(p) && str(p.id, 100) && str(p.name, 150) && str(p.role, 200) && typeof p.visible === 'boolean' && (p.image === undefined || p.image === '' || (str(p.image, 250) && safeImage(p.image))) && validCrop(p.crop);
   const metricOk = (m: unknown) => object(m) && str(m.id, 100) && str(m.label, 150) && str(m.value, 50) && typeof m.visible === 'boolean';
   const checks: (string | null)[] = [
     listError('services', v.services, validService, 50, [['đường dẫn', x => x.slug], ['mã', x => x.id]]),

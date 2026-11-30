@@ -630,3 +630,32 @@ export async function getLeads(limit = 50): Promise<LeadRecord[]> {
   );
   return rows.map(r => ({ ...r, created_at: Number(r.created_at) }));
 }
+
+/**
+ * Đổi ảnh đại diện (và vùng cắt) của MỘT thành viên trong Đội ngũ, trên cả bản công khai lẫn bản nháp nếu có.
+ * Dùng cho Hồ sơ năng lực: nhân viên tự tải ảnh của mình mà không cần quyền sửa nội dung website.
+ * Tăng mã phiên bản để trình soạn đang mở không ghi đè mất ảnh mới (sẽ báo "đã có người lưu").
+ */
+export async function updateStaffPhoto(staffId: string, image: string, crop: string, actor: Actor): Promise<boolean> {
+  return (await db()).tx(async sql => {
+    const row = await readRow(sql, true);
+    if (!row) return false;
+    const patch = (json: string) => {
+      const d = parseContent(json);
+      const p = d.staff.find(x => x.id === staffId);
+      if (!p) return null;
+      p.image = image;
+      if (crop) p.crop = crop; else delete p.crop;
+      if (!validateContent(d)) throw Error('Invalid content');
+      return JSON.stringify(d).normalize('NFC');
+    };
+    const pub = patch(row.json);
+    if (!pub) return false;
+    const draft = row.draft_json ? patch(row.draft_json) : null;
+    const next = tokenOf(row) + 1;
+    const published = Number(row.published_revision || row.revision || 0) + 1;
+    await sql.run('UPDATE content SET json=?, revision=?, published_revision=?, draft_json=?, draft_revision=? WHERE id=1', [pub, next, published, draft, next]);
+    await snapshot(sql, next, 'publish', pub, actor, `Ảnh đại diện: ${staffId}`);
+    return true;
+  });
+}

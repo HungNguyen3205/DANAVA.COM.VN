@@ -11,7 +11,9 @@ import {
   Phone, Plus, RotateCcw, Smartphone, Sparkles, Star, Trash2, Type, User, X
 } from 'lucide-react';
 import ProfileCanvas from '../site/ProfileCanvas';
-import MediaPicker from '../MediaPicker';
+import MediaPicker, { LibraryButton, uploadMedia } from '../MediaPicker';
+import { CropButton, FRAMES } from './ImageCrop';
+import { cropStyle } from '@/lib/image-crop';
 import { csrfToken, timeAgo } from '../adminData';
 import { Empty, ErrorBox, Loading } from './ui';
 import { ask } from './kit';
@@ -20,7 +22,7 @@ import {
   type BlockType, type ProfileBlock, type ProfileItem, type StaffPage, type Template
 } from '@/lib/staff-page';
 
-type Member = { id: string; name: string; role: string; visible: boolean; photo: string; hasPage?: boolean; published?: boolean; updatedAt?: number; updatedBy?: string };
+type Member = { id: string; name: string; role: string; visible: boolean; photo: string; crop?: string; hasPage?: boolean; published?: boolean; updatedAt?: number; updatedBy?: string };
 type Loaded = { member: Member; page: StaffPage; published: boolean; updatedAt: number; updatedBy: string; isDefault: boolean };
 
 const ICONS: Record<string, typeof User> = { user: User, text: Type, chart: BarChart3, star: Star, grid: LayoutGrid, phone: Phone, code: Code2 };
@@ -90,10 +92,11 @@ function MemberGrid({ members, manage, onOpen }: { members: Member[]; manage: bo
       <div className="nlb-members">
         {members.map(m => (
           <button key={m.id} type="button" className="nlb-member" onClick={() => onOpen(m.id)}>
-            {m.photo ? <img src={m.photo} alt="" /> : <span className="nlb-member__ph">{m.name.slice(0, 1)}</span>}
+            {m.photo ? <img src={m.photo} alt="" style={cropStyle(m.crop)} /> : <span className="nlb-member__ph">{m.name.replace(/^(dr|mr|ms)\.?\s+/i, '').slice(0, 1)}</span>}
             <b>{m.name}</b>
             <small>{m.role}</small>
             <span className={`badge ${m.published ? 'green' : ''}`}>{m.published ? 'Đang hiển thị' : m.hasPage ? 'Đang ẩn' : 'Chưa soạn'}</span>
+            {!m.photo && <span className="badge nlb-nophoto">Chưa có ảnh đại diện</span>}
             {!!m.updatedAt && <small className="nlb-member__time">Sửa {timeAgo(m.updatedAt)}{m.updatedBy ? ` · ${m.updatedBy}` : ''}</small>}
           </button>
         ))}
@@ -192,7 +195,7 @@ function Editor({ id, canSwitch, onBack }: { id: string; canSwitch: boolean; onB
       <header className="nlb-top admin-panel">
         <div className="nlb-top__who">
           {canSwitch && <button type="button" className="admin-secondary" onClick={async () => { if (!dirty || await ask('Rời trình soạn?', { body: 'Có thay đổi chưa lưu sẽ mất.', confirmLabel: 'Rời đi' })) onBack(); }}>← Đội ngũ</button>}
-          {m.photo && <img src={m.photo} alt="" />}
+          {m.photo && <img src={m.photo} alt="" style={cropStyle(m.crop)} />}
           <div><b>{m.name}</b><small>{m.role}{loaded.updatedAt ? ` · lưu ${timeAgo(loaded.updatedAt)}${loaded.updatedBy ? ` bởi ${loaded.updatedBy}` : ''}` : ' · hồ sơ gợi ý, chưa lưu'}</small></div>
         </div>
         <div className="nlb-top__actions">
@@ -211,6 +214,11 @@ function Editor({ id, canSwitch, onBack }: { id: string; canSwitch: boolean; onB
 
       <div className="nlb-body">
         <aside className="nlb-side">
+          <AvatarPanel member={m} onSaved={(photo, crop) => {
+            setLoaded({ ...loaded, member: { ...m, photo, crop } });
+            // Ảnh bìa đang dùng ảnh đại diện cũ (hoặc chưa có ảnh) → đổi theo ảnh mới
+            setPage(cur => ({ blocks: cur.blocks.map(b => (b.type === 'hero' && (!b.image || b.image === m.photo) ? { ...b, image: photo, crop } : b)) }));
+          }} />
           <section className="admin-panel nlb-list">
             <div className="nlb-list__head">
               <h3>Khung trên trang <small>({blocks.length})</small></h3>
@@ -315,7 +323,13 @@ function ContentForm({ b, t, onChange }: { b: ProfileBlock; t: Template; onChang
   return (
     <div className="adm-form nlb-form">
       {t.fields.map(f => f.key === 'image'
-        ? <MediaPicker key={f.key} label={f.label} value={b.image} onChange={image => onChange({ image })} />
+        ? (
+          <div key={f.key} className="nlb-imgfield">
+            <MediaPicker label={f.label} value={b.image} onChange={image => onChange({ image, crop: '' })} />
+            <CropButton src={b.image} value={b.crop} onChange={crop => onChange({ crop })}
+              frames={b.type === 'hero' ? [FRAMES.circle] : [FRAMES.photo]} defaultY={b.type === 'hero' ? 15 : 50} />
+          </div>
+        )
         : (
           <label key={f.key}>{f.label}
             {f.multiline || f.key === 'heading' || f.key === 'sub'
@@ -341,7 +355,12 @@ function ContentForm({ b, t, onChange }: { b: ProfileBlock; t: Template; onChang
                 </span>
               </div>
               {items.fields.map(f => f.key === 'image'
-                ? <MediaPicker key={f.key} label={f.label} value={x.image} onChange={image => setItem(i, { image })} />
+                ? (
+                  <div key={f.key} className="nlb-imgfield">
+                    <MediaPicker label={f.label} value={x.image} onChange={image => setItem(i, { image, crop: '' })} />
+                    <CropButton src={x.image} value={x.crop} onChange={crop => setItem(i, { crop })} frames={[FRAMES.wide]} defaultY={50} />
+                  </div>
+                )
                 : (
                   <label key={f.key}>{f.label}
                     {f.multiline || f.key === 'title'
@@ -441,5 +460,50 @@ function HtmlEditor({ value, onChange }: { value: string; onChange: (v: string) 
       <input ref={cssFile} hidden type="file" accept=".css,text/css" onChange={e => { read(e.target.files?.[0], 'css'); e.target.value = ''; }} />
       <p className="field-note">{note || 'Ảnh trong mã HTML dùng đường dẫn ảnh từ Thư viện ảnh (/assets/…) hoặc https://… Ảnh trong máy tính phải tải lên Thư viện trước.'}</p>
     </div>
+  );
+}
+
+/* ================================================================ Ảnh đại diện (lưu ngay) */
+function AvatarPanel({ member, onSaved }: { member: Member; onSaved: (photo: string, crop: string) => void }) {
+  const file = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  async function save(image: string, crop: string, done: string) {
+    setBusy(true); setMsg('');
+    try {
+      await call('/api/admin/staff-pages/', { method: 'PATCH', body: JSON.stringify({ id: member.id, image, crop }) });
+      onSaved(image, crop);
+      setMsg(done);
+    } catch (e) { setMsg((e as Error).message); }
+    setBusy(false);
+  }
+  async function upload(f?: File) {
+    if (!f) return;
+    setBusy(true); setMsg('Đang tải ảnh…');
+    try { const url = await uploadMedia(f); await save(url, '', 'Đã tải ảnh đại diện. Bấm “Cắt ảnh” nếu cần chỉnh khuôn mặt cho vừa khung.'); }
+    catch (e) { setMsg((e as Error).message); setBusy(false); }
+    if (file.current) file.current.value = '';
+  }
+  return (
+    <section className={`admin-panel nlb-avatar${member.photo ? '' : ' is-empty'}`}>
+      <div className="nlb-avatar__preview">
+        {member.photo
+          ? <img src={member.photo} alt={`Ảnh ${member.name}`} style={cropStyle(member.crop)} />
+          : <span>{member.name.replace(/^(dr|mr|ms)\.?\s+/i, '').slice(0, 1)}</span>}
+      </div>
+      <div className="nlb-avatar__body">
+        <h3>Ảnh đại diện</h3>
+        <p className="field-note">{member.photo
+          ? 'Hiện ở trang Đội ngũ, hồ sơ và bài viết. Đổi ảnh hoặc cắt lại có hiệu lực ngay.'
+          : 'Chưa có ảnh: trang Đội ngũ đang hiện chữ viết tắt. Tải ảnh chân dung (dọc, rõ mặt) để hồ sơ chuyên nghiệp hơn.'}</p>
+        <div className="adm-btn-row">
+          <button type="button" className={member.photo ? 'admin-secondary' : 'admin-primary'} disabled={busy} onClick={() => file.current?.click()}>{busy ? 'Đang lưu…' : '↑ Tải ảnh lên'}</button>
+          <LibraryButton value={member.photo} onPick={url => save(url, '', 'Đã đổi ảnh đại diện.')}>▦ Thư viện</LibraryButton>
+          <CropButton src={member.photo} value={member.crop} frames={[FRAMES.card, FRAMES.circle]} onChange={crop => save(member.photo, crop, 'Đã lưu vùng cắt ảnh.')} />
+        </div>
+        <input ref={file} hidden type="file" accept="image/png,image/jpeg,image/webp" onChange={e => upload(e.target.files?.[0])} />
+        {msg && <p className="field-note" role="status">{msg}</p>}
+      </div>
+    </section>
   );
 }

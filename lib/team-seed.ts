@@ -1,7 +1,7 @@
 /**
  * Đội ngũ DANAVA Solutions theo tài liệu "Đội ngũ DANAVA Solutions" (30/11/2026): 14 thành viên, 4 nhóm.
  * Ảnh chân dung (chụp đồng phục, nền trắng) ở /assets/team/<mã>.webp; Phạm Thị Trang dùng ảnh từ danava.vn/about;
- * Dr. Shivam Mishra và Phí Mạnh Cường chưa có ảnh (hiện chữ viết tắt).
+ * Ảnh bổ sung sau (Dr. Shivam Mishra, Phí Mạnh Cường) được tự gắn cho người đang trống ảnh: fillSeedPhotos().
  * Mỗi người một trang riêng /doi-ngu/<tên-không-dấu>/. Mã cũ (thanh, trang, nam) → LEGACY_STAFF_IDS + migrateStaffIds().
  */
 import type { Person } from './content';
@@ -50,14 +50,14 @@ const ROWS: Row[] = [
   // II. Ban cố vấn
   ['phan-trong-dong', 'Phan Trọng Đồng', 'Cố vấn chuyên môn – Professional Advisor', 'kinh-doanh', img('phan-trong-dong'), ['Tư vấn chuyên môn', 'Định hướng chiến lược', 'Cộng đồng Wellness'],
     'Đồng hành cùng DANAVA trong công tác tư vấn chuyên môn, định hướng chiến lược và nâng cao chất lượng các giải pháp phục vụ doanh nghiệp và cộng đồng Wellness.'],
-  ['dr-shivam-mishra', 'Dr. Shivam Mishra', 'Cố vấn chuyên môn – Yoga & Wellness Advisor', 'kinh-doanh', '', ['Yoga truyền thống', 'Yoga trị liệu', 'Hệ sinh thái Wellness'],
+  ['dr-shivam-mishra', 'Dr. Shivam Mishra', 'Cố vấn chuyên môn – Yoga & Wellness Advisor', 'kinh-doanh', img('dr-shivam-mishra'), ['Yoga truyền thống', 'Yoga trị liệu', 'Hệ sinh thái Wellness'],
     'Chuyên gia quốc tế trong lĩnh vực Yoga truyền thống và Yoga trị liệu, có nền tảng nghiên cứu chuyên sâu. Ông đồng hành cùng DANAVA trong định hướng phát triển các sản phẩm, dịch vụ và hệ sinh thái Wellness.'],
   ['tan-vinh-cong-thuan', 'Tân Vĩnh Công Thuần', 'Cố vấn kỹ thuật cấp cao – Senior Technology Advisor', 'ky-thuat', img('tan-vinh-cong-thuan'), ['Chiến lược công nghệ', 'Kiến trúc hệ thống', 'Phát triển phần mềm'],
     'Có chuyên môn về công nghệ, kiến trúc hệ thống và phát triển phần mềm. Anh tham gia tư vấn chiến lược công nghệ, giải pháp kỹ thuật và nâng cao chất lượng các sản phẩm số của DANAVA.'],
   // III. Đội ngũ quản lý
   ['tran-danh-nam', 'Trần Danh Nam', 'Quản lý vận hành – Operations Manager', 'van-hanh', img('tran-danh-nam'), ['Quản lý quy trình', 'Điều phối nhân sự', 'Triển khai dự án'],
     'Có chuyên môn trong quản lý quy trình, điều phối nhân sự và triển khai dự án. Anh phụ trách tổ chức hoạt động, tối ưu hiệu suất vận hành và đảm bảo chất lượng dịch vụ.'],
-  ['phi-manh-cuong', 'Phí Mạnh Cường', 'Quản lý kinh doanh – Sales Manager', 'kinh-doanh', '', ['Tư vấn giải pháp', 'Phát triển thị trường', 'Chăm sóc khách hàng'],
+  ['phi-manh-cuong', 'Phí Mạnh Cường', 'Quản lý kinh doanh – Sales Manager', 'kinh-doanh', img('phi-manh-cuong'), ['Tư vấn giải pháp', 'Phát triển thị trường', 'Chăm sóc khách hàng'],
     'Có chuyên môn trong tư vấn giải pháp, phát triển thị trường và chăm sóc khách hàng. Anh phụ trách triển khai kế hoạch kinh doanh và đồng hành cùng khách hàng trong quá trình chuyển đổi số.'],
   // IV. Đội ngũ chuyên viên
   ['tran-van-phi', 'Trần Văn Phi', 'Chuyên viên Marketing – Marketing Specialist', 'truyen-thong', img('tran-van-phi'), ['Sáng tạo nội dung', 'Digital Marketing', 'Truyền thông đa nền tảng'],
@@ -79,7 +79,7 @@ const RETIRED = ['avinash', 'thong'];
  * hai nhân sự mẫu cũ bị ẩn; người quản trị viên tự thêm được giữ ở cuối. Sau lần này danh sách do quản trị viên quyết định.
  */
 export function seedTeam(staff: Person[], seeded: string[] | undefined): Person[] {
-  if ((seeded || []).includes(TEAM_SEED_MARK)) return staff;
+  if ((seeded || []).includes(TEAM_SEED_MARK)) return fillSeedPhotos(staff);
   const byId = new Map(staff.map(p => [p.id, p]));
   const out: Person[] = TEAM_SEED.map(({ id, name, role, visible, image }) => ({ ...(byId.get(id) || {}), id, name, role, visible, image }));
   for (const p of staff) if (!out.some(x => x.id === p.id)) out.push(RETIRED.includes(p.id) ? { ...p, visible: false } : p);
@@ -135,4 +135,9 @@ export function migrateStaffIds<T extends Migratable>(data: T): T {
 export function resetSeedStaffBlocks<T extends { seeded?: string[]; blocks?: { staff?: { id: string }[] } }>(data: T): T {
   if ((data.seeded || []).includes(TEAM_SEED_MARK) || !data.blocks?.staff) return data;
   return { ...data, blocks: { ...data.blocks, staff: data.blocks.staff.filter(b => !teamSeedFor(b.id)) } };
+}
+
+/** Người trong tài liệu đội ngũ đang không có ảnh mà mã nguồn đã có ảnh (bổ sung sau) → gắn ảnh đó. Ảnh đã chọn giữ nguyên. */
+export function fillSeedPhotos(staff: Person[]): Person[] {
+  return staff.map(p => (!p.image && teamSeedFor(p.id)?.image ? { ...p, image: teamSeedFor(p.id)!.image } : p));
 }

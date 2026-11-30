@@ -52,7 +52,8 @@
 .nl-al-center .nl-hero__photo { width: min(240px, 70%); }
 .nl-hero:not(:has(.nl-hero__photo)) { grid-template-columns: 1fr; }
 .nl-hero__photo { position: relative; margin: 0; aspect-ratio: 1; width: 100%; }
-.nl-hero__photo img { position: relative; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; border: 6px solid #fff; box-shadow: 0 24px 50px -20px #13244f66; }
+.nl-hero__frame { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; border-radius: 50%; border: 6px solid #fff; background: #fff; box-shadow: 0 24px 50px -20px #13244f66; }
+.nl-hero__photo img { width: 100%; height: 100%; object-fit: cover; }
 .nl-hero__ring { position: absolute; inset: -12px; border-radius: 50%; background: conic-gradient(from 200deg, var(--nl-orange), var(--nl-amber), var(--nl-sky), var(--nl-blue), var(--nl-orange)); opacity: .9; }
 .nl-hero__ring::after { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: inherit; filter: blur(18px); opacity: .45; }
 .nl-hero__name { margin: 0; font-size: clamp(30px, 4.6vw, 52px); line-height: 1.08; font-weight: 800; letter-spacing: -.02em; color: var(--nl-navy); }
@@ -125,7 +126,8 @@ a.nl-tile:hover .nl-tile__img img { transform: scale(1.05); }
 .nl-text--img { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: clamp(20px, 3vw, 40px); align-items: center; }
 .nl-al-right .nl-text--img .nl-text__img { order: 2; }
 .nl-al-center .nl-text--img, .nl-span-half .nl-text--img, .nl-span-third .nl-text--img { grid-template-columns: 1fr; }
-.nl-text__img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 18px; }
+.nl-text__img { display: block; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 18px; }
+.nl-text__img img { width: 100%; height: 100%; object-fit: cover; }
 
 /* Liên hệ & QR */
 .nl-contact--qr { display: grid; grid-template-columns: 1fr auto; gap: 28px; align-items: center; }

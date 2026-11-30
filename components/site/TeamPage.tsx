@@ -14,15 +14,16 @@ import { pageCopy } from '@/lib/blocks';
 import { rich } from './rich';
 import { cmsText, ct } from './cms';
 import { TEAM_GROUPS, teamGroupOf, type TeamGroup } from '@/lib/team-seed';
+import { cropStyle } from '@/lib/image-crop';
 
 const STAFF = { scope: 'record', scopeLabel: 'Hồ sơ nhân sự' } as const;
 const PROJECT = { scope: 'record', scopeLabel: 'Hồ sơ dự án' } as const;
 
-export function StaffAvatar({ person, size = 'lg' }: { person: Pick<Person, 'id' | 'name' | 'image' | 'role' | 'visible'>; size?: 'lg' | 'xl' }) {
+export function StaffAvatar({ person, size = 'lg' }: { person: Pick<Person, 'id' | 'name' | 'image' | 'role' | 'visible' | 'crop'>; size?: 'lg' | 'xl' }) {
   const photo = personPhoto(person as Person);
   return (
     <span className={`s-avatar s-team-avatar s-team-avatar--${size}`}>
-      {photo ? <img src={photo} alt={`Ảnh ${person.name}`} loading="lazy" /> : <span aria-hidden="true">{getStaffInitials(person.name)}</span>}
+      {photo ? <img src={photo} alt={`Ảnh ${person.name}`} loading="lazy" style={cropStyle(person.crop)} /> : <span aria-hidden="true">{getStaffInitials(person.name)}</span>}
     </span>
   );
 }
@@ -80,7 +81,7 @@ export default function TeamPage() {
     return (
       <article className={`tm-card${hero ? ' tm-card--hero' : ''}${photo ? '' : ' tm-card--nophoto'}`}>
         <span className="tm-card__media">
-          {photo ? <img src={photo} alt={`Ảnh ${p.name}`} loading={hero ? 'eager' : 'lazy'} /> : <span className="tm-card__ph">{getStaffInitials(p.name.replace(/^(dr|mr|ms|mrs)\.?\s+/i, ''))}</span>}
+          {photo ? <img src={photo} alt={`Ảnh ${p.name}`} loading={hero ? 'eager' : 'lazy'} style={cropStyle(p.crop)} /> : <span className="tm-card__ph">{getStaffInitials(p.name.replace(/^(dr|mr|ms|mrs)\.?\s+/i, ''))}</span>}
         </span>
         <span className="tm-card__no" aria-hidden="true">{numberOf.get(p.id)}</span>
         <span className="tm-card__dept">{detail.departmentName}</span>
@@ -108,7 +109,7 @@ export default function TeamPage() {
             <span className="tm-faces" aria-hidden="true">
               {staff.slice(0, 7).map(p => {
                 const photo = personPhoto(p);
-                return <span key={p.id} className="tm-face">{photo ? <img src={photo} alt="" /> : getStaffInitials(p.name)}</span>;
+                return <span key={p.id} className="tm-face">{photo ? <img src={photo} alt="" style={cropStyle(p.crop)} /> : getStaffInitials(p.name)}</span>;
               })}
             </span>
             <span className="tm-hero__stats">

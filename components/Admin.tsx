@@ -25,6 +25,8 @@ import { BLOCK_META, PAGE_NAMES } from './adminBlockConfig';
 import { block, blockDefaults, savedBlock, withBlock, type BlockKey } from '@/lib/blocks';
 import { can } from '@/lib/permissions';
 import { uniqueStaffId } from '@/lib/team-seed';
+import { CropButton, FRAMES } from './admin/ImageCrop';
+import { cropStyle } from '@/lib/image-crop';
 import { ContactBook, FormsReport, SourcesReport } from './admin/CustomerReports';
 import { EDITOR_LAST_KEY, EDITOR_SLUG, editorPages, legacyEditorTarget, recordOf } from './admin/websiteEditorData';
 import { SITE_PAGES } from './admin/websitePages';
@@ -318,7 +320,7 @@ function AdminWorkspace({ section }: { section: string }) {
       </div>
       {draft.staff.map((p, i) => (
         <div className="staff-editor" key={p.id}>
-          <span className="staff-avatar">{personPhoto(p) ? <img src={personPhoto(p)} alt={p.name} /> : p.name.split(' ').slice(-1)[0]?.[0]}</span>
+          <span className="staff-avatar">{personPhoto(p) ? <img src={personPhoto(p)} alt={p.name} style={cropStyle(p.crop)} /> : p.name.split(' ').slice(-1)[0]?.[0]}</span>
           <label>
             Họ tên
             <input maxLength={150} value={p.name} onChange={(e) => setDraft({ ...draft, staff: draft.staff.map((x) => (x.id === p.id ? { ...x, name: e.target.value } : x)) })} />
@@ -328,7 +330,10 @@ function AdminWorkspace({ section }: { section: string }) {
             <input maxLength={200} value={p.role} onChange={(e) => setDraft({ ...draft, staff: draft.staff.map((x) => (x.id === p.id ? { ...x, role: e.target.value } : x)) })} />
           </label>
           <div className="staff-image-field">
-            <MediaPicker label="Ảnh nhân sự" value={personPhoto(p)} onChange={(image) => setDraft({ ...draft, staff: draft.staff.map((x) => (x.id === p.id ? { ...x, image } : x)) })} />
+            <MediaPicker label="Ảnh nhân sự" value={personPhoto(p)} onChange={(image) => setDraft({ ...draft, staff: draft.staff.map((x) => (x.id === p.id ? { ...x, image, crop: undefined } : x)) })} />
+            {!personPhoto(p) && <p className="field-note staff-nophoto">Chưa có ảnh đại diện: bấm “↑ Tải ảnh mới” để tải ảnh chân dung (dọc, rõ mặt).</p>}
+            <CropButton src={personPhoto(p)} value={p.crop} frames={[FRAMES.card, FRAMES.circle]}
+              onChange={(crop) => setDraft({ ...draft, staff: draft.staff.map((x) => (x.id === p.id ? { ...x, crop: crop || undefined } : x)) })} />
           </div>
           <a className="field-note staff-path" href={`/doi-ngu/${p.id}/`} target="_blank" rel="noreferrer">/doi-ngu/{p.id}/</a>
           <label className="toggle-label">
