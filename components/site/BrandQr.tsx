@@ -36,9 +36,9 @@ export default function BrandQr({ value, label }: { value: string; label: string
           <rect x="2" y="2" width="3" height="3" rx=".9" fill={`url(#${id}o)`} />
         </g>
       ))}
-      {/* Logo chữ D (cắt phần biểu tượng bên trái của logo DANAVA) */}
+      {/* Logo chữ D (cắt phần biểu tượng bên trái của logo DANAVA: rộng 158px, cao 135px → khung vuông 158, căn giữa dọc) */}
       <rect x={l0 + q - .4} y={l0 + q - .4} width={logo + .8} height={logo + .8} rx="1.4" fill="#fff" />
-      <svg x={l0 + q + .5} y={l0 + q + .5} width={logo - 1} height={logo - 1} viewBox="0 0 135 135">
+      <svg x={l0 + q + .5} y={l0 + q + .5} width={logo - 1} height={logo - 1} viewBox="0 -11.5 158 158">
         <image href="/assets/danava-logo-trim.png" width="554" height="135" />
       </svg>
     </svg>

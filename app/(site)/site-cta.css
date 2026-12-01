@@ -116,18 +116,18 @@
 /* ---------- Điện thoại: ANNA thành ảnh chân dung "bật khỏi khung tròn" cạnh tiêu đề; nút trải hết bề ngang ---------- */
 @media (max-width: 640px) {
   .s-section:has(> .s-container > .s-ctab) { padding-top: 8px; }
-  .s-ctab { --ctab-av: 96px; margin-top: 40px; }
+  .s-ctab { --ctab-av: 112px; margin-top: 52px; }
   .s-ctab__card { display: grid; gap: 18px; min-height: 0; padding: 22px 18px 18px; border-radius: 24px; }
-  .s-ctab__copy { display: flex; flex-direction: column; justify-content: center; min-height: calc(var(--ctab-av) - 6px); padding-left: calc(var(--ctab-av) + 14px); }
+  .s-ctab__copy { display: flex; flex-direction: column; justify-content: center; min-height: calc(var(--ctab-av) - 6px); padding-left: calc(var(--ctab-av) + 10px); }
   .s-ctab__stage, .s-ctab__bubble, .s-ctab__star { display: none; }
   .s-ctab__anna {
-    left: 16px; top: -26px; bottom: auto; width: var(--ctab-av); height: calc(var(--ctab-av) + 34px); overflow: hidden;
+    left: 12px; top: -40px; bottom: auto; width: var(--ctab-av); height: calc(var(--ctab-av) + 50px); overflow: hidden;
     /* phần trên tự do (đầu nhô ra), phần dưới cắt theo vòng tròn */
-    -webkit-mask: linear-gradient(#000 0 50%, transparent 0), radial-gradient(circle at 50% calc(100% - var(--ctab-av) / 2), #000 calc(var(--ctab-av) / 2 - .5px), transparent calc(var(--ctab-av) / 2));
-    mask: linear-gradient(#000 0 50%, transparent 0), radial-gradient(circle at 50% calc(100% - var(--ctab-av) / 2), #000 calc(var(--ctab-av) / 2 - .5px), transparent calc(var(--ctab-av) / 2));
+    -webkit-mask: linear-gradient(#000 0 58%, transparent 0), radial-gradient(circle at 50% calc(100% - var(--ctab-av) / 2), #000 calc(var(--ctab-av) / 2 - .5px), transparent calc(var(--ctab-av) / 2));
+    mask: linear-gradient(#000 0 58%, transparent 0), radial-gradient(circle at 50% calc(100% - var(--ctab-av) / 2), #000 calc(var(--ctab-av) / 2 - .5px), transparent calc(var(--ctab-av) / 2));
   }
   .s-ctab__anna::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 50% 28%, #ffd79a 0%, #ffab52 45%, #f26b1d 100%); }
-  .s-ctab__anna img { position: absolute; left: -22px; top: 2px; width: 172px; height: auto; max-width: none; object-fit: initial; animation: none; filter: drop-shadow(0 0 1px rgba(255, 255, 255, .9)); }
+  .s-ctab__anna img { position: absolute; left: -14px; top: 0; width: 148px; height: auto; max-width: none; object-fit: initial; animation: none; filter: drop-shadow(0 0 1px rgba(255, 255, 255, .9)); }
   .s-ctab__eyebrow { margin-bottom: 6px; font-size: 10.5px; letter-spacing: .16em; }
   .s-ctab__eyebrow::before { width: 16px; }
   .s-app .s-ctab__title { font-size: clamp(20px, 5.6vw, 26px); line-height: 1.2; }

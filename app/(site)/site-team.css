@@ -635,3 +635,18 @@
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow: hidden;
   font-size: clamp(11px, .85vw, 12.5px); line-height: 1.3; letter-spacing: 0; }
 @media (hover: none), (max-width: 900px) { .tx-acc__label { min-height: 62px; } }
+
+/* =================== Góp ý 01/12/2026 (điện thoại) ===================
+ * 1) Đường kẻ ngang mặt: Safari iOS vẽ khung thẻ (::before, có transition `top`) đè lên ảnh tách nền.
+ *    Cố định thứ tự lớp: khung 0 → ảnh 1 (lớp riêng) → nhãn 2.
+ * 2) Dải "Đồng hành cùng các thương hiệu": logo to hơn, bo góc nhẹ. */
+.ts-card::before { z-index: 0; }
+.ts-card__media { z-index: 1; }
+.ts-card.is-cut .ts-card__media { -webkit-transform: translateZ(0); transform: translateZ(0); }
+.ts-card__label { z-index: 2; }
+.tm-logos__run { gap: 44px; }
+.tm-logos__run img { height: 64px; max-width: 180px; border-radius: 12px; }
+@media (max-width: 640px) {
+  .tm-logos__run { gap: 26px; }
+  .tm-logos__run img { height: 52px; border-radius: 10px; }
+}
