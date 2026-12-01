@@ -88,7 +88,7 @@ function MemberGrid({ members, manage, onOpen }: { members: Member[]; manage: bo
           <h2>Hồ sơ năng lực đội ngũ</h2>
           <p className="field-note">
             Mỗi thành viên có một trang hồ sơ riêng tại <code>/doi-ngu/&lt;mã&gt;/</code> để gửi khách hàng: sao chép link, quét mã QR hoặc lưu PDF.
-            {manage && <> Tạo tài khoản <b>Nhân viên</b> ở <a href="/admin/tai-khoan/">Tài khoản & quyền</a> và gắn với từng người để họ tự đăng nhập điền hồ sơ.</>}
+            {manage && <> Thêm người, ẩn/hiện, thứ tự, chức danh và ảnh trên trang Đội ngũ: <a href="/admin/thuong-hieu/?tab=doi-ngu">Đội ngũ & nhân sự</a>. Tạo tài khoản <b>Nhân viên</b> ở <a href="/admin/tai-khoan/">Tài khoản & quyền</a> và gắn với từng người để họ tự đăng nhập điền hồ sơ.</>}
           </p>
         </div>
       </section>

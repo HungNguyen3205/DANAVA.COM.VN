@@ -46,7 +46,7 @@ import { EquipmentScreen } from './admin/EquipmentScreen';
 import { WebTemplatesScreen } from './admin/WebTemplatesScreen';
 import { OverviewTasks } from './admin/OverviewTasks';
 import { HomeHeroEditor } from './admin/HomeHeroEditor';
-import { FooterMenuEditor, GalleryOrder, MenuEditor, StaffOrder } from './admin/SortEditors';
+import { FooterMenuEditor, GalleryOrder, MenuEditor } from './admin/SortEditors';
 import { ask } from './admin/kit';
 import type { PageTab, SitePage } from './admin/websitePages';
 import { Empty, Loading, useAdminUser, useQueryParam, useTabs } from './admin/ui';
@@ -109,7 +109,8 @@ function AdminWorkspace({ section }: { section: string }) {
     [draft, setDraft] = useState<SiteData>(data),
     [notice, setNotice] = useState(''),
     [dismissedError, setDismissedError] = useState(''),
-    [saving, setSaving] = useState(false);
+    [saving, setSaving] = useState(false),
+    [openStaff, setOpenStaff] = useState('');
   const importInput = useRef<HTMLInputElement>(null);
   const info = sectionInfo(section);
   const allowed = !info.perm || can(user.role, info.perm);
@@ -325,90 +326,97 @@ function AdminWorkspace({ section }: { section: string }) {
     </section>
   );
 
+  // Đội ngũ & nhân sự: mỗi người một dòng gọn (ảnh, tên, chức danh, hàng, hiển thị, thứ tự); bấm "Sửa" mới mở chi tiết.
+  // Liên hệ, giới thiệu, chuyên môn, sinh nhật → Hồ sơ năng lực (danh thiếp) — không sửa trùng ở đây.
+  const groupLabel = (p: SiteData['staff'][number]) => { const g = TEAM_GROUPS.find(x => x.id === (p.group || groupOf({ id: p.id, role: p.role }))); return g ? `${g.no}. ${g.label}` : ''; };
   const staffEditor = (
     <section className="admin-panel">
       <div className="panel-heading">
-        <h2>Đội ngũ hiển thị trên website</h2>
+        <div>
+          <h2>Đội ngũ trên website</h2>
+          <p className="field-note stf-lead">Chọn ai hiện trên trang Đội ngũ, thứ tự, chức danh và ảnh. Số điện thoại, email, giới thiệu, chuyên môn → bấm <b>Danh thiếp</b> ở từng người.</p>
+        </div>
         <button className="admin-secondary" onClick={() => {
           // Mã = họ tên không dấu → trang hồ sơ /doi-ngu/<ten-khong-dau>/ (không đổi sau khi tạo để giữ đường link)
           const name = prompt('Họ tên thành viên mới (dùng làm đường dẫn hồ sơ /doi-ngu/…):')?.trim();
           if (!name) return;
-          setDraft({ ...draft, staff: [...draft.staff, { id: uniqueStaffId(name, draft.staff.map(p => p.id)), name: name.slice(0, 150), role: 'Chức danh', visible: false }] });
+          const id = uniqueStaffId(name, draft.staff.map(p => p.id));
+          setDraft({ ...draft, staff: [...draft.staff, { id, name: name.slice(0, 150), role: 'Chức danh', visible: false }] });
+          setOpenStaff(id);
         }}>
           + Thêm nhân sự
         </button>
       </div>
-      <div className="field-note">
-        Hồ sơ nhân sự công khai tách biệt với tài khoản đăng nhập admin: thêm người ở đây không cấp quyền quản trị. Số điện thoại / email công khai hiện trên danh thiếp của từng người;
-        giới thiệu, chuyên môn, website riêng và ngày sinh sửa ở mục <b>Hồ sơ năng lực</b> (nhân viên tự sửa được khi đăng nhập).
-      </div>
-      {draft.staff.map((p, i) => {
-        const upd = (patch: Partial<typeof p>) => setDraft({ ...draft, staff: draft.staff.map((x) => (x.id === p.id ? { ...x, ...patch } : x)) });
-        return (
-          <article className="stf-card" key={p.id}>
-            <span className="stf-avatar">{personPhoto(p) ? <img src={personPhoto(p)} alt={p.name} style={cropStyle(p.crop)} /> : p.name.split(' ').slice(-1)[0]?.[0]}</span>
-            <div className="stf-body">
-              {/* Hàng 1: họ tên, chức danh, hiển thị, thứ tự, xóa */}
-              <div className="stf-row stf-row--main">
-                <label>Họ tên
-                  <input maxLength={150} value={p.name} onChange={(e) => upd({ name: e.target.value })} />
+      <ul className="stf-list">
+        {draft.staff.map((p, i) => {
+          const upd = (patch: Partial<typeof p>) => setDraft({ ...draft, staff: draft.staff.map((x) => (x.id === p.id ? { ...x, ...patch } : x)) });
+          const swap = (j: number) => { const staff = [...draft.staff]; [staff[i], staff[j]] = [staff[j], staff[i]]; setDraft({ ...draft, staff }); };
+          const isOpen = openStaff === p.id, cut = !!cutoutOf(personPhoto(p)) || !!p.cutout;
+          return (
+            <li key={p.id} className={`stf-item${isOpen ? ' is-open' : ''}${p.visible ? '' : ' is-hidden'}`}>
+              {/* Dòng gọn */}
+              <div className="stf-line">
+                <span className="stf-order">
+                  <button type="button" disabled={i === 0} aria-label={`Đưa ${p.name} lên trên`} onClick={() => swap(i - 1)}>↑</button>
+                  <button type="button" disabled={i === draft.staff.length - 1} aria-label={`Đưa ${p.name} xuống dưới`} onClick={() => swap(i + 1)}>↓</button>
+                </span>
+                <span className="stf-avatar">{personPhoto(p) ? <img src={personPhoto(p)} alt="" style={cropStyle(p.crop)} /> : p.name.split(' ').slice(-1)[0]?.[0]}</span>
+                <button type="button" className="stf-who" onClick={() => setOpenStaff(isOpen ? '' : p.id)} aria-expanded={isOpen}>
+                  <b>{p.name}</b><small>{p.role}</small>
+                </button>
+                <span className="stf-group">{groupLabel(p)}</span>
+                <label className="stf-toggle" title="Hiện người này trên website">
+                  <input type="checkbox" checked={p.visible} onChange={(e) => upd({ visible: e.target.checked })} />
+                  {p.visible ? 'Đang hiện' : 'Đang ẩn'}
                 </label>
-                <label>Chức danh
-                  <input maxLength={200} value={p.role} onChange={(e) => upd({ role: e.target.value })} />
-                </label>
-                <div className="stf-actions">
-                  <label className="stf-toggle">
-                    <input type="checkbox" checked={p.visible} onChange={(e) => upd({ visible: e.target.checked })} />
-                    Hiển thị
-                  </label>
-                  <button type="button" className="stf-btn" disabled={i === 0} aria-label={`Đưa ${p.name} lên trên`} onClick={() => { const staff = [...draft.staff]; [staff[i - 1], staff[i]] = [staff[i], staff[i - 1]]; setDraft({ ...draft, staff }); }}>↑</button>
-                  <button type="button" className="stf-btn" disabled={i === draft.staff.length - 1} aria-label={`Đưa ${p.name} xuống dưới`} onClick={() => { const staff = [...draft.staff]; [staff[i + 1], staff[i]] = [staff[i], staff[i + 1]]; setDraft({ ...draft, staff }); }}>↓</button>
-                  <button type="button" className="stf-btn stf-btn--danger" onClick={() => removePerson(p.id)}>Xóa</button>
-                </div>
+                <a className="stf-btn" href={`/admin/ho-so-nang-luc/?id=${encodeURIComponent(p.id)}`} title="Số điện thoại, email, giới thiệu, chuyên môn">Danh thiếp →</a>
+                <button type="button" className={`stf-btn${isOpen ? ' is-on' : ''}`} onClick={() => setOpenStaff(isOpen ? '' : p.id)}>{isOpen ? 'Đóng' : 'Sửa'}</button>
               </div>
-              {/* Hàng 2: liên hệ công khai (hiện trên danh thiếp), đường dẫn hồ sơ */}
-              <div className="stf-row stf-row--contact">
-                <label>Số điện thoại (công khai)
-                  <input maxLength={20} inputMode="tel" placeholder="Trống = hotline công ty" value={p.phone || ''} onChange={(e) => upd({ phone: e.target.value.replace(/[^0-9+ .()-]/g, '') || undefined })} />
-                </label>
-                <label>Email (công khai)
-                  <input maxLength={150} type="email" placeholder="Trống = hello@danava.vn" value={p.email || ''} onChange={(e) => upd({ email: e.target.value.trim() || undefined })} />
-                </label>
-                <label>Hàng hiển thị
-                  <select value={p.group || ''} onChange={(e) => upd({ group: (e.target.value || undefined) as typeof p.group })}>
-                    <option value="">Tự động theo chức danh ({TEAM_GROUPS.find(g => g.id === groupOf({ id: p.id, role: p.role }))?.no}. {TEAM_GROUPS.find(g => g.id === groupOf({ id: p.id, role: p.role }))?.label})</option>
-                    {TEAM_GROUPS.map(g => <option key={g.id} value={g.id}>{g.no}. {g.label}</option>)}
-                  </select>
-                </label>
-                <div className="stf-link">
-                  <span>Hồ sơ / danh thiếp</span>
-                  <a href={`/doi-ngu/${p.id}/`} target="_blank" rel="noreferrer">/doi-ngu/{p.id}/ ↗</a>
+              {/* Chi tiết: tên, chức danh, hàng, ảnh */}
+              {isOpen && (
+                <div className="stf-detail">
+                  <div className="stf-fields">
+                    <label>Họ tên
+                      <input maxLength={150} value={p.name} onChange={(e) => upd({ name: e.target.value })} />
+                    </label>
+                    <label>Chức danh
+                      <input maxLength={200} value={p.role} onChange={(e) => upd({ role: e.target.value })} />
+                    </label>
+                    <label>Hàng trên trang Đội ngũ
+                      <select value={p.group || ''} onChange={(e) => upd({ group: (e.target.value || undefined) as typeof p.group })}>
+                        <option value="">Tự động theo chức danh ({TEAM_GROUPS.find(g => g.id === groupOf({ id: p.id, role: p.role }))?.no}. {TEAM_GROUPS.find(g => g.id === groupOf({ id: p.id, role: p.role }))?.label})</option>
+                        {TEAM_GROUPS.map(g => <option key={g.id} value={g.id}>{g.no}. {g.label}</option>)}
+                      </select>
+                    </label>
+                  </div>
+                  <div className="stf-photo">
+                    <MediaPicker label="Ảnh chân dung" value={personPhoto(p)} onChange={(image) => { upd({ image, crop: undefined }); void hasTransparency(image).then(cutout => setDraft(d => ({ ...d, staff: d.staff.map(x => (x.id === p.id && x.image === image ? { ...x, cutout: cutout || undefined } : x)) }))); }} />
+                    <div className="stf-pose">
+                      <CropButton src={personPhoto(p)} value={p.crop} frames={[FRAMES.card, FRAMES.circle]} onChange={(crop) => upd({ crop: crop || undefined })} />
+                      <label className="stf-toggle" title="Tự bật khi ảnh tải lên có nền trong suốt">
+                        <input type="checkbox" checked={cut} disabled={!!cutoutOf(personPhoto(p))} onChange={(e) => upd({ cutout: e.target.checked || undefined })} />
+                        Ảnh tách nền
+                      </label>
+                      <label>Độ nhô
+                        <select value={p.lift ?? ''} disabled={!cut} onChange={(e) => upd({ lift: e.target.value === '' ? undefined : Number(e.target.value) })}>
+                          <option value="">Mặc định</option>
+                          {[0, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30].map(n => <option key={n} value={n}>{n === 0 ? '0 — như mọi người' : `+${n}`}</option>)}
+                        </select>
+                      </label>
+                    </div>
+                    <p className="field-note">{personPhoto(p) ? 'Ảnh tách nền: người nhô lên khỏi khung thẻ ở trang Đội ngũ; độ nhô càng lớn càng cao.' : 'Chưa có ảnh: bấm “↑ Tải ảnh mới” (ảnh dọc, rõ mặt, nên tách nền).'}</p>
+                  </div>
+                  <div className="stf-foot">
+                    <a href={`/doi-ngu/${p.id}/`} target="_blank" rel="noreferrer">Xem trang /doi-ngu/{p.id}/ ↗</a>
+                    <button type="button" className="stf-btn stf-btn--danger" onClick={() => removePerson(p.id)}>Xóa người này</button>
+                  </div>
                 </div>
-              </div>
-              {/* Hàng 3: ảnh */}
-              <div className="stf-photo">
-                <MediaPicker label="Ảnh nhân sự" value={personPhoto(p)} onChange={(image) => { upd({ image, crop: undefined }); void hasTransparency(image).then(cutout => setDraft(d => ({ ...d, staff: d.staff.map(x => (x.id === p.id && x.image === image ? { ...x, cutout: cutout || undefined } : x)) }))); }} />
-                {!personPhoto(p) && <p className="field-note">Chưa có ảnh đại diện: bấm “↑ Tải ảnh mới” để tải ảnh chân dung (dọc, rõ mặt).</p>}
-                <CropButton src={personPhoto(p)} value={p.crop} frames={[FRAMES.card, FRAMES.circle]} onChange={(crop) => upd({ crop: crop || undefined })} />
-                {/* Dải ảnh trang Đội ngũ: ảnh tách nền thì người nhô lên khỏi khung thẻ; độ nhô chỉnh riêng từng người */}
-                <div className="stf-pose">
-                  <label className="stf-toggle">
-                    <input type="checkbox" checked={!!cutoutOf(personPhoto(p)) || !!p.cutout} disabled={!!cutoutOf(personPhoto(p))} onChange={(e) => upd({ cutout: e.target.checked || undefined })} />
-                    Ảnh tách nền (nền trong suốt)
-                  </label>
-                  <label>Độ nhô ảnh
-                    <select value={p.lift ?? ''} disabled={!cutoutOf(personPhoto(p)) && !p.cutout} onChange={(e) => upd({ lift: e.target.value === '' ? undefined : Number(e.target.value) })}>
-                      <option value="">Mặc định</option>
-                      {[0, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30].map(n => <option key={n} value={n}>{n === 0 ? '0 — như mọi người' : `+${n}`}</option>)}
-                    </select>
-                  </label>
-                  <p className="field-note">Tự bật khi ảnh tải lên có nền trong suốt. Độ nhô càng lớn, người trong thẻ ở trang Đội ngũ càng cao.</p>
-                </div>
-              </div>
-            </div>
-          </article>
-        );
-      })}
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="field-note">Thêm người ở đây không tạo tài khoản đăng nhập. Muốn nhân viên tự sửa danh thiếp: Hệ thống → Tài khoản & quyền.</p>
     </section>
   );
 
@@ -492,12 +500,12 @@ function AdminWorkspace({ section }: { section: string }) {
         : <ProjectManager projects={draft.projects || []} services={draft.services} onChange={(projects) => setDraft({ ...draft, projects })} />;
       case 'thuong-hieu':
         switch (tab) {
-          case 'doi-ngu': return <div className="blk-stack"><StaffOrder draft={draft} setDraft={setDraft} />{staffEditor}</div>;
+          case 'doi-ngu': return staffEditor;
           case 'ho-so-nhan-su': return blockPanel('staff');
           case 'doi-tac': return <ProofEditor draft={draft} setDraft={setDraft} part="clients" />; // liên kết cũ thuong-hieu/?tab=doi-tac
           case 'so-lieu': return metricsEditor;
           case 'cong-ty': return blockPanel('company'); // liên kết cũ
-          default: return <div className="blk-stack"><StaffOrder draft={draft} setDraft={setDraft} />{staffEditor}</div>;
+          default: return staffEditor;
         }
       case 'khach-hang': return <LeadsManager />;
       case 'danh-ba': return <ContactBook />;

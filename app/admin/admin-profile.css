@@ -157,44 +157,51 @@
 .nlb-stage--phone.nlb-stage--card .bc__qr { position: static; width: fit-content; margin: 0 auto 20px; }
 .nlb-stage--phone.nlb-stage--card .bc__main { padding-right: 22px; }
 
-/* =================== Đội ngũ (admin → Hồ sơ thương hiệu): mỗi người một thẻ gọn ===================
-   Lớp mới stf-* (không dùng .staff-editor cũ bị nhiều quy tắc chồng lên nhau làm vỡ bố cục). */
-.stf-card { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 16px; padding: 18px 0; border-top: 1px solid #e7edf6; }
-.stf-avatar { display: grid; place-items: center; width: 56px; height: 56px; margin-top: 22px; border-radius: 50%; overflow: hidden; background: #e7edf9; color: #2b4294; font-weight: 800; }
+/* =================== Đội ngũ & nhân sự (admin → Thương hiệu): mỗi người một dòng gọn, bấm "Sửa" mở chi tiết ===================
+   Liên hệ / giới thiệu / chuyên môn sửa ở Hồ sơ năng lực (nút "Danh thiếp →"), không lặp ở đây. */
+.stf-lead { margin: 4px 0 0; max-width: 70ch; }
+.stf-list { margin: 14px 0 10px; padding: 0; list-style: none; border: 1px solid #e3e9f3; border-radius: 14px; overflow: hidden; }
+.stf-item { border-top: 1px solid #e7edf6; background: #fff; }
+.stf-item:first-child { border-top: 0; }
+.stf-item.is-open { background: #fafbfe; }
+.stf-line { display: grid; grid-template-columns: auto 44px minmax(0, 1fr) auto auto auto auto; align-items: center; gap: 12px; padding: 10px 14px; }
+.stf-item.is-hidden .stf-avatar, .stf-item.is-hidden .stf-who { opacity: .5; }
+.stf-order { display: grid; gap: 2px; }
+.stf-order button { width: 26px; height: 18px; padding: 0; border: 0; border-radius: 5px; background: #eef2f9; font-size: 11px; line-height: 1; color: #2b4294; cursor: pointer; }
+.stf-order button:disabled { opacity: .3; cursor: default; }
+.stf-avatar { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: #e7edf9; color: #2b4294; font-weight: 800; }
 .stf-avatar img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
-.stf-body { display: grid; gap: 12px; min-width: 0; }
-.stf-row { display: grid; gap: 12px 16px; align-items: end; }
-.stf-row--main { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto; }
-.stf-row--contact { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto; }
-.admin-panel .stf-card label { margin: 0 !important; display: block; font-size: 12px; font-weight: 600; color: #506381; }
-.admin-panel .stf-card label input { margin-top: 6px; }
-.stf-actions { display: flex; align-items: center; gap: 8px; padding-bottom: 2px; }
-.admin-panel .stf-card label.stf-toggle { display: inline-flex !important; align-items: center; gap: 8px; margin-right: 4px !important; white-space: nowrap; font-size: 12.5px; }
+.stf-who { display: grid; gap: 2px; min-width: 0; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.stf-who b { font-size: 14.5px; color: #13244f; }
+.stf-who small { overflow: hidden; font-size: 12.5px; color: #66708c; white-space: nowrap; text-overflow: ellipsis; }
+.stf-who:hover b { color: #e0650a; }
+.stf-group { padding: 4px 10px; border-radius: 999px; background: #eef2fa; font-size: 12px; font-weight: 600; color: #44506e; white-space: nowrap; }
+.admin-panel .stf-item label.stf-toggle { display: inline-flex !important; align-items: center; gap: 7px; margin: 0 !important; white-space: nowrap; font-size: 12.5px; font-weight: 600; color: #44506e; }
 .stf-toggle input { width: 16px !important; height: 16px; margin: 0 !important; accent-color: #f2850e; }
-.stf-btn { min-width: 38px; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid #dce5f3; background: #f4f7fc; font: inherit; font-size: 13px; font-weight: 700; color: #2b4294; cursor: pointer; }
-.stf-btn:disabled { opacity: .35; cursor: default; }
+.stf-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 38px; height: 34px; padding: 0 12px; border-radius: 9px; border: 1px solid #dce5f3; background: #f4f7fc; font: inherit; font-size: 13px; font-weight: 700; color: #2b4294; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.stf-btn:hover { border-color: #b9c8e6; background: #eaf0fb; }
+.stf-btn.is-on { border-color: #f2850e; background: #fff4e8; color: #b45309; }
 .stf-btn--danger { color: #c2410c; background: #fff; border-color: #f5c9b5; }
-.stf-link { display: grid; gap: 6px; padding-bottom: 10px; font-size: 12px; font-weight: 600; color: #506381; white-space: nowrap; }
-.stf-link a { color: #2b4294; font-weight: 600; text-decoration: none; }
-.stf-link a:hover { text-decoration: underline; }
-.stf-photo { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; align-items: end; }
+.stf-detail { display: grid; gap: 14px; padding: 4px 14px 16px 96px; }
+.stf-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr); gap: 12px 16px; }
+.admin-panel .stf-detail label { display: block; margin: 0 !important; font-size: 12px; font-weight: 600; color: #506381; }
+.admin-panel .stf-detail label input:not([type="checkbox"]) { margin-top: 6px; }
+.stf-detail select { display: block; width: 100%; margin-top: 6px; padding: 9px 10px; border: 1px solid #d9e2f0; border-radius: 6px; background: #fff; font: inherit; font-size: 13px; color: #233859; }
+.stf-photo { display: grid; gap: 10px; }
 .stf-photo .media-picker { margin: 0; padding: 12px; }
 .stf-photo .media-picker-preview { max-height: 110px; }
-.stf-pose { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: end; gap: 8px 18px; }
-.stf-pose label:not(.stf-toggle) { display: grid; gap: 4px; min-width: 180px; }
-.stf-pose .field-note { flex-basis: 100%; margin: 0; }
-.stf-photo .field-note { grid-column: 1 / -1; margin: 0; }
+.stf-pose { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 18px; }
+.stf-pose label:not(.stf-toggle) { min-width: 170px; }
+.stf-photo .field-note { margin: 0; }
+.stf-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-top: 12px; border-top: 1px dashed #e3e9f3; }
+.stf-foot a { font-size: 13px; font-weight: 600; color: #2b4294; text-decoration: none; }
+.stf-foot a:hover { text-decoration: underline; }
 @media (max-width: 1100px) {
-  .stf-row--main, .stf-row--contact { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .stf-actions, .stf-link { grid-column: 1 / -1; }
-  .stf-link { padding-bottom: 0; }
+  .stf-line { grid-template-columns: auto 40px minmax(0, 1fr) auto auto; }
+  .stf-group, .stf-line > .stf-toggle { display: none !important; }
+  .stf-detail { padding-left: 14px; }
+  .stf-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
-@media (max-width: 640px) {
-  .stf-card { grid-template-columns: 44px minmax(0, 1fr); gap: 12px; }
-  .stf-avatar { width: 44px; height: 44px; }
-  .stf-row--main, .stf-row--contact, .stf-photo { grid-template-columns: 1fr; }
-}
-
 /* Công tắc "Hiện trên website" (thay ô đánh dấu thô): rãnh + núm trượt, bật màu xanh lá */
 .nlb-switch { position: relative; display: inline-flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 14px 0 8px; border-radius: 999px;
   background: #f4f6fb; border: 1px solid #e1e7f2; font-size: 13px; font-weight: 700; color: #13244f; cursor: pointer; user-select: none; transition: background .2s, border-color .2s; }
@@ -250,10 +257,6 @@
   .tsr-bar, .tsr-hide-sm { display: none; }
   .tsr-detail, .tsr-maker__row { grid-template-columns: 1fr; }
 }
-/* Hàng liên hệ có thêm ô "Hàng hiển thị" */
-.stf-row--contact { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr) auto; }
-.stf-card select { display: block; width: 100%; margin-top: 6px; padding: 9px 10px; border: 1px solid #d9e2f0; border-radius: 6px; background: #fff; font: inherit; font-size: 13px; color: #233859; }
-@media (max-width: 1100px) { .stf-row--contact { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 
 /* =================== Thư viện ảnh: tên / tag / nhóm / chọn nhiều / xóa (components/admin/MediaBrowser.tsx) =================== */
 .mb-grid > li { position: relative; }
