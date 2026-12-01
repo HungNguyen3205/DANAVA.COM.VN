@@ -654,3 +654,5 @@
    thẻ giữa / đang rê chuột nhô cao thêm một chút. */
 .ts-card.is-cut .ts-card__media img { transform: translateY(-4%) !important; }
 .ts-card.is-cut.is-active .ts-card__media img, .ts-card.is-cut:hover .ts-card__media img, .ts-card.is-cut:focus-visible .ts-card__media img { transform: translateY(-8%) scale(1.06) !important; }
+/* Bỏ mép trên của khung thẻ: phần trên khung mờ dần về trong suốt (viền + nền), không còn đường kẻ đi qua đầu */
+.ts-card::before { -webkit-mask: linear-gradient(180deg, transparent 0, #000 32%); mask: linear-gradient(180deg, transparent 0, #000 32%); }
