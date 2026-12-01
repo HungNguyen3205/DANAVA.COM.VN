@@ -7,7 +7,7 @@ import type { Person, SiteData } from './content';
 import { personPhoto } from './media.ts';
 import { staffDetailFor } from './blocks.ts';
 import { CONTACT } from './company.ts';
-import { cutoutOf, groupOf } from './team-seed.ts';
+import { personCutout, groupOf } from './team-seed.ts';
 import { txt } from './site-text.ts';
 import { groupLabelOf, staffBio, staffDept, staffRole, staffSkills } from './team-i18n.ts';
 
@@ -51,7 +51,7 @@ export function teamCard(data: SiteData, person: Person, website = ''): TeamCard
     id: person.id, name: person.name, role: staffRole(data, person),
     group: groupLabelOf(data, groupOf(person)), dept: staffDept(data, d.departmentId, d.departmentName),
     bio: staffBio(data, person.id, d.bio), skills: staffSkills(data, person.id, d.expertise.slice(0, 4)),
-    photo, cut: cutoutOf(photo) || '', crop: person.crop || '',
+    photo, cut: personCutout(photo, person) || '', crop: person.crop || '',
     phone: person.phone || CONTACT.phone, email: person.email || CONTACT.email, website, ownContact: !!(person.phone || person.email),
     ui: cardUi(data)
   };

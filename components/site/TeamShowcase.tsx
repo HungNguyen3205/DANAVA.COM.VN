@@ -13,7 +13,7 @@ import type { Person } from '@/lib/content';
 import { personPhoto } from '@/lib/media';
 import { getStaffInitials } from '@/lib/staff';
 import { cropStyle } from '@/lib/image-crop';
-import { cutoutOf } from '@/lib/team-seed';
+import { liftStyle, personCutout } from '@/lib/team-seed';
 
 const shortRole = (role: string) => role.split(/\s+[–-]\s+/)[0];
 const initials = (name: string) => getStaffInitials(name.replace(/^(dr|mr|ms|mrs)\.?\s+/i, ''));
@@ -115,9 +115,9 @@ export default function TeamShowcase({ people, roleOf = p => p.role }: { people:
         onClickCapture={e => { if (drag.current?.moved) { e.preventDefault(); e.stopPropagation(); } }}
       >
         {row.map((p, i) => {
-          const photo = personPhoto(p), cut = cutoutOf(photo);
+          const photo = personPhoto(p), cut = personCutout(photo, p);
           return (
-            <Link key={p.id} href={`/doi-ngu/${p.id}/`} className={`ts-card${i === active ? ' is-active' : ''}${cut ? ' is-cut' : ''}`} draggable={false}>
+            <Link key={p.id} href={`/doi-ngu/${p.id}/`} className={`ts-card${i === active ? ' is-active' : ''}${cut ? ' is-cut' : ''}`} style={liftStyle(p)} draggable={false}>
               <span className="ts-card__media">
                 {photo ? <img src={cut || photo} alt={`Ảnh ${p.name}`} draggable={false} loading={Math.abs(i - row.length / 2) < 4 ? 'eager' : 'lazy'} style={cropStyle(p.crop)} />
                   : <span className="ts-card__ph">{initials(p.name)}</span>}

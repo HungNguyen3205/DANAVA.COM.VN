@@ -25,7 +25,7 @@ import { CAREERS_SAMPLE } from '@/lib/careers';
 import { BLOCK_META, PAGE_NAMES } from './adminBlockConfig';
 import { block, blockDefaults, savedBlock, withBlock, type BlockKey } from '@/lib/blocks';
 import { can } from '@/lib/permissions';
-import { TEAM_GROUPS, groupOf, uniqueStaffId } from '@/lib/team-seed';
+import { TEAM_GROUPS, cutoutOf, groupOf, uniqueStaffId } from '@/lib/team-seed';
 import { CropButton, FRAMES } from './admin/ImageCrop';
 import { cropStyle } from '@/lib/image-crop';
 import { ContactBook, FormsReport, SourcesReport } from './admin/CustomerReports';
@@ -78,6 +78,28 @@ function AdminRoute({ section }: { section: string }) {
   }, [legacy, editorLegacy, router]);
   if (legacy) return <Loading label="Đang chuyển tới vị trí mới của mục này…" />;
   return <AdminWorkspace section={section} />;
+}
+
+/** Ảnh có điểm ảnh trong suốt không (ảnh nhân sự đã tách nền) — đọc vài nghìn điểm trên canvas thu nhỏ. Lỗi / ảnh khác nguồn → false. */
+function hasTransparency(src: string): Promise<boolean> {
+  return new Promise(resolve => {
+    if (!src) return resolve(false);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas'), w = 64, h = Math.max(1, Math.round(64 * img.naturalHeight / img.naturalWidth));
+        c.width = w; c.height = h;
+        const g = c.getContext('2d'); if (!g) return resolve(false);
+        g.drawImage(img, 0, 0, w, h);
+        const px = g.getImageData(0, 0, w, h).data;
+        let clear = 0;
+        for (let i = 3; i < px.length; i += 4) if (px[i] < 16) clear++;
+        resolve(clear > (w * h) / 20); // > 5% điểm trong suốt
+      } catch { resolve(false); }
+    };
+    img.onerror = () => resolve(false);
+    img.src = src;
+  });
 }
 
 function AdminWorkspace({ section }: { section: string }) {
@@ -365,9 +387,23 @@ function AdminWorkspace({ section }: { section: string }) {
               </div>
               {/* Hàng 3: ảnh */}
               <div className="stf-photo">
-                <MediaPicker label="Ảnh nhân sự" value={personPhoto(p)} onChange={(image) => upd({ image, crop: undefined })} />
+                <MediaPicker label="Ảnh nhân sự" value={personPhoto(p)} onChange={(image) => { upd({ image, crop: undefined }); void hasTransparency(image).then(cutout => setDraft(d => ({ ...d, staff: d.staff.map(x => (x.id === p.id && x.image === image ? { ...x, cutout: cutout || undefined } : x)) }))); }} />
                 {!personPhoto(p) && <p className="field-note">Chưa có ảnh đại diện: bấm “↑ Tải ảnh mới” để tải ảnh chân dung (dọc, rõ mặt).</p>}
                 <CropButton src={personPhoto(p)} value={p.crop} frames={[FRAMES.card, FRAMES.circle]} onChange={(crop) => upd({ crop: crop || undefined })} />
+                {/* Dải ảnh trang Đội ngũ: ảnh tách nền thì người nhô lên khỏi khung thẻ; độ nhô chỉnh riêng từng người */}
+                <div className="stf-pose">
+                  <label className="stf-toggle">
+                    <input type="checkbox" checked={!!cutoutOf(personPhoto(p)) || !!p.cutout} disabled={!!cutoutOf(personPhoto(p))} onChange={(e) => upd({ cutout: e.target.checked || undefined })} />
+                    Ảnh tách nền (nền trong suốt)
+                  </label>
+                  <label>Độ nhô ảnh
+                    <select value={p.lift ?? ''} disabled={!cutoutOf(personPhoto(p)) && !p.cutout} onChange={(e) => upd({ lift: e.target.value === '' ? undefined : Number(e.target.value) })}>
+                      <option value="">Mặc định</option>
+                      {[0, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30].map(n => <option key={n} value={n}>{n === 0 ? '0 — như mọi người' : `+${n}`}</option>)}
+                    </select>
+                  </label>
+                  <p className="field-note">Tự bật khi ảnh tải lên có nền trong suốt. Độ nhô càng lớn, người trong thẻ ở trang Đội ngũ càng cao.</p>
+                </div>
               </div>
             </div>
           </article>

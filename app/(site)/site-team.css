@@ -659,6 +659,9 @@
 /* Bỏ viền khung thẻ (cả hai bên), chỉ giữ nền nhạt mờ dần + bóng đổ ở đáy. Muốn trả lại viền: xoá khối này. */
 .ts-card::before, .ts-card.is-active::before, .ts-card:hover::before, .ts-card:focus-visible::before,
 .ts-card.is-cut.is-active::before, .ts-card.is-cut:hover::before { border: 0 !important; box-shadow: 0 26px 44px -30px #13244f55 !important; }
-/* Lê Tấn Thành nhô cao hơn những người khác (yêu cầu 01/12/2026); phóng nhẹ để phần áo vẫn chạm đáy thẻ */
-.ts-card.is-cut[href*="/le-tan-thanh/"] .ts-card__media img { transform: translateY(-18%) scale(1.1) !important; }
-.ts-card.is-cut.is-active[href*="/le-tan-thanh/"] .ts-card__media img, .ts-card.is-cut[href*="/le-tan-thanh/"]:hover .ts-card__media img { transform: translateY(-26%) scale(1.14) !important; }
+/* Độ nhô từng người (Quản trị → Nhân sự → "Độ nhô ảnh", biến --ts-lift 0–30; components/site/TeamShowcase.tsx).
+   Nhô càng cao thì phóng nhẹ thêm để phần áo vẫn khuất sau ô tên, không hở khoảng trống. */
+.ts-card.is-cut .ts-card__media img { transform: translateY(calc(-4% - var(--ts-lift, 0) * .8%)) scale(calc(1 + var(--ts-lift, 0) * .005)) !important; }
+.ts-card.is-cut.is-active .ts-card__media img, .ts-card.is-cut:hover .ts-card__media img, .ts-card.is-cut:focus-visible .ts-card__media img { transform: translateY(calc(-8% - var(--ts-lift, 0) * 1%)) scale(calc(1.06 + var(--ts-lift, 0) * .004)) !important; }
+/* Mặc định cho Lê Tấn Thành khi admin chưa chọn độ nhô */
+.ts-card[href*="/le-tan-thanh/"] { --ts-lift: 18; }

@@ -8,7 +8,7 @@
  */
 import Link from 'next/link';
 import { shortRole, staffRole } from '@/lib/team-i18n';
-import { cutoutOf, groupOf } from '@/lib/team-seed';
+import { personCutout, groupOf } from '@/lib/team-seed';
 import { personPhoto } from '@/lib/media';
 import { cropStyle } from '@/lib/image-crop';
 import { getStaffInitials } from '@/lib/staff';
@@ -319,7 +319,7 @@ export default function HomePage({ data }: { data: SiteData }) {
               {rows.map((row, i) => (
                 <div key={i} className={`hb-team__row${row.some(p => groupOf(p) === 'lanh-dao') ? ' hb-team__row--lead' : ''}`}>
                   {row.map(p => {
-                    const photo = personPhoto(p), cut = cutoutOf(photo);
+                    const photo = personPhoto(p), cut = personCutout(photo, p);
                     return (
                       <Link key={p.id} className="hb-team__card" href={`/doi-ngu/${p.id}/`}>
                         <span className="hb-team__media">

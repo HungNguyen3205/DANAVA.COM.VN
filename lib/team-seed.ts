@@ -188,4 +188,12 @@ export function cutoutOf(photo: string): string | null {
   const m = /^\/assets\/team\/([a-z0-9-]+)\.webp$/.exec(photo || '');
   return m && TEAM_CUTOUTS.has(m[1]) ? `/assets/team/cut/${m[1]}.webp` : null;
 }
+/** Ảnh tách nền của một thành viên: bản cắt sẵn của ảnh gốc, hoặc chính ảnh tải lên khi admin đánh dấu "Ảnh tách nền". */
+export function personCutout(photo: string, person: { cutout?: boolean }): string | null {
+  return cutoutOf(photo) || (person.cutout && photo ? photo : null);
+}
+/** Độ nhô của người trong thẻ dải ảnh (biến CSS --ts-lift, app/(site)/site-team.css); trống = mặc định của trang. */
+export function liftStyle(person: { lift?: number }): import('react').CSSProperties | undefined {
+  return person.lift === undefined ? undefined : ({ '--ts-lift': person.lift } as import('react').CSSProperties);
+}
 

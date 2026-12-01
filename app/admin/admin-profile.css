@@ -180,6 +180,9 @@
 .stf-photo { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; align-items: end; }
 .stf-photo .media-picker { margin: 0; padding: 12px; }
 .stf-photo .media-picker-preview { max-height: 110px; }
+.stf-pose { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: end; gap: 8px 18px; }
+.stf-pose label:not(.stf-toggle) { display: grid; gap: 4px; min-width: 180px; }
+.stf-pose .field-note { flex-basis: 100%; margin: 0; }
 .stf-photo .field-note { grid-column: 1 / -1; margin: 0; }
 @media (max-width: 1100px) {
   .stf-row--main, .stf-row--contact { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }

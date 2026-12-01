@@ -11,7 +11,7 @@ import type { Person } from '@/lib/content';
 import { personPhoto } from '@/lib/media';
 import { getStaffInitials } from '@/lib/staff';
 import { cropStyle } from '@/lib/image-crop';
-import { cutoutOf } from '@/lib/team-seed';
+import { liftStyle, personCutout } from '@/lib/team-seed';
 
 const shortRole = (role: string) => role.split(/\s+[–-]\s+/)[0];
 const initials = (name: string) => getStaffInitials(name.replace(/^(dr|mr|ms|mrs)\.?\s+/i, ''));
@@ -30,11 +30,11 @@ export default function TeamSpotlight({ people, roleOf = p => p.role }: { people
   }, [i, hold, n]);
 
   if (!n) return null;
-  const p = people[i % n], photo = personPhoto(p), cut = cutoutOf(photo);
+  const p = people[i % n], photo = personPhoto(p), cut = personCutout(photo, p);
   const go = (d: number) => { setHold(true); setI(v => (v + d + n) % n); };
   return (
     <div className="tsp" onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)}>
-      <Link key={p.id} href={`/doi-ngu/${p.id}/`} className={`ts-card is-active tsp-card${cut ? ' is-cut' : ''}`}>
+      <Link key={p.id} href={`/doi-ngu/${p.id}/`} className={`ts-card is-active tsp-card${cut ? ' is-cut' : ''}`} style={liftStyle(p)}>
         <span className="ts-card__media">
           {photo ? <img src={cut || photo} alt={`Ảnh ${p.name}`} style={cropStyle(p.crop)} />
             : <span className="ts-card__ph">{initials(p.name)}</span>}
