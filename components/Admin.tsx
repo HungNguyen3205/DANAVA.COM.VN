@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import MediaPicker, { MediaLibrary } from './MediaPicker';
+import { MediaLibrary } from './MediaPicker';
 import PresentationEditor from './PresentationEditor';
 import { defaultPresentation } from '@/lib/presentation';
 import ProjectManager from './ProjectManager';
@@ -26,7 +26,7 @@ import { BLOCK_META, PAGE_NAMES } from './adminBlockConfig';
 import { block, blockDefaults, savedBlock, withBlock, type BlockKey } from '@/lib/blocks';
 import { can } from '@/lib/permissions';
 import { TEAM_GROUPS, cutoutOf, groupOf, uniqueStaffId } from '@/lib/team-seed';
-import { CropButton, FRAMES } from './admin/ImageCrop';
+import { StaffDetail } from './admin/StaffDetail';
 import { cropStyle } from '@/lib/image-crop';
 import { ContactBook, FormsReport, SourcesReport } from './admin/CustomerReports';
 import { EDITOR_LAST_KEY, EDITOR_SLUG, editorPages, legacyEditorTarget, recordOf } from './admin/websiteEditorData';
@@ -374,43 +374,9 @@ function AdminWorkspace({ section }: { section: string }) {
               </div>
               {/* Chi tiết: tên, chức danh, hàng, ảnh */}
               {isOpen && (
-                <div className="stf-detail">
-                  <div className="stf-fields">
-                    <label>Họ tên
-                      <input maxLength={150} value={p.name} onChange={(e) => upd({ name: e.target.value })} />
-                    </label>
-                    <label>Chức danh
-                      <input maxLength={200} value={p.role} onChange={(e) => upd({ role: e.target.value })} />
-                    </label>
-                    <label>Hàng trên trang Đội ngũ
-                      <select value={p.group || ''} onChange={(e) => upd({ group: (e.target.value || undefined) as typeof p.group })}>
-                        <option value="">Tự động theo chức danh ({TEAM_GROUPS.find(g => g.id === groupOf({ id: p.id, role: p.role }))?.no}. {TEAM_GROUPS.find(g => g.id === groupOf({ id: p.id, role: p.role }))?.label})</option>
-                        {TEAM_GROUPS.map(g => <option key={g.id} value={g.id}>{g.no}. {g.label}</option>)}
-                      </select>
-                    </label>
-                  </div>
-                  <div className="stf-photo">
-                    <MediaPicker label="Ảnh chân dung" value={personPhoto(p)} onChange={(image) => { upd({ image, crop: undefined }); void hasTransparency(image).then(cutout => setDraft(d => ({ ...d, staff: d.staff.map(x => (x.id === p.id && x.image === image ? { ...x, cutout: cutout || undefined } : x)) }))); }} />
-                    <div className="stf-pose">
-                      <CropButton src={personPhoto(p)} value={p.crop} frames={[FRAMES.card, FRAMES.circle]} onChange={(crop) => upd({ crop: crop || undefined })} />
-                      <label className="stf-toggle" title="Tự bật khi ảnh tải lên có nền trong suốt">
-                        <input type="checkbox" checked={cut} disabled={!!cutoutOf(personPhoto(p))} onChange={(e) => upd({ cutout: e.target.checked || undefined })} />
-                        Ảnh tách nền
-                      </label>
-                      <label>Độ nhô
-                        <select value={p.lift ?? ''} disabled={!cut} onChange={(e) => upd({ lift: e.target.value === '' ? undefined : Number(e.target.value) })}>
-                          <option value="">Mặc định</option>
-                          {[0, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30].map(n => <option key={n} value={n}>{n === 0 ? '0 — như mọi người' : `+${n}`}</option>)}
-                        </select>
-                      </label>
-                    </div>
-                    <p className="field-note">{personPhoto(p) ? 'Ảnh tách nền: người nhô lên khỏi khung thẻ ở trang Đội ngũ; độ nhô càng lớn càng cao.' : 'Chưa có ảnh: bấm “↑ Tải ảnh mới” (ảnh dọc, rõ mặt, nên tách nền).'}</p>
-                  </div>
-                  <div className="stf-foot">
-                    <a href={`/doi-ngu/${p.id}/`} target="_blank" rel="noreferrer">Xem trang /doi-ngu/{p.id}/ ↗</a>
-                    <button type="button" className="stf-btn stf-btn--danger" onClick={() => removePerson(p.id)}>Xóa người này</button>
-                  </div>
-                </div>
+                <StaffDetail person={p} photo={personPhoto(p)} cut={cut} cutLocked={!!cutoutOf(personPhoto(p))} autoGroup={groupOf({ id: p.id, role: p.role })}
+                  onChange={upd} onRemove={() => removePerson(p.id)}
+                  onImage={(image) => { upd({ image, crop: undefined }); void hasTransparency(image).then(cutout => setDraft(d => ({ ...d, staff: d.staff.map(x => (x.id === p.id && x.image === image ? { ...x, cutout: cutout || undefined } : x)) }))); }} />
               )}
             </li>
           );
