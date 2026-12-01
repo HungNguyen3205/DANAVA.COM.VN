@@ -656,3 +656,6 @@
 .ts-card.is-cut.is-active .ts-card__media img, .ts-card.is-cut:hover .ts-card__media img, .ts-card.is-cut:focus-visible .ts-card__media img { transform: translateY(-8%) scale(1.06) !important; }
 /* Bỏ mép trên của khung thẻ: phần trên khung mờ dần về trong suốt (viền + nền), không còn đường kẻ đi qua đầu */
 .ts-card::before { -webkit-mask: linear-gradient(180deg, transparent 0, #000 32%); mask: linear-gradient(180deg, transparent 0, #000 32%); }
+/* Bỏ viền khung thẻ (cả hai bên), chỉ giữ nền nhạt mờ dần + bóng đổ ở đáy. Muốn trả lại viền: xoá khối này. */
+.ts-card::before, .ts-card.is-active::before, .ts-card:hover::before, .ts-card:focus-visible::before,
+.ts-card.is-cut.is-active::before, .ts-card.is-cut:hover::before { border: 0 !important; box-shadow: 0 26px 44px -30px #13244f55 !important; }
