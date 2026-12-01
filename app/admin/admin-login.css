@@ -204,3 +204,6 @@
   .lg *, .lg *::before, .lg *::after { animation: none !important; transition: none !important; }
   .lg-cloud { display: none; }
 }
+/* Tải lại trang khi đang đăng nhập (components/AdminGate.tsx): màn chờ gọn thay cho màn đăng nhập */
+.adm-boot { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 100vh; background: #f6f8fc; font: 600 14px/1.4 var(--font-sans, system-ui, sans-serif); color: #44506e; }
+.adm-boot svg { color: #f2850e; }

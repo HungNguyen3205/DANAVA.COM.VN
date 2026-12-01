@@ -129,7 +129,7 @@ function Shell({
     if (dirty && !(await confirm({ title: 'Đăng xuất?', body: 'Bạn có thay đổi chưa lưu. Đăng xuất thì thay đổi chưa lưu sẽ mất.', confirmLabel: 'Đăng xuất', tone: 'danger' }))) return;
     try {
       const res = await fetch('/api/admin/session/', { method: 'DELETE', headers: { 'x-csrf-token': await csrfToken() } });
-      if (res.ok || res.status === 403) return location.reload();
+      if (res.ok || res.status === 403) { try { sessionStorage.removeItem('danava-admin-ok'); } catch {} return location.reload(); }
     } catch {}
     await confirm({ title: 'Chưa đăng xuất được', body: 'Phiên vẫn còn hiệu lực. Kiểm tra kết nối rồi thử lại.', confirmLabel: 'Đã hiểu' });
   }

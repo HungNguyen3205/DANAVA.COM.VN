@@ -41,9 +41,19 @@ function greeting(h: number) {
   return 'Chào buổi tối';
 }
 
+/*
+ * Phiên đã xác nhận trong tab này. Biến cấp module sống qua mọi lần chuyển mục /admin/… (kể cả khi cổng bị dựng lại),
+ * nên không bao giờ hiện lại màn đăng nhập / "Đang kiểm tra phiên" giữa chừng; phiên vẫn được kiểm tra lại ngầm.
+ * BOOT_KEY (sessionStorage): tải lại cả trang khi đã đăng nhập → hiện màn chờ gọn của admin thay cho màn đăng nhập.
+ */
+let verified: AdminUser | null = null;
+const BOOT_KEY = 'danava-admin-ok';
+const boot = (on: boolean) => { try { if (on) sessionStorage.setItem(BOOT_KEY, '1'); else sessionStorage.removeItem(BOOT_KEY); } catch {} };
+
 export default function AdminGate({ children }: { children: React.ReactNode }) {
   const { refresh } = useSite();
-  const [state, setState] = useState<'loading' | 'setup' | 'login' | 'ready'>('loading'),
+  const [state, setState] = useState<'loading' | 'setup' | 'login' | 'ready'>(() => (verified ? 'ready' : 'loading')),
+    [resume, setResume] = useState(false),
     [error, setError] = useState(''),
     [shake, setShake] = useState(0),
     [busy, setBusy] = useState(false),
@@ -51,23 +61,34 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
     [caps, setCaps] = useState(false),
     [dark, setDark] = useState(false),
     [hello, setHello] = useState('Xin chào'),
-    [user, setUser] = useState<AdminUser>(OWNER);
+    [user, setUser] = useState<AdminUser>(() => verified || OWNER);
+
+  function enter(u: AdminUser) {
+    verified = u; boot(true);
+    setUser(u);
+    setState('ready');
+  }
 
   useEffect(() => {
     try {
       if (localStorage.getItem('danava-login-theme') === 'dark') setDark(true);
+      if (!verified && sessionStorage.getItem(BOOT_KEY)) setResume(true);
     } catch {}
     setHello(greeting(new Date().getHours()));
+    const known = !!verified; // đã vào admin trong tab này: nội dung đầy đủ đã có, chỉ kiểm tra phiên ngầm
     fetch('/api/admin/session/', { cache: 'no-store' })
       .then((r) => r.json())
       .then(async (s) => {
         if (s.authenticated) {
-          setUser(userOf(s));
-          await refresh();
-          setState('ready');
-        } else setState(s.configured ? 'login' : 'setup');
+          if (!known) await refresh();
+          enter(userOf(s));
+        } else {
+          verified = null; boot(false);
+          setState(s.configured ? 'login' : 'setup');
+        }
       })
       .catch(() => {
+        if (known) return; // mất mạng thoáng qua: giữ nguyên màn hình đang làm
         setError('Không kết nối được máy chủ.');
         setState('login');
       });
@@ -106,9 +127,8 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
       });
       const v = await r.json();
       if (!r.ok) throw Error(v.error);
-      setUser(userOf(v));
       await refresh();
-      setState('ready');
+      enter(userOf(v));
     } catch (e) {
       fail(e instanceof Error && e.message ? e.message : 'Đăng nhập thất bại. Kiểm tra lại mật khẩu.');
     }
@@ -118,6 +138,8 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
   const capsCheck = (e: KeyboardEvent<HTMLInputElement>) => setCaps(e.getModifierState?.('CapsLock') ?? false);
 
   if (state === 'ready') return <AdminSessionProvider user={user}><AdminProviders>{children}</AdminProviders></AdminSessionProvider>;
+  // Tải lại trang khi đang đăng nhập: màn chờ gọn, không chớp màn đăng nhập
+  if (state === 'loading' && resume) return <div className="adm-boot" role="status"><Loader2 size={20} className="lg-spin" aria-hidden="true" /> Đang mở trang quản trị…</div>;
 
   return (
     <div className={`lg${dark ? ' is-dark' : ''}`}>
