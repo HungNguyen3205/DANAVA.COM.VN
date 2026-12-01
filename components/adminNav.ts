@@ -7,27 +7,22 @@ export type AdminTab = { id: string; label: string; perm?: Permission };
 export type AdminItem = { slug: string; label: string; desc: string; perm?: Permission; tabs?: AdminTab[] };
 
 /**
- * Menu quản trị: 8 nhóm, tối đa hai tầng (nhóm → mục). Chi tiết sâu hơn là tab trong màn hình.
+ * Menu quản trị: 9 nhóm, tối đa hai tầng (nhóm → mục). Chi tiết sâu hơn là tab trong màn hình.
+ * Sắp theo việc hay làm: sửa website → nội dung → giải pháp → thương hiệu (đội ngũ, đối tác) → ảnh | khách hàng → báo cáo | hệ thống.
+ * Đổi nhóm / tên mục không đổi đường dẫn (slug giữ nguyên).
  * Chỉ đưa vào đây chức năng đã chạy thật. `perm` = quyền cần có để thấy mục (API vẫn kiểm tra lại).
  */
 export const adminNav: { group: string; items: AdminItem[] }[] = [
   {
     group: 'Tổng quan',
-    items: [{ slug: 'tong-quan', label: 'Tổng quan', desc: 'Tình hình website, việc cần xử lý và lối tắt.' }],
+    items: [
+      { slug: 'tong-quan', label: 'Tổng quan', desc: 'Tình hình website, việc cần xử lý và lối tắt.' },
+    ],
   },
   {
     group: 'Chỉnh sửa website',
     items: [
       { slug: 'chinh-sua', label: 'Chỉnh sửa website', perm: 'content.read', desc: 'Mở website trong trình biên tập: chọn trang, nhấn giữ nội dung để sửa ngay tại chỗ, lưu nháp và xuất bản.' },
-    ],
-  },
-  {
-    group: 'Giải pháp',
-    items: [
-      { slug: 'san-pham', label: 'Danh sách', perm: 'content.read', desc: 'Mỗi giải pháp có một hồ sơ. Trang chủ, hệ sinh thái, landing page và ANNA dùng lại dữ liệu đã xuất bản từ hồ sơ này.' },
-      { slug: 'nhom-loai', label: 'Nhóm & loại', perm: 'content.read', desc: 'Loại quyết định các trường cần nhập; nhóm dùng để phân loại và lọc.' },
-      { slug: 'kho-mau', label: 'Kho mẫu website', perm: 'content.read', desc: 'Mẫu website & landing page ở trang /mau-website/: tên, mô tả, ngành, ảnh, bảng màu, thứ tự, ẩn/hiện; thêm dự án thật đã bàn giao.' },
-      { slug: 'thiet-bi', label: 'Thiết bị phòng gym', perm: 'content.read', desc: 'Giá, kích thước, ảnh và mô hình 3D từng máy. Dùng cho trang thiết bị và phòng lab 3D setup phòng tập.' },
     ],
   },
   {
@@ -40,12 +35,34 @@ export const adminNav: { group: string; items: AdminItem[] }[] = [
         tabs: [{ id: 'bai-viet', label: 'Bài viết' }, { id: 'danh-muc', label: 'Danh mục' }] },
       { slug: 'du-an', label: 'Dự án & Portfolio', perm: 'content.read', desc: 'Hồ sơ dự án đã triển khai, website và landing page đã làm cho khách hàng.',
         tabs: [{ id: 'du-an', label: 'Dự án' }, { id: 'portfolio', label: 'Portfolio' }] },
-      { slug: 'thuong-hieu', label: 'Hồ sơ thương hiệu', perm: 'content.read', desc: 'Đội ngũ, hồ sơ nhân sự và số liệu công bố. Thông tin công ty và kênh liên hệ ở Hệ thống → Cài đặt website.',
+    ],
+  },
+  {
+    group: 'Giải pháp',
+    items: [
+      { slug: 'san-pham', label: 'Danh sách', perm: 'content.read', desc: 'Mỗi giải pháp có một hồ sơ. Trang chủ, hệ sinh thái, landing page và ANNA dùng lại dữ liệu đã xuất bản từ hồ sơ này.' },
+      { slug: 'nhom-loai', label: 'Nhóm & loại', perm: 'content.read', desc: 'Loại quyết định các trường cần nhập; nhóm dùng để phân loại và lọc.' },
+      { slug: 'kho-mau', label: 'Kho mẫu website', perm: 'content.read', desc: 'Mẫu website & landing page ở trang /mau-website/: tên, mô tả, ngành, ảnh, bảng màu, thứ tự, ẩn/hiện; thêm dự án thật đã bàn giao.' },
+      { slug: 'thiet-bi', label: 'Thiết bị phòng gym', perm: 'content.read', desc: 'Giá, kích thước, ảnh và mô hình 3D từng máy. Dùng cho trang thiết bị và phòng lab 3D setup phòng tập.' },
+    ],
+  },
+  {
+    group: 'Thương hiệu',
+    items: [
+      { slug: 'thuong-hieu', label: 'Đội ngũ & nhân sự', perm: 'content.read', desc: 'Thêm, sửa, ẩn/hiện từng người, ảnh (tách nền, độ nhô), hàng hiển thị; hồ sơ nhân sự và số liệu công bố. Thông tin công ty và kênh liên hệ ở Hệ thống → Cài đặt website.',
         tabs: [
-          { id: 'doi-ngu', label: 'Đội ngũ' },
+          { id: 'doi-ngu', label: 'Danh sách nhân sự' },
           { id: 'ho-so-nhan-su', label: 'Hồ sơ nhân sự' }, { id: 'so-lieu', label: 'Số liệu công bố' },
         ] },
       { slug: 'ho-so-nang-luc', label: 'Hồ sơ năng lực', perm: 'profile.self', desc: 'Trang hồ sơ riêng của từng thành viên để gửi khách: tự ghép từ 7 khung mẫu, chia khung, căn lề, nhập HTML/CSS, mã QR và lưu PDF.' },
+      { slug: 'doi-tac', label: 'Đối tác', perm: 'content.read', desc: 'Khách hàng & đối tác đã hợp tác. Mục đã xác minh hiện ở khối logo trang chủ và được cộng vào con số “thương hiệu đã đồng hành”.' },
+      { slug: 'nhan-xet', label: 'Nhận xét khách hàng', perm: 'content.read', desc: 'Lời nhận xét thật của khách hàng đã đồng ý công bố. Hiện trên trang chủ và trang dự án liên quan.' },
+    ],
+  },
+  {
+    group: 'Tài nguyên',
+    items: [
+      { slug: 'thu-vien', label: 'Thư viện ảnh', perm: 'media.read', desc: 'Mọi ảnh trên website, chia nhóm theo khu vực. Ảnh tải lên tự xóa EXIF, thu nhỏ và nén WebP.' },
     ],
   },
   {
@@ -54,13 +71,7 @@ export const adminNav: { group: string; items: AdminItem[] }[] = [
       { slug: 'khach-hang', label: 'Yêu cầu tư vấn', perm: 'leads.read', desc: 'Yêu cầu gửi từ website: phân công người phụ trách và theo dõi tiến độ.' },
       { slug: 'danh-ba', label: 'Danh bạ', perm: 'leads.read', desc: 'Mỗi khách hàng một dòng, gộp các lần gửi yêu cầu theo số điện thoại hoặc email.' },
       { slug: 'bieu-mau', label: 'Biểu mẫu', perm: 'leads.read', desc: 'Các biểu mẫu trên website và số yêu cầu mỗi biểu mẫu nhận được.' },
-      { slug: 'doi-tac', label: 'Đối tác', perm: 'content.read', desc: 'Khách hàng & đối tác đã hợp tác. Mục đã xác minh hiện ở khối logo trang chủ và được cộng vào con số “thương hiệu đã đồng hành”.' },
-      { slug: 'nhan-xet', label: 'Nhận xét khách hàng', perm: 'content.read', desc: 'Lời nhận xét thật của khách hàng đã đồng ý công bố. Hiện trên trang chủ và trang dự án liên quan.' },
     ],
-  },
-  {
-    group: 'Tài nguyên',
-    items: [{ slug: 'thu-vien', label: 'Thư viện ảnh', perm: 'media.read', desc: 'Mọi ảnh trên website, chia nhóm theo khu vực. Ảnh tải lên tự xóa EXIF, thu nhỏ và nén WebP.' }],
   },
   {
     group: 'Báo cáo',

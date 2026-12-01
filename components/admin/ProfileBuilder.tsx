@@ -238,7 +238,7 @@ function Editor({ id, canSwitch, onBack }: { id: string; canSwitch: boolean; onB
             <i aria-hidden="true" />
             <span>{page.layout === 'blocks' ? 'Hiện bản nhiều khung' : 'Hiện trên website'}</span>
           </label>}
-          {!m.visible && <span className="badge" title="Bật hiển thị người này ở Hồ sơ thương hiệu → Đội ngũ">Thành viên đang ẩn</span>}
+          {!m.visible && <span className="badge" title="Bật hiển thị người này ở Thương hiệu → Đội ngũ & nhân sự">Thành viên đang ẩn</span>}
           <a className="admin-secondary" href={`/doi-ngu/${id}/`} target="_blank" rel="noreferrer"><ExternalLink size={15} /> Xem trang</a>
           {!isCard && !loaded.isDefault && <button type="button" className="admin-secondary" disabled={busy} onClick={reset}><RotateCcw size={15} /> Làm lại</button>}
           {dirty && !loaded.isDefault && <button type="button" className="admin-secondary" disabled={busy} onClick={() => { setPage(loaded.page); setPublished(loaded.published); setForm(form0); }}>Hoàn tác</button>}
@@ -285,7 +285,7 @@ function Editor({ id, canSwitch, onBack }: { id: string; canSwitch: boolean; onB
               <label>Sinh nhật <small>(nội bộ, không hiện trên website)</small>
                 <input placeholder="dd/mm" maxLength={5} inputMode="numeric" value={form.birthday} onChange={e => setForm({ ...form, birthday: e.target.value })} />
               </label>
-              <p className="field-note">Họ tên và chức danh do quản trị viên sửa ở <b>Hồ sơ thương hiệu → Đội ngũ</b>.</p>
+              <p className="field-note">Họ tên và chức danh do quản trị viên sửa ở <b>Thương hiệu → Đội ngũ & nhân sự</b>.</p>
               <button type="button" className="nlb-cardform__adv" onClick={() => setPage({ ...page, layout: 'blocks' })}><LayoutGrid size={14} /> Tự thiết kế trang nhiều khung (nâng cao)</button>
             </section>
           </aside>

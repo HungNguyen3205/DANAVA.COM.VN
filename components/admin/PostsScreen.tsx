@@ -109,7 +109,7 @@ function PostEditor({ draft, setDraft, saveBar, post, onBack }: Props & { post: 
                 <option value="">DANAVA Solutions (tổ chức)</option>
                 {draft.staff.filter(p => p.visible).map(p => <option key={p.id} value={p.id}>{p.name} — {p.role}</option>)}
               </select>
-              <small className="field-note">Chỉ chọn người thật sự viết bài. Tác giả lấy từ Hồ sơ thương hiệu → Đội ngũ.</small>
+              <small className="field-note">Chỉ chọn người thật sự viết bài. Tác giả lấy từ Thương hiệu → Đội ngũ & nhân sự.</small>
             </label>
             <ServiceChecks services={draft.services} value={post.serviceIds || []} onChange={serviceIds => edit({ serviceIds })} label="Sản phẩm, dịch vụ liên quan" />
           </FormSection>
