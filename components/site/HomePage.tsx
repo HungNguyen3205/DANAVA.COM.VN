@@ -21,6 +21,7 @@ import { PostTile, Testimonials } from './blocks';
 import { HomeCases, type HomeCase } from './HomeCases';
 import { IconBox, HrefIcon, WHY_ICONS, PROCESS_ICONS, SERVICE_ICONS, NETWORK_ICONS } from './icons';
 import { MARKETING_ENGAGEMENTS } from '@/lib/marketing-portfolio';
+import { STUDIO_DEPLOYMENTS } from '@/lib/studio-deployments';
 import { MILESTONES } from './company-content';
 import { Reveal, CountUp } from './HomeClient';
 import { OfficeScene } from './OfficeScene';
@@ -59,8 +60,15 @@ export default function HomePage({ data }: { data: SiteData }) {
   const partners = homePartners(data);
   const testimonials = publicTestimonials(data);
   const allProjects = publishedProjects(data);
-  // Dự án tiêu biểu: case study đã xuất bản (nổi bật trước) + dự án marketing có ảnh thật
+  // Dự án tiêu biểu: Kiến Gym + Núi Đỏ (DANAVA Studio) đứng đầu → case study đã xuất bản (nổi bật trước) → dự án marketing có ảnh thật
+  // Chữ dùng chung khóa projects.studio.<id>.* với trang /du-an — sửa một nơi, hai trang cùng đổi.
+  const pinned = STUDIO_DEPLOYMENTS.filter(d => d.id === 'kien-gym' || d.id === 'nui-do').map(d => {
+    const c = ct(data, `projects.studio.${d.id}.client`, d.client, 'Khách hàng'), ti = ct(data, `projects.studio.${d.id}.title`, d.title, 'Tên dự án'),
+      tx = ct(data, `projects.studio.${d.id}.text`, d.text, 'Mô tả', { multiline: true }), tg = ct(data, 'projects.studio.tag', 'DANAVA Studio', 'Nhãn');
+    return { id: 's-' + d.id, group: 'product' as const, client: c.v, title: ti.v, text: tx.v, image: d.image, logo: d.logo, href: '/giai-phap/danava-studio/', tag: tg.v, cms: { client: c.a, title: ti.a, text: tx.a, tag: tg.a } };
+  });
   const cases: HomeCase[] = [
+    ...pinned,
     ...[...allProjects].sort((x, y) => Number(y.featured) - Number(x.featured)).map(p => ({
       id: 'p-' + p.id, group: 'product' as const, client: p.client, title: p.title, text: p.summary, image: p.image || undefined,
       href: projectHref(p), tag: p.industry || p.category || 'Dự án',
