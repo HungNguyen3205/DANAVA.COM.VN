@@ -659,3 +659,6 @@
 /* Bỏ viền khung thẻ (cả hai bên), chỉ giữ nền nhạt mờ dần + bóng đổ ở đáy. Muốn trả lại viền: xoá khối này. */
 .ts-card::before, .ts-card.is-active::before, .ts-card:hover::before, .ts-card:focus-visible::before,
 .ts-card.is-cut.is-active::before, .ts-card.is-cut:hover::before { border: 0 !important; box-shadow: 0 26px 44px -30px #13244f55 !important; }
+/* Lê Tấn Thành nhô cao hơn những người khác (yêu cầu 01/12/2026); phóng nhẹ để phần áo vẫn chạm đáy thẻ */
+.ts-card.is-cut[href*="/le-tan-thanh/"] .ts-card__media img { transform: translateY(-10%) scale(1.08) !important; }
+.ts-card.is-cut.is-active[href*="/le-tan-thanh/"] .ts-card__media img, .ts-card.is-cut[href*="/le-tan-thanh/"]:hover .ts-card__media img { transform: translateY(-14%) scale(1.14) !important; }
