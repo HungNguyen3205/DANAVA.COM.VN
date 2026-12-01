@@ -650,3 +650,7 @@
   .tm-logos__run { gap: 26px; }
   .tm-logos__run img { height: 52px; border-radius: 10px; }
 }
+/* Người luôn nhô lên khỏi mép trên khung (không để khung cắt ngang đầu / mặt ở các thẻ bên cạnh);
+   thẻ giữa / đang rê chuột nhô cao thêm một chút. */
+.ts-card.is-cut .ts-card__media img { transform: translateY(-4%) !important; }
+.ts-card.is-cut.is-active .ts-card__media img, .ts-card.is-cut:hover .ts-card__media img, .ts-card.is-cut:focus-visible .ts-card__media img { transform: translateY(-8%) scale(1.06) !important; }
