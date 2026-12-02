@@ -6,7 +6,7 @@
   --ab-text: #3d4a6b; --ab-muted: #6b7590; --ab-line: #efe6d8; --ab-shadow: 0 22px 48px -30px rgba(19, 36, 79, .5);
   background: #fff; color: var(--ab-navy); overflow-x: clip;
 }
-.ab :is(h1, h2, h3) { font-family: var(--font-display); font-style: normal; }
+.ab :is(h1, h2, h3) { font-family: var(--font-display); font-style: normal; word-break: auto-phrase; }
 .ab :is(h1, h2, h3) em { font-style: normal; color: var(--ab-orange); }
 
 /* ---- Thành phần chung ---- */
