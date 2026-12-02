@@ -1,226 +1,448 @@
-'use client';
+/**
+ * Trang /about/ (Về DANAVA), server component. Kể câu chuyện DANAVA theo từng chương để khách hiểu
+ * DANAVA là ai và vì sao có thể tin chọn:
+ *   Bìa (quỹ đạo hệ sinh thái) → DANAVA là gì (30 giây + số liệu) → Hành trình 2016 – nay → Thư nhà sáng lập
+ *   → Sứ mệnh · Tầm nhìn · 6 giá trị → Trước & sau khi có DANAVA → Cam kết + pháp nhân (con dấu) → Dấu ấn
+ *   → Đội ngũ → Nhận xét → Liên hệ.
+ * Nội dung: hồ sơ danava.vn/about + Company Profile 2026 (lib/about-danava.ts), khối "about" (cột mốc, ảnh, nguyên tắc)
+ * và chữ sửa được trong trình chỉnh trực tiếp (khóa about.*). Phong cách: sáng, tối giản, navy + cam như trang chủ.
+ */
 import Link from 'next/link';
-import { MapPin, Clock, Phone, Compass, BarChart3, KeyRound, Infinity as InfinityIcon } from 'lucide-react';
-import { useSite } from '../SiteStore';
+import {
+  ArrowRight, ArrowUpRight, Bot, Check, Clock, Cpu, Gauge, GraduationCap, Handshake, HeartHandshake, HeartPulse,
+  Lightbulb, Mail, MapPin, Megaphone, Phone, Plane, Quote, Rocket, ShieldCheck, Sparkles, Target, Telescope, Users, X as XIcon,
+  Compass, BarChart3, KeyRound, Infinity as InfinityIcon, type LucideIcon
+} from 'lucide-react';
+import type { SiteData } from '@/lib/content';
+import { block, pageCopy } from '@/lib/blocks';
+import { ABOUT_DANAVA as A, PROFILE_2026 as P } from '@/lib/about-danava';
+import { personCutout } from '@/lib/team-seed';
+import { personPhoto } from '@/lib/media';
+import { cropStyle } from '@/lib/image-crop';
+import { getStaffInitials } from '@/lib/staff';
+import { shortRole, staffRole } from '@/lib/team-i18n';
+import { homePartners, publicTestimonials } from '@/lib/site-queries';
 import { CONTACT, formatPhone } from './catalog';
-import { SectionHeading, CtaBand, IconTile, ArrowLink, Crumbs } from './ui';
-import { StaffAvatar } from './TeamPage';
-import { block } from '@/lib/blocks';
-import { pageCopy } from '@/lib/blocks';
+import { Crumbs } from './ui';
+import { Testimonials } from './blocks';
+import { Reveal, CountUp } from './HomeClient';
+import { AboutChapters } from './AboutClient';
 import { cmsText, ct } from './cms';
 import { rich } from './rich';
 
-const PRINCIPLE_ICONS = { field: Compass, transparent: BarChart3, ownership: KeyRound, longterm: InfinityIcon } as const;
-const PRINCIPLE_TONES = { field: 'blue', transparent: 'orange', ownership: 'sky', longterm: 'green' } as const;
-
 const CO = { scope: 'global', scopeLabel: 'Thông tin công ty' } as const;
-const STAFF = { scope: 'record', scopeLabel: 'Hồ sơ nhân sự' } as const;
 
-export default function AboutPage() {
-  const { data } = useSite();
-  const staff = data.staff.filter(p => p.visible);
-  const founder = staff.find(p => p.id === 'le-tan-thanh');
-  const phone = data.phone || CONTACT.phone;
+const FIELD_ICONS: Record<string, LucideIcon> = {
+  'Công nghệ': Cpu, AI: Bot, Marketing: Megaphone, 'Du lịch': Plane, 'Sức khỏe': HeartPulse, 'Giáo dục': GraduationCap, 'Cộng đồng': Users
+};
+const VALUE_ICONS: LucideIcon[] = [Rocket, ShieldCheck, HeartHandshake, Lightbulb, Handshake, Gauge];
+const PRINCIPLE_ICONS: Record<string, LucideIcon> = { field: Compass, transparent: BarChart3, ownership: KeyRound, longterm: InfinityIcon };
+
+type Opts = { rich?: boolean; multiline?: boolean };
+
+export default function AboutPage({ data }: { data: SiteData }) {
+  const ab = block(data, 'about');
   const co = block(data, 'company');
   const copy = pageCopy(data, 've-danava');
-  const ab = block(data, 'about');
-  const t = (k: string, def: string, label: string, opts: { rich?: boolean; multiline?: boolean } = {}) => ct(data, `about.${k}`, def, label, opts);
+  const phone = data.phone || CONTACT.phone;
+  const email = data.email || CONTACT.email;
+  const partners = homePartners(data);
+  const testimonials = publicTestimonials(data);
+  const staff = data.staff.filter(p => p.visible);
 
-  const heroBtn1 = t('hero.story-button', 'Câu chuyện của chúng tôi', 'Nút chính');
-  const heroBtn2 = t('hero.team-button', 'Gặp đội ngũ', 'Nút phụ');
-  const pMission = t('pillars.mission.eyebrow', 'Sứ mệnh', 'Nhãn cột');
-  const pPhil = t('pillars.philosophy.eyebrow', 'Triết lý', 'Nhãn cột');
-  const pPhilText = t('pillars.philosophy.text', 'Cùng bạn phát triển. Công nghệ tạo khả năng, con người tạo giá trị.', 'Triết lý', { multiline: true });
-  const pHq = t('pillars.hq.eyebrow', 'Trụ sở', 'Nhãn cột');
-  const goalsEyebrow = t('goals.eyebrow', 'Định hướng', 'Dòng chữ nhỏ');
-  const goalsTitle = t('goals.title', '“Công nghệ tạo khả năng, *con người tạo giá trị.*”', 'Tiêu đề', { rich: true });
-  const founderCompany = t('story.founder-company', 'DANAVA Solutions', 'Tên công ty (chú thích ảnh)');
-  const storyEyebrow = t('story.eyebrow', 'Câu chuyện khởi tạo', 'Dòng chữ nhỏ');
-  const storyTitle = t('story.title', 'Bắt đầu từ những trăn trở tại quầy lễ tân', 'Tiêu đề');
-  const storyP1 = t('story.paragraphs.0', 'Trong nhiều năm đồng hành cùng các phòng tập, studio yoga, pilates và doanh nghiệp dịch vụ tại miền Trung, chúng tôi thấy chủ cơ sở rất đam mê chuyên môn nhưng lại bị cuốn vào vận hành thủ công: theo dõi thẻ tập trên Excel, rà sĩ số trong nhóm chat, khách hàng phàn nàn vì trùng lịch hay quên hẹn.', 'Đoạn văn', { multiline: true });
-  const storyP2 = t('story.paragraphs.1', 'Nhiều phần mềm trên thị trường lại cồng kềnh, chi phí cao và chưa phù hợp với cách làm việc của đội ngũ tại Việt Nam. DANAVA ra đời với một lời hứa giản dị: tạo ra công cụ và giải pháp truyền thông tinh gọn, để chủ cơ sở, huấn luyện viên và khách hàng đều dùng dễ dàng trên điện thoại.', 'Đoạn văn', { multiline: true });
-  const storyQuote = t('story.quote', '“Công nghệ chỉ thực sự có ý nghĩa khi giải phóng con người khỏi những thao tác vụn vặt, để người làm nghề có trọn vẹn thời gian chăm sóc khách hàng của mình.”', 'Trích dẫn', { multiline: true });
-  const msEyebrow = t('milestones.eyebrow', 'Hành trình', 'Dòng chữ nhỏ');
-  const msTitle = t('milestones.title', 'Những cột mốc đáng nhớ', 'Tiêu đề');
-  const moEyebrow = t('moments.eyebrow', 'Dấu ấn', 'Dòng chữ nhỏ');
-  const moTitle = t('moments.title', 'Những chương trình *DANAVA đã cùng thực hiện*', 'Tiêu đề', { rich: true });
-  const moLead = t('moments.lead', 'Hình ảnh từ hồ sơ năng lực của DANAVA.', 'Câu dẫn', { multiline: true });
-  const moLink = t('moments.link', 'Xem các chương trình sự kiện', 'Liên kết');
-  const prEyebrow = t('principles.eyebrow', 'Nguyên tắc làm việc', 'Dòng chữ nhỏ');
-  const prTitle = t('principles.title', 'Bốn điều *chúng tôi luôn giữ*', 'Tiêu đề', { rich: true });
-  const tmEyebrow = t('team.eyebrow', 'Đội ngũ', 'Dòng chữ nhỏ');
-  const tmTitle = t('team.title', 'Những người cùng bạn phát triển', 'Tiêu đề');
-  const tmLink = t('team.link', 'Xem toàn bộ đội ngũ', 'Liên kết');
-  const ofOffice = t('office.address-label', 'Văn phòng', 'Nhãn');
-  const ofHours = t('office.hours-label', 'Giờ làm việc', 'Nhãn');
-  const ofHotline = t('office.hotline-label', 'Hotline', 'Nhãn');
+  /** Chữ cố định sửa được (khóa about.*) */
+  const t = (k: string, def: string, label: string, opts: Opts = {}) => ct(data, `about.${k}`, def, label, opts);
+  /** Một đoạn chữ sửa được, render thành thẻ */
+  const X = ({ k, d, l, as: Tag = 'span', className, id, o = {} }: { k: string; d: string; l: string; as?: 'span' | 'p' | 'h2' | 'h3' | 'strong' | 'small' | 'b' | 'blockquote'; className?: string; id?: string; o?: Opts }) => {
+    const x = t(k, d, l, o);
+    return <Tag className={className} id={id} {...x.a}>{o.rich ? rich(x.v) : x.v}</Tag>;
+  };
+  const Eyebrow = ({ k, d }: { k: string; d: string }) => <X k={k} d={d} l="Nhãn nhỏ" as="p" className="ab-eyebrow" />;
+  const Title = ({ k, d, id }: { k: string; d: string; id: string }) => <X k={k} d={d} l="Tiêu đề khối" as="h2" className="ab-h2" id={id} o={{ rich: true }} />;
+
+  const chapters = [
+    { id: 'danava-la-gi', label: t('nav.what', 'DANAVA là gì', 'Mục lục').v },
+    { id: 'hanh-trinh', label: t('nav.journey', 'Hành trình', 'Mục lục').v },
+    { id: 'nha-sang-lap', label: t('nav.founder', 'Nhà sáng lập', 'Mục lục').v },
+    { id: 'su-menh', label: t('nav.mission', 'Sứ mệnh', 'Mục lục').v },
+    { id: 'nguyen-tac', label: t('nav.promise', 'Cam kết', 'Mục lục').v },
+    ...(staff.length ? [{ id: 'doi-ngu', label: t('nav.team', 'Đội ngũ', 'Mục lục').v }] : []),
+    { id: 'lien-he', label: t('nav.contact', 'Liên hệ', 'Mục lục').v }
+  ];
+
+  // Hành trình: khởi đầu 2016 (hồ sơ danava.vn/about) + các cột mốc sửa được trong admin (khối about.milestones)
+  const firstStory = A.story[0];
+  const milestones = [...ab.milestones].map((m, i) => ({ ...m, i })).sort((x, y) => Number(x.year) - Number(y.year));
+  const legal = A.company.split(' · ');
+  const founder = staff.find(p => p.id === 'le-tan-thanh');
+  const audiences = t('what.who.list', 'Phòng Gym · Yoga · Pilates · Spa & Beauty · Dance Studio · Bể bơi · Du lịch trải nghiệm · Doanh nghiệp dịch vụ', 'Danh sách khách hàng (cách nhau bởi " · ")');
 
   return (
-    <main id="main">
-      {/* Hero */}
-      <section className="s-about-hero">
-        <div className="s-container s-split">
-          <div className="s-about-hero__copy">
-            <Crumbs data={data} items={[{ href: '/', label: 'Trang chủ' }, { label: 'Giới thiệu' }]} />
-            <p className="s-eyebrow" {...cmsText('pages.ve-danava.kicker', 'Dòng chữ nhỏ')}>{copy.kicker}</p>
-            <h1 className="s-h1" {...cmsText('pages.ve-danava.title', 'Tiêu đề trang', { rich: true })}>{rich(copy.title, 's-hl')}</h1>
-            <p className="s-lead" {...cmsText('pages.ve-danava.lead', 'Câu dẫn', { multiline: true })}>{copy.lead}</p>
-            <div className="s-row s-stack-m">
-              <a className="s-btn s-btn--primary s-btn--lg" href="#cau-chuyen"><span {...heroBtn1.a}>{heroBtn1.v}</span></a>
-              <Link className="s-btn s-btn--secondary s-btn--lg" href="/doi-ngu/"><span {...heroBtn2.a}>{heroBtn2.v}</span></Link>
+    <main id="main" className="ab">
+      <Reveal root="main.ab" />
+
+      {/* ============ Bìa: quỹ đạo hệ sinh thái ============ */}
+      <section className="ab-hero" aria-labelledby="ab-title">
+        <span className="ab-hero__sun" aria-hidden="true" />
+        <div className="s-container ab-hero__grid">
+          <div className="ab-hero__copy">
+            <Crumbs data={data} items={[{ href: '/', label: 'Trang chủ' }, { label: 'Về DANAVA' }]} />
+            <p className="ab-pill"><Sparkles aria-hidden="true" /><span {...cmsText('pages.ve-danava.kicker', 'Dòng chữ nhỏ')}>{copy.kicker}</span><i aria-hidden="true" /><span>{P.years.replace(' - ', ' – ')}</span></p>
+            <h1 className="ab-title" id="ab-title" {...cmsText('pages.ve-danava.title', 'Tiêu đề trang', { rich: true })}>{rich(copy.title)}</h1>
+            <p className="ab-lead" {...cmsText('pages.ve-danava.lead', 'Câu dẫn', { multiline: true })}>{copy.lead}</p>
+            <div className="ab-cta">
+              <a className="ab-btn ab-btn--primary" href="#hanh-trinh"><X k="hero.story-button" d="Câu chuyện của chúng tôi" l="Nút chính" /> <ArrowRight aria-hidden="true" /></a>
+              <Link className="ab-btn ab-btn--ghost" href="/doi-ngu/"><X k="hero.team-button" d="Gặp đội ngũ" l="Nút phụ" /></Link>
             </div>
           </div>
-          <div className="s-frame s-frame--4x3">
-            <img src="/assets/legacy/event-group.webp" alt="Đội ngũ DANAVA cùng cộng đồng trong một workshop tại Đà Nẵng" fetchPriority="high" />
+
+          {/* Quỹ đạo: lõi DANAVA, bảy lĩnh vực xoay quanh (giảm chuyển động → đứng yên) */}
+          <div className="ab-hero__visual">
+          <div className="ab-orbit" role="img" aria-label={`Hệ sinh thái DANAVA: ${A.fields.join(', ')}`}>
+            <span className="ab-orbit__ring ab-orbit__ring--outer" aria-hidden="true" />
+            <span className="ab-orbit__ring ab-orbit__ring--mid" aria-hidden="true" />
+            <ul className="ab-orbit__spin" aria-hidden="true">
+              {A.fields.map((f, i) => {
+                const Ico = FIELD_ICONS[f] ?? Sparkles;
+                return (
+                  <li key={f} style={{ ['--a' as string]: `${(360 / A.fields.length) * i - 90}deg` }}>
+                    <span className={`ab-orbit__chip${i % 2 ? ' is-blue' : ''}`}><Ico strokeWidth={1.8} />{f}</span>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="ab-orbit__core" aria-hidden="true">
+              <img src="/assets/danava-mark.png" alt="" width={120} height={120} />
+              <b>DANAVA</b>
+              <small>Wellness · Tech</small>
+            </div>
+          </div>
+          <div className="ab-orbit__meta">
+            <span className="ab-float ab-float--a"><MapPin aria-hidden="true" /><span><b>Đà Nẵng</b><X k="hero.since" d="Từ 2016" l="Nhãn nổi" as="small" /></span></span>
+            {partners.length > 0 && (
+              <span className="ab-float ab-float--b"><i aria-hidden="true" /><span><b>{partners.length}+</b><X k="hero.brands" d="thương hiệu đồng hành" l="Nhãn nổi" as="small" /></span></span>
+            )}
+          </div>
           </div>
         </div>
       </section>
 
-      {/* Sứ mệnh */}
-      <section className="s-section s-section--tight" aria-label="Sứ mệnh và triết lý">
-        <div className="s-container s-grid s-grid--3 s-tiles">
-          <div className="s-about-pillar">
-            <p className="s-eyebrow" {...pMission.a}>{pMission.v}</p>
-            <p className="s-h4" {...cmsText('block.company.mission', 'Sứ mệnh công ty', { ...CO, multiline: true })}>{co.mission}</p>
-          </div>
-          <div className="s-about-pillar">
-            <p className="s-eyebrow" {...pPhil.a}>{pPhil.v}</p>
-            <p className="s-h4" {...pPhilText.a}>{pPhilText.v}</p>
-          </div>
-          <div className="s-about-pillar">
-            <p className="s-eyebrow" {...pHq.a}>{pHq.v}</p>
-            <p className="s-h4" {...cmsText('block.company.address', 'Địa chỉ công ty', CO)}>{co.address}</p>
-          </div>
-        </div>
-      </section>
+      {/* Mục lục nổi: dính dưới thanh đầu trang suốt khi cuộn */}
+      <div className="ab-chapters-wrap"><div className="s-container"><AboutChapters items={chapters} label="Các chương của trang" /></div></div>
 
-      {/* Giá trị cốt lõi · Sứ mệnh · Tầm nhìn */}
-      <section className="s-section s-section--soft" aria-labelledby="about-goals">
+      {/* ============ DANAVA là gì — 30 giây ============ */}
+      <section className="ab-sec ab-what" id="danava-la-gi" aria-labelledby="ab-what">
         <div className="s-container">
-          <SectionHeading eyebrow={<span {...goalsEyebrow.a}>{goalsEyebrow.v}</span>} title={<span id="about-goals" {...goalsTitle.a}>{rich(goalsTitle.v, 's-hl')}</span>} />
-          <ol className="s-grid s-grid--3 s-tiles u-goals">
-            {ab.goals.map((g, i) => (
-              <li key={g.n} className="s-card s-card--pad">
-                <span className="u-goals__n" aria-hidden="true">{g.n}</span>
-                <h3 className="s-h4" {...cmsText(`block.about.goals.${i}.title`, 'Tiêu đề')}>{g.title}</h3>
-                <p className="s-text" {...cmsText(`block.about.goals.${i}.text`, 'Nội dung', { multiline: true })}>{g.text}</p>
+          <div className="ab-what__head" data-reveal>
+            <Eyebrow k="what.eyebrow" d="DANAVA trong 30 giây" />
+            <Title k="what.title" d="Nền tảng hệ sinh thái số *dành riêng cho ngành Wellness* tại Việt Nam." id="ab-what" />
+          </div>
+          <div className="ab-what__grid">
+            <article className="ab-card ab-card--who" data-reveal>
+              <span className="ab-card__q">01</span>
+              <X k="what.who.title" d="Chúng tôi là ai?" l="Câu hỏi" as="h3" />
+              <X k="what.who.text" d="Công ty Cổ phần Giải pháp DANAVA, đặt tại Đà Nẵng. Khởi đầu từ cộng đồng Yoga và du lịch chữa lành, DANAVA nay là đơn vị công nghệ, AI và truyền thông đồng hành cùng doanh nghiệp Wellness." l="Trả lời" as="p" o={{ multiline: true }} />
+            </article>
+            <article className="ab-card ab-card--what" data-reveal style={{ ['--d' as string]: '90ms' }}>
+              <span className="ab-card__q">02</span>
+              <X k="what.do.title" d="Chúng tôi làm gì?" l="Câu hỏi" as="h3" />
+              <ul className="ab-svc">
+                {P.services.map((s, i) => (
+                  <li key={s.title}>
+                    <Link href={s.href}>
+                      <X k={`what.do.${i}.title`} d={s.title} l="Tên giải pháp" as="strong" />
+                      <X k={`what.do.${i}.text`} d={s.text.split(',')[0]} l="Mô tả ngắn" as="small" />
+                      <ArrowUpRight aria-hidden="true" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </article>
+            <article className="ab-card ab-card--for" data-reveal style={{ ['--d' as string]: '180ms' }}>
+              <span className="ab-card__q">03</span>
+              <X k="what.for.title" d="Dành cho ai?" l="Câu hỏi" as="h3" />
+              <ul className="ab-tags" {...audiences.a}>
+                {audiences.v.split(' · ').filter(Boolean).map(x => <li key={x}>{x}</li>)}
+              </ul>
+              <X k="what.for.note" d="Ngoài Wellness, DANAVA còn làm website, sự kiện và truyền thông cho doanh nghiệp bất động sản, nội thất, ẩm thực, bán lẻ." l="Ghi chú" as="p" o={{ multiline: true }} />
+            </article>
+          </div>
+
+          {/* Con số nói thay lời */}
+          <dl className="ab-stats" data-reveal>
+            <div className="is-hero"><dd><CountUp value={10} suffix="" /><sup>năm</sup></dd><dt><X k="stats.years" d="Hành trình từ 2016" l="Nhãn số liệu" /></dt></div>
+            {A.stats.map((s, i) => (
+              <div key={s.label}><dd><CountUp value={s.value} /></dd><dt><X k={`stats.${i}.label`} d={`${s.label} trên nền tảng`} l="Nhãn số liệu" /></dt></div>
+            ))}
+            <div><dd><CountUp value={1000} /></dd><dt><X k="stats.coaches" d="Huấn luyện viên kết nối" l="Nhãn số liệu" /></dt></div>
+          </dl>
+          <X k="stats.source" d={`Số liệu trên nền tảng danava.vn, cập nhật ${A.checked}.`} l="Nguồn số liệu" as="p" className="ab-src" />
+        </div>
+      </section>
+
+      {/* ============ Hành trình ============ */}
+      <section className="ab-sec ab-journey" id="hanh-trinh" aria-labelledby="ab-journey">
+        <div className="s-container">
+          <div className="ab-head ab-head--center" data-reveal>
+            <X k="milestones.eyebrow" d="Hành trình 2016 – nay" l="Dòng chữ nhỏ" as="p" className="ab-eyebrow" />
+            <X k="milestones.title" d="Từ một vòng tròn cộng đồng *đến hệ sinh thái số.*" l="Tiêu đề" as="h2" className="ab-h2" id="ab-journey" o={{ rich: true }} />
+          </div>
+          <ol className="ab-path">
+            <li className="ab-path__item" data-reveal>
+              <span className="ab-path__year">{firstStory.year}</span>
+              <div className="ab-path__card">
+                <img src="/assets/profile/who-team.webp" alt="" loading="lazy" decoding="async" width={640} height={400} />
+                <div>
+                  <X k="journey.start.title" d={firstStory.title} l="Tiêu đề cột mốc" as="h3" />
+                  <X k="journey.start.text" d={firstStory.text} l="Nội dung cột mốc" as="p" o={{ multiline: true }} />
+                </div>
+              </div>
+            </li>
+            {milestones.map(m => (
+              <li key={`${m.year}-${m.i}`} className="ab-path__item" data-reveal>
+                <span className="ab-path__year">{m.year}</span>
+                <div className="ab-path__card">
+                  {m.image && <img src={m.image} alt="" loading="lazy" decoding="async" width={640} height={400} />}
+                  <div>
+                    <h3 {...cmsText(`block.about.milestones.${m.i}.title`, 'Tiêu đề cột mốc')}>{m.title}</h3>
+                    <p {...cmsText(`block.about.milestones.${m.i}.text`, 'Nội dung cột mốc', { multiline: true })}>{m.text}</p>
+                  </div>
+                </div>
               </li>
             ))}
+            <li className="ab-path__item ab-path__item--now" data-reveal>
+              <span className="ab-path__year"><X k="journey.now.year" d="Hôm nay" l="Nhãn mốc cuối" /></span>
+              <div className="ab-path__card">
+                <div>
+                  <X k="journey.now.title" d={`${A.story[2].title}`} l="Tiêu đề mốc cuối" as="h3" />
+                  <X k="journey.now.text" d={A.storyClose} l="Nội dung mốc cuối" as="p" o={{ multiline: true }} />
+                </div>
+              </div>
+            </li>
           </ol>
         </div>
       </section>
 
-      {/* Câu chuyện */}
-      <section className="s-section" id="cau-chuyen" aria-labelledby="about-story">
-        <div className="s-container s-split s-split--top">
-          <figure className="s-about-founder">
-            <div className="s-frame s-frame--4x3">
-              <img src="/assets/legacy/founder.webp" alt="Lê Tấn Thành, Founder & CEO DANAVA Solutions" loading="lazy" />
-            </div>
+      {/* ============ Thư từ nhà sáng lập ============ */}
+      <section className="ab-sec ab-founder" id="nha-sang-lap" aria-labelledby="ab-founder">
+        <div className="s-container ab-founder__grid">
+          <figure className="ab-founder__photo" data-reveal>
+            <img src={A.founder.image} alt={`${A.founder.name}, ${A.founder.title}`} loading="lazy" decoding="async" width={1200} height={885} />
             <figcaption>
-              <strong {...(founder?.name ? cmsText(`rec.staff.${founder.id}.name`, 'Họ tên', STAFF) : {})}>{founder?.name || 'Lê Tấn Thành'}</strong>
-              <span><span {...(founder?.role ? cmsText(`rec.staff.${founder.id}.role`, 'Chức vụ', STAFF) : {})}>{founder?.role || 'Founder & CEO'}</span>, <span {...founderCompany.a}>{founderCompany.v}</span></span>
+              <b {...(founder ? cmsText(`rec.staff.${founder.id}.name`, 'Họ tên', { scope: 'record', scopeLabel: 'Hồ sơ nhân sự' }) : {})}>{founder?.name || A.founder.name}</b>
+              <span>{A.founder.title}</span>
             </figcaption>
           </figure>
-          <div className="s-stack-lg">
-            <div className="s-heading">
-              <p className="s-eyebrow" {...storyEyebrow.a}>{storyEyebrow.v}</p>
-              <h2 className="s-h2" id="about-story" {...storyTitle.a}>{storyTitle.v}</h2>
+          <div className="ab-founder__letter" data-reveal style={{ ['--d' as string]: '120ms' }}>
+            <X k="story.eyebrow" d="Thư từ nhà sáng lập" l="Dòng chữ nhỏ" as="p" className="ab-eyebrow" />
+            <Quote className="ab-founder__mark" aria-hidden="true" />
+            <X k="founder.quote" d={A.founder.quote} l="Trích lời nhà sáng lập" as="blockquote" className="ab-founder__quote" o={{ multiline: true }} />
+            <X k="story.title" d="Bắt đầu từ những trăn trở tại quầy lễ tân" l="Tiêu đề" as="h2" className="ab-h3" id="ab-founder" />
+            <div className="ab-founder__prose">
+              <X k="story.paragraphs.0" d="Trong nhiều năm đồng hành cùng các phòng tập, studio yoga, pilates và doanh nghiệp dịch vụ tại miền Trung, chúng tôi thấy chủ cơ sở rất đam mê chuyên môn nhưng lại bị cuốn vào vận hành thủ công: theo dõi thẻ tập trên Excel, rà sĩ số trong nhóm chat, khách hàng phàn nàn vì trùng lịch hay quên hẹn." l="Đoạn văn" as="p" o={{ multiline: true }} />
+              <X k="story.paragraphs.1" d="Nhiều phần mềm trên thị trường lại cồng kềnh, chi phí cao và chưa phù hợp với cách làm việc của đội ngũ tại Việt Nam. DANAVA ra đời với một lời hứa giản dị: tạo ra công cụ và giải pháp truyền thông tinh gọn, để chủ cơ sở, huấn luyện viên và khách hàng đều dùng dễ dàng trên điện thoại." l="Đoạn văn" as="p" o={{ multiline: true }} />
             </div>
-            <div className="s-prose">
-              <p {...storyP1.a}>{storyP1.v}</p>
-              <p {...storyP2.a}>{storyP2.v}</p>
-              <blockquote {...storyQuote.a}>{storyQuote.v}</blockquote>
-            </div>
+            <p className="ab-sign" aria-hidden="true">
+              <span>{A.founder.name}</span>
+              <svg viewBox="0 0 220 24" preserveAspectRatio="none"><path d="M3 15 C 50 4, 95 22, 140 11 S 205 6, 217 13" /></svg>
+            </p>
           </div>
         </div>
       </section>
 
-      {/* Cột mốc */}
-      <section className="s-section s-section--brand" aria-labelledby="about-milestones">
+      {/* ============ Sứ mệnh · Tầm nhìn · Giá trị ============ */}
+      <section className="ab-sec ab-compass" id="su-menh" aria-labelledby="ab-compass">
         <div className="s-container">
-          <SectionHeading eyebrow={<span {...msEyebrow.a}>{msEyebrow.v}</span>} title={<span id="about-milestones" {...msTitle.a}>{msTitle.v}</span>} />
-          <ol className="s-about-timeline">
-            {ab.milestones.map((m, i) => (
-              <li key={m.year}>
-                <img className="u-timeline-img" src={m.image} alt="" loading="lazy" decoding="async" width={640} height={400} />
-                <span className="s-about-timeline__year">{m.year}</span>
-                <h3 className="s-h4" {...cmsText(`block.about.milestones.${i}.title`, 'Tiêu đề cột mốc')}>{m.title}</h3>
-                <p className="s-text" {...cmsText(`block.about.milestones.${i}.text`, 'Nội dung cột mốc', { multiline: true })}>{m.text}</p>
-              </li>
-            ))}
+          <div className="ab-head" data-reveal>
+            <X k="goals.eyebrow" d="Kim chỉ nam" l="Dòng chữ nhỏ" as="p" className="ab-eyebrow" />
+            <X k="goals.title" d="“Công nghệ tạo khả năng, *con người tạo giá trị.*”" l="Tiêu đề" as="h2" className="ab-h2" id="ab-compass" o={{ rich: true }} />
+          </div>
+          <div className="ab-mv">
+            <article className="ab-mv__card" data-reveal>
+              <Target className="ab-mv__bg" aria-hidden="true" />
+              <X k="pillars.mission.eyebrow" d="Sứ mệnh" l="Nhãn cột" as="p" className="ab-mv__label" />
+              <X k="mission.text" d={A.mission} l="Sứ mệnh" as="p" className="ab-mv__text" o={{ multiline: true }} />
+            </article>
+            <article className="ab-mv__card is-vision" data-reveal style={{ ['--d' as string]: '100ms' }}>
+              <Telescope className="ab-mv__bg" aria-hidden="true" />
+              <X k="pillars.vision.eyebrow" d="Tầm nhìn" l="Nhãn cột" as="p" className="ab-mv__label" />
+              <X k="vision.text" d={A.vision} l="Tầm nhìn" as="p" className="ab-mv__text" o={{ multiline: true }} />
+            </article>
+          </div>
+          <X k="values.title" d="Sáu giá trị cốt lõi" l="Tiêu đề nhóm" as="p" className="ab-values__title" />
+          <ol className="ab-values">
+            {A.values.map((v, i) => {
+              const Ico = VALUE_ICONS[i % VALUE_ICONS.length];
+              return (
+                <li key={v.title} data-reveal style={{ ['--d' as string]: `${i * 60}ms` }}>
+                  <span className="ab-values__ico"><Ico strokeWidth={1.7} aria-hidden="true" /></span>
+                  <X k={`values.${i}.title`} d={v.title} l="Tên giá trị" as="h3" />
+                  <X k={`values.${i}.text`} d={v.text} l="Mô tả giá trị" as="p" o={{ multiline: true }} />
+                </li>
+              );
+            })}
           </ol>
         </div>
       </section>
 
-      {/* Khoảnh khắc */}
-      <section className="s-section" aria-labelledby="about-moments">
+      {/* ============ Trước & sau khi có DANAVA ============ */}
+      <section className="ab-sec ab-shift" aria-labelledby="ab-shift">
         <div className="s-container">
-          <SectionHeading
-            eyebrow={<span {...moEyebrow.a}>{moEyebrow.v}</span>}
-            title={<span id="about-moments" {...moTitle.a}>{rich(moTitle.v, 's-hl')}</span>}
-            lead={<span {...moLead.a}>{moLead.v}</span>}
-            action={<ArrowLink href="/giai-phap/su-kien-truyen-thong/"><span {...moLink.a}>{moLink.v}</span></ArrowLink>}
-          />
-          <div className="u-moments">
+          <div className="ab-head ab-head--center" data-reveal>
+            <Eyebrow k="shift.eyebrow" d="Hiệu quả thực tế" />
+            <Title k="shift.title" d="Khi vận hành *có DANAVA đồng hành.*" id="ab-shift" />
+          </div>
+          <div className="ab-ba" data-reveal>
+            <div className="ab-ba__side is-before">
+              <X k="shift.before" d="Trước" l="Nhãn" as="p" className="ab-ba__label" />
+              <ul>{A.before.map((x, i) => <li key={x}><XIcon aria-hidden="true" /><X k={`shift.before.${i}`} d={x} l="Trước khi triển khai" /></li>)}</ul>
+            </div>
+            <span className="ab-ba__core" aria-hidden="true"><img src="/assets/danava-mark.png" alt="" width={56} height={56} /></span>
+            <div className="ab-ba__side is-after">
+              <X k="shift.after" d="Sau" l="Nhãn" as="p" className="ab-ba__label" />
+              <ul>{A.after.map((x, i) => <li key={x} className={i === A.after.length - 1 ? 'is-big' : undefined}><Check aria-hidden="true" /><X k={`shift.after.${i}`} d={x} l="Sau khi triển khai" /></li>)}</ul>
+            </div>
+          </div>
+          <ul className="ab-fix">
+            {A.problems.map((p, i) => (
+              <li key={p.problem} data-reveal style={{ ['--d' as string]: `${i * 70}ms` }}>
+                <Link href={p.href}>
+                  <X k={`problems.${i}.problem`} d={p.problem} l="Bài toán" as="span" className="ab-fix__p" />
+                  <ArrowRight className="ab-fix__arrow" aria-hidden="true" />
+                  <X k={`problems.${i}.solution`} d={p.solution} l="Giải pháp" as="strong" className="ab-fix__s" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* ============ Cam kết + pháp nhân ============ */}
+      <section className="ab-sec ab-promise" id="nguyen-tac" aria-labelledby="ab-promise">
+        <div className="s-container">
+          <div className="ab-head" data-reveal>
+            <X k="principles.eyebrow" d="Vì sao bạn có thể tin DANAVA" l="Dòng chữ nhỏ" as="p" className="ab-eyebrow" />
+            <X k="principles.title" d="Bốn điều *chúng tôi luôn giữ.*" l="Tiêu đề" as="h2" className="ab-h2" id="ab-promise" o={{ rich: true }} />
+          </div>
+          <div className="ab-promise__grid">
+            <ol className="ab-vows">
+              {ab.principles.map((p, i) => {
+                const Ico = PRINCIPLE_ICONS[p.key] ?? Object.values(PRINCIPLE_ICONS)[i % 4];
+                return (
+                  <li key={p.key} data-reveal style={{ ['--d' as string]: `${i * 70}ms` }}>
+                    <span className="ab-vows__n">{String(i + 1).padStart(2, '0')}</span>
+                    <Ico className="ab-vows__ico" strokeWidth={1.7} aria-hidden="true" />
+                    <h3 {...cmsText(`block.about.principles.${i}.title`, 'Tên nguyên tắc')}>{p.title}</h3>
+                    <p {...cmsText(`block.about.principles.${i}.text`, 'Mô tả nguyên tắc', { multiline: true })}>{p.text}</p>
+                  </li>
+                );
+              })}
+            </ol>
+            {/* Giấy tờ pháp nhân: con dấu xoay */}
+            <aside className="ab-cert" data-reveal aria-labelledby="ab-cert">
+              <svg className="ab-cert__seal" viewBox="0 0 200 200" aria-hidden="true">
+                <defs><path id="ab-seal-path" d="M100,100 m-74,0 a74,74 0 1,1 148,0 a74,74 0 1,1 -148,0" /></defs>
+                <circle cx="100" cy="100" r="94" className="ab-cert__ring" />
+                <circle cx="100" cy="100" r="56" className="ab-cert__ring" />
+                <text><textPath href="#ab-seal-path" textLength="458" lengthAdjust="spacing">DANAVA SOLUTIONS • ĐÀ NẴNG • SINCE 2016 • WELLNESS TECH •</textPath></text>
+                <image href="/assets/danava-mark.png" x="68" y="68" width="64" height="64" />
+              </svg>
+              <X k="legal.title" d="Pháp nhân rõ ràng" l="Tiêu đề" as="h3" id="ab-cert" />
+              <dl>
+                {legal.map((row, i) => {
+                  const [k, ...v] = row.split(': ');
+                  return v.length ? <div key={i}><dt>{k}</dt><dd>{v.join(': ')}</dd></div> : <div key={i}><dd>{row}</dd></div>;
+                })}
+              </dl>
+              <div className="ab-net">
+                <X k="network.title" d="Mạng lưới đồng hành" l="Tiêu đề" as="p" className="ab-net__title" />
+                <ul>{A.network.map((n, i) => <li key={n.name} title={n.text}><X k={`network.${i}.name`} d={n.name} l="Tên" /></li>)}</ul>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      {/* ============ Dấu ấn: ảnh kiểu polaroid ============ */}
+      {ab.moments.length > 0 && (
+        <section className="ab-sec ab-moments" aria-labelledby="ab-moments">
+          <div className="s-container">
+            <div className="ab-row" data-reveal>
+              <div>
+                <X k="moments.eyebrow" d="Dấu ấn" l="Dòng chữ nhỏ" as="p" className="ab-eyebrow" />
+                <X k="moments.title" d="Những chương trình *DANAVA đã cùng thực hiện.*" l="Tiêu đề" as="h2" className="ab-h2" id="ab-moments" o={{ rich: true }} />
+              </div>
+              <Link className="ab-more" href="/giai-phap/su-kien-truyen-thong/"><X k="moments.link" d="Xem các chương trình sự kiện" l="Liên kết" /> <ArrowRight aria-hidden="true" /></Link>
+            </div>
+          </div>
+          <div className="ab-film" tabIndex={0} aria-label="Ảnh các chương trình, cuộn ngang để xem thêm">
             {ab.moments.map((m, i) => (
-              <figure key={m.src}>
+              <figure key={m.src} style={{ ['--r' as string]: `${[-2.5, 1.8, -1.2, 2.4, -1.8, 1.2, -2.2][i % 7]}deg` }}>
                 <img src={m.src} alt={m.title} loading="lazy" decoding="async" width={800} height={600} />
                 <figcaption {...cmsText(`block.about.moments.${i}.title`, 'Chú thích ảnh')}>{m.title}</figcaption>
               </figure>
             ))}
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
-      {/* Nguyên tắc */}
-      <section className="s-section" aria-labelledby="about-principles">
-        <div className="s-container">
-          <SectionHeading eyebrow={<span {...prEyebrow.a}>{prEyebrow.v}</span>} title={<span id="about-principles" {...prTitle.a}>{rich(prTitle.v, 's-hl')}</span>} />
-          <div className="s-grid s-grid--4 s-tiles">
-            {ab.principles.map((p, i) => (
-              <div key={p.key} className="s-feature">
-                <IconTile icon={PRINCIPLE_ICONS[p.key as keyof typeof PRINCIPLE_ICONS] ?? Object.values(PRINCIPLE_ICONS)[i % 4]} tone={PRINCIPLE_TONES[p.key as keyof typeof PRINCIPLE_TONES] ?? Object.values(PRINCIPLE_TONES)[i % 4]} />
-                <h3 className="s-feature__title" {...cmsText(`block.about.principles.${i}.title`, 'Tên nguyên tắc')}>{p.title}</h3>
-                <p className="s-feature__text" {...cmsText(`block.about.principles.${i}.text`, 'Mô tả nguyên tắc', { multiline: true })}>{p.text}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Đội ngũ */}
+      {/* ============ Đội ngũ ============ */}
       {staff.length > 0 && (
-        <section className="s-section s-section--soft" aria-labelledby="about-team">
+        <section className="ab-sec ab-team" id="doi-ngu" aria-labelledby="ab-team">
           <div className="s-container">
-            <SectionHeading
-              eyebrow={<span {...tmEyebrow.a}>{tmEyebrow.v}</span>}
-              title={<span id="about-team" {...tmTitle.a}>{tmTitle.v}</span>}
-              action={<ArrowLink href="/doi-ngu/"><span {...tmLink.a}>{tmLink.v}</span></ArrowLink>}
-            />
-            <div className="s-about-team s-snap s-snap--sm">
-              {staff.slice(0, 6).map(p => (
-                <Link key={p.id} href={`/doi-ngu/${p.id}/`} className="s-about-team__item">
-                  <StaffAvatar person={p} />
-                  <strong {...cmsText(`rec.staff.${p.id}.name`, 'Họ tên', STAFF)}>{p.name}</strong>
-                  <span {...cmsText(`rec.staff.${p.id}.role`, 'Chức vụ', STAFF)}>{p.role}</span>
-                </Link>
-              ))}
+            <div className="ab-row" data-reveal>
+              <div>
+                <X k="team.eyebrow" d="Đội ngũ" l="Dòng chữ nhỏ" as="p" className="ab-eyebrow" />
+                <X k="team.title" d="Những người *cùng bạn phát triển.*" l="Tiêu đề" as="h2" className="ab-h2" id="ab-team" o={{ rich: true }} />
+              </div>
+              <Link className="ab-more" href="/doi-ngu/"><X k="team.link" d="Xem toàn bộ đội ngũ" l="Liên kết" /> <ArrowRight aria-hidden="true" /></Link>
             </div>
+            <ul className="ab-crew">
+              {staff.slice(0, 10).map((p, i) => {
+                const photo = personPhoto(p), cut = personCutout(photo, p), role = shortRole(staffRole(data, p));
+                return (
+                  <li key={p.id} data-reveal style={{ ['--d' as string]: `${(i % 5) * 60}ms` }}>
+                    <Link href={`/doi-ngu/${p.id}/`}>
+                      <span className="ab-crew__media">
+                        {photo ? <img src={cut || photo} alt="" loading="lazy" decoding="async" style={cut ? undefined : cropStyle(p.crop)} className={cut ? 'is-cut' : ''} /> : <b>{getStaffInitials(p.name.replace(/^(dr|mr|ms|mrs)\.?\s+/i, ''))}</b>}
+                      </span>
+                      <strong>{p.name}</strong>
+                      <small title={role}>{role}</small>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         </section>
       )}
 
-      {/* Văn phòng */}
-      <section className="s-section s-section--tight" aria-label="Văn phòng">
-        <div className="s-container s-about-office">
-          <div className="s-about-office__item"><MapPin aria-hidden="true" /><span><strong {...ofOffice.a}>{ofOffice.v}</strong><a href={co.mapUrl} target="_blank" rel="noopener noreferrer"><span {...cmsText('block.company.address', 'Địa chỉ công ty', CO)}>{co.address}</span></a></span></div>
-          <div className="s-about-office__item"><Clock aria-hidden="true" /><span><strong {...ofHours.a}>{ofHours.v}</strong><span {...cmsText('block.company.hours', 'Giờ làm việc', CO)}>{co.hours}</span></span></div>
-          <div className="s-about-office__item"><Phone aria-hidden="true" /><span><strong {...ofHotline.a}>{ofHotline.v}</strong><a href={`tel:${phone}`}>{formatPhone(phone)}</a></span></div>
+      <Testimonials items={testimonials} />
+
+      {/* ============ Liên hệ ============ */}
+      <section className="ab-sec ab-final" id="lien-he" aria-labelledby="ab-final">
+        <div className="s-container">
+          <div className="ab-final__card" data-reveal>
+            <span className="ab-final__glow" aria-hidden="true" />
+            <div className="ab-final__copy">
+              <X k="final.eyebrow" d="Bắt đầu cùng DANAVA" l="Dòng chữ nhỏ" as="p" className="ab-eyebrow" />
+              <h2 className="ab-h2" id="ab-final" {...cmsText('pages.ve-danava.ctaTitle', 'Tiêu đề kêu gọi')}>{rich(copy.ctaTitle)}</h2>
+              <X k="final.lead" d="Kể cho chúng tôi bài toán của bạn. Chuyên viên DANAVA sẽ liên hệ lại để tư vấn giải pháp phù hợp, không ràng buộc." l="Câu dẫn" as="p" className="ab-final__lead" o={{ multiline: true }} />
+              <div className="ab-cta">
+                <Link className="ab-btn ab-btn--primary" href="/lien-he/"><X k="final.primary" d="Nhận tư vấn miễn phí" l="Nút chính" /> <ArrowRight aria-hidden="true" /></Link>
+                <a className="ab-btn ab-btn--ghost" href={`tel:${phone}`}><Phone aria-hidden="true" /> {formatPhone(phone)}</a>
+              </div>
+            </div>
+            <ul className="ab-office">
+              <li><MapPin aria-hidden="true" /><span><X k="office.address-label" d="Văn phòng" l="Nhãn" as="b" /><a href={co.mapUrl} target="_blank" rel="noopener noreferrer"><span {...cmsText('block.company.address', 'Địa chỉ công ty', CO)}>{co.address}</span></a></span></li>
+              <li><Clock aria-hidden="true" /><span><X k="office.hours-label" d="Giờ làm việc" l="Nhãn" as="b" /><span {...cmsText('block.company.hours', 'Giờ làm việc', CO)}>{co.hours}</span></span></li>
+              <li><Phone aria-hidden="true" /><span><X k="office.hotline-label" d="Hotline" l="Nhãn" as="b" /><a href={`tel:${phone}`}>{formatPhone(phone)}</a></span></li>
+              <li><Mail aria-hidden="true" /><span><X k="office.email-label" d="Email" l="Nhãn" as="b" /><a href={`mailto:${email}`}>{email}</a></span></li>
+            </ul>
+          </div>
         </div>
       </section>
-
-      <CtaBand data={data} cms={{ title: 'pages.ve-danava.ctaTitle', lead: copy.ctaLead ? 'pages.ve-danava.ctaLead' : 'pages.mac-dinh.ctaLead' }} title={rich(copy.ctaTitle)} lead={copy.ctaLead || pageCopy(data, 'mac-dinh').ctaLead} primary={{ href: '/lien-he/', label: 'Nhận tư vấn' }} />
     </main>
   );
 }
+

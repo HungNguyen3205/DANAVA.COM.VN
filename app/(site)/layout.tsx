@@ -34,6 +34,7 @@ import './site-mau.css';
 import './site-travel.css';
 import './site-cta.css';
 import './site-team.css';
+import './site-about.css';
 import '../profile-canvas.css';
 import { SiteFrame } from '@/components/site/SiteFrame';
 import { CmsOverlay } from '@/components/site/CmsOverlay';

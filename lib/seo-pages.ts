@@ -22,7 +22,7 @@ export const STATIC_SEO: StaticSeo[] = [
     description: 'Phần mềm quản lý Gym, Yoga, Pilates & Spa DANAVA Studio, thiết kế website, tổ chức sự kiện và du lịch trải nghiệm cho doanh nghiệp dịch vụ. Cùng bạn phát triển.'
   },
   {
-    path: '/ve-danava/', name: 'Về DANAVA', image: '/assets/legacy/event-group.webp',
+    path: '/about/', name: 'Về DANAVA', image: '/assets/legacy/event-group.webp',
     title: 'Về DANAVA: câu chuyện, sứ mệnh và đội ngũ',
     description: 'Câu chuyện, sứ mệnh, nguyên tắc làm việc và đội ngũ DANAVA Solutions: đồng hành cùng doanh nghiệp dịch vụ bằng công nghệ, truyền thông và trải nghiệm.'
   },

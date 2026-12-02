@@ -152,12 +152,12 @@ export const legacyRedirects=[
   },
   {
     "source": "/gioi-thieu/",
-    "destination": "/ve-danava/",
+    "destination": "/about/",
     "permanent": true
   },
   {
     "source": "/le-tan-thanh/",
-    "destination": "/ve-danava/",
+    "destination": "/about/",
     "permanent": true
   },
   {

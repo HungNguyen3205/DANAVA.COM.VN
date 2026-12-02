@@ -103,7 +103,7 @@ export default function TeamPage() {
         <div className="tm-hero__top">
         <div className="s-container tm-split">
           <div className="tm-hero__text tm-split__text">
-          <Crumbs data={data} items={[{ href: '/', label: 'Trang chủ' }, { href: '/ve-danava/', label: 'Về DANAVA' }, { label: 'Đội ngũ' }]} />
+          <Crumbs data={data} items={[{ href: '/', label: 'Trang chủ' }, { href: '/about/', label: 'Về DANAVA' }, { label: 'Đội ngũ' }]} />
           <h1 className="tm-hero__title">
             <span {...cmsText('pages.doi-ngu.title', 'Tiêu đề trang', { rich: true })}>{rich(copy.title)}</span>
             {/* Nét cọ cam dưới tiêu đề + lấp lánh */}

@@ -197,7 +197,7 @@ export function EventsPage({ service, data }: { service: Service; data: SiteData
           </div>
           <div className="ev-about">
             <p {...about.a}>{about.v}</p>
-            <Link className="s-btn ev-btn-ghost" href="/ve-danava/"><span {...aboutBtn.a}>{aboutBtn.v}</span> <ArrowRight aria-hidden="true" /></Link>
+            <Link className="s-btn ev-btn-ghost" href="/about/"><span {...aboutBtn.a}>{aboutBtn.v}</span> <ArrowRight aria-hidden="true" /></Link>
           </div>
         </div>
       </section>

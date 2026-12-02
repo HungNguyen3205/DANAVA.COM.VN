@@ -331,7 +331,7 @@ function baseStaffDetail(person: Person): StaffDetail {
         },
         {
           title: 'Nguyên tắc làm việc DANAVA',
-          href: '/ve-danava/#nguyen-tac',
+          href: '/about/#nguyen-tac',
           desc: 'Cam kết chất lượng dịch vụ và quy trình bảo trì định kỳ',
           badge: 'Quy chuẩn bàn giao'
         }

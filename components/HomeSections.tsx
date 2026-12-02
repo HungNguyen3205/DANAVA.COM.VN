@@ -78,7 +78,7 @@ export function CompanyStory() {
             <span>SỨ MỆNH DANAVA</span>
             <p>“{company.mission}”</p>
           </div>
-          <Link className="text-link" href="/ve-danava/">Tìm hiểu câu chuyện DANAVA ↗</Link>
+          <Link className="text-link" href="/about/">Tìm hiểu câu chuyện DANAVA ↗</Link>
         </div>
       </div>
       {metrics.length > 0 && (

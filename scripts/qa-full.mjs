@@ -120,7 +120,7 @@ try {
   const saveDraft = await owner.json('/api/admin/content/', { method: 'PUT', body: JSON.stringify({ data: draftData, revision: env.revision, mode: 'draft' }) });
   await check('Nội dung/Nháp', 'Lưu nháp chữ màn mở đầu (có dấu)', '200', async () => eq(saveDraft.status, 200));
   await check('Nội dung/Nháp', 'Đọc lại bản nháp qua API admin', 'Có chữ nháp', async () => { const e = await working(); return { ok: e.data.homeHero?.line1 === MARK, actual: e.data.homeHero?.line1 }; });
-  const leakPaths = ['/', '/?cms=1', '/sitemap.xml', '/robots.txt', '/blogs/', '/ve-danava/', '/api/anna/', '/lien-he/'];
+  const leakPaths = ['/', '/?cms=1', '/sitemap.xml', '/robots.txt', '/blogs/', '/about/', '/api/anna/', '/lien-he/'];
   for (const p of leakPaths) await check('Bảo mật/Lộ bản nháp', `Khách mở ${p}`, 'Không chứa chữ nháp', async () => { const r = await raw(p); const t = await r.text(); return { ok: !t.includes(MARK), actual: `${r.status} chứa nháp=${t.includes(MARK)}` }; });
   await check('Bảo mật/Lộ bản nháp', 'Khách giả header x-danava-cms: 1', 'Không chứa chữ nháp', async () => { const t = await (await raw('/?cms=1', { headers: { 'x-danava-cms': '1' } })).text(); return { ok: !t.includes(MARK), actual: `chứa nháp=${t.includes(MARK)}` }; });
   await check('Bảo mật/Lộ bản nháp', 'sales (không có content.read) mở /?cms=1', 'Không chứa chữ nháp', async () => { const t = await (await accounts.sales.req('/?cms=1')).text(); return { ok: !t.includes(MARK), actual: `chứa nháp=${t.includes(MARK)}` }; });
@@ -220,7 +220,7 @@ try {
   const visit = (body, headers = {}) => raw('/api/analytics/', { method: 'POST', headers: { 'Content-Type': 'application/json', origin: base, ...headers }, body: JSON.stringify(body) });
   const a0 = (await owner.json('/api/admin/analytics/?days=30')).body;
     const { randomUUID } = await import('node:crypto');
-  const v1 = await visit({ id: randomUUID(), visitor: randomUUID(), session: randomUUID(), path: '/ve-danava/', seconds: 5, referrer: 'https://www.google.com/' });
+  const v1 = await visit({ id: randomUUID(), visitor: randomUUID(), session: randomUUID(), path: '/about/', seconds: 5, referrer: 'https://www.google.com/' });
   await check('Báo cáo/Truy cập', 'Ghi một lượt xem từ khách', '2xx', async () => ({ ok: v1.status >= 200 && v1.status < 300, actual: String(v1.status) }));
   await check('Báo cáo/Truy cập', 'Lượt xem của admin đang đăng nhập không được tính', '204, không tăng số liệu', async () => { const r = await raw('/api/analytics/', { method: 'POST', headers: { 'Content-Type': 'application/json', origin: base, cookie: owner.cookie }, body: JSON.stringify({ type: 'pageview', path: '/', visitor: 'admin', session: 'admin' }) }); return eq(r.status, 204); });
   await check('Báo cáo/Truy cập', 'Ghi lượt xem từ Origin lạ', '204 (bỏ qua)', async () => eq((await visit({ type: 'pageview', path: '/', visitor: 'x', session: 'y' }, { origin: 'https://evil.example' })).status, 204));

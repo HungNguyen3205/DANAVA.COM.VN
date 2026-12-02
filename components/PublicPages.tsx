@@ -4174,7 +4174,7 @@ export function TeamPage() {
           <nav aria-label="Breadcrumb" className="page-breadcrumb">
             <Link href="/">Trang chủ</Link>
             <span className="breadcrumb-separator" aria-hidden="true"> / </span>
-            <Link href="/ve-danava/">Về DANAVA</Link>
+            <Link href="/about/">Về DANAVA</Link>
             <span className="breadcrumb-separator" aria-hidden="true"> / </span>
             <span className="breadcrumb-current" aria-current="page">Đội ngũ chuyên trách</span>
           </nav>
@@ -4421,7 +4421,7 @@ export function TeamPage() {
       <section className="section team-gateways-section" aria-label="Khám phá thêm về DANAVA">
         <div className="team-gateways-container">
           <div className="gateways-grid">
-            <Link href="/ve-danava/" className="gateway-card">
+            <Link href="/about/" className="gateway-card">
               <span className="gateway-badge">TỔNG QUAN DOANH NGHIỆP</span>
               <h3>Về DANAVA Solutions</h3>
               <p>Tìm hiểu hành trình phát triển, cột mốc đã xác minh và triết lý đồng hành cùng khách hàng.</p>
@@ -4494,7 +4494,7 @@ export function StaffPortfolioPage({ profile }: { profile: StaffFullProfile }) {
           <nav aria-label="Breadcrumb" className="page-breadcrumb">
             <Link href="/">Trang chủ</Link>
             <span className="breadcrumb-separator" aria-hidden="true"> / </span>
-            <Link href="/ve-danava/">Về DANAVA</Link>
+            <Link href="/about/">Về DANAVA</Link>
             <span className="breadcrumb-separator" aria-hidden="true"> / </span>
             <Link href="/doi-ngu/">Đội ngũ</Link>
             <span className="breadcrumb-separator" aria-hidden="true"> / </span>

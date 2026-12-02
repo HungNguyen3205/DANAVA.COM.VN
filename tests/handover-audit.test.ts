@@ -176,7 +176,7 @@ test('Link integrity, canonical, sitemap and 404 routing', () => {
     'giai-phap',
     'he-sinh-thai',
     'du-an',
-    've-danava',
+    'about',
     'doi-ngu',
     'blogs',
     'lien-he',

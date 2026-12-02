@@ -296,7 +296,7 @@ export function EcosystemPage() {
               <span className="gateway-arrow">Xem hồ sơ đội ngũ ↗</span>
             </Link>
 
-            <Link href="/ve-danava/" className="gateway-card">
+            <Link href="/about/" className="gateway-card">
               <span className="gateway-badge">TẦM NHÌN &amp; HÀNH TRÌNH</span>
               <h3>Về DANAVA Solutions</h3>
               <p>Hành trình hình thành từ 2021, triết lý kinh doanh tử tế và cam kết đồng hành lâu dài cùng khách hàng.</p>

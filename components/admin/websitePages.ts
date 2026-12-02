@@ -29,7 +29,7 @@ export const SITE_PAGES: SitePage[] = [
       text(['mac-dinh'], 'Dải liên hệ mặc định'),
     ],
   },
-  { id: 'gioi-thieu', label: 'Giới thiệu', path: '/ve-danava/', group: 'Trang chính', tabs: [text(['ve-danava']), { id: 'noi-dung', label: 'Nội dung trang', kind: 'block', block: 'about' }] },
+  { id: 'gioi-thieu', label: 'Giới thiệu', path: '/about/', group: 'Trang chính', tabs: [text(['ve-danava']), { id: 'noi-dung', label: 'Nội dung trang', kind: 'block', block: 'about' }] },
   { id: 'giai-phap', label: 'Giải pháp (tổng hợp)', path: '/giai-phap/', group: 'Trang chính', tabs: [text(['giai-phap']), text(['studio', 'website'], 'Dải cuối trang sản phẩm')].map((t, i) => ({ ...t, id: i ? 'cta-san-pham' : 'chu' })) },
   { id: 'he-sinh-thai', label: 'Hệ sinh thái', path: '/he-sinh-thai/', group: 'Trang chính', tabs: [text(['he-sinh-thai']), { id: 'noi-dung', label: 'Nội dung trang', kind: 'block', block: 'ecosystem' }] },
   { id: 'du-an', label: 'Dự án', path: '/du-an/', group: 'Trang chính', tabs: [text(['du-an', 'case-study'])] },

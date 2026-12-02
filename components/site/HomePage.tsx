@@ -271,7 +271,7 @@ export default function HomePage({ data }: { data: SiteData }) {
               <Eyebrow t={t} k="why.eyebrow" def="Vì sao chọn DANAVA" />
               <Title t={t} k="why.title" def="Chuyển đổi số không chỉ là công nghệ, *đó là hành trình kiến tạo giá trị.*" id="t-why" />
               {(() => { const x = t('why.text', P.about[0], 'Đoạn giới thiệu', { multiline: true }); return <p className="hb-text" {...x.a}>{x.v}</p>; })()}
-              <More t={t} k="why.more" def="Câu chuyện & đội ngũ DANAVA" href="/ve-danava/" />
+              <More t={t} k="why.more" def="Câu chuyện & đội ngũ DANAVA" href="/about/" />
             </div>
             <figure className="hb-why__photo" data-reveal>
               <img src={A.founder.image} alt={`${A.founder.name}, ${A.founder.title} DANAVA`} loading="lazy" decoding="async" width={1200} height={885} />

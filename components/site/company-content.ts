@@ -1,5 +1,5 @@
 /**
- * Nội dung giới thiệu doanh nghiệp dùng chung cho trang chủ (bản rút gọn) và /ve-danava/ (bản đầy đủ).
+ * Nội dung giới thiệu doanh nghiệp dùng chung cho trang chủ (bản rút gọn) và /about/ (bản đầy đủ).
  * Nguồn: trang Về DANAVA, Company Profile 2026 đã có trên website. Không thêm số liệu.
  */
 const PF = '/assets/profile/';

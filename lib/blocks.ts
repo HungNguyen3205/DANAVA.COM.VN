@@ -39,7 +39,7 @@ const COMPANY = {
 /** Chữ đầu trang (kicker, tiêu đề, câu dẫn) và dải kêu gọi liên hệ cuối trang. *chữ* = phần nhấn mạnh. */
 const PAGES = {
   'mac-dinh': { ctaTitle: 'Bắt đầu cùng DANAVA', ctaLead: 'Chia sẻ bài toán của bạn. Chuyên viên DANAVA sẽ liên hệ lại để tư vấn giải pháp phù hợp, không ràng buộc.' },
-  've-danava': { kicker: 'Về DANAVA', title: 'Đồng hành bằng công nghệ. *Gắn kết bằng giá trị thực.*', lead: 'DANAVA Solutions là đơn vị công nghệ, truyền thông và trải nghiệm tại Đà Nẵng. Chúng tôi giải quyết bài toán vận hành thực tế cho phòng tập, studio wellness và doanh nghiệp dịch vụ, biến quy trình thủ công thành nền tảng số gọn nhẹ.', ctaTitle: 'Sẵn sàng cùng bạn bắt đầu', ctaLead: '' },
+  've-danava': { kicker: 'Về DANAVA', title: 'Đồng hành bằng công nghệ. *Gắn kết bằng giá trị thực.*', lead: 'DANAVA Solutions xây dựng nền tảng hệ sinh thái số cho ngành Wellness tại Việt Nam: phần mềm quản lý DANAVA Studio, website, Marketing AI và truyền thông, giúp phòng tập, studio và doanh nghiệp dịch vụ vận hành gọn hơn, có thêm khách hàng và phát triển bền vững.', ctaTitle: 'Sẵn sàng cùng bạn bắt đầu', ctaLead: '' },
   'giai-phap': { kicker: 'Giải pháp', title: 'Đúng giải pháp cho *từng bài toán*', lead: 'Từ phần mềm vận hành đến truyền thông và trải nghiệm khách hàng, chọn thứ doanh nghiệp bạn cần ngay hôm nay và mở rộng khi sẵn sàng.', ctaTitle: 'Cần tư vấn trực tiếp?', ctaLead: 'Chuyên viên DANAVA sẽ lắng nghe và đề xuất giải pháp phù hợp với quy mô, ngân sách của bạn.' },
   'du-an': { kicker: 'Dự án', title: 'Câu chuyện *triển khai thực tế*', lead: 'Những doanh nghiệp đang vận hành cùng DANAVA. Mỗi case study ghi rõ phạm vi đã thực hiện và nguồn đối chiếu.', ctaTitle: 'Dự án tiếp theo có thể là của bạn', ctaLead: 'Chia sẻ bài toán của doanh nghiệp, DANAVA sẽ đề xuất cách triển khai phù hợp.' },
   'kien-thuc': { kicker: 'DANAVA Blogs', title: 'Blogs *từ DANAVA*', lead: 'Chuyện vận hành phòng tập, làm website, yoga, du lịch và những hoạt động cộng đồng DANAVA đồng hành, kể bằng trải nghiệm thật.', ctaTitle: 'Cần trao đổi cho trường hợp cụ thể?', ctaLead: 'Kể cho DANAVA về doanh nghiệp của bạn, chuyên viên sẽ liên hệ lại để tư vấn.' },
@@ -65,7 +65,7 @@ const FOOTER: { columns: FooterColumn[] } = {
   columns: [
     { title: 'Giải pháp', titleKey: 'footer.col1', auto: 'services', items: [] },
     { title: 'Công ty', titleKey: 'footer.col2', auto: '', items: [
-      fItem('Về DANAVA', '/ve-danava/', 'footer.company.about'), fItem('Đội ngũ', '/doi-ngu/', 'footer.company.team'),
+      fItem('Về DANAVA', '/about/', 'footer.company.about'), fItem('Đội ngũ', '/doi-ngu/', 'footer.company.team'),
       fItem('Tuyển dụng', '/tuyen-dung/', 'footer.company.careers'), fItem('Hệ sinh thái', '/he-sinh-thai/', 'footer.company.ecosystem'),
       fItem('Đối tác đồng hành', '/doi-tac/', 'footer.company.partners'), fItem('Dự án', '/du-an/', 'footer.company.projects'), fItem('Blogs', '/blogs/', 'footer.company.blogs')
     ] },

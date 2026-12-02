@@ -18,12 +18,16 @@ export function seoLater(...args: Parameters<typeof seo>): () => Promise<Metadat
   };
 }
 
+/** Đường dẫn mới → đường dẫn cũ (SiteData.pageSeo lưu theo đường dẫn). */
+const SEO_ALIAS: Record<string, string> = { '/about/': '/ve-danava/' };
+
 export function seoPage(path: string): () => Promise<Metadata> {
   const def = staticSeo(path);
   if (!def) throw new Error(`seoPage: chưa khai báo ${path} trong lib/seo-pages.ts`);
   return async () => {
     const { data } = await getSiteContent();
-    const o = data.pageSeo?.[path] || {};
+    // SEO đã lưu cho đường dẫn cũ (trang đổi địa chỉ) vẫn được dùng cho đường dẫn mới
+    const o = data.pageSeo?.[path] || (SEO_ALIAS[path] && data.pageSeo?.[SEO_ALIAS[path]]) || {};
     const title = o.title?.trim() || def.title;
     return seo(title, o.description?.trim() || def.description, path, o.image || def.image, {
       // Tiêu đề mặc định trang chủ đã có tên thương hiệu; tiêu đề tự nhập thì để seo() tự quyết hậu tố

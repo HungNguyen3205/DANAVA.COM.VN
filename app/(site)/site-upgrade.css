@@ -140,7 +140,7 @@
 .s-article-meta a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .s-prose h3 { scroll-margin-top: calc(var(--s-header-h) + 24px); }
 
-/* ---------- /ve-danava/: định hướng, hành trình có ảnh, khoảnh khắc ---------- */
+/* ---------- /about/: định hướng, hành trình có ảnh, khoảnh khắc ---------- */
 .u-goals { margin: 0; padding: 0; list-style: none; }
 .u-goals__n { display: block; font-family: var(--h-serif, Georgia, serif); font-style: italic; font-size: 34px; color: var(--s-orange); margin-bottom: 6px; }
 .u-timeline-img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 14px; margin-bottom: 14px; }

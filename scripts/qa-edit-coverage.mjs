@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const base = process.argv[2] || 'http://127.0.0.1:4190';
-const pages = (process.argv[3] || '/,/ve-danava/,/giai-phap/,/giai-phap/danava-studio/,/giai-phap/thiet-ke-website/,/dich-vu/,/dich-vu/truyen-thong/,/he-sinh-thai/,/du-an/,/blogs/,/blogs/cong-nang-luong/,/lien-he/,/doi-ngu/,/doi-tac/,/tuyen-dung/,/chinh-sach-rieng-tu/,/chinh-sach-dich-vu/').split(',');
+const pages = (process.argv[3] || '/,/about/,/giai-phap/,/giai-phap/danava-studio/,/giai-phap/thiet-ke-website/,/dich-vu/,/dich-vu/truyen-thong/,/he-sinh-thai/,/du-an/,/blogs/,/blogs/cong-nang-luong/,/lien-he/,/doi-ngu/,/doi-tac/,/tuyen-dung/,/chinh-sach-rieng-tu/,/chinh-sach-dich-vu/').split(',');
 const EDGE = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find(existsSync);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const port = 9800 + Math.floor(Math.random() * 100);

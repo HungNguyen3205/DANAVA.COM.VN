@@ -89,7 +89,7 @@ function buildTree(d: SiteData, setDraft: (d: SiteData) => void): Node[] {
 
   return [
     staticNode('Trang chủ', '/'),
-    staticNode('Giới thiệu', '/ve-danava/'),
+    staticNode('Giới thiệu', '/about/'),
     staticNode('Giải pháp', '/giai-phap/', columns),
     // Menu chính → Dịch vụ: từng nhóm báo giá và các trang trong nhóm (lib/services-menu.ts)
     { key: 'svc-menu', label: 'Dịch vụ (menu chính)', group: true, note: 'Báo giá & setup phòng gym', children: SERVICE_MENU.map(g => ({

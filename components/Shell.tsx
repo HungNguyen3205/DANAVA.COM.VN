@@ -58,7 +58,7 @@ const ABOUT_COLS: { title: string; sub: string; items: MenuItemData[] }[] = [
   {
     title: 'Giới thiệu', sub: 'Câu chuyện & con người',
     items: [
-      { label: 'Giới thiệu', desc: 'Câu chuyện, tầm nhìn và cột mốc phát triển', href: '/ve-danava/', badge: '', image: '', icon: Info, tone: 'blue' },
+      { label: 'Giới thiệu', desc: 'Câu chuyện, tầm nhìn và cột mốc phát triển', href: '/about/', badge: '', image: '', icon: Info, tone: 'blue' },
       { label: 'Đội ngũ', desc: 'Những người trực tiếp tư vấn và triển khai', href: '/doi-ngu/', badge: '', image: '', icon: Users, tone: 'orange' }
     ]
   },
@@ -251,7 +251,7 @@ export function Header() {
                   </div>
                   <div className="s-mega__foot">
                     <span className="s-mega__slogan"><S data={data} k="about.foot" def="Cùng bạn phát triển." label="Câu chân menu" /></span>
-                    <Link className="s-mega__cta" href="/ve-danava/" onClick={() => setAbout(false)}><S data={data} k="about.cta" def="Tìm hiểu về DANAVA" label="Nút chân menu" /> <ArrowRight aria-hidden="true" /></Link>
+                    <Link className="s-mega__cta" href="/about/" onClick={() => setAbout(false)}><S data={data} k="about.cta" def="Tìm hiểu về DANAVA" label="Nút chân menu" /> <ArrowRight aria-hidden="true" /></Link>
                   </div>
                 </div>
               </li>

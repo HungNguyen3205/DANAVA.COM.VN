@@ -8,7 +8,7 @@ export const generateMetadata = seoPage('/doi-ngu/');
 export default function Page() {
   return (
     <>
-      <JsonLd value={breadcrumbLD([{ label: 'Trang chủ', href: '/' }, { label: 'Về DANAVA', href: '/ve-danava/' }, { label: 'Đội ngũ', href: '/doi-ngu/' }])} />
+      <JsonLd value={breadcrumbLD([{ label: 'Trang chủ', href: '/' }, { label: 'Về DANAVA', href: '/about/' }, { label: 'Đội ngũ', href: '/doi-ngu/' }])} />
       <TeamPage />
     </>
   );

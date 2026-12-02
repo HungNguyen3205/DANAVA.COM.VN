@@ -28,6 +28,9 @@ const config: NextConfig = {
       { source: '/kien-thuc', destination: '/blogs/', permanent: true },
       { source: '/kien-thuc/:path*', destination: '/blogs/:path*', permanent: true },
       { source: '/favicon.ico', destination: '/icon.png', permanent: true },
+      // Trang giới thiệu đổi đường dẫn /ve-danava/ → /about/ (12/2026)
+      { source: '/ve-danava', destination: '/about/', permanent: true },
+      { source: '/ve-danava/:path*', destination: '/about/', permanent: true },
       // Hồ sơ đội ngũ: mã cũ → đường dẫn theo tên (lib/team-seed.ts LEGACY_STAFF_IDS)
       ...Object.entries(LEGACY_STAFF_IDS).map(([from, to]) => ({ source: `/doi-ngu/${from}/`, destination: `/doi-ngu/${to}/`, permanent: true })),
       { source: '/kien-thuc/chu-de/digital-marketing/', destination: '/blogs/', permanent: true },
