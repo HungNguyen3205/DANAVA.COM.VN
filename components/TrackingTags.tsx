@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useSite } from './SiteStore';
-import { TRACKING_RULES } from '@/lib/content';
+import { TRACKING_RULES, trackingOf } from '@/lib/content';
 
 const readConsent = () => { try { return localStorage.getItem('danava-analytics-consent') === 'yes'; } catch { return false; } };
 
@@ -33,7 +33,7 @@ export default function TrackingTags() {
     return () => { removeEventListener('danava-consent', on); removeEventListener('storage', on); };
   }, []);
 
-  const t = data.tracking || {};
+  const t = trackingOf(data);
   // Kiểm tra lại định dạng trước khi chèn vào script (phòng dữ liệu sai lọt qua)
   const ga4 = t.ga4 && TRACKING_RULES.ga4.test(t.ga4) ? t.ga4 : '';
   const gtm = t.gtm && TRACKING_RULES.gtm.test(t.gtm) ? t.gtm : '';

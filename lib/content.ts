@@ -106,6 +106,10 @@ export type PageSeo = { title?: string; description?: string; image?: string; no
 /** Google Analytics 4 (G-XXXX), Google Tag Manager (GTM-XXXX), Meta Pixel (dãy số). Trống = không nạp. */
 export type Tracking = { ga4?: string; gtm?: string; metaPixel?: string };
 export const TRACKING_RULES = { ga4: /^G-[A-Z0-9]{4,15}$/, gtm: /^GTM-[A-Z0-9]{4,12}$/, metaPixel: /^\d{6,20}$/ } as const;
+/** Mã mặc định khi quản trị chưa từng lưu tab Theo dõi (GA4 luồng "DANAVA Website", 12/2026). Lưu tab với ô trống = tắt. */
+export const DEFAULT_TRACKING: Tracking = { ga4: 'G-GS3ZQL3PMR' };
+/** Mã theo dõi đang dùng: bản đã lưu, hoặc mặc định nếu chưa từng lưu. */
+export const trackingOf = (d: { tracking?: Tracking }): Tracking => d.tracking ?? DEFAULT_TRACKING;
 
 export type Service = {
   id: string; slug: string; title: string; description: string; items: string[];

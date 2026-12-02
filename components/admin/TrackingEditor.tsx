@@ -1,7 +1,7 @@
 'use client';
 /** Cài đặt website → Theo dõi: mã Google Analytics 4, Google Tag Manager, Meta Pixel (components/TrackingTags.tsx nạp vào website). */
 import type { SiteData, Tracking } from '@/lib/content';
-import { TRACKING_RULES } from '@/lib/content';
+import { TRACKING_RULES, trackingOf } from '@/lib/content';
 
 const FIELDS: { key: keyof Tracking; label: string; placeholder: string; hint: string }[] = [
   { key: 'ga4', label: 'Google Analytics 4', placeholder: 'G-XXXXXXXXXX', hint: 'Mã đo lường (Measurement ID) trong Google Analytics → Quản trị → Luồng dữ liệu.' },
@@ -10,12 +10,13 @@ const FIELDS: { key: keyof Tracking; label: string; placeholder: string; hint: s
 ];
 
 export function TrackingEditor({ draft, setDraft }: { draft: SiteData; setDraft: (d: SiteData) => void }) {
-  const t = draft.tracking || {};
+  const t = trackingOf(draft);
   const set = (key: keyof Tracking, raw: string) => {
     const v = key === 'metaPixel' ? raw.replace(/\D/g, '') : raw.trim().toUpperCase();
     const next: Tracking = { ...t, [key]: v || undefined };
     if (!v) delete next[key];
-    setDraft({ ...draft, tracking: Object.keys(next).length ? next : undefined });
+    // Giữ {} khi xóa hết: phân biệt "đã tắt" với "chưa từng lưu" (dùng mã mặc định, lib/content.ts DEFAULT_TRACKING)
+    setDraft({ ...draft, tracking: next });
   };
   return (
     <section className="admin-panel ps-page">
