@@ -121,7 +121,7 @@
 .ab-stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin: clamp(30px, 4vw, 48px) 0 0; }
 .ab-stats > div { display: flex; flex-direction: column; justify-content: flex-start; padding: 20px 18px; border-radius: 22px; background: var(--ab-cream); }
 .ab-stats dd { margin: 0; font-size: clamp(26px, 2.6vw, 38px); font-weight: 900; line-height: 1; letter-spacing: -.02em; color: var(--ab-navy); font-variant-numeric: lining-nums tabular-nums; }
-.ab-stats sup { margin-left: 4px; font-size: .42em; font-weight: 800; vertical-align: super; color: inherit; }
+
 .ab-stats dt { margin-top: 8px; font-size: 12.5px; font-weight: 700; line-height: 1.4; color: var(--ab-muted); }
 .ab-stats .is-hero { background: linear-gradient(140deg, #ff8a2a, var(--ab-orange)); }
 .ab-stats .is-hero dd, .ab-stats .is-hero dt { color: #fff; }
@@ -330,3 +330,11 @@
   .ab-fix__arrow { rotate: 90deg; }
   .ab-chapters a { padding: 9px 12px; font-size: 13px; }
 }
+
+/* ---- Chỉnh trực tiếp (admin → Website → Trang → Chỉnh trực tiếp) ---- */
+.ab-stats__unit { margin-left: 4px; font-size: .42em; font-weight: 800; vertical-align: super; color: inherit; }
+.ab-cert__sealtext { display: none; }
+html[data-cms-edit] .ab-cert__sealtext { display: block; position: relative; margin: 0 0 10px; text-align: center; font-size: 11px; font-weight: 800; letter-spacing: .08em; color: var(--ab-orange); }
+/* Đứng yên khi chỉnh để bấm trúng chip / chữ */
+html[data-cms-edit] .ab-orbit__spin, html[data-cms-edit] .ab-orbit__chip, html[data-cms-edit] .ab-orbit__core,
+html[data-cms-edit] .ab-cert__seal, html[data-cms-edit] .ab-float { animation: none !important; }

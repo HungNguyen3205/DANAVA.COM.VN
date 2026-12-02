@@ -4,7 +4,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 
-export type Chapter = { id: string; label: string };
+export type Chapter = { id: string; label: string; /** thuộc tính vùng chỉnh (cms.ts ct().a) */ a?: Record<string, string> };
 
 export function AboutChapters({ items, label }: { items: Chapter[]; label: string }) {
   const [cur, setCur] = useState(items[0]?.id ?? '');
@@ -35,7 +35,7 @@ export function AboutChapters({ items, label }: { items: Chapter[]; label: strin
         {items.map((it, i) => (
           <li key={it.id}>
             <a href={`#${it.id}`} className={it.id === cur ? 'is-on' : undefined} aria-current={it.id === cur ? 'true' : undefined}>
-              <b>{String(i + 1).padStart(2, '0')}</b>{it.label}
+              <b>{String(i + 1).padStart(2, '0')}</b><span {...it.a}>{it.label}</span>
             </a>
           </li>
         ))}

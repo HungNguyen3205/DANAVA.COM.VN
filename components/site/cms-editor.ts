@@ -220,7 +220,8 @@ export function startCmsEditor() {
     });
     document.querySelectorAll<HTMLElement>('[data-cms-link]').forEach(a => {
       const t = a.querySelector<HTMLElement>('[data-cms-link-text]') || a;
-      const label = next[a.dataset.cmsLink!], href = next[a.dataset.cmsHref!];
+      // Nút dùng chữ cố định (txt.*): giá trị trống = giữ chữ / đường dẫn mặc định đang hiển thị
+      const label = next[a.dataset.cmsLink!] || undefined, href = next[a.dataset.cmsHref!] || undefined;
       if (label !== undefined && t.textContent !== label) t.textContent = label;
       if (href !== undefined && a.getAttribute('href') !== href) a.setAttribute('href', href);
     });
@@ -420,9 +421,9 @@ export function startCmsEditor() {
     pop.innerHTML = '';
     const title = document.createElement('b'); title.textContent = a.dataset.cmsLabel || 'Nút';
     const lL = document.createElement('label'); lL.textContent = 'Chữ trên nút';
-    const label = document.createElement('input'); label.maxLength = limits[labelPath] || 40; label.value = values[labelPath] ?? (t.textContent || '').trim(); lL.append(label);
+    const label = document.createElement('input'); label.maxLength = limits[labelPath] || 40; label.value = values[labelPath] || (t.textContent || '').trim(); lL.append(label);
     const hL = document.createElement('label'); hL.textContent = 'Đường dẫn';
-    const href = document.createElement('input'); href.maxLength = 300; href.placeholder = '/lien-he/ hoặc https://…'; href.value = values[hrefPath] ?? a.getAttribute('href') ?? ''; hL.append(href);
+    const href = document.createElement('input'); href.maxLength = 300; href.placeholder = '/lien-he/ hoặc https://…'; href.value = values[hrefPath] || a.getAttribute('href') || ''; hL.append(href);
     const err = document.createElement('p'); err.className = 'err'; err.setAttribute('role', 'alert');
     const check = () => { const ok = LINK_OK(href.value.trim()) && href.value.trim() !== ''; href.setAttribute('aria-invalid', String(!ok)); err.textContent = ok ? '' : 'Đường dẫn dạng /trang/, #muc hoặc https://ten-mien…'; return ok; };
     href.addEventListener('input', check);
