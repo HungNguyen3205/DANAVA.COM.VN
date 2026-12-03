@@ -9,10 +9,10 @@
  *  - Lọc theo trạng thái, khách hàng, người phụ trách, landing chưa ký hợp đồng; tìm không dấu.
  * Dữ liệu ở API /api/admin/ladi-sites/ (bảng ladi_sites), không nằm trong nội dung website công khai.
  */
-import { ArrowLeft, ArrowLeftRight, Banknote, RefreshCw, Wand2, CalendarPlus, LayoutGrid, Rows3, Briefcase, CalendarClock, Check, ClipboardPaste, Copy, Download, ExternalLink, Eye, EyeOff, FileSignature, Globe, KeyRound, Link2, Paperclip, Pencil, Plus, Receipt, Send, Sparkles, Trash2, Upload, X } from 'lucide-react';
+import { ArrowLeft, ArrowLeftRight, Banknote, RefreshCw, Wand2, CodeXml, ChevronDown, CalendarPlus, LayoutGrid, Rows3, Briefcase, CalendarClock, Check, ClipboardPaste, Copy, Download, ExternalLink, Eye, EyeOff, FileSignature, Globe, KeyRound, Link2, Paperclip, Pencil, Plus, Receipt, Send, Sparkles, Trash2, Upload, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  CONTRACT_STATUS, INVOICE_STATUS, LADI_KIND, cleanDomain, LADI_FILE_ACCEPT, LADI_FILE_MAX, LADI_FILES_PER_DOC, LADI_STATUS, QUOTE_STATUS, daysLeft, emptyLadi, formatVnd, nameFromUrl, normalizeUrl, parsePasted, plusYear, shareText,
+  CONTRACT_STATUS, INVOICE_STATUS, LADI_KIND, cleanDomain, cleanRepo, LADI_FILE_ACCEPT, LADI_FILE_MAX, LADI_FILES_PER_DOC, LADI_STATUS, QUOTE_STATUS, daysLeft, emptyLadi, formatVnd, nameFromUrl, normalizeUrl, parsePasted, plusYear, shareText,
   type ContractStatus, type InvoiceStatus, type LadiContract, type LadiDomain, type LadiInvoice, type LadiKind, type LadiTimeline, type LadiFile, type LadiInput, type LadiQuote, type LadiSite, type LadiStatus, type QuoteStatus
 } from '@/lib/ladi-sites';
 import { csrfToken, timeAgo } from '../adminData';
@@ -201,17 +201,27 @@ function SiteLogo({ domain, fallback, className }: { domain: string; fallback: s
   );
 }
 
+/** Hôm nay theo giờ máy (YYYY-MM-DD). */
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const siteHost = (url: string) => host(url).replace(/^www\./, '');
-type Lookup = { title: string; registrar: string; expires: string; online: boolean; source: 'rdap' | 'none' };
-const lookupDomain = (d: string) => fetch(`/api/admin/ladi-sites/lookup/?domain=${encodeURIComponent(d)}`, { cache: 'no-store' }).then(r => r.ok ? r.json() as Promise<Lookup> : null).catch(() => null);
+type Lookup = { title: string; registrar: string; expires: string; online: boolean; source: 'rdap' | 'none'; domain: string; url: string; repo: string; repoName: string; repoDesc: string; created: string; error?: string };
+/** q: tên miền, link web hoặc link GitHub. */
+const lookupDomain = (q: string) => fetch(`/api/admin/ladi-sites/lookup/?q=${encodeURIComponent(q)}`, { cache: 'no-store' })
+  .then(async r => { const j = await r.json().catch(() => null) as Lookup | null; return j && (r.ok || j.error) ? j : null; }).catch(() => null);
 const isLadiHost = (h: string) => /(^|\.)(ladi\.site|ladipage\.me|ladipage\.com)$/.test(h);
 
 /** Điền tự động vào các ô CÒN TRỐNG (không ghi đè chữ đã nhập): tên web, nơi mua, hạn tên miền. */
 function applyLookup(v: LadiInput, r: Lookup | null): { value: LadiInput; filled: string[] } {
   if (!r) return { value: v, filled: [] };
   const filled: string[] = [];
-  const out = { ...v, domain: { ...v.domain } };
-  if (!out.name.trim() && r.title) { out.name = r.title; filled.push('tên web'); }
+  const out = { ...v, domain: { ...v.domain }, timeline: { ...v.timeline } };
+  if (r.repo && !out.repo) { out.repo = r.repo; filled.push('mã nguồn GitHub'); }
+  // Link đang là link GitHub (dán repo) → thay bằng link web thật của repo
+  if (r.url && (!out.url || /github\.com/i.test(out.url))) { out.url = r.url; filled.push('link web'); }
+  if (r.domain && !out.domain.name) { out.domain.name = r.domain; filled.push('tên miền'); }
+  const title = r.title || r.repoName;
+  if (title && (!out.name.trim() || out.name === nameFromUrl(out.url) || out.name === nameFromUrl(r.url || ''))) { out.name = title; filled.push('tên web'); }
+  if (!out.timeline.start && r.created) { out.timeline.start = r.created; filled.push('ngày bắt đầu (ngày tạo repo)'); }
   if (!out.domain.provider && r.registrar) { out.domain.provider = r.registrar; filled.push('nhà đăng ký'); }
   if (!out.domain.expires && r.expires) { out.domain.expires = r.expires; filled.push('hạn tên miền'); }
   return { value: out, filled };
@@ -226,10 +236,18 @@ function linkParts(v: LadiInput): LadiInput {
   if (out.quote.status === 'approved' && out.quote.amount && !out.contract.value) out = { ...out, contract: { ...out.contract, value: out.quote.amount } };
   if (out.contract.status === 'signed' && out.contract.value && !out.invoice.amount) out = { ...out, invoice: { ...out.invoice, amount: out.contract.value, status: out.invoice.status === 'none' ? 'unpaid' : out.invoice.status } };
   if (out.kind === 'client' && out.timeline.start && (!out.domain.expires || !out.domain.hostingExpires)) {
-    const y = plusYear(out.timeline.start);
+    const y = nextAnniversary(out.timeline.start);
     out = { ...out, domain: { ...out.domain, expires: out.domain.expires || y, hostingExpires: out.domain.hostingExpires || y } };
   }
   return out;
+}
+
+/** Hạn tự đặt: ngày bắt đầu + 1 năm, cộng tiếp từng năm tới khi chưa qua (web làm từ lâu vẫn ra hạn sắp tới). */
+function nextAnniversary(start: string) {
+  const now = today();
+  let y = plusYear(start);
+  for (let i = 0; i < 60 && y < now; i++) y = plusYear(y);
+  return y;
 }
 
 /** Mức hay dùng nhất (phí gia hạn mặc định cho web mới). */
@@ -238,6 +256,16 @@ const mostCommon = (ns: number[]) => {
   for (const n of ns) if (n > 0) c.set(n, (c.get(n) || 0) + 1);
   return [...c.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || 0;
 };
+
+/** Câu báo kết quả tự tra cứu. */
+function lookupMessage(r: Lookup | null, filled: string[], q: string) {
+  if (!r) return `Không tra cứu được ${q} — kiểm tra lại link, hoặc nhập tay giúp nhé.`;
+  const d = r.domain || q;
+  return [filled.length ? `Đã tự điền: ${filled.join(', ')}.` : r.error ? '' : 'Đã tra cứu — các ô đã có sẵn, không ghi đè.',
+    r.error || '',
+    r.domain && !r.expires ? (d.endsWith('.vn') ? 'Tên miền .vn không tra được hạn tự động: hạn tên miền / hosting tạm đặt = ngày bắt đầu + 1 năm (sửa lại được).' : 'Không thấy hạn tên miền công khai.') : '',
+    r.domain && !r.online ? 'Web hiện không truy cập được.' : ''].filter(Boolean).join(' ');
+}
 
 const siteDomain = (x: LadiSite) => x.domain.name || (x.kind === 'client' ? host(x.url) : '');
 
@@ -299,6 +327,7 @@ function RenewTable({ rows, canEdit, onEdit, onRenew, onDelete, onSwitch }: {
                     { label: 'Báo giá', icon: <Receipt size={15} />, onSelect: () => onEdit(x, 'quote') },
                     { label: 'Hợp đồng', icon: <FileSignature size={15} />, onSelect: () => onEdit(x, 'contract') },
                     { label: 'Hoá đơn', icon: <Banknote size={15} />, onSelect: () => onEdit(x, 'invoice') },
+                    ...(x.repo ? [{ label: 'Mở mã nguồn (GitHub)', icon: <CodeXml size={15} />, onSelect: () => { window.open(x.repo, '_blank', 'noopener'); } }] : []),
                     { label: 'Chuyển sang "Landing tự sinh"', icon: <ArrowLeftRight size={15} />, onSelect: () => onSwitch(x) },
                     { label: 'Xoá khỏi sổ', icon: <Trash2 size={15} />, onSelect: () => onDelete(x), danger: true }
                   ]} />}
@@ -476,8 +505,14 @@ function SiteForm({ value, set, clients, owners }: { value: LadiInput; set: (p: 
       <Field label={value.kind === 'client' ? 'Link web * (tên miền của khách)' : 'Link landing *'} wide>
         <input value={value.url} maxLength={300} required placeholder={value.kind === 'client' ? 'https://tenmienkhach.vn' : 'https://tenlanding.ladi.site/'} autoFocus inputMode="url"
           onChange={e => set({ url: e.target.value })}
-          onBlur={e => { const u = normalizeUrl(e.target.value); if (u) set({ url: u, ...(value.name ? {} : { name: nameFromUrl(u) }) }); }} />
+          onBlur={e => { const u = normalizeUrl(e.target.value); if (u) set({ url: u, ...(value.name || value.kind === 'client' ? {} : { name: nameFromUrl(u) }) }); }} />
       </Field>
+      {value.kind === 'client' && (
+        <Field label="Mã nguồn (link GitHub)" wide hint="Không bắt buộc. Dán link repo để lưu kèm và tự lấy ngày bắt đầu.">
+          <input value={value.repo} maxLength={200} placeholder="https://github.com/danava/web-khach" inputMode="url" spellCheck={false}
+            onChange={e => set({ repo: e.target.value })} onBlur={e => set({ repo: cleanRepo(e.target.value) || e.target.value.trim() })} />
+        </Field>
+      )}
       {value.kind === 'auto' && <Field label="Mật khẩu xem">
         <input value={value.password} maxLength={60} placeholder="vd. 500447" autoComplete="off" spellCheck={false} onChange={e => set({ password: e.target.value })} />
       </Field>}
@@ -503,6 +538,67 @@ function SiteForm({ value, set, clients, owners }: { value: LadiInput; set: (p: 
       <Field label="Ghi chú" wide>
         <textarea rows={3} value={value.note} maxLength={1000} placeholder="Mục đích, kênh quảng cáo, form nối về đâu…" onChange={e => set({ note: e.target.value })} />
       </Field>
+    </div>
+  );
+}
+
+/**
+ * Thêm nhanh web khách: một ô duy nhất — dán link web / tên miền / link GitHub, Enter là tự lấy hết.
+ * Sau khi tra: thẻ tóm tắt (logo, tên, tên miền, nhà đăng ký, hạn) — vài ô chính sửa được ngay; phần còn lại để "Điền thêm chi tiết".
+ */
+function QuickAdd({ value, set, setDomain, busy, onLookup, onMore, clients }: {
+  value: LadiInput; set: (p: Partial<LadiInput>) => void; setDomain: (p: Partial<LadiDomain>) => void; busy: boolean;
+  onLookup: (q: string) => void; onMore: () => void; clients: string[];
+}) {
+  const [q, setQ] = useState('');
+  const d = value.domain;
+  const autoHosting = !!value.timeline.start && d.hostingExpires === nextAnniversary(value.timeline.start);
+  const autoDomain = !!value.timeline.start && d.expires === nextAnniversary(value.timeline.start);
+  return (
+    <div className="ldp-quick">
+      <form className="ldp-quick__bar" onSubmit={e => { e.preventDefault(); onLookup(q); }}>
+        <Link2 size={18} aria-hidden="true" />
+        <input value={q} onChange={e => setQ(e.target.value)} autoFocus inputMode="url" spellCheck={false} aria-label="Link web hoặc link GitHub"
+          placeholder="Dán link web hoặc link GitHub — vd. gymthanhcong.vn · github.com/danava/web-gym" onPaste={e => {
+            const t = e.clipboardData.getData('text').trim();
+            if (t) { e.preventDefault(); setQ(t); onLookup(t); }
+          }} />
+        <Button type="submit" variant="primary" loading={busy} disabled={!q.trim()}><Wand2 size={15} />Lấy thông tin</Button>
+      </form>
+      {!value.url && !busy && (
+        <ul className="ldp-quick__how">
+          <li><Globe size={15} aria-hidden="true" />Tên web, logo, nhà đăng ký, hạn tên miền (.com, .net…) lấy tự động</li>
+          <li><CodeXml size={15} aria-hidden="true" />Link GitHub: lấy link web từ repo + ngày bắt đầu = ngày tạo repo</li>
+          <li><CalendarClock size={15} aria-hidden="true" />Tên miền .vn: hạn tạm đặt = ngày bắt đầu + 1 năm, sửa được</li>
+        </ul>
+      )}
+      {value.url && (
+        <div className="ldp-quick__card">
+          <div className="ldp-quick__head">
+            <SiteLogo domain={d.name || siteHost(value.url)} fallback={value.name || d.name || value.url} className="ldp-quick__logo" />
+            <div>
+              <input className="ldp-quick__name" value={value.name} maxLength={120} placeholder="Tên web" aria-label="Tên web" onChange={e => set({ name: e.target.value })} />
+              <a href={value.url} target="_blank" rel="noopener noreferrer">{d.name || siteHost(value.url)}<ExternalLink size={12} aria-hidden="true" /></a>
+            </div>
+          </div>
+          <dl className="ldp-quick__facts">
+            <div><dt>Nhà đăng ký</dt><dd>{d.provider || <span className="ldp-muted">—</span>}</dd></div>
+            <div><dt>Ngày bắt đầu</dt><dd><input type="date" value={value.timeline.start} onChange={e => set({ timeline: { ...value.timeline, start: e.target.value } })} aria-label="Ngày bắt đầu" /></dd></div>
+            <div><dt>Hạn tên miền {d.expires && !autoDomain && <em className="is-ok">tra cứu</em>}{autoDomain && <em>tự đặt</em>}</dt>
+              <dd><input type="date" value={d.expires} onChange={e => setDomain({ expires: e.target.value })} aria-label="Hạn tên miền" /></dd></div>
+            <div><dt>Hạn hosting {autoHosting && <em>tự đặt</em>}</dt>
+              <dd><input type="date" value={d.hostingExpires} onChange={e => setDomain({ hostingExpires: e.target.value })} aria-label="Hạn hosting" /></dd></div>
+            <div><dt>Khách hàng</dt><dd><input value={value.client} list="ldp-clients-q" maxLength={120} placeholder="vd. Gym Thành Công" onChange={e => set({ client: e.target.value })} aria-label="Khách hàng" /></dd></div>
+            <div><dt>Mã nguồn</dt><dd>{value.repo
+              ? <a href={value.repo} target="_blank" rel="noopener noreferrer"><CodeXml size={13} aria-hidden="true" />{value.repo.replace('https://github.com/', '')}</a>
+              : <span className="ldp-muted">—</span>}</dd></div>
+          </dl>
+          <datalist id="ldp-clients-q">{clients.map(c => <option key={c} value={c} />)}</datalist>
+          <button type="button" className="ldp-quick__more" onClick={onMore}>
+            <ChevronDown size={16} aria-hidden="true" />Điền thêm chi tiết <small>phí gia hạn, báo giá, hợp đồng, hoá đơn — không bắt buộc, để sau cũng được</small>
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -560,7 +656,7 @@ function PastePage({ existing, clients, owners, onSaved, onBack, kind }: {
     try {
       const { items } = await call<{ items: LadiSite[] }>('POST', { items: chosen.map(r => ({
         ...emptyLadi(), ...common, kind, url: r.url, password: r.password, name: r.name,
-        ...(client ? { domain: { ...emptyLadi().domain, name: siteHost(r.url) } } : {})
+        ...(client ? cleanRepo(r.url) ? { repo: cleanRepo(r.url) } : { domain: { ...emptyLadi().domain, name: siteHost(r.url) } } : {})
       })) });
       onSaved(items);
     } catch (e) { setErr(e instanceof Error ? e.message : 'Không lưu được.'); }
@@ -568,7 +664,7 @@ function PastePage({ existing, clients, owners, onSaved, onBack, kind }: {
   };
   return (
     <PageShell onBack={onBack} title={client ? 'Thêm nhiều web khách một lần' : 'Dán nhanh landing tự sinh'}
-      sub={client ? 'Dán danh sách tên miền hoặc link (mỗi dòng một web, dán từ Excel / Zalo đều được). Tên web, logo, hạn tên miền được tự lấy sau khi lưu.'
+      sub={client ? 'Dán danh sách tên miền, link web hoặc link GitHub (mỗi dòng một web, dán từ Excel / Zalo đều được). Tên web, logo, hạn tên miền được tự lấy sau khi lưu.'
         : 'Dán nguyên đoạn chat có link và mật khẩu: link thứ 1 ghép với mật khẩu thứ 1, link thứ 2 với mật khẩu thứ 2…'}
       actions={rows
         ? <><Button variant="ghost" onClick={() => setRows(null)}>Dán lại</Button><Button variant="primary" loading={busy} disabled={!chosen.length} onClick={save}>Lưu {chosen.length} {client ? 'web' : 'landing'}</Button></>
@@ -576,7 +672,7 @@ function PastePage({ existing, clients, owners, onSaved, onBack, kind }: {
       <Section id="paste" icon={<ClipboardPaste size={17} />} title={rows ? `Tìm thấy ${rows.length} ${client ? 'web' : 'landing'}` : 'Dán vào đây'}>
         {!rows ? (
           <textarea className="ldp-paste" rows={12} value={text} onChange={e => setText(e.target.value)} autoFocus
-            placeholder={client ? 'gymthanhcong.vn\nspalotus.com.vn\nhttps://nhakhoaminhtam.vn\n…' : 'https://danava23fc1e49e4.ladi.site/\n500447\nhttps://danava8e16ab1ffe.ladi.site/\n843714'} />
+            placeholder={client ? 'gymthanhcong.vn\nspalotus.com.vn\nhttps://github.com/danava/web-nha-khoa\n…' : 'https://danava23fc1e49e4.ladi.site/\n500447\nhttps://danava8e16ab1ffe.ladi.site/\n843714'} />
         ) : (
           <div className="ldp-preview">
             <div className="ldp-preview__common">
@@ -595,7 +691,7 @@ function PastePage({ existing, clients, owners, onSaved, onBack, kind }: {
                 <li key={r.url} className={r.keep ? '' : 'is-off'}>
                   <input type="checkbox" checked={r.keep} onChange={e => setRow(i, { keep: e.target.checked })} aria-label={`Lưu ${r.url}`} />
                   <div className="ldp-preview__main">
-                    {client ? <b>{siteHost(r.url)}</b> : <input value={r.name} maxLength={120} onChange={e => setRow(i, { name: e.target.value })} aria-label="Tên landing" />}
+                    {client ? <b>{cleanRepo(r.url) ? <><CodeXml size={14} aria-hidden="true" /> {cleanRepo(r.url).replace('https://github.com/', '')}</> : siteHost(r.url)}</b> : <input value={r.name} maxLength={120} onChange={e => setRow(i, { name: e.target.value })} aria-label="Tên landing" />}
                     <small>{client ? 'Tên web, logo, hạn tên miền: tự lấy sau khi lưu' : r.url}{existing.has(r.url) && <em> · đã có trong sổ</em>}</small>
                   </div>
                   {!client && (
@@ -715,16 +811,18 @@ export function LadiSitesScreen() {
   // Tự tra cứu hàng loạt (sau khi thêm nhiều web, hoặc nút "Tự cập nhật"): điền tên web, nhà đăng ký, hạn tên miền còn trống
   const [autoRun, setAutoRun] = useState<{ done: number; total: number; filled: number } | null>(null);
   const autoFillAll = async (list: LadiSite[]) => {
-    const todo = list.filter(x => x.kind === 'client' && (x.domain.name || siteHost(x.url)));
+    const todo = list.filter(x => x.kind === 'client' && (x.repo || x.domain.name || siteHost(x.url)));
     if (!todo.length) return;
     setAutoRun({ done: 0, total: todo.length, filled: 0 });
     let filled = 0, i = 0;
     const worker = async () => {
       while (i < todo.length) {
         const x = todo[i++];
-        const d = x.domain.name || siteHost(x.url);
+        const isRepo = !x.domain.name && !!x.repo && /github\.com/i.test(x.url);
+        const d = isRepo ? '' : x.domain.name || siteHost(x.url);
         const base = valueOf(x);
-        const { value, filled: f } = applyLookup({ ...base, domain: { ...base.domain, name: d } }, await lookupDomain(d));
+        const { value: got, filled: f } = applyLookup({ ...base, domain: { ...base.domain, name: d } }, await lookupDomain(isRepo ? x.repo : d));
+        const value = linkParts(got);
         if (f.length || d !== x.domain.name) {
           try {
             const { item } = await call<{ item: LadiSite }>('PUT', { id: x.id, item: value });
@@ -767,13 +865,36 @@ export function LadiSitesScreen() {
         const v = e.value.domain.name ? e.value : { ...e.value, domain: { ...e.value.domain, name: d } };
         return { ...e, value: linkParts(applyLookup(v, r).value) };
       });
-      setLookupNote(!r ? `Không tra cứu được ${d} — nhập tay giúp nhé.`
-        : [filled.length ? `Đã tự điền: ${filled.join(', ')}.` : 'Đã tra cứu — các ô đã có sẵn, không ghi đè.',
-          !r.expires ? (d.endsWith('.vn') ? 'Tên miền .vn không tra được hạn tự động: nhập ngày bắt đầu để tự đặt hạn = +1 năm, hoặc nhập hạn tay.' : 'Không thấy hạn tên miền công khai.') : '',
-          r.online ? '' : 'Web hiện không truy cập được.'].filter(Boolean).join(' '));
+      setLookupNote(lookupMessage(r, filled, d));
     }, 700);
     return () => clearTimeout(t);
   }, [editDomain, !!editing]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Thêm nhanh web khách: dán 1 link (web hoặc GitHub) → tự lấy hết; chi tiết (báo giá, hợp đồng…) mở khi cần
+  const [details, setDetails] = useState(false);
+  const [quickBusy, setQuickBusy] = useState(false);
+  useEffect(() => { if (!editing) setDetails(false); }, [!!editing]); // eslint-disable-line react-hooks/exhaustive-deps
+  const quickFill = async (raw: string) => {
+    const q = raw.trim();
+    if (!q || quickBusy) return;
+    setQuickBusy(true); setFormErr('');
+    setLookupNote(`Đang tự tra cứu ${q}…`);
+    const r = await lookupDomain(q);
+    setQuickBusy(false);
+    const cur = editingRef.current;
+    if (!cur) return;
+    // Mỗi lần dán link mới: làm lại từ đầu, chỉ giữ khách hàng / người phụ trách / ghi chú đã gõ
+    const fresh: LadiInput = { ...newValue(), client: cur.value.client, owner: cur.value.owner, note: cur.value.note, status: cur.value.status };
+    if (!r?.repo && !r?.url) fresh.url = normalizeUrl(q);
+    const res = applyLookup(fresh, r);
+    let value = res.value;
+    const filled = [...res.filled];
+    if (value.url && !value.timeline.start) { value = { ...value, timeline: { ...value.timeline, start: today() } }; filled.push('ngày bắt đầu (hôm nay)'); }
+    value = linkParts(value);
+    if (value.domain.name) looked.current = value.domain.name;
+    setEditing(e => e && { ...e, value });
+    setLookupNote(lookupMessage(r, filled, q));
+  };
 
   // Mở thẳng /admin/landing-ladi/?sua=<mã> (tải lại trang, nút Back / Forward)
   useEffect(() => {
@@ -814,6 +935,14 @@ export function LadiSitesScreen() {
       { id: 'invoice', label: 'Hoá đơn', icon: <Banknote size={15} /> }
     ] : undefined;
     const title = editing.id ? (cl && v.domain.name ? v.domain.name : v.name || 'Sửa landing') : cl ? 'Thêm web làm cho khách' : 'Thêm landing tự sinh';
+    if (cl && !editing.id && !details) return (
+      <PageShell title={title} sub="Chỉ cần dán 1 link — hệ thống tự lấy thông tin, kiểm tra lại rồi bấm Thêm vào sổ." onBack={closeEdit}
+        actions={<><Button variant="ghost" onClick={closeEdit}>Huỷ</Button><Button variant="primary" loading={saving} disabled={!v.url.trim() || quickBusy} onClick={save}>Thêm vào sổ</Button></>}>
+        {formErr && <p className="ldp-err" role="alert">{formErr}</p>}
+        {lookupNote && <p className={`ldp-auto${quickBusy ? ' is-busy' : ''}`}><Wand2 size={15} aria-hidden="true" />{lookupNote}</p>}
+        <QuickAdd value={v} set={set} setDomain={part('domain')} busy={quickBusy} onLookup={quickFill} onMore={() => setDetails(true)} clients={clients} />
+      </PageShell>
+    );
     return (
       <PageShell title={title} sub={editing.id ? LADI_KIND[v.kind].label + (v.client ? ` · ${v.client}` : '') : undefined} onBack={closeEdit} nav={nav}
         actions={<><Button variant="ghost" onClick={closeEdit}>Huỷ</Button><Button variant="primary" loading={saving} disabled={!v.url.trim()} onClick={save}>{editing.id ? 'Lưu thay đổi' : 'Thêm vào sổ'}</Button></>}>

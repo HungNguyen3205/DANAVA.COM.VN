@@ -72,3 +72,13 @@ test('gia hạn: +1 năm, web làm cho khách không lưu mật khẩu', async (
   assert.equal(x.domain.domainFee, 450000);
   assert.equal(x.domain.hostingFee, 1200001);
 });
+
+test('cleanRepo: chuẩn hoá link GitHub, bỏ link khác', async () => {
+  const { cleanRepo, cleanLadi } = await import('../lib/ladi-sites.ts');
+  assert.equal(cleanRepo('https://github.com/danava/web-gym.git'), 'https://github.com/danava/web-gym');
+  assert.equal(cleanRepo('github.com/danava/web-gym/tree/main/src'), 'https://github.com/danava/web-gym');
+  assert.equal(cleanRepo('https://gitlab.com/a/b'), '');
+  assert.equal(cleanRepo('https://github.com/a'), '');
+  const x = cleanLadi({ kind: 'client', url: 'gymtc.vn', repo: 'https://github.com/a/b/' });
+  assert.ok(typeof x !== 'string' && x.repo === 'https://github.com/a/b');
+});

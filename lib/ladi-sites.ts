@@ -84,26 +84,34 @@ export type LadiSite = {
   invoice: LadiInvoice;
   domain: LadiDomain;
   timeline: LadiTimeline;
+  /** Mã nguồn (https://github.com/chủ/repo), trống nếu không có */
+  repo: string;
   createdAt: number;
   updatedAt: number;
   updatedBy: string;
 };
 
 /** Phần người dùng nhập (máy chủ tự gán id, thời gian, người sửa). */
-export type LadiInput = Pick<LadiSite, 'name' | 'url' | 'password' | 'client' | 'owner' | 'status' | 'expires' | 'note' | 'kind' | 'quote' | 'contract' | 'invoice' | 'domain' | 'timeline'>;
+export type LadiInput = Pick<LadiSite, 'name' | 'url' | 'password' | 'client' | 'owner' | 'status' | 'expires' | 'note' | 'kind' | 'quote' | 'contract' | 'invoice' | 'domain' | 'timeline' | 'repo'>;
 
 export const LADI_MAX = 2000;
 const LIMITS = { name: 120, url: 300, password: 60, client: 120, owner: 80, note: 1000 } as const;
 
 export const emptyLadi = (): LadiInput => ({ name: '', url: '', password: '', client: '', owner: '', status: 'live', expires: '', note: '', kind: 'auto',
-  quote: emptyQuote(), contract: emptyContract(), invoice: emptyInvoice(), domain: emptyDomain(), timeline: emptyTimeline() });
+  quote: emptyQuote(), contract: emptyContract(), invoice: emptyInvoice(), domain: emptyDomain(), timeline: emptyTimeline(), repo: '' });
 
 /** Dòng cũ (trước khi có báo giá / hợp đồng) → đủ trường. */
 export const withDocs = <T extends Partial<LadiInput>>(x: T) => ({
   ...x, kind: x.kind === 'client' ? 'client' as const : 'auto' as const,
   quote: { ...emptyQuote(), ...x.quote }, contract: { ...emptyContract(), ...x.contract }, invoice: { ...emptyInvoice(), ...x.invoice },
-  domain: { ...emptyDomain(), ...x.domain }, timeline: { ...emptyTimeline(), ...x.timeline }
+  domain: { ...emptyDomain(), ...x.domain }, timeline: { ...emptyTimeline(), ...x.timeline }, repo: typeof x.repo === 'string' ? x.repo : ''
 });
+
+/** Link GitHub → https://github.com/chủ/repo (bỏ .git, /tree/…), '' nếu không phải repo GitHub. Nhận cả "github.com/a/b" và "a/b" không. */
+export function cleanRepo(v: string): string {
+  const m = /^(?:https?:\/\/)?(?:www\.)?github\.com\/([A-Za-z0-9-]{1,39})\/([A-Za-z0-9._-]{1,100}?)(?:\.git)?(?:[/?#].*)?$/i.exec(v.trim());
+  return m ? `https://github.com/${m[1]}/${m[2]}` : '';
+}
 
 /** Tên miền: bỏ http(s)://, đường dẫn, viết thường. */
 export const cleanDomain = (v: string) => v.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/[/?#].*$/, '').slice(0, 120);
@@ -178,7 +186,8 @@ export function cleanLadi(v: unknown): LadiInput | string {
     name: str('name'), url: normalizeUrl(str('url')), password: str('password'), client: str('client'), owner: str('owner'),
     status: typeof o.status === 'string' && o.status in LADI_STATUS ? (o.status as LadiStatus) : 'live',
     expires: typeof o.expires === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.expires) ? o.expires : '',
-    note: str('note'), kind: 'auto', quote: emptyQuote(), contract: emptyContract(), invoice: emptyInvoice(), domain: emptyDomain(), timeline: emptyTimeline()
+    note: str('note'), kind: 'auto', quote: emptyQuote(), contract: emptyContract(), invoice: emptyInvoice(), domain: emptyDomain(), timeline: emptyTimeline(),
+    repo: typeof o.repo === 'string' ? cleanRepo(o.repo) : ''
   };
   const quote = cleanDoc('quote', o.quote), contract = cleanDoc('contract', o.contract), invoice = cleanDoc('invoice', o.invoice);
   if (typeof quote === 'string') return quote;

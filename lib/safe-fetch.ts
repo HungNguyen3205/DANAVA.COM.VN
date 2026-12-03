@@ -32,13 +32,16 @@ async function safeUrl(raw: string): Promise<URL | null> {
   return u;
 }
 
-/** fetch có giới hạn: tự đi theo tối đa 3 chuyển hướng, kiểm tra lại địa chỉ mỗi lần, cắt ở MAX byte. */
-export async function safeGet(raw: string, accept: string): Promise<{ url: URL; type: string; body: Uint8Array } | null> {
+/**
+ * fetch có giới hạn: tự đi theo tối đa 3 chuyển hướng, kiểm tra lại địa chỉ mỗi lần, cắt ở MAX byte.
+ * truncate: quá MAX thì trả phần đầu (đọc tiêu đề trang HTML) thay vì bỏ hẳn (ảnh / favicon).
+ */
+export async function safeGet(raw: string, accept: string, truncate = false): Promise<{ url: URL; type: string; body: Uint8Array } | null> {
   let next = raw;
   for (let i = 0; i < 4; i++) {
     const u = await safeUrl(next);
     if (!u) return null;
-    const r = await fetch(u, { redirect: 'manual', signal: AbortSignal.timeout(5000), headers: { accept, 'user-agent': 'Mozilla/5.0 (DANAVA admin favicon)' } }).catch(() => null);
+    const r = await fetch(u, { redirect: 'manual', signal: AbortSignal.timeout(truncate ? 9000 : 5000), headers: { accept, 'user-agent': 'Mozilla/5.0 (DANAVA admin favicon)' } }).catch(() => null);
     if (!r) return null;
     if (r.status >= 300 && r.status < 400 && r.headers.get('location')) { next = new URL(r.headers.get('location')!, u).href; continue; }
     if (!r.ok || !r.body) return null;
@@ -48,8 +51,13 @@ export async function safeGet(raw: string, accept: string): Promise<{ url: URL; 
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
+      if (size + value.length > MAX) {
+        await reader.cancel();
+        if (!truncate) return null;
+        parts.push(value.subarray(0, MAX - size)); size = MAX;
+        break;
+      }
       size += value.length;
-      if (size > MAX) { await reader.cancel(); return null; }
       parts.push(value);
     }
     const body = new Uint8Array(size);
