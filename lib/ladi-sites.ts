@@ -55,12 +55,12 @@ export type LadiContract = { status: ContractStatus; number: string; /** VNĐ */
 
 export type LadiInvoice = { status: InvoiceStatus; number: string; /** VNĐ */ amount: number; /** Đã thu (VNĐ) */ paid: number; /** Ngày xuất YYYY-MM-DD */ date: string; link: string; files: LadiFile[] };
 /** Tên miền & hosting của web làm cho khách */
-export type LadiDomain = { name: string; provider: string; expires: string; hostingExpires: string };
+export type LadiDomain = { name: string; provider: string; expires: string; hostingExpires: string; /** Phí gia hạn tên miền / năm (VNĐ, thu khách) */ domainFee: number; /** Phí hosting / năm */ hostingFee: number };
 /** Thời gian làm web: bắt đầu, hạn bàn giao, ngày bàn giao thực tế */
 export type LadiTimeline = { start: string; deadline: string; delivered: string };
 
 export const emptyInvoice = (): LadiInvoice => ({ status: 'none', number: '', amount: 0, paid: 0, date: '', link: '', files: [] });
-export const emptyDomain = (): LadiDomain => ({ name: '', provider: '', expires: '', hostingExpires: '' });
+export const emptyDomain = (): LadiDomain => ({ name: '', provider: '', expires: '', hostingExpires: '', domainFee: 0, hostingFee: 0 });
 export const emptyTimeline = (): LadiTimeline => ({ start: '', deadline: '', delivered: '' });
 export const emptyQuote = (): LadiQuote => ({ status: 'none', amount: 0, date: '', link: '', files: [] });
 export const emptyContract = (): LadiContract => ({ status: 'none', number: '', value: 0, date: '', link: '', files: [] });
@@ -189,7 +189,9 @@ export function cleanLadi(v: unknown): LadiInput | string {
   const d = (o.domain && typeof o.domain === 'object' ? o.domain : {}) as Record<string, unknown>;
   const t = (o.timeline && typeof o.timeline === 'object' ? o.timeline : {}) as Record<string, unknown>;
   const day = (v: unknown) => (typeof v === 'string' && DATE.test(v) ? v : '');
-  out.domain = { name: typeof d.name === 'string' ? cleanDomain(d.name) : '', provider: typeof d.provider === 'string' ? d.provider.trim().slice(0, 80) : '', expires: day(d.expires), hostingExpires: day(d.hostingExpires) };
+  out.domain = { name: typeof d.name === 'string' ? cleanDomain(d.name) : '', provider: typeof d.provider === 'string' ? d.provider.trim().slice(0, 80) : '', expires: day(d.expires), hostingExpires: day(d.hostingExpires), domainFee: money(d.domainFee), hostingFee: money(d.hostingFee) };
+  // Web làm cho khách bàn giao cho khách dùng: không có mật khẩu xem
+  if (out.kind === 'client') out.password = '';
   out.timeline = { start: day(t.start), deadline: day(t.deadline), delivered: day(t.delivered) };
   if (!out.url) return 'Link landing chưa đúng (ví dụ https://tenlanding.ladi.site/).';
   if (!out.name) out.name = nameFromUrl(out.url) || 'Landing chưa đặt tên';
@@ -229,6 +231,15 @@ export const shareText = (x: Pick<LadiSite, 'name' | 'url' | 'password'>) =>
   `${x.name}\nLink: ${x.url}${x.password ? `\nMật khẩu: ${x.password}` : ''}`;
 
 /** Số ngày còn lại tới hạn (âm = đã quá hạn), null nếu không đặt hạn. */
+/** Cộng 1 năm vào ngày hết hạn (trống → tính từ hôm nay). */
+export function plusYear(date: string, now = Date.now()): string {
+  const base = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : new Date(now + 7 * 3600_000).toISOString().slice(0, 10);
+  const [y, m, d] = base.split('-').map(Number);
+  const next = new Date(Date.UTC(y + 1, m - 1, d));
+  if (next.getUTCMonth() !== m - 1) next.setUTCDate(0); // 29/02 → 28/02
+  return next.toISOString().slice(0, 10);
+}
+
 export function daysLeft(expires: string, now = Date.now()): number | null {
   if (!expires) return null;
   const end = Date.parse(expires + 'T23:59:59+07:00');

@@ -1426,3 +1426,49 @@ a.ax-kpi:hover { border-color: var(--ax-border-strong); box-shadow: var(--ax-sha
 .ax-scope .ldp-stat { padding: 6px 12px; }
 .ax-scope .ldp-top + .ax-filterbar { margin-top: -4px; }
 .ax-scope .ldp .ax-filterbar { margin-bottom: 0; }
+/* Bảng gia hạn (web làm cho khách) */
+.ax-scope .ldp-view { display: inline-flex; margin-left: auto; padding: 3px; border: 1px solid var(--ax-border); border-radius: 10px; background: var(--ax-surface); }
+.ax-scope .ldp-view button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 0; border-radius: 7px; background: none; color: var(--ax-text-2); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.ax-scope .ldp-view button.is-on { background: var(--ax-navy); color: #fff; }
+.ax-scope .ldp-money-sum--4 { grid-template-columns: 1.3fr 1fr 1fr 1fr; }
+.ax-scope .ldp-renewsum { display: grid; gap: 2px; padding: 9px 16px; border: 0; background: var(--ax-surface-2); font: inherit; text-align: left; cursor: pointer; }
+.ax-scope .ldp-renewsum:hover { background: var(--ax-accent-soft); }
+.ax-scope .ldp-renewsum.is-alert { background: var(--ax-warning-bg); }
+.ax-scope .ldp-renewsum.is-alert b { color: var(--ax-warning); }
+.ax-scope .ldp-renewsum em { font-style: normal; font-size: 14px; font-weight: 600; }
+.ax-scope .ldp-table-wrap { overflow-x: auto; border: 1px solid var(--ax-border); border-radius: var(--ax-radius-lg); background: var(--ax-surface); box-shadow: var(--ax-shadow); }
+.ax-scope .ldp-table { width: 100%; min-width: 880px; border-collapse: collapse; font-size: 13px; }
+.ax-scope .ldp-table th { padding: 10px 14px; border-bottom: 1px solid var(--ax-border); background: var(--ax-surface-2); color: var(--ax-muted); font-size: 11.5px; font-weight: 700; text-align: left; text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; }
+.ax-scope .ldp-table td { padding: 10px 14px; border-bottom: 1px solid var(--ax-border); vertical-align: middle; }
+.ax-scope .ldp-table tr:last-child td { border-bottom: 0; }
+.ax-scope .ldp-table tbody tr:hover td { background: #fbfcfe; }
+.ax-scope .ldp-table tr.is-over td:first-child { box-shadow: inset 3px 0 0 var(--ax-danger); }
+.ax-scope .ldp-table tr.is-soon td:first-child { box-shadow: inset 3px 0 0 #e3a008; }
+.ax-scope .ldp-table .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ax-scope .ldp-table__web { display: grid; gap: 1px; max-width: 280px; }
+.ax-scope .ldp-table__web b { overflow: hidden; color: var(--ax-text); font-size: 13.5px; text-overflow: ellipsis; white-space: nowrap; }
+.ax-scope .ldp-table__web a { overflow: hidden; color: var(--ax-info); font-weight: 600; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+.ax-scope .ldp-table__web a:hover { text-decoration: underline; }
+.ax-scope .ldp-table__web small { overflow: hidden; color: var(--ax-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.ax-scope .ldp-table__act { width: 44px; text-align: right; }
+.ax-scope .ldp-due { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ax-scope .ldp-due__date { min-width: 74px; color: var(--ax-text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.ax-scope .ldp-chip.is-mid { background: #eef2f7; color: var(--ax-text-2); }
+.ax-scope .ldp-renew { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border: 1px solid var(--ax-border); border-radius: 7px; background: #fff; color: var(--ax-text-2); font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer; opacity: .55; transition: opacity var(--ax-fast), border-color var(--ax-fast), color var(--ax-fast); }
+.ax-scope tr:hover .ldp-renew, .ax-scope .ldp-renew:focus-visible { opacity: 1; }
+.ax-scope .ldp-renew:hover { border-color: var(--ax-accent); color: var(--ax-accent-text); }
+.ax-scope .is-over .ldp-renew, .ax-scope .is-soon .ldp-renew { opacity: 1; border-color: var(--ax-accent); color: var(--ax-accent-text); }
+.ax-scope .ldp-dots { display: inline-flex; gap: 4px; }
+.ax-scope .ldp-dot { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border: 1px solid var(--ax-border); border-radius: 999px; background: #fff; color: var(--ax-text-2); font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+.ax-scope .ldp-dot:disabled { cursor: default; }
+.ax-scope .ldp-dot i { width: 7px; height: 7px; border-radius: 50%; background: var(--ax-border-strong); }
+.ax-scope .ldp-dot--success i { background: var(--ax-success); }
+.ax-scope .ldp-dot--info i { background: #3b5bdb; }
+.ax-scope .ldp-dot--warning i { background: #e3a008; }
+.ax-scope .ldp-dot--danger i { background: var(--ax-danger); }
+.ax-scope .ldp-dot:not(:disabled):hover { border-color: var(--ax-accent); }
+@media (max-width: 900px) { .ax-scope .ldp-money-sum--4 { grid-template-columns: 1fr 1fr; } }
+.ax-scope .ldp-table { min-width: 1000px; }
+.ax-scope .ldp-due { flex-wrap: nowrap; white-space: nowrap; }
+.ax-scope .ldp-table .num b { font-size: 13.5px; }
+.ax-scope .ldp-table td { padding-top: 9px; padding-bottom: 9px; }

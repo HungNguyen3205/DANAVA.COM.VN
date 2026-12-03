@@ -52,11 +52,23 @@ test('hai loại: landing tự sinh / web làm cho khách (tên miền, thời g
     timeline: { start: '2026-11-01', deadline: '2026-12-10', delivered: '' }, invoice: { status: 'partial', number: '123', amount: 10000000, paid: 12000000 } });
   assert.ok(typeof x !== 'string');
   assert.equal(x.kind, 'client');
-  assert.deepEqual(x.domain, { name: 'gymtc.vn', provider: 'Mắt Bão', expires: '2027-01-01', hostingExpires: '' });
+  assert.deepEqual(x.domain, { name: 'gymtc.vn', provider: 'Mắt Bão', expires: '2027-01-01', hostingExpires: '', domainFee: 0, hostingFee: 0 });
   assert.deepEqual(x.timeline, { start: '2026-11-01', deadline: '2026-12-10', delivered: '' });
   assert.equal(x.invoice.paid, 10000000);
   const y = cleanLadi({ url: 'a.ladi.site', kind: 'xxx' });
   assert.ok(typeof y !== 'string' && y.kind === 'auto');
   assert.equal(withDocs({}).kind, 'auto');
   assert.deepEqual(withDocs({}).invoice.files, []);
+});
+
+test('gia hạn: +1 năm, web làm cho khách không lưu mật khẩu', async () => {
+  const { plusYear } = await import('../lib/ladi-sites.ts');
+  assert.equal(plusYear('2026-12-24'), '2027-12-24');
+  assert.equal(plusYear('2028-02-29'), '2029-02-28');
+  assert.equal(plusYear('', Date.parse('2026-12-03T05:00:00Z')), '2027-12-03');
+  const x = cleanLadi({ url: 'a.vn', kind: 'client', password: '123456', domain: { domainFee: 450000, hostingFee: 1200000.7 } });
+  assert.ok(typeof x !== 'string');
+  assert.equal(x.password, '');
+  assert.equal(x.domain.domainFee, 450000);
+  assert.equal(x.domain.hostingFee, 1200001);
 });

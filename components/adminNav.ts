@@ -63,7 +63,7 @@ export const adminNav: { group: string; items: AdminItem[] }[] = [
     group: 'Tài nguyên',
     items: [
       { slug: 'thu-vien', label: 'Thư viện ảnh', perm: 'media.read', desc: 'Mọi ảnh trên website, chia nhóm theo khu vực. Ảnh tải lên tự xóa EXIF, thu nhỏ và nén WebP.' },
-      { slug: 'landing-ladi', label: 'Landing LadiPage', perm: 'content.read', desc: 'Hai loại: landing hệ thống tự sinh (link + mật khẩu) và web làm cho khách (tên miền, thời gian, báo giá, hợp đồng, hoá đơn, công nợ). Dán nguyên đoạn chat có link + mật khẩu để thêm nhanh. Chỉ người đăng nhập admin xem được.' },
+      { slug: 'landing-ladi', label: 'Landing LadiPage', perm: 'content.read', desc: 'Landing tự sinh (link + mật khẩu) và web làm cho khách (tên miền, hosting, nhắc gia hạn, báo giá, hợp đồng, hoá đơn). Chỉ người đăng nhập admin xem được.' },
     ],
   },
   {

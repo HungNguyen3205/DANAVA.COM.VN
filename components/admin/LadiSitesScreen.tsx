@@ -9,10 +9,10 @@
  *  - Lọc theo trạng thái, khách hàng, người phụ trách, landing chưa ký hợp đồng; tìm không dấu.
  * Dữ liệu ở API /api/admin/ladi-sites/ (bảng ladi_sites), không nằm trong nội dung website công khai.
  */
-import { ArrowLeftRight, Banknote, Briefcase, CalendarClock, Check, ClipboardPaste, Copy, Download, Eye, EyeOff, FileSignature, Globe, KeyRound, Link2, Paperclip, Pencil, Plus, Receipt, Send, Sparkles, Trash2, Upload, X } from 'lucide-react';
+import { ArrowLeftRight, Banknote, CalendarPlus, LayoutGrid, Rows3, Briefcase, CalendarClock, Check, ClipboardPaste, Copy, Download, Eye, EyeOff, FileSignature, Globe, KeyRound, Link2, Paperclip, Pencil, Plus, Receipt, Send, Sparkles, Trash2, Upload, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  CONTRACT_STATUS, INVOICE_STATUS, LADI_KIND, cleanDomain, LADI_FILE_ACCEPT, LADI_FILE_MAX, LADI_FILES_PER_DOC, LADI_STATUS, QUOTE_STATUS, daysLeft, emptyLadi, formatVnd, nameFromUrl, normalizeUrl, parsePasted, shareText,
+  CONTRACT_STATUS, INVOICE_STATUS, LADI_KIND, cleanDomain, LADI_FILE_ACCEPT, LADI_FILE_MAX, LADI_FILES_PER_DOC, LADI_STATUS, QUOTE_STATUS, daysLeft, emptyLadi, formatVnd, nameFromUrl, normalizeUrl, parsePasted, plusYear, shareText,
   type ContractStatus, type InvoiceStatus, type LadiContract, type LadiDomain, type LadiInvoice, type LadiKind, type LadiTimeline, type LadiFile, type LadiInput, type LadiQuote, type LadiSite, type LadiStatus, type QuoteStatus
 } from '@/lib/ladi-sites';
 import { csrfToken, timeAgo } from '../adminData';
@@ -50,6 +50,12 @@ type DocTab = 'info' | 'domain' | 'quote' | 'contract' | 'invoice';
 const vnDate = (d: string) => d ? d.split('-').reverse().join('/') : '';
 /** Còn phải thu của một web: theo hoá đơn, nếu chưa có hoá đơn thì theo giá trị hợp đồng đã ký. */
 const owed = (x: LadiSite) => x.invoice.amount ? Math.max(0, x.invoice.amount - x.invoice.paid) : x.contract.status === 'signed' ? x.contract.value : 0;
+/** Số ngày tới hạn gần nhất (tên miền hoặc hosting); null nếu chưa nhập hạn nào. */
+const nextDue = (x: LadiSite) => {
+  const ds = [daysLeft(x.domain.expires), daysLeft(x.domain.hostingExpires)].filter((d): d is number => d !== null);
+  return ds.length ? Math.min(...ds) : null;
+};
+const yearFee = (x: LadiSite) => x.domain.domainFee + x.domain.hostingFee;
 const collected = (x: LadiSite) => x.invoice.status === 'paid' ? Math.max(x.invoice.paid, x.invoice.amount) : x.invoice.paid;
 
 /** Nút sao chép: đổi thành dấu tích 1,5 giây sau khi chép. */
@@ -133,7 +139,7 @@ function SiteCard({ x, canEdit, onEdit, onDelete, onSwitch }: { x: LadiSite; can
           <a className="ldp-link" href={x.url} target="_blank" rel="noopener noreferrer" title={x.url}>{host(x.url)}</a>
           <CopyBtn text={x.url} label="Sao chép link" />
         </div>
-        <div className="ldp-access__row">
+        {!client && <div className="ldp-access__row">
           <KeyRound size={14} aria-hidden="true" />
           {x.password ? (
             <>
@@ -142,7 +148,7 @@ function SiteCard({ x, canEdit, onEdit, onDelete, onSwitch }: { x: LadiSite; can
               <CopyBtn text={x.password} label="Sao chép mật khẩu" />
             </>
           ) : <span className="ldp-muted">Không có mật khẩu</span>}
-        </div>
+        </div>}
       </div>
 
       {client && (
@@ -177,6 +183,72 @@ function SiteCard({ x, canEdit, onEdit, onDelete, onSwitch }: { x: LadiSite; can
         <CopyBtn text={shareText(x)} label="Sao chép tên, link và mật khẩu để gửi" variant="secondary">Gửi khách</CopyBtn>
       </div>
     </article>
+  );
+}
+
+/** Ô hạn trong bảng gia hạn: ngày, số ngày còn lại, nút +1 năm. */
+function DueCell({ date, onRenew, onAdd, canEdit }: { date: string; onRenew: () => void; onAdd: () => void; canEdit: boolean }) {
+  const d = daysLeft(date);
+  if (d === null) return canEdit ? <button type="button" className="ldp-fact is-add" onClick={onAdd}><Plus size={12} />Nhập hạn</button> : <span className="ldp-muted">—</span>;
+  const tone = d < 0 ? 'is-over' : d <= 30 ? 'is-soon' : d <= 90 ? 'is-mid' : '';
+  return (
+    <span className="ldp-due">
+      <span className="ldp-due__date">{vnDate(date)}</span>
+      <span className={`ldp-chip ${tone}`}>{d < 0 ? `Quá ${-d} ngày` : d === 0 ? 'Hôm nay' : `Còn ${d} ngày`}</span>
+      {canEdit && <button type="button" className="ldp-renew" onClick={onRenew} title="Đã gia hạn thêm 1 năm"><CalendarPlus size={13} />+1 năm</button>}
+    </span>
+  );
+}
+
+function RenewTable({ rows, canEdit, onEdit, onRenew, onDelete, onSwitch }: {
+  rows: LadiSite[]; canEdit: boolean; onEdit: (x: LadiSite, tab: DocTab) => void; onRenew: (x: LadiSite, what: 'domain' | 'hosting') => void; onDelete: (x: LadiSite) => void; onSwitch: (x: LadiSite) => void;
+}) {
+  const dot = (tone: string, label: string, tab: DocTab, x: LadiSite, title: string) => (
+    <button type="button" className={`ldp-dot ldp-dot--${tone}`} onClick={() => onEdit(x, tab)} title={title} disabled={!canEdit}><i aria-hidden="true" />{label}</button>
+  );
+  return (
+    <div className="ldp-table-wrap">
+      <table className="ldp-table">
+        <thead>
+          <tr><th>Web</th><th>Hạn tên miền</th><th>Hạn hosting</th><th className="num">Phí / năm</th><th>Hồ sơ</th><th aria-label="Thao tác" /></tr>
+        </thead>
+        <tbody>
+          {rows.map(x => {
+            const due = nextDue(x);
+            return (
+              <tr key={x.id} className={due !== null && due < 0 ? 'is-over' : due !== null && due <= 30 ? 'is-soon' : ''}>
+                <td className="ldp-table__web">
+                  <b title={x.name}>{x.name}</b>
+                  <a href={x.domain.name ? `https://${x.domain.name}` : x.url} target="_blank" rel="noopener noreferrer">{x.domain.name || host(x.url)}</a>
+                  <small>{[x.client, x.domain.provider].filter(Boolean).join(' · ') || 'Chưa gắn khách hàng'}</small>
+                </td>
+                <td><DueCell date={x.domain.expires} canEdit={canEdit} onRenew={() => onRenew(x, 'domain')} onAdd={() => onEdit(x, 'domain')} /></td>
+                <td><DueCell date={x.domain.hostingExpires} canEdit={canEdit} onRenew={() => onRenew(x, 'hosting')} onAdd={() => onEdit(x, 'domain')} /></td>
+                <td className="num">{yearFee(x) ? <b>{formatVnd(yearFee(x))}</b> : <span className="ldp-muted">—</span>}</td>
+                <td>
+                  <span className="ldp-dots">
+                    {dot(QUOTE_STATUS[x.quote.status].tone, 'BG', 'quote', x, `Báo giá: ${QUOTE_STATUS[x.quote.status].label}${x.quote.amount ? ' · ' + formatVnd(x.quote.amount) : ''}`)}
+                    {dot(CONTRACT_STATUS[x.contract.status].tone, 'HĐ', 'contract', x, `Hợp đồng: ${CONTRACT_STATUS[x.contract.status].label}${x.contract.number ? ' · ' + x.contract.number : ''}`)}
+                    {dot(INVOICE_STATUS[x.invoice.status].tone, 'HĐơn', 'invoice', x, `Hoá đơn: ${INVOICE_STATUS[x.invoice.status].label}${owed(x) ? ' · còn thu ' + formatVnd(owed(x)) : ''}`)}
+                  </span>
+                </td>
+                <td className="ldp-table__act">
+                  {canEdit && <ActionMenu actions={[
+                    { label: 'Sửa thông tin', icon: <Pencil size={15} />, onSelect: () => onEdit(x, 'info') },
+                    { label: 'Tên miền & hosting', icon: <Globe size={15} />, onSelect: () => onEdit(x, 'domain') },
+                    { label: 'Báo giá', icon: <Receipt size={15} />, onSelect: () => onEdit(x, 'quote') },
+                    { label: 'Hợp đồng', icon: <FileSignature size={15} />, onSelect: () => onEdit(x, 'contract') },
+                    { label: 'Hoá đơn', icon: <Banknote size={15} />, onSelect: () => onEdit(x, 'invoice') },
+                    { label: 'Chuyển sang "Landing tự sinh"', icon: <ArrowLeftRight size={15} />, onSelect: () => onSwitch(x) },
+                    { label: 'Xoá khỏi sổ', icon: <Trash2 size={15} />, onSelect: () => onDelete(x), danger: true }
+                  ]} />}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -283,7 +355,7 @@ function ContractForm({ value, set }: { value: LadiContract; set: (p: Partial<La
 function DomainForm({ domain, timeline, setDomain, setTimeline }: { domain: LadiDomain; timeline: LadiTimeline; setDomain: (p: Partial<LadiDomain>) => void; setTimeline: (p: Partial<LadiTimeline>) => void }) {
   return (
     <div className="ldp-form">
-      <p className="ldp-form__group ldp-field--wide"><Globe size={15} aria-hidden="true" />Tên miền & hosting</p>
+      <p className="ldp-form__group ldp-field--wide"><Globe size={15} aria-hidden="true" />Tên miền & hosting — để nhắc gia hạn</p>
       <Field label="Tên miền">
         <input value={domain.name} maxLength={120} placeholder="vd. gymthanhcong.vn" spellCheck={false} onChange={e => setDomain({ name: e.target.value })} onBlur={e => setDomain({ name: cleanDomain(e.target.value) })} />
       </Field>
@@ -291,8 +363,10 @@ function DomainForm({ domain, timeline, setDomain, setTimeline }: { domain: Ladi
         <input value={domain.provider} maxLength={80} placeholder="vd. Mắt Bão (tài khoản DANAVA)" onChange={e => setDomain({ provider: e.target.value })} />
       </Field>
       <Field label="Hạn tên miền" hint="Nhắc khi còn ≤ 30 ngày."><input type="date" value={domain.expires} onChange={e => setDomain({ expires: e.target.value })} /></Field>
-      <Field label="Hạn hosting / gói LadiPage"><input type="date" value={domain.hostingExpires} onChange={e => setDomain({ hostingExpires: e.target.value })} /></Field>
-      <p className="ldp-form__group ldp-field--wide"><CalendarClock size={15} aria-hidden="true" />Thời gian làm web</p>
+      <Field label="Hạn hosting / gói LadiPage" hint="Nhắc khi còn ≤ 30 ngày."><input type="date" value={domain.hostingExpires} onChange={e => setDomain({ hostingExpires: e.target.value })} /></Field>
+      <Field label="Phí gia hạn tên miền / năm"><MoneyInput value={domain.domainFee} onChange={domainFee => setDomain({ domainFee })} /></Field>
+      <Field label="Phí hosting / năm"><MoneyInput value={domain.hostingFee} onChange={hostingFee => setDomain({ hostingFee })} /></Field>
+      <p className="ldp-form__group ldp-field--wide"><CalendarClock size={15} aria-hidden="true" />Thời gian làm web (không bắt buộc)</p>
       <Field label="Ngày bắt đầu"><input type="date" value={timeline.start} onChange={e => setTimeline({ start: e.target.value })} /></Field>
       <Field label="Hạn bàn giao"><input type="date" value={timeline.deadline} onChange={e => setTimeline({ deadline: e.target.value })} /></Field>
       <Field label="Ngày bàn giao thực tế" hint="Trống = chưa bàn giao (sẽ nhắc khi trễ hạn)."><input type="date" value={timeline.delivered} onChange={e => setTimeline({ delivered: e.target.value })} /></Field>
@@ -333,7 +407,7 @@ function SiteForm({ value, set, clients, owners }: { value: LadiInput; set: (p: 
             <button key={k} type="button" role="radio" aria-checked={value.kind === k} className={value.kind === k ? 'is-on' : ''} onClick={() => set({ kind: k })}>
               {k === 'auto' ? <Sparkles size={16} /> : <Briefcase size={16} />}
               <b>{LADI_KIND[k].label}</b>
-              <small>{k === 'auto' ? 'Hệ thống tự tạo, chỉ cần link + mật khẩu' : 'Có tên miền, thời gian, báo giá, hợp đồng, hoá đơn'}</small>
+              <small>{k === 'auto' ? 'Hệ thống tự tạo, chỉ cần link + mật khẩu' : 'Bàn giao cho khách: tên miền, hosting, gia hạn, báo giá, hợp đồng'}</small>
             </button>
           ))}
         </div>
@@ -345,9 +419,9 @@ function SiteForm({ value, set, clients, owners }: { value: LadiInput; set: (p: 
           onChange={e => set({ url: e.target.value })}
           onBlur={e => { const u = normalizeUrl(e.target.value); if (u) set({ url: u, ...(value.name ? {} : { name: nameFromUrl(u) }) }); }} />
       </Field>
-      <Field label="Mật khẩu xem">
+      {value.kind === 'auto' && <Field label="Mật khẩu xem">
         <input value={value.password} maxLength={60} placeholder="vd. 500447" autoComplete="off" spellCheck={false} onChange={e => set({ password: e.target.value })} />
-      </Field>
+      </Field>}
       <Field label="Tên landing">
         <input value={value.name} maxLength={120} placeholder="vd. Khai trương CN Hải Châu" onChange={e => set({ name: e.target.value })} />
       </Field>
@@ -459,6 +533,8 @@ export function LadiSitesScreen() {
   const [kindParam, setKindParam] = useQueryParam('loai', 'auto');
   const kind: LadiKind = kindParam === 'client' ? 'client' : 'auto';
   const isClient = kind === 'client';
+  const [viewParam, setView] = useQueryParam('xem', 'bang');
+  const table = isClient && viewParam !== 'the';
 
   const load = useCallback(() => {
     setLoadErr('');
@@ -475,18 +551,22 @@ export function LadiSitesScreen() {
   const unpaid = isClient ? all.filter(x => owed(x) > 0) : [];
   const signedTotal = all.reduce((n, x) => n + (x.contract.status === 'signed' ? x.contract.value : 0), 0);
   const collectedTotal = all.reduce((n, x) => n + collected(x), 0), owedTotal = unpaid.reduce((n, x) => n + owed(x), 0);
-  const soon = all.filter(x => {
-    if (x.status === 'ended') return false;
-    if (!isClient) { const d = daysLeft(x.expires); return x.status === 'live' && d !== null && d <= 7; }
-    return [x.domain.expires, x.domain.hostingExpires].some(e => { const d = daysLeft(e); return d !== null && d <= 30; })
-      || (!x.timeline.delivered && (daysLeft(x.timeline.deadline) ?? 99) < 0);
-  });
+  const active = all.filter(x => x.status !== 'ended');
+  const soon = isClient ? [] : all.filter(x => { const d = daysLeft(x.expires); return x.status === 'live' && d !== null && d <= 7; });
+  const over = isClient ? active.filter(x => (nextDue(x) ?? 1) < 0) : [];
+  const due30 = isClient ? active.filter(x => { const d = nextDue(x); return d !== null && d >= 0 && d <= 30; }) : [];
+  const due90 = isClient ? active.filter(x => { const d = nextDue(x); return d !== null && d > 30 && d <= 90; }) : [];
+  const noDate = isClient ? active.filter(x => nextDue(x) === null) : [];
+  const renewFee30 = [...over, ...due30].reduce((n, x) => n + yearFee(x), 0);
+  const BUCKET: Record<string, LadiSite[]> = { soon, over, due30, due90, nodate: noDate, nocontract: noContract, unpaid };
   const counts = Object.fromEntries((Object.keys(LADI_STATUS) as LadiStatus[]).map(k => [k, all.filter(x => x.status === k).length])) as Record<LadiStatus, number>;
 
   const shown = all.filter(x =>
-    (status === 'soon' ? soon.includes(x) : status === 'nocontract' ? noContract.includes(x) : status === 'unpaid' ? unpaid.includes(x) : !status || x.status === status) && (!client || x.client === client) && (!owner || x.owner === owner) &&
+    (BUCKET[status] ? BUCKET[status].includes(x) : !status || x.status === status) && (!client || x.client === client) && (!owner || x.owner === owner) &&
     matches(q, x.name, x.url, x.client, x.owner, x.note, x.contract.number, x.invoice.number, x.domain.name));
-  const { slice, pager, reset } = usePaged(shown, 24);
+  // Bảng gia hạn: hạn gần nhất lên đầu, web chưa nhập hạn xuống cuối
+  if (table) shown.sort((a, b) => (nextDue(a) ?? 1e9) - (nextDue(b) ?? 1e9));
+  const { slice, pager, reset } = usePaged(shown, table ? 50 : 24);
   useEffect(reset, [q, status, client, owner, kind]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const save = async () => {
@@ -512,6 +592,17 @@ export function LadiSitesScreen() {
       setItems(xs => (xs || []).map(y => y.id === item.id ? item : y));
     } catch (e) { setLoadErr(e instanceof Error ? e.message : 'Không chuyển được.'); }
   };
+  const renew = async (x: LadiSite, what: 'domain' | 'hosting') => {
+    const key = what === 'domain' ? 'expires' : 'hostingExpires';
+    const next = plusYear(x.domain[key]);
+    const name = what === 'domain' ? `tên miền ${x.domain.name || x.name}` : `hosting của ${x.domain.name || x.name}`;
+    if (!(await ask(`Đã gia hạn ${name}?`, { body: `Hạn mới: ${vnDate(next)} (cộng 1 năm từ ${x.domain[key] ? vnDate(x.domain[key]) : 'hôm nay'}).`, confirmLabel: 'Cập nhật hạn', tone: 'primary' }))) return;
+    try {
+      const { item } = await call<{ item: LadiSite }>('PUT', { id: x.id, item: { ...valueOf(x), domain: { ...x.domain, [key]: next } } });
+      setItems(xs => (xs || []).map(y => y.id === item.id ? item : y));
+    } catch (e) { setLoadErr(e instanceof Error ? e.message : 'Không cập nhật được.'); }
+  };
+  const edit = (x: LadiSite, tab: DocTab = 'info') => { setFormErr(''); setEditing({ id: x.id, tab, value: valueOf(x) }); };
   const remove = async (x: LadiSite) => {
     if (!(await ask(`Xoá "${x.name}" khỏi sổ?`, { body: 'Chỉ xoá khỏi sổ quản lý của DANAVA, landing trên LadiPage vẫn giữ nguyên.', confirmLabel: 'Xoá' }))) return;
     try { await call('DELETE', undefined, `?id=${encodeURIComponent(x.id)}`); setItems(xs => (xs || []).filter(y => y.id !== x.id)); }
@@ -521,7 +612,15 @@ export function LadiSitesScreen() {
   if (!items && !loadErr) return <Loading label="Đang tải sổ landing…" />;
   if (!items) return <ErrorBox retry={load}>{loadErr}</ErrorBox>;
 
-  const stats: { id: string; label: string; n: number; tone?: string }[] = [
+  const stats: { id: string; label: string; n: number; tone?: string }[] = isClient ? [
+    { id: '', label: 'Tất cả', n: all.length },
+    ...(over.length ? [{ id: 'over', label: 'Quá hạn', n: over.length, tone: 'red' }] : []),
+    { id: 'due30', label: 'Hết hạn ≤ 30 ngày', n: due30.length, tone: due30.length ? 'amber' : undefined },
+    { id: 'due90', label: '31–90 ngày', n: due90.length },
+    ...(noDate.length ? [{ id: 'nodate', label: 'Chưa nhập hạn', n: noDate.length }] : []),
+    ...(noContract.length ? [{ id: 'nocontract', label: 'Chưa ký HĐ', n: noContract.length }] : []),
+    ...(unpaid.length ? [{ id: 'unpaid', label: 'Còn phải thu', n: unpaid.length }] : [])
+  ] : [
     { id: '', label: 'Tất cả', n: all.length },
     { id: 'live', label: 'Đang chạy', n: counts.live, tone: 'green' },
     { id: 'draft', label: 'Đang làm', n: counts.draft, tone: 'amber' },
@@ -541,14 +640,18 @@ export function LadiSitesScreen() {
             <button key={k} type="button" role="tab" aria-selected={kind === k} className={`ldp-kind${kind === k ? ' is-on' : ''}`}
               onClick={() => { setKindParam(k === 'auto' ? '' : k); setStatus(''); }}>
               <span className="ldp-kind__icon" aria-hidden="true">{k === 'auto' ? <Sparkles size={18} /> : <Briefcase size={18} />}</span>
-              <span className="ldp-kind__text"><b>{LADI_KIND[k].label}</b><small>{k === 'auto' ? 'Hệ thống tự tạo · link + mật khẩu' : 'Tên miền · thời gian · báo giá · hợp đồng · hoá đơn'}</small></span>
+              <span className="ldp-kind__text"><b>{LADI_KIND[k].label}</b><small>{k === 'auto' ? 'Hệ thống tự tạo · link + mật khẩu' : 'Tên miền · hosting · gia hạn · báo giá · hợp đồng'}</small></span>
               <span className="ldp-kind__n">{n}</span>
             </button>
           );
         })}
       </div>
       {isClient && all.length > 0 && (
-        <div className="ldp-money-sum">
+        <div className="ldp-money-sum ldp-money-sum--4">
+          <button type="button" className={`ldp-renewsum${over.length + due30.length ? ' is-alert' : ''}`} onClick={() => setStatus(over.length ? 'over' : 'due30')}>
+            <small>Cần gia hạn (≤ 30 ngày)</small>
+            <b>{over.length + due30.length} web{renewFee30 ? <em> · {formatVnd(renewFee30)}</em> : null}</b>
+          </button>
           <span><small>Hợp đồng đã ký</small><b>{formatVnd(signedTotal) || '0 đ'}</b></span>
           <span><small>Đã thu</small><b className="is-green">{formatVnd(collectedTotal) || '0 đ'}</b></span>
           <span><small>Còn phải thu</small><b className={owedTotal ? 'is-red' : ''}>{formatVnd(owedTotal) || '0 đ'}</b></span>
@@ -562,6 +665,12 @@ export function LadiSitesScreen() {
             </button>
           ))}
         </div>
+        {isClient && (
+          <div className="ldp-view" role="group" aria-label="Kiểu xem">
+            <button type="button" className={table ? 'is-on' : ''} onClick={() => setView('')} aria-pressed={table}><Rows3 size={15} />Bảng gia hạn</button>
+            <button type="button" className={!table ? 'is-on' : ''} onClick={() => setView('the')} aria-pressed={!table}><LayoutGrid size={15} />Thẻ</button>
+          </div>
+        )}
       </div>
 
       <SearchBar value={q} onChange={setQ} actions={canEdit ? (
@@ -589,9 +698,11 @@ export function LadiSitesScreen() {
         <Empty title="Không có landing khớp bộ lọc">Thử bỏ bớt bộ lọc hoặc gõ từ khoá khác.</Empty>
       ) : (
         <>
-          <div className="ldp-grid">
-            {slice.map(x => <SiteCard key={x.id} x={x} canEdit={canEdit} onEdit={tab => { setFormErr(''); setEditing({ id: x.id, tab: tab || 'info', value: valueOf(x) }); }} onDelete={() => remove(x)} onSwitch={() => switchKind(x)} />)}
-          </div>
+          {table
+            ? <RenewTable rows={slice} canEdit={canEdit} onEdit={edit} onRenew={renew} onDelete={remove} onSwitch={switchKind} />
+            : <div className="ldp-grid">
+              {slice.map(x => <SiteCard key={x.id} x={x} canEdit={canEdit} onEdit={tab => edit(x, tab)} onDelete={() => remove(x)} onSwitch={() => switchKind(x)} />)}
+            </div>}
           {pager}
         </>
       )}
@@ -601,7 +712,7 @@ export function LadiSitesScreen() {
         {editing && (
           <>
             {editing.value.kind === 'client' && <TabBar size="sm" label="Phần thông tin" value={editing.tab} onChange={tab => setEditing(e => e && { ...e, tab: tab as DocTab })}
-              tabs={[{ id: 'info', label: 'Thông tin' }, { id: 'domain', label: 'Tên miền & thời gian' },
+              tabs={[{ id: 'info', label: 'Thông tin' }, { id: 'domain', label: 'Tên miền & hosting' },
                 { id: 'quote', label: 'Báo giá', count: editing.value.quote.files.length || undefined },
                 { id: 'contract', label: 'Hợp đồng', count: editing.value.contract.files.length || undefined },
                 { id: 'invoice', label: 'Hoá đơn', count: editing.value.invoice.files.length || undefined }]} />}
