@@ -116,7 +116,7 @@ function SiteCard({ x, canEdit, onEdit, onDelete, onSwitch }: { x: LadiSite; can
   return (
     <article className={`ldp-card ldp-card--${x.status} ldp-card--${x.kind}`}>
       <div className="ldp-card__head">
-        <span className="ldp-card__mark" aria-hidden="true">{((x.client || x.name).replace(/\[[^\]]*\]/g, '').match(/[\p{L}\d]/u)?.[0] || 'L').toUpperCase()}</span>
+        <SiteLogo className="ldp-card__mark" domain={siteDomain(x)} fallback={x.client || x.name} />
         <div className="ldp-card__title">
           <b title={x.name}>{x.name}</b>
           <small title={[x.client, x.owner].filter(Boolean).join(' · ')}>{x.client || 'Chưa gắn khách hàng'}{x.owner ? ` · ${x.owner}` : ''}</small>
@@ -186,6 +186,23 @@ function SiteCard({ x, canEdit, onEdit, onDelete, onSwitch }: { x: LadiSite; can
   );
 }
 
+/** Logo thật của web (favicon do máy chủ lấy về); không lấy được → chữ cái đầu. */
+function SiteLogo({ domain, fallback, className }: { domain: string; fallback: string; className: string }) {
+  const [failed, setFailed] = useState(false);
+  const letter = (fallback.replace(/\[[^\]]*\]/g, '').replace(/^www\./, '').match(/[\p{L}\d]/u)?.[0] || 'W').toUpperCase();
+  const d = domain.toLowerCase().replace(/^www\./, '');
+  useEffect(() => setFailed(false), [d]);
+  return (
+    <span className={`${className}${d && !failed ? ' has-logo' : ''}`} aria-hidden="true">
+      {d && !failed
+        ? <img src={`/api/admin/ladi-sites/favicon/?domain=${encodeURIComponent(d)}`} alt="" width={22} height={22} loading="lazy" onError={() => setFailed(true)} />
+        : letter}
+    </span>
+  );
+}
+
+const siteDomain = (x: LadiSite) => x.domain.name || (x.kind === 'client' ? host(x.url) : '');
+
 /** Ô hạn trong bảng gia hạn: ngày, số ngày còn lại, nút +1 năm. */
 function DueCell({ date, onRenew, onAdd, canEdit }: { date: string; onRenew: () => void; onAdd: () => void; canEdit: boolean }) {
   const d = daysLeft(date);
@@ -219,7 +236,7 @@ function RenewTable({ rows, canEdit, onEdit, onRenew, onDelete, onSwitch }: {
               <tr key={x.id} className={due !== null && due < 0 ? 'is-over' : due !== null && due <= 30 ? 'is-soon' : ''}>
                 <td className="ldp-table__web">
                   <div>
-                    <span className="ldp-table__mark" aria-hidden="true">{((x.domain.name || host(x.url)).replace(/^www\./, '').match(/[\p{L}\d]/u)?.[0] || 'W').toUpperCase()}</span>
+                    <SiteLogo className="ldp-table__mark" domain={siteDomain(x)} fallback={x.domain.name || host(x.url)} />
                     <span className="ldp-table__name">
                       <a href={x.domain.name ? `https://${x.domain.name}` : x.url} target="_blank" rel="noopener noreferrer" title={[x.name, x.client && x.client !== x.name ? x.client : '', x.domain.provider].filter(Boolean).join(' · ') || `Mở ${x.domain.name || x.url}`}>
                         {x.domain.name || host(x.url)}<ExternalLink size={12} aria-hidden="true" />

@@ -1484,3 +1484,6 @@ a.ax-kpi:hover { border-color: var(--ax-border-strong); box-shadow: var(--ax-sha
 .ax-scope .ldp-table__name a:hover { color: var(--ax-accent-text); }
 .ax-scope .ldp-table__name a:hover svg, .ax-scope tr:hover .ldp-table__name a svg { opacity: 1; }
 .ax-scope .ldp-table__name small { overflow: hidden; color: var(--ax-muted); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+/* Logo thật của web */
+.ax-scope .ldp-table__mark.has-logo, .ax-scope .ldp-card__mark.has-logo { border: 1px solid var(--ax-border); background: #fff; }
+.ax-scope .ldp-table__mark img, .ax-scope .ldp-card__mark img { width: 22px; height: 22px; border-radius: 4px; object-fit: contain; }
