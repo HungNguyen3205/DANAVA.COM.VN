@@ -1378,3 +1378,51 @@ a.ax-kpi:hover { border-color: var(--ax-border-strong); box-shadow: var(--ax-sha
   .ax-scope .ldp-money-sum { grid-template-columns: 1fr; }
   .ax-scope .ldp-money-sum > span + span { border-left: 0; border-top: 1px solid var(--ax-border); }
 }
+/* Thẻ gọn (v2) */
+.ax-scope .ldp-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.ax-scope .ldp-card { gap: 10px; padding: 14px; border-radius: 14px; }
+.ax-scope .ldp-card__mark { width: 34px; height: 34px; border-radius: 10px; font-size: 15px; }
+.ax-scope .ldp-card__head .ax-badge { flex: none; }
+.ax-scope .ldp-access { display: grid; border-radius: 10px; background: var(--ax-surface-2); }
+.ax-scope .ldp-access__row { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 4px 0 11px; color: var(--ax-muted); }
+.ax-scope .ldp-access__row + .ldp-access__row { border-top: 1px solid var(--ax-border); }
+.ax-scope .ldp-access__row > svg { flex: none; }
+.ax-scope .ldp-access .ldp-link, .ax-scope .ldp-access .ldp-pass, .ax-scope .ldp-access .ldp-muted { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; }
+.ax-scope .ldp-access .ldp-pass { font-size: 13.5px; }
+.ax-scope .ldp-access .ldp-copy { width: 30px; height: 30px; }
+.ax-scope .ldp-facts { display: flex; flex-wrap: wrap; gap: 6px; }
+.ax-scope .ldp-fact { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 2px 8px; overflow: hidden; border: 1px solid var(--ax-border); border-radius: 999px; background: #fff; color: var(--ax-text); font: inherit; font-size: 12px; font-weight: 600; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+.ax-scope a.ldp-fact:hover { border-color: var(--ax-accent); color: var(--ax-accent-text); }
+.ax-scope .ldp-fact.is-add { border-style: dashed; color: var(--ax-muted); cursor: pointer; }
+.ax-scope .ldp-fact.is-add:hover { border-color: var(--ax-accent); color: var(--ax-accent-text); }
+.ax-scope .ldp-chip { display: inline-flex; align-items: center; line-height: 1.5; }
+.ax-scope .ldp-cells { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ax-scope .ldp-cell { display: grid; gap: 3px; min-width: 0; padding: 8px 9px; border: 1px solid var(--ax-border); border-radius: 10px; background: #fff; color: var(--ax-text); font: inherit; text-align: left; cursor: pointer; transition: border-color var(--ax-fast), background var(--ax-fast); }
+.ax-scope .ldp-cell:hover { border-color: var(--ax-accent); background: var(--ax-accent-soft); }
+.ax-scope .ldp-cell:focus-visible { outline: none; box-shadow: var(--ax-focus); }
+.ax-scope .ldp-cell.is-empty { border-style: dashed; background: none; }
+.ax-scope .ldp-cell__head { display: flex; align-items: center; gap: 4px; color: var(--ax-muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+.ax-scope .ldp-cell__status { display: flex; align-items: center; gap: 5px; overflow: hidden; color: var(--ax-text-2); font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.ax-scope .ldp-cell__status i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--ax-border-strong); }
+.ax-scope .ldp-cell--success .ldp-cell__status i { background: var(--ax-success); }
+.ax-scope .ldp-cell--info .ldp-cell__status i { background: #3b5bdb; }
+.ax-scope .ldp-cell--warning .ldp-cell__status i { background: #e3a008; }
+.ax-scope .ldp-cell--danger .ldp-cell__status i { background: var(--ax-danger); }
+.ax-scope .ldp-cell--danger .ldp-cell__status { color: var(--ax-danger); }
+.ax-scope .ldp-cell.is-empty .ldp-cell__status { color: var(--ax-muted); font-weight: 500; }
+.ax-scope .ldp-cell__foot { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; }
+.ax-scope .ldp-cell__foot b { overflow: hidden; font-size: 13.5px; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+.ax-scope .ldp-cell.is-empty .ldp-cell__foot b { color: var(--ax-border-strong); }
+.ax-scope .ldp-cell__foot small { flex: none; display: inline-flex; align-items: center; gap: 2px; color: var(--ax-muted); font-size: 11.5px; }
+.ax-scope .ldp-card__note { -webkit-line-clamp: 1; font-size: 12.5px; color: var(--ax-muted); }
+.ax-scope .ldp-card__foot { flex-wrap: nowrap; padding-top: 8px; }
+.ax-scope .ldp-card__time { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; color: var(--ax-muted); font-size: 12px; }
+.ax-scope .ldp-card__foot > .ax-btn { flex: none; }
+.ax-scope .ldp { gap: 14px; }
+.ax-scope .ldp-kind { padding: 11px 14px; }
+.ax-scope .ldp-kind__icon { width: 36px; height: 36px; border-radius: 10px; }
+.ax-scope .ldp-money-sum > span { padding: 9px 16px; }
+.ax-scope .ldp-money-sum b { font-size: 17px; }
+.ax-scope .ldp-stat { padding: 6px 12px; }
+.ax-scope .ldp-top + .ax-filterbar { margin-top: -4px; }
+.ax-scope .ldp .ax-filterbar { margin-bottom: 0; }

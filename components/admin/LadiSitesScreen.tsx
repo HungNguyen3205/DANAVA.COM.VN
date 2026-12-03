@@ -9,7 +9,7 @@
  *  - Lọc theo trạng thái, khách hàng, người phụ trách, landing chưa ký hợp đồng; tìm không dấu.
  * Dữ liệu ở API /api/admin/ladi-sites/ (bảng ladi_sites), không nằm trong nội dung website công khai.
  */
-import { ArrowLeftRight, Banknote, Briefcase, CalendarClock, Check, ClipboardPaste, Copy, Download, ExternalLink, Eye, EyeOff, FileSignature, Globe, KeyRound, Link2, Paperclip, Pencil, Plus, Receipt, Send, Sparkles, Trash2, Upload, X } from 'lucide-react';
+import { ArrowLeftRight, Banknote, Briefcase, CalendarClock, Check, ClipboardPaste, Copy, Download, Eye, EyeOff, FileSignature, Globe, KeyRound, Link2, Paperclip, Pencil, Plus, Receipt, Send, Sparkles, Trash2, Upload, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   CONTRACT_STATUS, INVOICE_STATUS, LADI_KIND, cleanDomain, LADI_FILE_ACCEPT, LADI_FILE_MAX, LADI_FILES_PER_DOC, LADI_STATUS, QUOTE_STATUS, daysLeft, emptyLadi, formatVnd, nameFromUrl, normalizeUrl, parsePasted, shareText,
@@ -52,29 +52,6 @@ const vnDate = (d: string) => d ? d.split('-').reverse().join('/') : '';
 const owed = (x: LadiSite) => x.invoice.amount ? Math.max(0, x.invoice.amount - x.invoice.paid) : x.contract.status === 'signed' ? x.contract.value : 0;
 const collected = (x: LadiSite) => x.invoice.status === 'paid' ? Math.max(x.invoice.paid, x.invoice.amount) : x.invoice.paid;
 
-/** Một dòng Báo giá / Hợp đồng trên thẻ landing. */
-function DocLine({ icon, label, status, detail, files, link, onOpen, canEdit }: {
-  icon: ReactNode; label: string; status: { label: string; tone: 'neutral' | 'info' | 'success' | 'danger' | 'warning' }; detail: string; files: LadiFile[]; link: string; onOpen: () => void; canEdit: boolean;
-}) {
-  const empty = status.tone === 'neutral' && !files.length && !link && !detail;
-  return (
-    <div className={`ldp-doc${empty ? ' is-empty' : ''}`}>
-      <span className="ldp-doc__icon" aria-hidden="true">{icon}</span>
-      <div className="ldp-doc__main">
-        <span className="ldp-doc__top"><b>{label}</b>{!empty && <StatusBadge tone={status.tone}>{status.label}</StatusBadge>}{detail && <em>{detail}</em>}</span>
-        {(files.length > 0 || link) && (
-          <span className="ldp-doc__files">
-            {files.slice(0, 3).map(f => <a key={f.id} href={fileUrl(f)} target="_blank" rel="noopener" title={`${f.name} · ${fileSize(f.size)}`}><Paperclip size={12} aria-hidden="true" />{f.name}</a>)}
-            {files.length > 3 && <button type="button" onClick={onOpen}>+{files.length - 3} file</button>}
-            {link && <a href={link} target="_blank" rel="noopener noreferrer" title={link}><Link2 size={12} aria-hidden="true" />Link</a>}
-          </span>
-        )}
-      </div>
-      {canEdit && <button type="button" className="ldp-doc__add" onClick={onOpen}>{empty ? <><Plus size={13} />Thêm</> : 'Sửa'}</button>}
-    </div>
-  );
-}
-
 /** Nút sao chép: đổi thành dấu tích 1,5 giây sau khi chép. */
 function CopyBtn({ text, label, children, variant = 'ghost' }: { text: string; label: string; children?: ReactNode; variant?: 'ghost' | 'primary' | 'secondary' }) {
   const [done, setDone] = useState(false);
@@ -85,51 +62,41 @@ function CopyBtn({ text, label, children, variant = 'ghost' }: { text: string; l
     setDone(true); setTimeout(() => setDone(false), 1500);
   };
   return children
-    ? <Button size="sm" variant={variant} onClick={copy} aria-label={label}>{done ? <Check size={15} /> : <Send size={15} />}{done ? 'Đã chép' : children}</Button>
+    ? <Button size="sm" variant={variant} onClick={copy} aria-label={label} title={label}>{done ? <Check size={15} /> : <Send size={15} />}{done ? 'Đã chép' : children}</Button>
     : <button type="button" className={`ldp-copy${done ? ' is-done' : ''}`} onClick={copy} aria-label={label} title={label}>{done ? <Check size={15} /> : <Copy size={15} />}</button>;
 }
 
 const host = (url: string) => { try { return new URL(url).host; } catch { return url; } };
 
+/** Tiền viết gọn trên thẻ: 8.500.000 → 8,5 tr; 1.200.000.000 → 1,2 tỷ */
+const shortVnd = (n: number) => !n ? '' : n >= 1e9 ? `${+(n / 1e9).toFixed(2)} tỷ`.replace('.', ',') : n >= 1e6 ? `${+(n / 1e6).toFixed(1)} tr`.replace('.', ',') : n >= 1e3 ? `${Math.round(n / 1e3)}k` : `${n} đ`;
+
+/** Nhãn hạn: "TênMiền · còn 22 ngày" — đổi màu khi sắp hết / quá hạn. */
 function ExpiryChip({ expires, label = '', warn = 7 }: { expires: string; label?: string; warn?: number }) {
   const d = daysLeft(expires);
   if (d === null) return null;
   const tone = d < 0 ? 'is-over' : d <= warn ? 'is-soon' : '';
-  const date = vnDate(expires);
-  return <span className={`ldp-chip ${tone}`} title={`${label || 'Hạn'}: ${date}`}>{label ? `${label}: ` : ''}{d < 0 ? `quá hạn ${-d} ngày` : d === 0 ? 'hết hạn hôm nay' : `còn ${d} ngày`} · {date}</span>;
+  return (
+    <span className={`ldp-chip ${tone}`} title={`${label || 'Hạn'}: ${vnDate(expires)}`}>
+      {label && <>{label} · </>}{d < 0 ? `quá hạn ${-d} ngày` : d === 0 ? 'hết hạn hôm nay' : `còn ${d} ngày`}
+    </span>
+  );
 }
 
-/** Tên miền + hosting và thời gian làm web (chỉ web làm cho khách). */
-function ClientInfo({ x, onOpen, canEdit }: { x: LadiSite; onOpen: () => void; canEdit: boolean }) {
-  const { domain: dm, timeline: t } = x;
-  const late = !t.delivered && t.deadline ? daysLeft(t.deadline) : null;
-  const hasDomain = dm.name || dm.expires || dm.hostingExpires, hasTime = t.start || t.deadline || t.delivered;
+/** Một ô Báo giá / Hợp đồng / Hoá đơn: chấm trạng thái, số tiền gọn, số file. Bấm để mở. */
+function DocCell({ icon, label, status, amount, extra, files, onOpen }: {
+  icon: ReactNode; label: string; status: { label: string; short: string; tone: string }; amount: string; extra?: string; files: number; onOpen: () => void;
+}) {
+  const empty = status.tone === 'neutral' && !amount && !files;
   return (
-    <div className="ldp-client">
-      <div className="ldp-client__row">
-        <Globe size={14} aria-hidden="true" />
-        {hasDomain ? (
-          <span className="ldp-client__val">
-            {dm.name ? <a href={`https://${dm.name}`} target="_blank" rel="noopener noreferrer"><b>{dm.name}</b></a> : <b className="ldp-muted">Chưa ghi tên miền</b>}
-            {dm.provider && <small>{dm.provider}</small>}
-            <ExpiryChip expires={dm.expires} label="Tên miền" warn={30} />
-            <ExpiryChip expires={dm.hostingExpires} label="Hosting" warn={30} />
-          </span>
-        ) : <span className="ldp-client__val ldp-muted">Chưa có thông tin tên miền</span>}
-      </div>
-      <div className="ldp-client__row">
-        <CalendarClock size={14} aria-hidden="true" />
-        {hasTime ? (
-          <span className="ldp-client__val">
-            {t.start && <small>Bắt đầu {vnDate(t.start)}</small>}
-            {t.deadline && <small>Hạn bàn giao {vnDate(t.deadline)}</small>}
-            {t.delivered ? <span className="ldp-chip is-done">Đã bàn giao {vnDate(t.delivered)}</span>
-              : late !== null && <span className={`ldp-chip ${late < 0 ? 'is-over' : late <= 3 ? 'is-soon' : ''}`}>{late < 0 ? `Trễ ${-late} ngày` : late === 0 ? 'Bàn giao hôm nay' : `Còn ${late} ngày`}</span>}
-          </span>
-        ) : <span className="ldp-client__val ldp-muted">Chưa có thời gian làm</span>}
-      </div>
-      {canEdit && <button type="button" className="ldp-doc__add ldp-client__edit" onClick={onOpen}>Sửa</button>}
-    </div>
+    <button type="button" className={`ldp-cell ldp-cell--${status.tone}${empty ? ' is-empty' : ''}`} onClick={onOpen} title={`${label}: ${status.label}${extra ? ` · ${extra}` : ''}`}>
+      <span className="ldp-cell__head">{icon}{label}</span>
+      <span className="ldp-cell__status"><i aria-hidden="true" />{empty ? 'Chưa có' : status.short}</span>
+      <span className="ldp-cell__foot">
+        <b>{amount || '—'}</b>
+        {files > 0 && <small><Paperclip size={11} aria-hidden="true" />{files}</small>}
+      </span>
+    </button>
   );
 }
 
@@ -137,13 +104,16 @@ function SiteCard({ x, canEdit, onEdit, onDelete, onSwitch }: { x: LadiSite; can
   const client = x.kind === 'client';
   const [show, setShow] = useState(false);
   const st = LADI_STATUS[x.status];
+  const { domain: dm, timeline: t, invoice: inv } = x;
+  const late = !t.delivered && t.deadline ? daysLeft(t.deadline) : null;
+  const open = (tab: DocTab) => canEdit && onEdit(tab);
   return (
     <article className={`ldp-card ldp-card--${x.status} ldp-card--${x.kind}`}>
       <div className="ldp-card__head">
         <span className="ldp-card__mark" aria-hidden="true">{((x.client || x.name).replace(/\[[^\]]*\]/g, '').match(/[\p{L}\d]/u)?.[0] || 'L').toUpperCase()}</span>
         <div className="ldp-card__title">
           <b title={x.name}>{x.name}</b>
-          <small>{x.client || 'Chưa gắn khách hàng'}{x.owner ? ` · ${x.owner}` : ''}</small>
+          <small title={[x.client, x.owner].filter(Boolean).join(' · ')}>{x.client || 'Chưa gắn khách hàng'}{x.owner ? ` · ${x.owner}` : ''}</small>
         </div>
         <StatusBadge tone={st.tone}>{st.label}</StatusBadge>
         {canEdit && <ActionMenu actions={[
@@ -157,42 +127,54 @@ function SiteCard({ x, canEdit, onEdit, onDelete, onSwitch }: { x: LadiSite; can
         ]} />}
       </div>
 
-      <div className="ldp-row">
-        <span className="ldp-row__label">Link</span>
-        <a className="ldp-row__value ldp-link" href={x.url} target="_blank" rel="noopener noreferrer" title={x.url}>{host(x.url)}<ExternalLink size={13} aria-hidden="true" /></a>
-        <CopyBtn text={x.url} label="Sao chép link" />
+      <div className="ldp-access">
+        <div className="ldp-access__row">
+          <Link2 size={14} aria-hidden="true" />
+          <a className="ldp-link" href={x.url} target="_blank" rel="noopener noreferrer" title={x.url}>{host(x.url)}</a>
+          <CopyBtn text={x.url} label="Sao chép link" />
+        </div>
+        <div className="ldp-access__row">
+          <KeyRound size={14} aria-hidden="true" />
+          {x.password ? (
+            <>
+              <code className="ldp-pass">{show ? x.password : '•'.repeat(Math.min(10, Math.max(6, x.password.length)))}</code>
+              <button type="button" className="ldp-copy" onClick={() => setShow(s => !s)} aria-label={show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} title={show ? 'Ẩn' : 'Hiện'}>{show ? <EyeOff size={14} /> : <Eye size={14} />}</button>
+              <CopyBtn text={x.password} label="Sao chép mật khẩu" />
+            </>
+          ) : <span className="ldp-muted">Không có mật khẩu</span>}
+        </div>
       </div>
-      <div className="ldp-row">
-        <span className="ldp-row__label">Mật khẩu</span>
-        {x.password ? (
-          <>
-            <code className="ldp-row__value ldp-pass">{show ? x.password : '•'.repeat(Math.min(10, Math.max(6, x.password.length)))}</code>
-            <button type="button" className="ldp-copy" onClick={() => setShow(s => !s)} aria-label={show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} title={show ? 'Ẩn' : 'Hiện'}>{show ? <EyeOff size={15} /> : <Eye size={15} />}</button>
-            <CopyBtn text={x.password} label="Sao chép mật khẩu" />
-          </>
-        ) : <span className="ldp-row__value ldp-muted">Không đặt mật khẩu</span>}
-      </div>
 
-      {client && <ClientInfo x={x} onOpen={() => onEdit('domain')} canEdit={canEdit} />}
+      {client && (
+        <div className="ldp-facts">
+          {dm.name
+            ? <a className="ldp-fact" href={`https://${dm.name}`} target="_blank" rel="noopener noreferrer" title={dm.provider || dm.name}><Globe size={12} aria-hidden="true" />{dm.name}</a>
+            : canEdit && <button type="button" className="ldp-fact is-add" onClick={() => onEdit('domain')}><Plus size={12} />Tên miền</button>}
+          <ExpiryChip expires={dm.expires} label="Tên miền" warn={30} />
+          {dm.hostingExpires && (daysLeft(dm.hostingExpires) ?? 99) <= 30 && <ExpiryChip expires={dm.hostingExpires} label="Hosting" warn={30} />}
+          {t.delivered ? <span className="ldp-chip is-done" title={`Bàn giao ${vnDate(t.delivered)}`}>Đã bàn giao {vnDate(t.delivered).slice(0, 5)}</span>
+            : late !== null ? <span className={`ldp-chip ${late < 0 ? 'is-over' : late <= 3 ? 'is-soon' : ''}`} title={`Hạn bàn giao ${vnDate(t.deadline)}`}>{late < 0 ? `Trễ bàn giao ${-late} ngày` : `Bàn giao còn ${late} ngày`}</span>
+            : canEdit && !dm.name ? null : canEdit && <button type="button" className="ldp-fact is-add" onClick={() => onEdit('domain')}><Plus size={12} />Thời gian</button>}
+        </div>
+      )}
 
-      {client && <div className="ldp-docs">
-        <DocLine icon={<Receipt size={15} />} label="Báo giá" status={QUOTE_STATUS[x.quote.status]} detail={formatVnd(x.quote.amount)}
-          files={x.quote.files} link={x.quote.link} onOpen={() => onEdit('quote')} canEdit={canEdit} />
-        <DocLine icon={<FileSignature size={15} />} label="Hợp đồng" status={CONTRACT_STATUS[x.contract.status]} detail={[x.contract.number, formatVnd(x.contract.value)].filter(Boolean).join(' · ')}
-          files={x.contract.files} link={x.contract.link} onOpen={() => onEdit('contract')} canEdit={canEdit} />
-        <DocLine icon={<Banknote size={15} />} label="Hoá đơn" status={INVOICE_STATUS[x.invoice.status]}
-          detail={[x.invoice.number, x.invoice.amount ? (x.invoice.status === 'partial' ? `đã thu ${formatVnd(x.invoice.paid)} / ${formatVnd(x.invoice.amount)}` : formatVnd(x.invoice.amount)) : ''].filter(Boolean).join(' · ')}
-          files={x.invoice.files} link={x.invoice.link} onOpen={() => onEdit('invoice')} canEdit={canEdit} />
-      </div>}
+      {client && (
+        <div className="ldp-cells">
+          <DocCell icon={<Receipt size={13} />} label="Báo giá" status={QUOTE_STATUS[x.quote.status]} amount={shortVnd(x.quote.amount)} files={x.quote.files.length + (x.quote.link ? 1 : 0)} onOpen={() => open('quote')} />
+          <DocCell icon={<FileSignature size={13} />} label="Hợp đồng" status={CONTRACT_STATUS[x.contract.status]} amount={shortVnd(x.contract.value)} extra={x.contract.number} files={x.contract.files.length + (x.contract.link ? 1 : 0)} onOpen={() => open('contract')} />
+          <DocCell icon={<Banknote size={13} />} label="Hoá đơn" status={INVOICE_STATUS[inv.status]}
+            amount={inv.status === 'partial' && inv.amount ? `${shortVnd(inv.paid)}/${shortVnd(inv.amount)}` : shortVnd(inv.amount)} extra={inv.number} files={inv.files.length + (inv.link ? 1 : 0)} onOpen={() => open('invoice')} />
+        </div>
+      )}
 
-      {x.note && <p className="ldp-card__note">{x.note}</p>}
+      {x.note && <p className="ldp-card__note" title={x.note}>{x.note}</p>}
 
       <div className="ldp-card__foot">
-        <span className="ldp-card__meta">
+        <small className="ldp-card__time">
           {!client && <ExpiryChip expires={x.expires} label="Hạn chạy" />}
-          <small>Cập nhật {timeAgo(x.updatedAt)}{x.updatedBy ? ` · ${x.updatedBy}` : ''}</small>
-        </span>
-        <CopyBtn text={shareText(x)} label="Sao chép tên, link và mật khẩu để gửi" variant="secondary">Sao chép để gửi</CopyBtn>
+          <span>{timeAgo(x.updatedAt)}{x.updatedBy ? ` · ${x.updatedBy}` : ''}</span>
+        </small>
+        <CopyBtn text={shareText(x)} label="Sao chép tên, link và mật khẩu để gửi" variant="secondary">Gửi khách</CopyBtn>
       </div>
     </article>
   );
@@ -580,15 +562,14 @@ export function LadiSitesScreen() {
             </button>
           ))}
         </div>
-        {canEdit && (
-          <div className="ldp-top__actions">
-            <Button variant="secondary" onClick={() => setPasting(true)}><ClipboardPaste size={16} />Dán nhanh từ tin nhắn</Button>
-            <Button variant="primary" onClick={() => { setFormErr(''); setEditing({ id: '', value: { ...emptyLadi(), kind }, tab: 'info' }); }}><Plus size={16} />{isClient ? 'Thêm web khách' : 'Thêm landing'}</Button>
-          </div>
-        )}
       </div>
 
-      <SearchBar value={q} onChange={setQ} placeholder={isClient ? 'Tìm theo tên, link, tên miền, khách hàng, số HĐ / hoá đơn…' : 'Tìm theo tên, link, khách hàng, ghi chú…'}>
+      <SearchBar value={q} onChange={setQ} actions={canEdit ? (
+        <>
+          <Button variant="secondary" onClick={() => setPasting(true)}><ClipboardPaste size={16} />Dán nhanh</Button>
+          <Button variant="primary" onClick={() => { setFormErr(''); setEditing({ id: '', value: { ...emptyLadi(), kind }, tab: 'info' }); }}><Plus size={16} />{isClient ? 'Thêm web khách' : 'Thêm landing'}</Button>
+        </>
+      ) : undefined} placeholder={isClient ? 'Tìm theo tên, link, tên miền, khách hàng, số HĐ / hoá đơn…' : 'Tìm theo tên, link, khách hàng, ghi chú…'}>
         {clients.length > 0 && <select value={client} onChange={e => setClient(e.target.value)} aria-label="Khách hàng"><option value="">Mọi khách hàng</option>{clients.map(c => <option key={c}>{c}</option>)}</select>}
         {owners.length > 0 && <select value={owner} onChange={e => setOwner(e.target.value)} aria-label="Người phụ trách"><option value="">Mọi người phụ trách</option>{owners.map(c => <option key={c}>{c}</option>)}</select>}
         {(q || status || client || owner) && <Button size="sm" variant="ghost" onClick={() => { setQ(''); setStatus(''); setClient(''); setOwner(''); }}><X size={14} />Bỏ lọc</Button>}

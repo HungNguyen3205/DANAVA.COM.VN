@@ -20,26 +20,26 @@ export const LADI_KIND = {
 export type LadiKind = keyof typeof LADI_KIND;
 
 export const INVOICE_STATUS = {
-  none: { label: 'Chưa xuất hoá đơn', tone: 'neutral' },
-  unpaid: { label: 'Chưa thanh toán', tone: 'danger' },
-  partial: { label: 'Đã thu một phần', tone: 'warning' },
-  paid: { label: 'Đã thanh toán đủ', tone: 'success' }
+  none: { label: 'Chưa xuất hoá đơn', short: 'Chưa xuất', tone: 'neutral' },
+  unpaid: { label: 'Chưa thanh toán', short: 'Chưa trả', tone: 'danger' },
+  partial: { label: 'Đã thu một phần', short: 'Thu 1 phần', tone: 'warning' },
+  paid: { label: 'Đã thanh toán đủ', short: 'Đã thu đủ', tone: 'success' }
 } as const;
 export type InvoiceStatus = keyof typeof INVOICE_STATUS;
 
 export const QUOTE_STATUS = {
-  none: { label: 'Chưa báo giá', tone: 'neutral' },
-  sent: { label: 'Đã gửi báo giá', tone: 'info' },
-  approved: { label: 'Khách đã duyệt', tone: 'success' },
-  rejected: { label: 'Khách từ chối', tone: 'danger' }
+  none: { label: 'Chưa báo giá', short: 'Chưa có', tone: 'neutral' },
+  sent: { label: 'Đã gửi báo giá', short: 'Đã gửi', tone: 'info' },
+  approved: { label: 'Khách đã duyệt', short: 'Đã duyệt', tone: 'success' },
+  rejected: { label: 'Khách từ chối', short: 'Từ chối', tone: 'danger' }
 } as const;
 export type QuoteStatus = keyof typeof QUOTE_STATUS;
 
 export const CONTRACT_STATUS = {
-  none: { label: 'Chưa có hợp đồng', tone: 'neutral' },
-  drafting: { label: 'Đang soạn', tone: 'warning' },
-  sent: { label: 'Đã gửi khách', tone: 'info' },
-  signed: { label: 'Đã ký', tone: 'success' }
+  none: { label: 'Chưa có hợp đồng', short: 'Chưa có', tone: 'neutral' },
+  drafting: { label: 'Đang soạn', short: 'Đang soạn', tone: 'warning' },
+  sent: { label: 'Đã gửi khách', short: 'Đã gửi', tone: 'info' },
+  signed: { label: 'Đã ký', short: 'Đã ký', tone: 'success' }
 } as const;
 export type ContractStatus = keyof typeof CONTRACT_STATUS;
 
