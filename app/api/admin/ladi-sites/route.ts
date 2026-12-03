@@ -2,14 +2,16 @@ import { NextResponse } from 'next/server';
 import { requirePermission, actorOf } from '@/lib/auth';
 import { logAction } from '@/lib/database';
 import { cleanLadi, type LadiInput } from '@/lib/ladi-sites';
-import { addLadiSites, deleteLadiSite, listLadiSites, updateLadiSite } from '@/lib/ladi-sites-db';
+import { addLadiSites, deleteLadiSite, getLadiSite, listLadiSites, updateLadiSite } from '@/lib/ladi-sites-db';
+import { fileIds, removeLadiFiles } from '@/lib/ladi-files';
 
 /**
  * Sổ landing LadiPage (Quản trị → Tài nguyên → Landing LadiPage). Dữ liệu nội bộ có mật khẩu: không bao giờ lưu cache.
  * GET                 → { items }
  * POST { items: [] }  → thêm một hoặc nhiều landing (dán nhanh từ tin nhắn)
  * PUT  { id, item }   → sửa
- * DELETE ?id=         → xoá
+ * DELETE ?id=         → xoá (kèm file báo giá / hợp đồng)
+ * File đính kèm: ./files/route.ts
  * Nhật ký thao tác chỉ ghi tên / link, không ghi mật khẩu.
  */
 export const runtime = 'nodejs';
@@ -43,7 +45,7 @@ export async function POST(req: Request) {
 }
 
 export async function PUT(req: Request) {
-  if (Number(req.headers.get('content-length') || 0) > 20_000) return new Response(null, { status: 413 });
+  if (Number(req.headers.get('content-length') || 0) > 60_000) return new Response(null, { status: 413 });
   const user = await requirePermission(req, 'content.draft', true);
   if (user instanceof Response) return user;
   let v: { id?: unknown; item?: unknown };
@@ -51,8 +53,12 @@ export async function PUT(req: Request) {
   if (typeof v.id !== 'string') return bad('Thiếu mã landing.');
   const x = cleanLadi(v.item);
   if (typeof x === 'string') return bad(x);
-  const item = await updateLadiSite(v.id, x, user.name);
-  if (!item) return bad('Không tìm thấy landing này (có thể đã bị xoá).', 404);
+  const before = await getLadiSite(v.id);
+  const item = before && await updateLadiSite(v.id, x, user.name);
+  if (!before || !item) return bad('Không tìm thấy landing này (có thể đã bị xoá).', 404);
+  // File đã gỡ khỏi báo giá / hợp đồng → xoá khỏi ổ đĩa
+  const keep = new Set(fileIds(item));
+  await removeLadiFiles(fileIds(before).filter(f => !keep.has(f)));
   await logAction(actorOf(user), 'sua-landing-ladi', item.name, item.url);
   return NextResponse.json({ item }, { headers: noStore });
 }
@@ -61,7 +67,9 @@ export async function DELETE(req: Request) {
   const user = await requirePermission(req, 'content.draft', true);
   if (user instanceof Response) return user;
   const id = new URL(req.url).searchParams.get('id') || '';
-  if (!(await deleteLadiSite(id))) return bad('Không tìm thấy landing này.', 404);
+  const before = await getLadiSite(id);
+  if (!before || !(await deleteLadiSite(id))) return bad('Không tìm thấy landing này.', 404);
+  await removeLadiFiles(fileIds(before));
   await logAction(actorOf(user), 'xoa-landing-ladi', id);
   return NextResponse.json({ ok: true }, { headers: noStore });
 }

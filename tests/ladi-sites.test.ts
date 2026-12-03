@@ -28,3 +28,20 @@ test('kiểm tra dữ liệu landing', () => {
   assert.equal(daysLeft(''), null);
   assert.ok((daysLeft('2000-01-01') ?? 0) < 0);
 });
+
+test('báo giá & hợp đồng: làm sạch dữ liệu, dòng cũ đủ trường', async () => {
+  const { withDocs } = await import('../lib/ladi-sites.ts');
+  const ok = cleanLadi({
+    url: 'a.ladi.site',
+    quote: { status: 'approved', amount: 12500000.4, date: '2026-12-01', link: 'drive.google.com/x', files: [{ id: 'a'.repeat(32) + '.pdf', name: ' Bao gia.pdf ', size: 1000, at: 1 }] },
+    contract: { status: 'signed', number: ' 012/HĐ ', value: -5, date: 'x' }
+  });
+  assert.ok(typeof ok !== 'string');
+  assert.deepEqual(ok.quote, { status: 'approved', amount: 12500000, date: '2026-12-01', link: 'https://drive.google.com/x', files: [{ id: 'a'.repeat(32) + '.pdf', name: 'Bao gia.pdf', size: 1000, at: 1 }] });
+  assert.deepEqual(ok.contract, { status: 'signed', number: '012/HĐ', value: 0, date: '', link: '', files: [] });
+  assert.equal(typeof cleanLadi({ url: 'a.ladi.site', quote: { files: [{ id: '../../etc/passwd', name: 'x' }] } }), 'string');
+  assert.equal(typeof cleanLadi({ url: 'a.ladi.site', contract: { link: 'javascript:alert(1)' } }), 'string');
+  const old = withDocs({ name: 'x' });
+  assert.equal(old.quote.status, 'none');
+  assert.deepEqual(old.contract.files, []);
+});

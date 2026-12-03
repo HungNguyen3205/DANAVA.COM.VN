@@ -3,14 +3,18 @@
  * Tài nguyên → Landing LadiPage: sổ quản lý mọi landing làm trên LadiPage (link + mật khẩu xem trước).
  *  - Thẻ từng landing: mở link, sao chép link / mật khẩu, "Sao chép để gửi" (link + mật khẩu một lần), hạn chạy.
  *  - Dán nhanh: dán cả đoạn chat Zalo/Messenger → tự tách link và mật khẩu, xem lại rồi lưu một lần.
- *  - Lọc theo trạng thái, khách hàng, người phụ trách; tìm không dấu.
+ *  - Báo giá & hợp đồng của từng landing: trạng thái, số tiền, ngày, link Drive và file đính kèm (riêng tư, ./files API).
+ *  - Lọc theo trạng thái, khách hàng, người phụ trách, landing chưa ký hợp đồng; tìm không dấu.
  * Dữ liệu ở API /api/admin/ladi-sites/ (bảng ladi_sites), không nằm trong nội dung website công khai.
  */
-import { Check, ClipboardPaste, Copy, ExternalLink, Eye, EyeOff, KeyRound, Pencil, Plus, Send, Trash2, X } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { LADI_STATUS, daysLeft, emptyLadi, nameFromUrl, normalizeUrl, parsePasted, shareText, type LadiInput, type LadiSite, type LadiStatus } from '@/lib/ladi-sites';
+import { Check, ClipboardPaste, Copy, Download, ExternalLink, Eye, EyeOff, FileSignature, KeyRound, Link2, Paperclip, Pencil, Plus, Receipt, Send, Trash2, Upload, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  CONTRACT_STATUS, LADI_FILE_ACCEPT, LADI_FILE_MAX, LADI_FILES_PER_DOC, LADI_STATUS, QUOTE_STATUS, daysLeft, emptyLadi, formatVnd, nameFromUrl, normalizeUrl, parsePasted, shareText,
+  type ContractStatus, type LadiContract, type LadiFile, type LadiInput, type LadiQuote, type LadiSite, type LadiStatus, type QuoteStatus
+} from '@/lib/ladi-sites';
 import { csrfToken, timeAgo } from '../adminData';
-import { ActionMenu, Button, Modal, StatusBadge, ask } from './kit';
+import { ActionMenu, Button, Modal, StatusBadge, TabBar, ask } from './kit';
 import { Empty, ErrorBox, Loading, SearchBar, matches, useCan, usePaged } from './ui';
 
 async function call<T>(method: string, body?: unknown, query = ''): Promise<T> {
@@ -22,6 +26,47 @@ async function call<T>(method: string, body?: unknown, query = ''): Promise<T> {
   const out = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(out.error || (r.status === 403 ? 'Bạn không có quyền thao tác này.' : 'Không kết nối được máy chủ.'));
   return out as T;
+}
+
+const fileUrl = (f: LadiFile, download = false) => `/api/admin/ladi-sites/files/?id=${f.id}&name=${encodeURIComponent(f.name)}${download ? '&download=1' : ''}`;
+const fileSize = (n: number) => n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+const fileExt = (name: string) => (name.split('.').pop() || '').toUpperCase().slice(0, 4);
+
+async function uploadFile(file: File): Promise<LadiFile> {
+  if (file.size > LADI_FILE_MAX) throw new Error(`"${file.name}" lớn hơn 15 MB.`);
+  const r = await fetch('/api/admin/ladi-sites/files/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/octet-stream', 'x-csrf-token': await csrfToken(), 'x-file-name': encodeURIComponent(file.name) },
+    body: file
+  });
+  const out = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(`"${file.name}": ${out.error || (r.status === 413 ? 'File tối đa 15 MB.' : 'Không tải lên được.')}`);
+  return out.file as LadiFile;
+}
+
+type DocTab = 'info' | 'quote' | 'contract';
+
+/** Một dòng Báo giá / Hợp đồng trên thẻ landing. */
+function DocLine({ icon, label, status, detail, files, link, onOpen, canEdit }: {
+  icon: ReactNode; label: string; status: { label: string; tone: 'neutral' | 'info' | 'success' | 'danger' | 'warning' }; detail: string; files: LadiFile[]; link: string; onOpen: () => void; canEdit: boolean;
+}) {
+  const empty = status.tone === 'neutral' && !files.length && !link && !detail;
+  return (
+    <div className={`ldp-doc${empty ? ' is-empty' : ''}`}>
+      <span className="ldp-doc__icon" aria-hidden="true">{icon}</span>
+      <div className="ldp-doc__main">
+        <span className="ldp-doc__top"><b>{label}</b>{!empty && <StatusBadge tone={status.tone}>{status.label}</StatusBadge>}{detail && <em>{detail}</em>}</span>
+        {(files.length > 0 || link) && (
+          <span className="ldp-doc__files">
+            {files.slice(0, 3).map(f => <a key={f.id} href={fileUrl(f)} target="_blank" rel="noopener" title={`${f.name} · ${fileSize(f.size)}`}><Paperclip size={12} aria-hidden="true" />{f.name}</a>)}
+            {files.length > 3 && <button type="button" onClick={onOpen}>+{files.length - 3} file</button>}
+            {link && <a href={link} target="_blank" rel="noopener noreferrer" title={link}><Link2 size={12} aria-hidden="true" />Link</a>}
+          </span>
+        )}
+      </div>
+      {canEdit && <button type="button" className="ldp-doc__add" onClick={onOpen}>{empty ? <><Plus size={13} />Thêm</> : 'Sửa'}</button>}
+    </div>
+  );
 }
 
 /** Nút sao chép: đổi thành dấu tích 1,5 giây sau khi chép. */
@@ -48,20 +93,22 @@ function ExpiryChip({ expires }: { expires: string }) {
   return <span className={`ldp-chip ${tone}`} title={`Hạn: ${date}`}>{d < 0 ? `Quá hạn ${-d} ngày` : d === 0 ? 'Hết hạn hôm nay' : `Còn ${d} ngày`} · {date}</span>;
 }
 
-function SiteCard({ x, canEdit, onEdit, onDelete }: { x: LadiSite; canEdit: boolean; onEdit: () => void; onDelete: () => void }) {
+function SiteCard({ x, canEdit, onEdit, onDelete }: { x: LadiSite; canEdit: boolean; onEdit: (tab?: DocTab) => void; onDelete: () => void }) {
   const [show, setShow] = useState(false);
   const st = LADI_STATUS[x.status];
   return (
     <article className={`ldp-card ldp-card--${x.status}`}>
       <div className="ldp-card__head">
-        <span className="ldp-card__mark" aria-hidden="true">{(x.client || x.name).trim().charAt(0).toUpperCase() || 'L'}</span>
+        <span className="ldp-card__mark" aria-hidden="true">{((x.client || x.name).replace(/\[[^\]]*\]/g, '').match(/[\p{L}\d]/u)?.[0] || 'L').toUpperCase()}</span>
         <div className="ldp-card__title">
           <b title={x.name}>{x.name}</b>
           <small>{x.client || 'Chưa gắn khách hàng'}{x.owner ? ` · ${x.owner}` : ''}</small>
         </div>
         <StatusBadge tone={st.tone}>{st.label}</StatusBadge>
         {canEdit && <ActionMenu actions={[
-          { label: 'Sửa thông tin', icon: <Pencil size={15} />, onSelect: onEdit },
+          { label: 'Sửa thông tin', icon: <Pencil size={15} />, onSelect: () => onEdit('info') },
+          { label: 'Báo giá', icon: <Receipt size={15} />, onSelect: () => onEdit('quote') },
+          { label: 'Hợp đồng', icon: <FileSignature size={15} />, onSelect: () => onEdit('contract') },
           { label: 'Xoá khỏi sổ', icon: <Trash2 size={15} />, onSelect: onDelete, danger: true }
         ]} />}
       </div>
@@ -82,6 +129,13 @@ function SiteCard({ x, canEdit, onEdit, onDelete }: { x: LadiSite; canEdit: bool
         ) : <span className="ldp-row__value ldp-muted">Không đặt mật khẩu</span>}
       </div>
 
+      <div className="ldp-docs">
+        <DocLine icon={<Receipt size={15} />} label="Báo giá" status={QUOTE_STATUS[x.quote.status]} detail={formatVnd(x.quote.amount)}
+          files={x.quote.files} link={x.quote.link} onOpen={() => onEdit('quote')} canEdit={canEdit} />
+        <DocLine icon={<FileSignature size={15} />} label="Hợp đồng" status={CONTRACT_STATUS[x.contract.status]} detail={[x.contract.number, formatVnd(x.contract.value)].filter(Boolean).join(' · ')}
+          files={x.contract.files} link={x.contract.link} onOpen={() => onEdit('contract')} canEdit={canEdit} />
+      </div>
+
       {x.note && <p className="ldp-card__note">{x.note}</p>}
 
       <div className="ldp-card__foot">
@@ -98,6 +152,101 @@ function SiteCard({ x, canEdit, onEdit, onDelete }: { x: LadiSite; canEdit: bool
 /** Ô nhập dùng chung trong hộp thoại. */
 function Field({ label, children, wide, hint }: { label: string; children: ReactNode; wide?: boolean; hint?: string }) {
   return <label className={`ldp-field${wide ? ' ldp-field--wide' : ''}`}><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>;
+}
+
+/** Ô nhập tiền VNĐ: hiện dấu chấm phân cách, lưu số nguyên. */
+function MoneyInput({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+  return (
+    <span className="ldp-money">
+      <input inputMode="numeric" value={value ? value.toLocaleString('vi-VN') : ''} placeholder="0"
+        onChange={e => { const n = Number(e.target.value.replace(/\D/g, '').slice(0, 13)); onChange(Number.isFinite(n) ? n : 0); }} />
+      <span>đ</span>
+    </span>
+  );
+}
+
+/** Khu thả file: kéo thả hoặc bấm chọn; tải lên ngay, hiện danh sách file đã đính kèm. */
+function FileDrop({ files, onChange, what }: { files: LadiFile[]; onChange: (f: LadiFile[]) => void; what: string }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(0), [err, setErr] = useState(''), [over, setOver] = useState(false);
+  const latest = useRef(files);
+  latest.current = files;
+  const add = async (list: FileList | null) => {
+    if (!list?.length) return;
+    const room = LADI_FILES_PER_DOC - latest.current.length;
+    const picked = [...list].slice(0, Math.max(0, room));
+    setErr(list.length > room ? `Mỗi mục tối đa ${LADI_FILES_PER_DOC} file.` : '');
+    for (const f of picked) {
+      setBusy(b => b + 1);
+      try { const up = await uploadFile(f); onChange([...latest.current, up]); latest.current = [...latest.current, up]; }
+      catch (e) { setErr(e instanceof Error ? e.message : 'Không tải lên được.'); }
+      setBusy(b => b - 1);
+    }
+  };
+  return (
+    <div className="ldp-files">
+      <div className={`ldp-drop${over ? ' is-over' : ''}`} role="button" tabIndex={0}
+        onClick={() => input.current?.click()} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.current?.click(); } }}
+        onDragOver={e => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
+        onDrop={e => { e.preventDefault(); setOver(false); add(e.dataTransfer.files); }}>
+        <Upload size={20} aria-hidden="true" />
+        <b>{busy ? `Đang tải lên ${busy} file…` : `Kéo thả file ${what} vào đây`}</b>
+        <small>hoặc bấm để chọn · PDF, Word, Excel, ảnh, ZIP · tối đa 15 MB/file</small>
+        <input ref={input} type="file" multiple accept={LADI_FILE_ACCEPT} hidden onChange={e => { add(e.target.files); e.target.value = ''; }} />
+      </div>
+      {files.length > 0 && (
+        <ul className="ldp-filelist">
+          {files.map(f => (
+            <li key={f.id}>
+              <span className="ldp-filelist__ext">{fileExt(f.name)}</span>
+              <a href={fileUrl(f)} target="_blank" rel="noopener" className="ldp-filelist__name" title={f.name}>{f.name}</a>
+              <small>{fileSize(f.size)}</small>
+              <a className="ldp-copy" href={fileUrl(f, true)} aria-label={`Tải ${f.name}`} title="Tải về"><Download size={15} /></a>
+              <button type="button" className="ldp-copy" aria-label={`Gỡ ${f.name}`} title="Gỡ file" onClick={() => onChange(files.filter(y => y.id !== f.id))}><X size={15} /></button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {err && <p className="ldp-err" role="alert">{err}</p>}
+    </div>
+  );
+}
+
+function QuoteForm({ value, set }: { value: LadiQuote; set: (p: Partial<LadiQuote>) => void }) {
+  return (
+    <div className="ldp-form">
+      <Field label="Trạng thái báo giá">
+        <select value={value.status} onChange={e => set({ status: e.target.value as QuoteStatus })}>
+          {(Object.keys(QUOTE_STATUS) as QuoteStatus[]).map(k => <option key={k} value={k}>{QUOTE_STATUS[k].label}</option>)}
+        </select>
+      </Field>
+      <Field label="Tổng báo giá"><MoneyInput value={value.amount} onChange={amount => set({ amount })} /></Field>
+      <Field label="Ngày gửi báo giá"><input type="date" value={value.date} onChange={e => set({ date: e.target.value })} /></Field>
+      <Field label="Link báo giá (Google Drive, Sheet…)">
+        <input value={value.link} maxLength={500} inputMode="url" placeholder="https://drive.google.com/…" onChange={e => set({ link: e.target.value })} />
+      </Field>
+      <div className="ldp-field ldp-field--wide"><span>File báo giá</span><FileDrop files={value.files} onChange={files => set({ files })} what="báo giá" /></div>
+    </div>
+  );
+}
+
+function ContractForm({ value, set }: { value: LadiContract; set: (p: Partial<LadiContract>) => void }) {
+  return (
+    <div className="ldp-form">
+      <Field label="Trạng thái hợp đồng">
+        <select value={value.status} onChange={e => set({ status: e.target.value as ContractStatus })}>
+          {(Object.keys(CONTRACT_STATUS) as ContractStatus[]).map(k => <option key={k} value={k}>{CONTRACT_STATUS[k].label}</option>)}
+        </select>
+      </Field>
+      <Field label="Số hợp đồng"><input value={value.number} maxLength={60} placeholder="vd. 012/2026/HĐ-DANAVA" onChange={e => set({ number: e.target.value })} /></Field>
+      <Field label="Giá trị hợp đồng"><MoneyInput value={value.value} onChange={v => set({ value: v })} /></Field>
+      <Field label="Ngày ký"><input type="date" value={value.date} onChange={e => set({ date: e.target.value })} /></Field>
+      <Field label="Link hợp đồng (Google Drive…)" wide>
+        <input value={value.link} maxLength={500} inputMode="url" placeholder="https://drive.google.com/…" onChange={e => set({ link: e.target.value })} />
+      </Field>
+      <div className="ldp-field ldp-field--wide"><span>File hợp đồng (bản scan đã ký, phụ lục…)</span><FileDrop files={value.files} onChange={files => set({ files })} what="hợp đồng" /></div>
+    </div>
+  );
 }
 
 function SiteForm({ value, set, clients, owners }: { value: LadiInput; set: (p: Partial<LadiInput>) => void; clients: string[]; owners: string[] }) {
@@ -210,7 +359,7 @@ export function LadiSitesScreen() {
   const [items, setItems] = useState<LadiSite[] | null>(null);
   const [loadErr, setLoadErr] = useState('');
   const [q, setQ] = useState(''), [status, setStatus] = useState(''), [client, setClient] = useState(''), [owner, setOwner] = useState('');
-  const [editing, setEditing] = useState<{ id: string; value: LadiInput } | null>(null);
+  const [editing, setEditing] = useState<{ id: string; value: LadiInput; tab: DocTab } | null>(null);
   const [saving, setSaving] = useState(false), [formErr, setFormErr] = useState('');
   const [pasting, setPasting] = useState(false);
 
@@ -224,12 +373,14 @@ export function LadiSitesScreen() {
   const uniq = (k: 'client' | 'owner') => [...new Set(all.map(x => x[k]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
   const clients = useMemo(() => uniq('client'), [all]); // eslint-disable-line react-hooks/exhaustive-deps
   const owners = useMemo(() => uniq('owner'), [all]); // eslint-disable-line react-hooks/exhaustive-deps
+  const noContract = all.filter(x => (x.status === 'live' || x.status === 'draft') && x.contract.status !== 'signed');
+  const signedTotal = all.reduce((n, x) => n + (x.contract.status === 'signed' ? x.contract.value : 0), 0);
   const soon = all.filter(x => { const d = daysLeft(x.expires); return x.status === 'live' && d !== null && d <= 7; });
   const counts = Object.fromEntries((Object.keys(LADI_STATUS) as LadiStatus[]).map(k => [k, all.filter(x => x.status === k).length])) as Record<LadiStatus, number>;
 
   const shown = all.filter(x =>
-    (status === 'soon' ? soon.includes(x) : !status || x.status === status) && (!client || x.client === client) && (!owner || x.owner === owner) &&
-    matches(q, x.name, x.url, x.client, x.owner, x.note));
+    (status === 'soon' ? soon.includes(x) : status === 'nocontract' ? noContract.includes(x) : !status || x.status === status) && (!client || x.client === client) && (!owner || x.owner === owner) &&
+    matches(q, x.name, x.url, x.client, x.owner, x.note, x.contract.number));
   const { slice, pager, reset } = usePaged(shown, 24);
   useEffect(reset, [q, status, client, owner]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -263,6 +414,7 @@ export function LadiSitesScreen() {
     { id: 'draft', label: 'Đang làm', n: counts.draft, tone: 'amber' },
     { id: 'paused', label: 'Tạm dừng', n: counts.paused },
     { id: 'ended', label: 'Đã kết thúc', n: counts.ended },
+    ...(noContract.length ? [{ id: 'nocontract', label: 'Chưa ký hợp đồng', n: noContract.length, tone: 'amber' }] : []),
     ...(soon.length ? [{ id: 'soon', label: 'Sắp / đã hết hạn', n: soon.length, tone: 'red' }] : [])
   ];
 
@@ -276,10 +428,11 @@ export function LadiSitesScreen() {
             </button>
           ))}
         </div>
+        {signedTotal > 0 && <span className="ldp-total" title="Tổng giá trị các hợp đồng đã ký trong sổ">Hợp đồng đã ký: <b>{formatVnd(signedTotal)}</b></span>}
         {canEdit && (
           <div className="ldp-top__actions">
             <Button variant="secondary" onClick={() => setPasting(true)}><ClipboardPaste size={16} />Dán nhanh từ tin nhắn</Button>
-            <Button variant="primary" onClick={() => { setFormErr(''); setEditing({ id: '', value: emptyLadi() }); }}><Plus size={16} />Thêm landing</Button>
+            <Button variant="primary" onClick={() => { setFormErr(''); setEditing({ id: '', value: emptyLadi(), tab: 'info' }); }}><Plus size={16} />Thêm landing</Button>
           </div>
         )}
       </div>
@@ -299,15 +452,25 @@ export function LadiSitesScreen() {
       ) : (
         <>
           <div className="ldp-grid">
-            {slice.map(x => <SiteCard key={x.id} x={x} canEdit={canEdit} onEdit={() => { setFormErr(''); setEditing({ id: x.id, value: { name: x.name, url: x.url, password: x.password, client: x.client, owner: x.owner, status: x.status, expires: x.expires, note: x.note } }); }} onDelete={() => remove(x)} />)}
+            {slice.map(x => <SiteCard key={x.id} x={x} canEdit={canEdit} onEdit={tab => { setFormErr(''); setEditing({ id: x.id, tab: tab || 'info', value: { name: x.name, url: x.url, password: x.password, client: x.client, owner: x.owner, status: x.status, expires: x.expires, note: x.note, quote: x.quote, contract: x.contract } }); }} onDelete={() => remove(x)} />)}
           </div>
           {pager}
         </>
       )}
 
-      <Modal open={!!editing} onOpenChange={o => { if (!o) setEditing(null); }} size="lg" title={editing?.id ? 'Sửa landing' : 'Thêm landing'}
+      <Modal open={!!editing} onOpenChange={o => { if (!o) setEditing(null); }} size="lg" title={editing?.id ? `Sửa: ${editing.value.name || 'landing'}` : 'Thêm landing'}
         footer={<><Button variant="ghost" onClick={() => setEditing(null)}>Huỷ</Button><Button variant="primary" loading={saving} disabled={!editing?.value.url.trim()} onClick={save}>{editing?.id ? 'Lưu thay đổi' : 'Thêm vào sổ'}</Button></>}>
-        {editing && <SiteForm value={editing.value} set={p => setEditing(e => e && { ...e, value: { ...e.value, ...p } })} clients={clients} owners={owners} />}
+        {editing && (
+          <>
+            <TabBar size="sm" label="Phần thông tin" value={editing.tab} onChange={tab => setEditing(e => e && { ...e, tab: tab as DocTab })}
+              tabs={[{ id: 'info', label: 'Thông tin landing' }, { id: 'quote', label: 'Báo giá', count: editing.value.quote.files.length || undefined }, { id: 'contract', label: 'Hợp đồng', count: editing.value.contract.files.length || undefined }]} />
+            <div className="ldp-tabbody">
+              {editing.tab === 'info' && <SiteForm value={editing.value} set={p => setEditing(e => e && { ...e, value: { ...e.value, ...p } })} clients={clients} owners={owners} />}
+              {editing.tab === 'quote' && <QuoteForm value={editing.value.quote} set={p => setEditing(e => e && { ...e, value: { ...e.value, quote: { ...e.value.quote, ...p } } })} />}
+              {editing.tab === 'contract' && <ContractForm value={editing.value.contract} set={p => setEditing(e => e && { ...e, value: { ...e.value, contract: { ...e.value.contract, ...p } } })} />}
+            </div>
+          </>
+        )}
         {formErr && <p className="ldp-err" role="alert">{formErr}</p>}
       </Modal>
 

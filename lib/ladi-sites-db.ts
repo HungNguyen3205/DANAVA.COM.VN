@@ -4,7 +4,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { db } from './database.ts';
-import { LADI_MAX, type LadiInput, type LadiSite } from './ladi-sites.ts';
+import { LADI_MAX, withDocs, type LadiInput, type LadiSite } from './ladi-sites.ts';
 
 /** Bảng tạo bởi migration 5; tạo lại ở đây cho server đang chạy từ trước khi có migration. */
 async function sql() {
@@ -16,7 +16,7 @@ async function sql() {
 }
 
 type Row = { id: string; json: string; created_at: number; updated_at: number; updated_by: string | null };
-const toSite = (r: Row): LadiSite => ({ ...(JSON.parse(r.json) as LadiInput), id: r.id, createdAt: Number(r.created_at), updatedAt: Number(r.updated_at), updatedBy: r.updated_by || '' });
+const toSite = (r: Row): LadiSite => ({ ...withDocs(JSON.parse(r.json) as LadiInput), id: r.id, createdAt: Number(r.created_at), updatedAt: Number(r.updated_at), updatedBy: r.updated_by || '' });
 
 export async function listLadiSites(): Promise<LadiSite[]> {
   const rows = await (await sql()).all<Row>('SELECT id, json, created_at, updated_at, updated_by FROM ladi_sites ORDER BY updated_at DESC');
@@ -40,6 +40,11 @@ export async function addLadiSites(items: LadiInput[], by: string): Promise<Ladi
     }
     return out;
   });
+}
+
+export async function getLadiSite(id: string): Promise<LadiSite | null> {
+  const row = await (await sql()).get<Row>('SELECT id, json, created_at, updated_at, updated_by FROM ladi_sites WHERE id=?', [id]);
+  return row ? toSite(row) : null;
 }
 
 export async function updateLadiSite(id: string, x: LadiInput, by: string): Promise<LadiSite | null> {

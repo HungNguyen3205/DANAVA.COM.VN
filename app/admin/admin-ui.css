@@ -1296,3 +1296,40 @@ a.ax-kpi:hover { border-color: var(--ax-border-strong); box-shadow: var(--ax-sha
   .ax-scope .ldp-top__actions, .ax-scope .ldp-top__actions .ax-btn { width: 100%; }
 }
 .ax-scope .ldp-card__foot > .ax-btn { flex: none; margin-left: auto; }
+/* Báo giá & hợp đồng */
+.ax-scope .ldp-total { margin-left: auto; margin-right: var(--s2); color: var(--ax-muted); font-size: 13px; }
+.ax-scope .ldp-total b { color: var(--ax-success); font-size: 14.5px; }
+.ax-scope .ldp-docs { display: grid; gap: 6px; }
+.ax-scope .ldp-doc { display: flex; align-items: flex-start; gap: 10px; padding: 9px 10px; border: 1px solid var(--ax-border); border-radius: 10px; }
+.ax-scope .ldp-doc.is-empty { border-style: dashed; background: none; }
+.ax-scope .ldp-doc.is-empty .ldp-doc__top b { color: var(--ax-muted); font-weight: 600; }
+.ax-scope .ldp-doc__icon { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--ax-info-bg); color: var(--ax-info); }
+.ax-scope .ldp-doc.is-empty .ldp-doc__icon { background: var(--ax-surface-2); color: var(--ax-muted); }
+.ax-scope .ldp-doc__main { flex: 1; min-width: 0; display: grid; gap: 5px; }
+.ax-scope .ldp-doc__top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 28px; font-size: 13px; }
+.ax-scope .ldp-doc__top b { color: var(--ax-text); }
+.ax-scope .ldp-doc__top em { color: var(--ax-text); font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ax-scope .ldp-doc__files { display: flex; flex-wrap: wrap; gap: 5px; }
+.ax-scope .ldp-doc__files a, .ax-scope .ldp-doc__files button { display: inline-flex; align-items: center; gap: 4px; max-width: 180px; padding: 3px 8px; overflow: hidden; border: 1px solid var(--ax-border); border-radius: 7px; background: #fff; color: var(--ax-text-2); font: inherit; font-size: 12px; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.ax-scope .ldp-doc__files a:hover, .ax-scope .ldp-doc__files button:hover { border-color: var(--ax-accent); color: var(--ax-accent-text); }
+.ax-scope .ldp-doc__files svg { flex: none; }
+.ax-scope .ldp-doc__add { flex: none; display: inline-flex; align-items: center; gap: 3px; align-self: center; padding: 5px 9px; border: 0; border-radius: 8px; background: none; color: var(--ax-accent-text); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.ax-scope .ldp-doc__add:hover { background: var(--ax-accent-soft); }
+
+.ax-scope .ldp-tabbody { padding-top: 16px; }
+.ax-scope .ldp-money { position: relative; display: block; }
+.ax-scope .ldp-money input { padding-right: 32px; font-variant-numeric: tabular-nums; font-weight: 600; }
+.ax-scope .ldp-money > span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--ax-muted); }
+.ax-scope .ldp-files { display: grid; gap: 10px; }
+.ax-scope .ldp-drop { display: grid; justify-items: center; gap: 4px; padding: 20px 16px; border: 1.5px dashed var(--ax-border-strong); border-radius: 12px; background: var(--ax-surface-2); color: var(--ax-muted); text-align: center; cursor: pointer; transition: border-color var(--ax-fast), background var(--ax-fast); }
+.ax-scope .ldp-drop b { color: var(--ax-text); font-size: 14px; }
+.ax-scope .ldp-drop small { font-size: 12px; }
+.ax-scope .ldp-drop:hover, .ax-scope .ldp-drop.is-over { border-color: var(--ax-accent); background: var(--ax-accent-soft); color: var(--ax-accent-text); }
+.ax-scope .ldp-drop:focus-visible { outline: none; box-shadow: var(--ax-focus); }
+.ax-scope .ldp-filelist { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ax-scope .ldp-filelist li { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 8px; border: 1px solid var(--ax-border); border-radius: 10px; }
+.ax-scope .ldp-filelist__ext { flex: none; display: grid; place-items: center; width: 38px; height: 30px; border-radius: 7px; background: var(--ax-navy); color: #fff; font-size: 10.5px; font-weight: 800; letter-spacing: .03em; }
+.ax-scope .ldp-filelist__name { flex: 1; min-width: 0; overflow: hidden; color: var(--ax-text); font-size: 13.5px; font-weight: 600; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+.ax-scope .ldp-filelist__name:hover { color: var(--ax-accent-text); text-decoration: underline; }
+.ax-scope .ldp-filelist small { flex: none; color: var(--ax-muted); font-size: 12px; }
+@media (max-width: 640px) { .ax-scope .ldp-total { order: 3; width: 100%; margin: 0; } }
