@@ -9,14 +9,14 @@
  *  - Lọc theo trạng thái, khách hàng, người phụ trách, landing chưa ký hợp đồng; tìm không dấu.
  * Dữ liệu ở API /api/admin/ladi-sites/ (bảng ladi_sites), không nằm trong nội dung website công khai.
  */
-import { ArrowLeftRight, Banknote, CalendarPlus, LayoutGrid, Rows3, Briefcase, CalendarClock, Check, ClipboardPaste, Copy, Download, ExternalLink, Eye, EyeOff, FileSignature, Globe, KeyRound, Link2, Paperclip, Pencil, Plus, Receipt, Send, Sparkles, Trash2, Upload, X } from 'lucide-react';
+import { ArrowLeft, ArrowLeftRight, Banknote, RefreshCw, Wand2, CalendarPlus, LayoutGrid, Rows3, Briefcase, CalendarClock, Check, ClipboardPaste, Copy, Download, ExternalLink, Eye, EyeOff, FileSignature, Globe, KeyRound, Link2, Paperclip, Pencil, Plus, Receipt, Send, Sparkles, Trash2, Upload, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   CONTRACT_STATUS, INVOICE_STATUS, LADI_KIND, cleanDomain, LADI_FILE_ACCEPT, LADI_FILE_MAX, LADI_FILES_PER_DOC, LADI_STATUS, QUOTE_STATUS, daysLeft, emptyLadi, formatVnd, nameFromUrl, normalizeUrl, parsePasted, plusYear, shareText,
   type ContractStatus, type InvoiceStatus, type LadiContract, type LadiDomain, type LadiInvoice, type LadiKind, type LadiTimeline, type LadiFile, type LadiInput, type LadiQuote, type LadiSite, type LadiStatus, type QuoteStatus
 } from '@/lib/ladi-sites';
 import { csrfToken, timeAgo } from '../adminData';
-import { ActionMenu, Button, Modal, StatusBadge, TabBar, ask } from './kit';
+import { ActionMenu, Button, StatusBadge, ask } from './kit';
 import { Empty, ErrorBox, Loading, SearchBar, matches, useCan, usePaged, useQueryParam } from './ui';
 
 async function call<T>(method: string, body?: unknown, query = ''): Promise<T> {
@@ -201,6 +201,44 @@ function SiteLogo({ domain, fallback, className }: { domain: string; fallback: s
   );
 }
 
+const siteHost = (url: string) => host(url).replace(/^www\./, '');
+type Lookup = { title: string; registrar: string; expires: string; online: boolean; source: 'rdap' | 'none' };
+const lookupDomain = (d: string) => fetch(`/api/admin/ladi-sites/lookup/?domain=${encodeURIComponent(d)}`, { cache: 'no-store' }).then(r => r.ok ? r.json() as Promise<Lookup> : null).catch(() => null);
+const isLadiHost = (h: string) => /(^|\.)(ladi\.site|ladipage\.me|ladipage\.com)$/.test(h);
+
+/** Điền tự động vào các ô CÒN TRỐNG (không ghi đè chữ đã nhập): tên web, nơi mua, hạn tên miền. */
+function applyLookup(v: LadiInput, r: Lookup | null): { value: LadiInput; filled: string[] } {
+  if (!r) return { value: v, filled: [] };
+  const filled: string[] = [];
+  const out = { ...v, domain: { ...v.domain } };
+  if (!out.name.trim() && r.title) { out.name = r.title; filled.push('tên web'); }
+  if (!out.domain.provider && r.registrar) { out.domain.provider = r.registrar; filled.push('nhà đăng ký'); }
+  if (!out.domain.expires && r.expires) { out.domain.expires = r.expires; filled.push('hạn tên miền'); }
+  return { value: out, filled };
+}
+
+/**
+ * Liên kết tự động giữa các phần: báo giá được duyệt → giá trị hợp đồng; hợp đồng đã ký → số tiền hoá đơn;
+ * có ngày bắt đầu mà chưa có hạn → hạn tên miền / hosting = ngày bắt đầu + 1 năm (sửa lại được).
+ */
+function linkParts(v: LadiInput): LadiInput {
+  let out = v;
+  if (out.quote.status === 'approved' && out.quote.amount && !out.contract.value) out = { ...out, contract: { ...out.contract, value: out.quote.amount } };
+  if (out.contract.status === 'signed' && out.contract.value && !out.invoice.amount) out = { ...out, invoice: { ...out.invoice, amount: out.contract.value, status: out.invoice.status === 'none' ? 'unpaid' : out.invoice.status } };
+  if (out.kind === 'client' && out.timeline.start && (!out.domain.expires || !out.domain.hostingExpires)) {
+    const y = plusYear(out.timeline.start);
+    out = { ...out, domain: { ...out.domain, expires: out.domain.expires || y, hostingExpires: out.domain.hostingExpires || y } };
+  }
+  return out;
+}
+
+/** Mức hay dùng nhất (phí gia hạn mặc định cho web mới). */
+const mostCommon = (ns: number[]) => {
+  const c = new Map<number, number>();
+  for (const n of ns) if (n > 0) c.set(n, (c.get(n) || 0) + 1);
+  return [...c.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || 0;
+};
+
 const siteDomain = (x: LadiSite) => x.domain.name || (x.kind === 'client' ? host(x.url) : '');
 
 /** Ô hạn trong bảng gia hạn: ngày, số ngày còn lại, nút +1 năm. */
@@ -377,7 +415,6 @@ function ContractForm({ value, set }: { value: LadiContract; set: (p: Partial<La
 function DomainForm({ domain, timeline, setDomain, setTimeline }: { domain: LadiDomain; timeline: LadiTimeline; setDomain: (p: Partial<LadiDomain>) => void; setTimeline: (p: Partial<LadiTimeline>) => void }) {
   return (
     <div className="ldp-form">
-      <p className="ldp-form__group ldp-field--wide"><Globe size={15} aria-hidden="true" />Tên miền & hosting — để nhắc gia hạn</p>
       <Field label="Tên miền">
         <input value={domain.name} maxLength={120} placeholder="vd. gymthanhcong.vn" spellCheck={false} onChange={e => setDomain({ name: e.target.value })} onBlur={e => setDomain({ name: cleanDomain(e.target.value) })} />
       </Field>
@@ -436,15 +473,15 @@ function SiteForm({ value, set, clients, owners }: { value: LadiInput; set: (p: 
       </div>
       <datalist id="ldp-clients">{clients.map(c => <option key={c} value={c} />)}</datalist>
       <datalist id="ldp-owners">{owners.map(c => <option key={c} value={c} />)}</datalist>
-      <Field label="Link landing *" wide>
-        <input value={value.url} maxLength={300} required placeholder="https://tenlanding.ladi.site/" autoFocus inputMode="url"
+      <Field label={value.kind === 'client' ? 'Link web * (tên miền của khách)' : 'Link landing *'} wide>
+        <input value={value.url} maxLength={300} required placeholder={value.kind === 'client' ? 'https://tenmienkhach.vn' : 'https://tenlanding.ladi.site/'} autoFocus inputMode="url"
           onChange={e => set({ url: e.target.value })}
           onBlur={e => { const u = normalizeUrl(e.target.value); if (u) set({ url: u, ...(value.name ? {} : { name: nameFromUrl(u) }) }); }} />
       </Field>
       {value.kind === 'auto' && <Field label="Mật khẩu xem">
         <input value={value.password} maxLength={60} placeholder="vd. 500447" autoComplete="off" spellCheck={false} onChange={e => set({ password: e.target.value })} />
       </Field>}
-      <Field label="Tên landing">
+      <Field label={value.kind === 'client' ? 'Tên web' : 'Tên landing'}>
         <input value={value.name} maxLength={120} placeholder="vd. Khai trương CN Hải Châu" onChange={e => set({ name: e.target.value })} />
       </Field>
       <Field label="Khách hàng / dự án">
@@ -472,17 +509,48 @@ function SiteForm({ value, set, clients, owners }: { value: LadiInput; set: (p: 
 
 type PasteRow = { url: string; password: string; name: string; keep: boolean };
 
-function PasteDialog({ open, onOpenChange, existing, clients, owners, onSaved, kind }: {
-  kind: LadiKind; open: boolean; onOpenChange: (o: boolean) => void; existing: Set<string>; clients: string[]; owners: string[]; onSaved: (items: LadiSite[]) => void;
+/** Trang nhập liệu (thay cho hộp thoại): thanh trên dính khi cuộn với nút Quay lại và Lưu, mục lục bên trái. */
+function PageShell({ title, sub, onBack, actions, nav, children }: { title: string; sub?: ReactNode; onBack: () => void; actions: ReactNode; nav?: { id: string; label: string; icon: ReactNode }[]; children: ReactNode }) {
+  useEffect(() => { window.scrollTo({ top: 0 }); }, []);
+  return (
+    <div className="ldp-page">
+      <div className="ldp-page__bar">
+        <button type="button" className="ldp-page__back" onClick={onBack}><ArrowLeft size={16} />Sổ landing</button>
+        <div className="ldp-page__title"><h2>{title}</h2>{sub && <p>{sub}</p>}</div>
+        <div className="ldp-page__actions">{actions}</div>
+      </div>
+      <div className={`ldp-page__body${nav ? '' : ' is-single'}`}>
+        {nav && (
+          <nav className="ldp-page__nav" aria-label="Các phần">
+            {nav.map(n => <a key={n.id} href={`#ldp-sec-${n.id}`} onClick={e => { e.preventDefault(); document.getElementById(`ldp-sec-${n.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>{n.icon}{n.label}</a>)}
+          </nav>
+        )}
+        <div className="ldp-page__main">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+function Section({ id, icon, title, desc, children }: { id: string; icon: ReactNode; title: string; desc?: string; children: ReactNode }) {
+  return (
+    <section id={`ldp-sec-${id}`} className="ldp-sec">
+      <header className="ldp-sec__head"><span aria-hidden="true">{icon}</span><div><h3>{title}</h3>{desc && <p>{desc}</p>}</div></header>
+      {children}
+    </section>
+  );
+}
+
+function PastePage({ existing, clients, owners, onSaved, onBack, kind }: {
+  kind: LadiKind; existing: Set<string>; clients: string[]; owners: string[]; onSaved: (items: LadiSite[]) => void; onBack: () => void;
 }) {
+  const client = kind === 'client';
   const [text, setText] = useState('');
   const [rows, setRows] = useState<PasteRow[] | null>(null);
   const [common, setCommon] = useState({ client: '', owner: '', status: 'live' as LadiStatus });
   const [busy, setBusy] = useState(false), [err, setErr] = useState('');
-  useEffect(() => { if (!open) { setText(''); setRows(null); setErr(''); setCommon({ client: '', owner: '', status: 'live' }); } }, [open]);
   const read = () => {
-    const found = parsePasted(text).map(r => ({ ...r, keep: !existing.has(r.url) }));
-    setErr(found.length ? '' : 'Không tìm thấy link nào trong đoạn đã dán.');
+    const found = parsePasted(text).map(r => ({ ...r, password: client ? '' : r.password, name: client ? '' : r.name, keep: !existing.has(r.url) }));
+    setErr(found.length ? '' : 'Không tìm thấy link hay tên miền nào trong đoạn đã dán.');
     setRows(found.length ? found : null);
   };
   const setRow = (i: number, p: Partial<PasteRow>) => setRows(rs => rs && rs.map((r, j) => j === i ? { ...r, ...p } : r));
@@ -490,51 +558,59 @@ function PasteDialog({ open, onOpenChange, existing, clients, owners, onSaved, k
   const save = async () => {
     setBusy(true); setErr('');
     try {
-      const { items } = await call<{ items: LadiSite[] }>('POST', { items: chosen.map(r => ({ ...emptyLadi(), ...common, kind, url: r.url, password: r.password, name: r.name })) });
-      onSaved(items); onOpenChange(false);
+      const { items } = await call<{ items: LadiSite[] }>('POST', { items: chosen.map(r => ({
+        ...emptyLadi(), ...common, kind, url: r.url, password: r.password, name: r.name,
+        ...(client ? { domain: { ...emptyLadi().domain, name: siteHost(r.url) } } : {})
+      })) });
+      onSaved(items);
     } catch (e) { setErr(e instanceof Error ? e.message : 'Không lưu được.'); }
     setBusy(false);
   };
   return (
-    <Modal open={open} onOpenChange={onOpenChange} size="lg" title={`Dán nhanh vào "${LADI_KIND[kind].label}"`}
-      description="Dán nguyên đoạn chat có link LadiPage và mật khẩu. Hệ thống ghép link thứ 1 với mật khẩu thứ 1, link thứ 2 với mật khẩu thứ 2… Bạn xem lại và sửa trước khi lưu."
-      footer={rows
-        ? <><Button variant="ghost" onClick={() => setRows(null)}>Dán lại</Button><Button variant="primary" loading={busy} disabled={!chosen.length} onClick={save}>Lưu {chosen.length} landing</Button></>
-        : <><Button variant="ghost" onClick={() => onOpenChange(false)}>Huỷ</Button><Button variant="primary" disabled={!text.trim()} onClick={read}>Đọc link & mật khẩu</Button></>}>
-      {!rows ? (
-        <textarea className="ldp-paste" rows={9} value={text} onChange={e => setText(e.target.value)} autoFocus
-          placeholder={'https://danava23fc1e49e4.ladi.site/\n500447\nhttps://danava8e16ab1ffe.ladi.site/\n843714'} />
-      ) : (
-        <div className="ldp-preview">
-          <div className="ldp-preview__common">
-            <datalist id="ldp-clients-p">{clients.map(c => <option key={c} value={c} />)}</datalist>
-            <datalist id="ldp-owners-p">{owners.map(c => <option key={c} value={c} />)}</datalist>
-            <Field label="Khách hàng (áp dụng cho tất cả)"><input value={common.client} list="ldp-clients-p" maxLength={120} onChange={e => setCommon(c => ({ ...c, client: e.target.value }))} /></Field>
-            <Field label="Người phụ trách"><input value={common.owner} list="ldp-owners-p" maxLength={80} onChange={e => setCommon(c => ({ ...c, owner: e.target.value }))} /></Field>
-            <Field label="Trạng thái">
-              <select value={common.status} onChange={e => setCommon(c => ({ ...c, status: e.target.value as LadiStatus }))}>
-                {(Object.keys(LADI_STATUS) as LadiStatus[]).map(k => <option key={k} value={k}>{LADI_STATUS[k].label}</option>)}
-              </select>
-            </Field>
+    <PageShell onBack={onBack} title={client ? 'Thêm nhiều web khách một lần' : 'Dán nhanh landing tự sinh'}
+      sub={client ? 'Dán danh sách tên miền hoặc link (mỗi dòng một web, dán từ Excel / Zalo đều được). Tên web, logo, hạn tên miền được tự lấy sau khi lưu.'
+        : 'Dán nguyên đoạn chat có link và mật khẩu: link thứ 1 ghép với mật khẩu thứ 1, link thứ 2 với mật khẩu thứ 2…'}
+      actions={rows
+        ? <><Button variant="ghost" onClick={() => setRows(null)}>Dán lại</Button><Button variant="primary" loading={busy} disabled={!chosen.length} onClick={save}>Lưu {chosen.length} {client ? 'web' : 'landing'}</Button></>
+        : <><Button variant="ghost" onClick={onBack}>Huỷ</Button><Button variant="primary" disabled={!text.trim()} onClick={read}>{client ? 'Đọc danh sách' : 'Đọc link & mật khẩu'}</Button></>}>
+      <Section id="paste" icon={<ClipboardPaste size={17} />} title={rows ? `Tìm thấy ${rows.length} ${client ? 'web' : 'landing'}` : 'Dán vào đây'}>
+        {!rows ? (
+          <textarea className="ldp-paste" rows={12} value={text} onChange={e => setText(e.target.value)} autoFocus
+            placeholder={client ? 'gymthanhcong.vn\nspalotus.com.vn\nhttps://nhakhoaminhtam.vn\n…' : 'https://danava23fc1e49e4.ladi.site/\n500447\nhttps://danava8e16ab1ffe.ladi.site/\n843714'} />
+        ) : (
+          <div className="ldp-preview">
+            <div className="ldp-preview__common">
+              <datalist id="ldp-clients-p">{clients.map(c => <option key={c} value={c} />)}</datalist>
+              <datalist id="ldp-owners-p">{owners.map(c => <option key={c} value={c} />)}</datalist>
+              <Field label="Khách hàng (áp dụng cho tất cả)"><input value={common.client} list="ldp-clients-p" maxLength={120} onChange={e => setCommon(c => ({ ...c, client: e.target.value }))} /></Field>
+              <Field label="Người phụ trách"><input value={common.owner} list="ldp-owners-p" maxLength={80} onChange={e => setCommon(c => ({ ...c, owner: e.target.value }))} /></Field>
+              <Field label="Trạng thái">
+                <select value={common.status} onChange={e => setCommon(c => ({ ...c, status: e.target.value as LadiStatus }))}>
+                  {(Object.keys(LADI_STATUS) as LadiStatus[]).map(k => <option key={k} value={k}>{LADI_STATUS[k].label}</option>)}
+                </select>
+              </Field>
+            </div>
+            <ul className={`ldp-preview__list${client ? ' is-client' : ''}`}>
+              {rows.map((r, i) => (
+                <li key={r.url} className={r.keep ? '' : 'is-off'}>
+                  <input type="checkbox" checked={r.keep} onChange={e => setRow(i, { keep: e.target.checked })} aria-label={`Lưu ${r.url}`} />
+                  <div className="ldp-preview__main">
+                    {client ? <b>{siteHost(r.url)}</b> : <input value={r.name} maxLength={120} onChange={e => setRow(i, { name: e.target.value })} aria-label="Tên landing" />}
+                    <small>{client ? 'Tên web, logo, hạn tên miền: tự lấy sau khi lưu' : r.url}{existing.has(r.url) && <em> · đã có trong sổ</em>}</small>
+                  </div>
+                  {!client && (
+                    <label className="ldp-preview__pass"><KeyRound size={14} aria-hidden="true" />
+                      <input value={r.password} maxLength={60} placeholder="mật khẩu" onChange={e => setRow(i, { password: e.target.value })} aria-label="Mật khẩu" spellCheck={false} />
+                    </label>
+                  )}
+                </li>
+              ))}
+            </ul>
           </div>
-          <ul className="ldp-preview__list">
-            {rows.map((r, i) => (
-              <li key={r.url} className={r.keep ? '' : 'is-off'}>
-                <input type="checkbox" checked={r.keep} onChange={e => setRow(i, { keep: e.target.checked })} aria-label={`Lưu ${r.url}`} />
-                <div className="ldp-preview__main">
-                  <input value={r.name} maxLength={120} onChange={e => setRow(i, { name: e.target.value })} aria-label="Tên landing" />
-                  <small>{r.url}{existing.has(r.url) && <em> · đã có trong sổ</em>}</small>
-                </div>
-                <label className="ldp-preview__pass"><KeyRound size={14} aria-hidden="true" />
-                  <input value={r.password} maxLength={60} placeholder="mật khẩu" onChange={e => setRow(i, { password: e.target.value })} aria-label="Mật khẩu" spellCheck={false} />
-                </label>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {err && <p className="ldp-err" role="alert">{err}</p>}
-    </Modal>
+        )}
+        {err && <p className="ldp-err" role="alert">{err}</p>}
+      </Section>
+    </PageShell>
   );
 }
 
@@ -549,9 +625,12 @@ export function LadiSitesScreen() {
   const [items, setItems] = useState<LadiSite[] | null>(null);
   const [loadErr, setLoadErr] = useState('');
   const [q, setQ] = useState(''), [status, setStatus] = useState(''), [client, setClient] = useState(''), [owner, setOwner] = useState('');
-  const [editing, setEditing] = useState<{ id: string; value: LadiInput; tab: DocTab } | null>(null);
+  const [editing, setEditing] = useState<{ id: string; value: LadiInput; tab: DocTab; base: string } | null>(null);
+  const [editParam, setEditParam] = useQueryParam('sua');
+  const [pasteParam, setPasteParam] = useQueryParam('dan');
+  const pasting = pasteParam === '1';
+  const setPasting = (on: boolean) => setPasteParam(on ? '1' : '', on);
   const [saving, setSaving] = useState(false), [formErr, setFormErr] = useState('');
-  const [pasting, setPasting] = useState(false);
   const [kindParam, setKindParam] = useQueryParam('loai', 'auto');
   const kind: LadiKind = kindParam === 'client' ? 'client' : 'auto';
   const isClient = kind === 'client';
@@ -603,7 +682,7 @@ export function LadiSitesScreen() {
         setItems(xs => [...added, ...(xs || [])]);
         if (added[0] && added[0].kind !== kind) setKindParam(added[0].kind);
       }
-      setEditing(null);
+      setEditing(null); setEditParam('', true);
     } catch (e) { setFormErr(e instanceof Error ? e.message : 'Không lưu được.'); }
     setSaving(false);
   };
@@ -624,7 +703,91 @@ export function LadiSitesScreen() {
       setItems(xs => (xs || []).map(y => y.id === item.id ? item : y));
     } catch (e) { setLoadErr(e instanceof Error ? e.message : 'Không cập nhật được.'); }
   };
-  const edit = (x: LadiSite, tab: DocTab = 'info') => { setFormErr(''); setEditing({ id: x.id, tab, value: valueOf(x) }); };
+  const startEdit = (id: string, value: LadiInput, tab: DocTab = 'info') => { setFormErr(''); setEditing({ id, tab, value, base: JSON.stringify(value) }); };
+  const edit = (x: LadiSite, tab: DocTab = 'info') => { startEdit(x.id, valueOf(x), tab); setEditParam(x.id, true); };
+  const newValue = (): LadiInput => {
+    const v = { ...emptyLadi(), kind };
+    if (kind === 'client') v.domain = { ...v.domain, domainFee: mostCommon(all.map(x => x.domain.domainFee)), hostingFee: mostCommon(all.map(x => x.domain.hostingFee)) };
+    return v;
+  };
+  const create = () => { startEdit('', newValue()); setEditParam('moi', true); };
+
+  // Tự tra cứu hàng loạt (sau khi thêm nhiều web, hoặc nút "Tự cập nhật"): điền tên web, nhà đăng ký, hạn tên miền còn trống
+  const [autoRun, setAutoRun] = useState<{ done: number; total: number; filled: number } | null>(null);
+  const autoFillAll = async (list: LadiSite[]) => {
+    const todo = list.filter(x => x.kind === 'client' && (x.domain.name || siteHost(x.url)));
+    if (!todo.length) return;
+    setAutoRun({ done: 0, total: todo.length, filled: 0 });
+    let filled = 0, i = 0;
+    const worker = async () => {
+      while (i < todo.length) {
+        const x = todo[i++];
+        const d = x.domain.name || siteHost(x.url);
+        const base = valueOf(x);
+        const { value, filled: f } = applyLookup({ ...base, domain: { ...base.domain, name: d } }, await lookupDomain(d));
+        if (f.length || d !== x.domain.name) {
+          try {
+            const { item } = await call<{ item: LadiSite }>('PUT', { id: x.id, item: value });
+            setItems(xs => (xs || []).map(y => y.id === item.id ? item : y));
+            if (f.length) filled++;
+          } catch {}
+        }
+        setAutoRun(r => r && { ...r, done: r.done + 1, filled });
+      }
+    };
+    await Promise.all([worker(), worker(), worker()]);
+    setTimeout(() => setAutoRun(null), 6000);
+  };
+  const closeEdit = async () => {
+    if (editing && JSON.stringify(editing.value) !== editing.base && !(await ask('Bỏ các thay đổi chưa lưu?', { confirmLabel: 'Bỏ thay đổi' }))) return;
+    setEditing(null); setEditParam('', true);
+  };
+  // Trang sửa web khách: nhập link / tên miền → tự tra cứu (tên web, nhà đăng ký, hạn tên miền) điền vào ô còn trống
+  const [lookupNote, setLookupNote] = useState('');
+  const looked = useRef('');
+  const editingRef = useRef(editing);
+  editingRef.current = editing;
+  const editDomain = editing && editing.value.kind === 'client'
+    ? (editing.value.domain.name || (() => { const h = siteHost(editing.value.url); return h && !isLadiHost(h) && h.includes('.') ? h : ''; })())
+    : '';
+  useEffect(() => {
+    if (!editing) { looked.current = ''; setLookupNote(''); return; }
+    const d = editDomain.toLowerCase();
+    if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d) || looked.current === d) return;
+    const t = setTimeout(async () => {
+      looked.current = d;
+      setLookupNote(`Đang tự tra cứu ${d}…`);
+      const r = await lookupDomain(d);
+      const cur = editingRef.current;
+      if (!cur) return;
+      const withName = cur.value.domain.name ? cur.value : { ...cur.value, domain: { ...cur.value.domain, name: d } };
+      const { filled } = applyLookup(withName, r);
+      setEditing(e => {
+        if (!e) return e;
+        const v = e.value.domain.name ? e.value : { ...e.value, domain: { ...e.value.domain, name: d } };
+        return { ...e, value: linkParts(applyLookup(v, r).value) };
+      });
+      setLookupNote(!r ? `Không tra cứu được ${d} — nhập tay giúp nhé.`
+        : [filled.length ? `Đã tự điền: ${filled.join(', ')}.` : 'Đã tra cứu — các ô đã có sẵn, không ghi đè.',
+          !r.expires ? (d.endsWith('.vn') ? 'Tên miền .vn không tra được hạn tự động: nhập ngày bắt đầu để tự đặt hạn = +1 năm, hoặc nhập hạn tay.' : 'Không thấy hạn tên miền công khai.') : '',
+          r.online ? '' : 'Web hiện không truy cập được.'].filter(Boolean).join(' '));
+    }, 700);
+    return () => clearTimeout(t);
+  }, [editDomain, !!editing]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Mở thẳng /admin/landing-ladi/?sua=<mã> (tải lại trang, nút Back / Forward)
+  useEffect(() => {
+    if (!items) return;
+    if (!editParam) { if (editing) setEditing(null); return; }
+    if (editing && (editing.id === editParam || (editParam === 'moi' && !editing.id))) return;
+    if (editParam === 'moi') { startEdit('', newValue()); return; }
+    const x = items.find(y => y.id === editParam);
+    if (x) startEdit(x.id, valueOf(x)); else setEditParam('');
+  }, [editParam, items]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Mở thẳng tới phần (Báo giá, Hợp đồng…) đã bấm
+  useEffect(() => {
+    if (editing && editing.tab !== 'info') setTimeout(() => document.getElementById(`ldp-sec-${editing.tab}`)?.scrollIntoView({ block: 'start' }), 60);
+  }, [editing?.id, editing?.tab]); // eslint-disable-line react-hooks/exhaustive-deps
   const remove = async (x: LadiSite) => {
     if (!(await ask(`Xoá "${x.name}" khỏi sổ?`, { body: 'Chỉ xoá khỏi sổ quản lý của DANAVA, landing trên LadiPage vẫn giữ nguyên.', confirmLabel: 'Xoá' }))) return;
     try { await call('DELETE', undefined, `?id=${encodeURIComponent(x.id)}`); setItems(xs => (xs || []).filter(y => y.id !== x.id)); }
@@ -633,6 +796,43 @@ export function LadiSitesScreen() {
 
   if (!items && !loadErr) return <Loading label="Đang tải sổ landing…" />;
   if (!items) return <ErrorBox retry={load}>{loadErr}</ErrorBox>;
+
+  if (pasting) return (
+    <PastePage kind={kind} existing={new Set(all.map(x => x.url))} clients={clients} owners={owners} onBack={() => setPasting(false)}
+      onSaved={added => { setItems(xs => [...added, ...(xs || [])]); setPasting(false); autoFillAll(added); }} />
+  );
+
+  if (editing) {
+    const v = editing.value, cl = v.kind === 'client';
+    const set = (p: Partial<LadiInput>) => setEditing(e => e && { ...e, value: linkParts({ ...e.value, ...p }) });
+    // Cập nhật một phần (tên miền, báo giá…) trên dữ liệu mới nhất — file tải lên xong muộn không ghi đè chữ vừa gõ
+    const part = <K extends 'domain' | 'timeline' | 'quote' | 'contract' | 'invoice'>(k: K) => (p: Partial<LadiInput[K]>) =>
+      setEditing(e => e && { ...e, value: linkParts({ ...e.value, [k]: { ...e.value[k], ...p } }) });
+    const nav = cl ? [
+      { id: 'info', label: 'Thông tin', icon: <Pencil size={15} /> }, { id: 'domain', label: 'Tên miền & hosting', icon: <Globe size={15} /> },
+      { id: 'quote', label: 'Báo giá', icon: <Receipt size={15} /> }, { id: 'contract', label: 'Hợp đồng', icon: <FileSignature size={15} /> },
+      { id: 'invoice', label: 'Hoá đơn', icon: <Banknote size={15} /> }
+    ] : undefined;
+    const title = editing.id ? (cl && v.domain.name ? v.domain.name : v.name || 'Sửa landing') : cl ? 'Thêm web làm cho khách' : 'Thêm landing tự sinh';
+    return (
+      <PageShell title={title} sub={editing.id ? LADI_KIND[v.kind].label + (v.client ? ` · ${v.client}` : '') : undefined} onBack={closeEdit} nav={nav}
+        actions={<><Button variant="ghost" onClick={closeEdit}>Huỷ</Button><Button variant="primary" loading={saving} disabled={!v.url.trim()} onClick={save}>{editing.id ? 'Lưu thay đổi' : 'Thêm vào sổ'}</Button></>}>
+        {formErr && <p className="ldp-err" role="alert">{formErr}</p>}
+        {cl && lookupNote && <p className={`ldp-auto${lookupNote.startsWith('Đang') ? ' is-busy' : ''}`}><Wand2 size={15} aria-hidden="true" />{lookupNote}</p>}
+        <Section id="info" icon={<Pencil size={17} />} title="Thông tin">
+          <SiteForm value={v} set={set} clients={clients} owners={owners} />
+        </Section>
+        {cl && <>
+          <Section id="domain" icon={<Globe size={17} />} title="Tên miền & hosting" desc="Hạn tên miền / hosting dùng để nhắc gia hạn (≤ 30 ngày).">
+            <DomainForm domain={v.domain} timeline={v.timeline} setDomain={part('domain')} setTimeline={part('timeline')} />
+          </Section>
+          <Section id="quote" icon={<Receipt size={17} />} title="Báo giá"><QuoteForm value={v.quote} set={part('quote')} /></Section>
+          <Section id="contract" icon={<FileSignature size={17} />} title="Hợp đồng"><ContractForm value={v.contract} set={part('contract')} /></Section>
+          <Section id="invoice" icon={<Banknote size={17} />} title="Hoá đơn & thanh toán"><InvoiceForm value={v.invoice} set={part('invoice')} /></Section>
+        </>}
+      </PageShell>
+    );
+  }
 
   const stats: { id: string; label: string; n: number; tone?: string }[] = isClient ? [
     { id: '', label: 'Tất cả', n: all.length },
@@ -695,10 +895,17 @@ export function LadiSitesScreen() {
         )}
       </div>
 
+      {autoRun && (
+        <p className={`ldp-auto${autoRun.done < autoRun.total ? ' is-busy' : ''}`}><Wand2 size={15} aria-hidden="true" />
+          {autoRun.done < autoRun.total ? `Đang tự tra cứu ${autoRun.done}/${autoRun.total} web (tên web, nhà đăng ký, hạn tên miền)…`
+            : `Xong: đã tự điền thông tin cho ${autoRun.filled}/${autoRun.total} web. Tên miền .vn chưa có hạn nằm trong mục "Chưa nhập hạn".`}
+        </p>
+      )}
       <SearchBar value={q} onChange={setQ} actions={canEdit ? (
         <>
-          <Button variant="secondary" onClick={() => setPasting(true)}><ClipboardPaste size={16} />Dán nhanh</Button>
-          <Button variant="primary" onClick={() => { setFormErr(''); setEditing({ id: '', value: { ...emptyLadi(), kind }, tab: 'info' }); }}><Plus size={16} />{isClient ? 'Thêm web khách' : 'Thêm landing'}</Button>
+          {isClient && <Button variant="ghost" disabled={!!autoRun && autoRun.done < autoRun.total} onClick={() => autoFillAll(all.filter(x => !x.name.trim() || /^\[|^danava[0-9a-f]+$/.test(x.name) || !x.domain.expires || !x.domain.provider || !x.domain.name))} title="Tự tra cứu tên web, nhà đăng ký, hạn tên miền cho các web còn thiếu"><RefreshCw size={15} />Tự cập nhật</Button>}
+          <Button variant="secondary" onClick={() => setPasting(true)}><ClipboardPaste size={16} />{isClient ? 'Thêm nhiều web' : 'Dán nhanh'}</Button>
+          <Button variant="primary" onClick={create}><Plus size={16} />{isClient ? 'Thêm web khách' : 'Thêm landing'}</Button>
         </>
       ) : undefined} placeholder={isClient ? 'Tìm theo tên, link, tên miền, khách hàng, số HĐ / hoá đơn…' : 'Tìm theo tên, link, khách hàng, ghi chú…'}>
         {clients.length > 0 && <select value={client} onChange={e => setClient(e.target.value)} aria-label="Khách hàng"><option value="">Mọi khách hàng</option>{clients.map(c => <option key={c}>{c}</option>)}</select>}
@@ -708,7 +915,7 @@ export function LadiSitesScreen() {
 
       {!all.length ? (
         isClient ? (
-          <Empty title="Chưa có web nào làm cho khách" action={canEdit ? <Button variant="primary" onClick={() => { setFormErr(''); setEditing({ id: '', value: { ...emptyLadi(), kind }, tab: 'info' }); }}><Plus size={16} />Thêm web khách đầu tiên</Button> : undefined}>
+          <Empty title="Chưa có web nào làm cho khách" action={canEdit ? <Button variant="primary" onClick={create}><Plus size={16} />Thêm web khách đầu tiên</Button> : undefined}>
             Web / landing anh chị làm bán cho khách: link, tên miền & hạn, thời gian làm, báo giá, hợp đồng và hoá đơn — biết ngay web nào chưa ký, chưa thu tiền, sắp hết hạn tên miền.
           </Empty>
         ) : (
@@ -729,31 +936,7 @@ export function LadiSitesScreen() {
         </>
       )}
 
-      <Modal open={!!editing} onOpenChange={o => { if (!o) setEditing(null); }} size="lg" title={editing?.id ? `Sửa: ${editing.value.name || 'landing'}` : editing?.value.kind === 'client' ? 'Thêm web làm cho khách' : 'Thêm landing tự sinh'}
-        footer={<><Button variant="ghost" onClick={() => setEditing(null)}>Huỷ</Button><Button variant="primary" loading={saving} disabled={!editing?.value.url.trim()} onClick={save}>{editing?.id ? 'Lưu thay đổi' : 'Thêm vào sổ'}</Button></>}>
-        {editing && (
-          <>
-            {editing.value.kind === 'client' && <TabBar size="sm" label="Phần thông tin" value={editing.tab} onChange={tab => setEditing(e => e && { ...e, tab: tab as DocTab })}
-              tabs={[{ id: 'info', label: 'Thông tin' }, { id: 'domain', label: 'Tên miền & hosting' },
-                { id: 'quote', label: 'Báo giá', count: editing.value.quote.files.length || undefined },
-                { id: 'contract', label: 'Hợp đồng', count: editing.value.contract.files.length || undefined },
-                { id: 'invoice', label: 'Hoá đơn', count: editing.value.invoice.files.length || undefined }]} />}
-            <div className="ldp-tabbody">
-              {(editing.tab === 'info' || editing.value.kind !== 'client') && <SiteForm value={editing.value} set={p => setEditing(e => e && { ...e, value: { ...e.value, ...p } })} clients={clients} owners={owners} />}
-              {editing.value.kind === 'client' && editing.tab === 'domain' && <DomainForm domain={editing.value.domain} timeline={editing.value.timeline}
-                setDomain={p => setEditing(e => e && { ...e, value: { ...e.value, domain: { ...e.value.domain, ...p } } })}
-                setTimeline={p => setEditing(e => e && { ...e, value: { ...e.value, timeline: { ...e.value.timeline, ...p } } })} />}
-              {editing.value.kind === 'client' && editing.tab === 'invoice' && <InvoiceForm value={editing.value.invoice} set={p => setEditing(e => e && { ...e, value: { ...e.value, invoice: { ...e.value.invoice, ...p } } })} />}
-              {editing.value.kind === 'client' && editing.tab === 'quote' && <QuoteForm value={editing.value.quote} set={p => setEditing(e => e && { ...e, value: { ...e.value, quote: { ...e.value.quote, ...p } } })} />}
-              {editing.value.kind === 'client' && editing.tab === 'contract' && <ContractForm value={editing.value.contract} set={p => setEditing(e => e && { ...e, value: { ...e.value, contract: { ...e.value.contract, ...p } } })} />}
-            </div>
-          </>
-        )}
-        {formErr && <p className="ldp-err" role="alert">{formErr}</p>}
-      </Modal>
 
-      <PasteDialog kind={kind} open={pasting} onOpenChange={setPasting} existing={new Set(all.map(x => x.url))} clients={clients} owners={owners}
-        onSaved={added => setItems(xs => [...added, ...(xs || [])])} />
     </div>
   );
 }
