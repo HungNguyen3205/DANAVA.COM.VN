@@ -44,6 +44,7 @@ import { TrackingEditor } from './admin/TrackingEditor';
 import { SiteTree } from './admin/SiteTree';
 import { EquipmentScreen } from './admin/EquipmentScreen';
 import { WebTemplatesScreen } from './admin/WebTemplatesScreen';
+import { LadiSitesScreen } from './admin/LadiSitesScreen';
 import { OverviewTasks } from './admin/OverviewTasks';
 import { HomeHeroEditor } from './admin/HomeHeroEditor';
 import { FooterMenuEditor, GalleryOrder, MenuEditor } from './admin/SortEditors';
@@ -479,6 +480,7 @@ function AdminWorkspace({ section }: { section: string }) {
       case 'doi-tac': return <ProofEditor draft={draft} setDraft={setDraft} part="clients" />;
       case 'nhan-xet': return <ProofEditor draft={draft} setDraft={setDraft} part="testimonials" />;
       case 'thu-vien': return <MediaLibrary data={draft} />;
+      case 'landing-ladi': return <LadiSitesScreen />;
       case 'thong-ke': return <AnalyticsDashboard />;
       case 'nguon-truy-cap': return <TrafficSources />;
       case 'nguon-khach': return <SourcesReport />;

@@ -200,6 +200,13 @@ const MIGRATIONS: Migration[] = [
     name: 'thong-tin-noi-bo-nhan-su',
     mysql: ['CREATE TABLE IF NOT EXISTS staff_private (staff_id VARCHAR(100) PRIMARY KEY, birthday VARCHAR(5) NULL, updated_at BIGINT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4'],
     sqlite: ['CREATE TABLE IF NOT EXISTS staff_private (staff_id TEXT PRIMARY KEY, birthday TEXT, updated_at INTEGER NOT NULL)']
+  },
+  {
+    // Sổ landing LadiPage: link + mật khẩu xem trước, khách hàng, trạng thái (lib/ladi-sites-db.ts) — nội bộ, chỉ admin
+    version: 5,
+    name: 'so-landing-ladipage',
+    mysql: ['CREATE TABLE IF NOT EXISTS ladi_sites (id VARCHAR(40) PRIMARY KEY, json TEXT NOT NULL, created_at BIGINT NOT NULL, updated_at BIGINT NOT NULL, updated_by VARCHAR(150) NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'],
+    sqlite: ['CREATE TABLE IF NOT EXISTS ladi_sites (id TEXT PRIMARY KEY, json TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, updated_by TEXT)']
   }
 ];
 
