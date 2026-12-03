@@ -9,6 +9,7 @@ import { siteURL, jsonLD, indexable, ORG_ID, BRAND } from '@/lib/seo';
 import { CONTACT } from '@/lib/company';
 import { fontVariables } from '@/lib/site-font';
 import { block } from '@/lib/blocks';
+import { TRACKING_RULES, trackingOf } from '@/lib/content';
 
 /**
  * Root layout dùng chung cho website công khai và CMS.
@@ -50,6 +51,8 @@ export const viewport: Viewport = {
 export default async function Layout({ children }: { children: React.ReactNode }) {
   const { data } = await getSiteContent();
   const co = block(data, 'company');
+  const t = trackingOf(data);
+  const ga4 = t.ga4 && TRACKING_RULES.ga4.test(t.ga4) ? t.ga4 : '';
   // Thông tin doanh nghiệp đã xác minh (lib/company.ts); email/điện thoại lấy từ CMS.
   const organization = {
     '@context': 'https://schema.org',
@@ -73,6 +76,18 @@ export default async function Layout({ children }: { children: React.ReactNode }
   return (
     <html lang={LOCALE_INFO[await requestLocale()].html} className={fontVariables}>
       <head>
+        {ga4 && (
+          <>
+            {/* Thẻ Google nằm sẵn trong HTML (Google kiểm tra được). Consent Mode v2: mặc định từ chối cookie,
+                chỉ "granted" khi khách đã bấm Đồng ý (TrackingTags gửi consent update). Tắt hẳn trong /admin và khi bật Do-Not-Track. */}
+            <script
+              dangerouslySetInnerHTML={{
+                __html: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}var g;try{g=localStorage.getItem('danava-analytics-consent')==='yes'}catch(e){}if(location.pathname.indexOf('/admin')===0||navigator.doNotTrack==='1')window['ga-disable-${ga4}']=true;gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:g?'granted':'denied'});gtag('js',new Date());gtag('config','${ga4}',{anonymize_ip:true});`
+              }}
+            />
+            <script async src={`https://www.googletagmanager.com/gtag/js?id=${ga4}`} />
+          </>
+        )}
       </head>
       <body>
         <SiteStore initialData={publicContent(data)}>
