@@ -9,7 +9,7 @@
  *  - Lọc theo trạng thái, khách hàng, người phụ trách, landing chưa ký hợp đồng; tìm không dấu.
  * Dữ liệu ở API /api/admin/ladi-sites/ (bảng ladi_sites), không nằm trong nội dung website công khai.
  */
-import { ArrowLeftRight, Banknote, CalendarPlus, LayoutGrid, Rows3, Briefcase, CalendarClock, Check, ClipboardPaste, Copy, Download, Eye, EyeOff, FileSignature, Globe, KeyRound, Link2, Paperclip, Pencil, Plus, Receipt, Send, Sparkles, Trash2, Upload, X } from 'lucide-react';
+import { ArrowLeftRight, Banknote, CalendarPlus, LayoutGrid, Rows3, Briefcase, CalendarClock, Check, ClipboardPaste, Copy, Download, ExternalLink, Eye, EyeOff, FileSignature, Globe, KeyRound, Link2, Paperclip, Pencil, Plus, Receipt, Send, Sparkles, Trash2, Upload, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   CONTRACT_STATUS, INVOICE_STATUS, LADI_KIND, cleanDomain, LADI_FILE_ACCEPT, LADI_FILE_MAX, LADI_FILES_PER_DOC, LADI_STATUS, QUOTE_STATUS, daysLeft, emptyLadi, formatVnd, nameFromUrl, normalizeUrl, parsePasted, plusYear, shareText,
@@ -218,9 +218,17 @@ function RenewTable({ rows, canEdit, onEdit, onRenew, onDelete, onSwitch }: {
             return (
               <tr key={x.id} className={due !== null && due < 0 ? 'is-over' : due !== null && due <= 30 ? 'is-soon' : ''}>
                 <td className="ldp-table__web">
-                  <b title={x.name}>{x.name}</b>
-                  <a href={x.domain.name ? `https://${x.domain.name}` : x.url} target="_blank" rel="noopener noreferrer">{x.domain.name || host(x.url)}</a>
-                  <small>{[x.client, x.domain.provider].filter(Boolean).join(' · ') || 'Chưa gắn khách hàng'}</small>
+                  <div>
+                    <span className="ldp-table__mark" aria-hidden="true">{((x.domain.name || host(x.url)).replace(/^www\./, '').match(/[\p{L}\d]/u)?.[0] || 'W').toUpperCase()}</span>
+                    <span className="ldp-table__name">
+                      <a href={x.domain.name ? `https://${x.domain.name}` : x.url} target="_blank" rel="noopener noreferrer" title={`Mở ${x.domain.name || x.url}`}>
+                        {x.domain.name || host(x.url)}<ExternalLink size={12} aria-hidden="true" />
+                      </a>
+                      <small title={[x.name, x.client, x.domain.provider].filter(Boolean).join(' · ')}>
+                        {[x.name, x.client && x.client !== x.name ? x.client : '', x.domain.provider].filter(Boolean).join(' · ')}
+                      </small>
+                    </span>
+                  </div>
                 </td>
                 <td><DueCell date={x.domain.expires} canEdit={canEdit} onRenew={() => onRenew(x, 'domain')} onAdd={() => onEdit(x, 'domain')} /></td>
                 <td><DueCell date={x.domain.hostingExpires} canEdit={canEdit} onRenew={() => onRenew(x, 'hosting')} onAdd={() => onEdit(x, 'domain')} /></td>

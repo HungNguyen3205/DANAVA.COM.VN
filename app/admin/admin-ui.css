@@ -1472,3 +1472,15 @@ a.ax-kpi:hover { border-color: var(--ax-border-strong); box-shadow: var(--ax-sha
 .ax-scope .ldp-due { flex-wrap: nowrap; white-space: nowrap; }
 .ax-scope .ldp-table .num b { font-size: 13.5px; }
 .ax-scope .ldp-table td { padding-top: 9px; padding-bottom: 9px; }
+/* Cột Web: tên miền làm tiêu đề, thông tin phụ ở dưới */
+.ax-scope .ldp-table__web { display: table-cell; width: 32%; min-width: 280px; max-width: none; }
+.ax-scope .ldp-table__web > div { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.ax-scope .ldp-table__mark { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #eaf0ff; color: var(--ax-info); font-weight: 800; font-size: 15px; }
+.ax-scope tr.is-over .ldp-table__mark { background: var(--ax-danger-bg); color: var(--ax-danger); }
+.ax-scope tr.is-soon .ldp-table__mark { background: var(--ax-warning-bg); color: var(--ax-warning); }
+.ax-scope .ldp-table__name { display: grid; gap: 2px; min-width: 0; }
+.ax-scope .ldp-table__name a { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; overflow: hidden; color: var(--ax-navy); font-size: 15px; font-weight: 800; letter-spacing: -.005em; text-decoration: none; white-space: nowrap; }
+.ax-scope .ldp-table__name a svg { flex: none; color: var(--ax-muted); opacity: 0; transition: opacity var(--ax-fast); }
+.ax-scope .ldp-table__name a:hover { color: var(--ax-accent-text); }
+.ax-scope .ldp-table__name a:hover svg, .ax-scope tr:hover .ldp-table__name a svg { opacity: 1; }
+.ax-scope .ldp-table__name small { overflow: hidden; color: var(--ax-muted); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
