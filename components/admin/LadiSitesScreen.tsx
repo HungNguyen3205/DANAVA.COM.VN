@@ -221,12 +221,9 @@ function RenewTable({ rows, canEdit, onEdit, onRenew, onDelete, onSwitch }: {
                   <div>
                     <span className="ldp-table__mark" aria-hidden="true">{((x.domain.name || host(x.url)).replace(/^www\./, '').match(/[\p{L}\d]/u)?.[0] || 'W').toUpperCase()}</span>
                     <span className="ldp-table__name">
-                      <a href={x.domain.name ? `https://${x.domain.name}` : x.url} target="_blank" rel="noopener noreferrer" title={`Mở ${x.domain.name || x.url}`}>
+                      <a href={x.domain.name ? `https://${x.domain.name}` : x.url} target="_blank" rel="noopener noreferrer" title={[x.name, x.client && x.client !== x.name ? x.client : '', x.domain.provider].filter(Boolean).join(' · ') || `Mở ${x.domain.name || x.url}`}>
                         {x.domain.name || host(x.url)}<ExternalLink size={12} aria-hidden="true" />
                       </a>
-                      <small title={[x.name, x.client, x.domain.provider].filter(Boolean).join(' · ')}>
-                        {[x.name, x.client && x.client !== x.name ? x.client : '', x.domain.provider].filter(Boolean).join(' · ')}
-                      </small>
                     </span>
                   </div>
                 </td>
