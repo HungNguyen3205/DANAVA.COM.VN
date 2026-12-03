@@ -45,3 +45,18 @@ test('báo giá & hợp đồng: làm sạch dữ liệu, dòng cũ đủ trư�
   assert.equal(old.quote.status, 'none');
   assert.deepEqual(old.contract.files, []);
 });
+
+test('hai loại: landing tự sinh / web làm cho khách (tên miền, thời gian, hoá đơn)', async () => {
+  const { withDocs } = await import('../lib/ladi-sites.ts');
+  const x = cleanLadi({ url: 'a.ladi.site', kind: 'client', domain: { name: 'HTTPS://www.GymTC.vn/abc', provider: 'Mắt Bão', expires: '2027-01-01', hostingExpires: 'bad' },
+    timeline: { start: '2026-11-01', deadline: '2026-12-10', delivered: '' }, invoice: { status: 'partial', number: '123', amount: 10000000, paid: 12000000 } });
+  assert.ok(typeof x !== 'string');
+  assert.equal(x.kind, 'client');
+  assert.deepEqual(x.domain, { name: 'gymtc.vn', provider: 'Mắt Bão', expires: '2027-01-01', hostingExpires: '' });
+  assert.deepEqual(x.timeline, { start: '2026-11-01', deadline: '2026-12-10', delivered: '' });
+  assert.equal(x.invoice.paid, 10000000);
+  const y = cleanLadi({ url: 'a.ladi.site', kind: 'xxx' });
+  assert.ok(typeof y !== 'string' && y.kind === 'auto');
+  assert.equal(withDocs({}).kind, 'auto');
+  assert.deepEqual(withDocs({}).invoice.files, []);
+});

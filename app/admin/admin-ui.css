@@ -1333,3 +1333,48 @@ a.ax-kpi:hover { border-color: var(--ax-border-strong); box-shadow: var(--ax-sha
 .ax-scope .ldp-filelist__name:hover { color: var(--ax-accent-text); text-decoration: underline; }
 .ax-scope .ldp-filelist small { flex: none; color: var(--ax-muted); font-size: 12px; }
 @media (max-width: 640px) { .ax-scope .ldp-total { order: 3; width: 100%; margin: 0; } }
+/* Hai loại: Landing tự sinh / Web làm cho khách */
+.ax-scope .ldp-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
+.ax-scope .ldp-kind { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1.5px solid var(--ax-border); border-radius: var(--ax-radius-lg); background: var(--ax-surface); color: var(--ax-text); font: inherit; text-align: left; cursor: pointer; transition: border-color var(--ax-fast), box-shadow var(--ax-base), background var(--ax-fast); }
+.ax-scope .ldp-kind:hover { border-color: var(--ax-border-strong); box-shadow: var(--ax-shadow); }
+.ax-scope .ldp-kind.is-on { border-color: var(--ax-accent); background: linear-gradient(180deg, #fff, var(--ax-accent-soft)); box-shadow: 0 0 0 3px rgba(242, 107, 29, .1); }
+.ax-scope .ldp-kind:focus-visible { outline: none; box-shadow: var(--ax-focus); }
+.ax-scope .ldp-kind__icon { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: var(--ax-surface-2); color: var(--ax-muted); }
+.ax-scope .ldp-kind.is-on .ldp-kind__icon { background: var(--ax-accent); color: #fff; }
+.ax-scope .ldp-kind__text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.ax-scope .ldp-kind__text b { font-size: 15px; }
+.ax-scope .ldp-kind__text small { overflow: hidden; color: var(--ax-muted); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+.ax-scope .ldp-kind__n { flex: none; min-width: 34px; padding: 4px 10px; border-radius: 999px; background: var(--ax-navy); color: #fff; font-weight: 800; font-size: 14px; text-align: center; font-variant-numeric: tabular-nums; }
+.ax-scope .ldp-kind:not(.is-on) .ldp-kind__n { background: var(--ax-surface-2); color: var(--ax-text-2); }
+.ax-scope .ldp-money-sum { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--ax-border); border-radius: var(--ax-radius-lg); background: var(--ax-surface); overflow: hidden; }
+.ax-scope .ldp-money-sum > span { display: grid; gap: 2px; padding: 12px 18px; }
+.ax-scope .ldp-money-sum > span + span { border-left: 1px solid var(--ax-border); }
+.ax-scope .ldp-money-sum small { color: var(--ax-muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+.ax-scope .ldp-money-sum b { color: var(--ax-text); font-size: 20px; font-variant-numeric: tabular-nums; }
+.ax-scope .ldp-money-sum b.is-green { color: var(--ax-success); }
+.ax-scope .ldp-money-sum b.is-red { color: var(--ax-danger); }
+.ax-scope .ldp-card--client .ldp-card__mark { background: #eaf0ff; color: var(--ax-info); }
+.ax-scope .ldp-client { position: relative; display: grid; gap: 6px; padding: 10px 12px; border-radius: 10px; background: var(--ax-surface-2); }
+.ax-scope .ldp-client__row { display: flex; align-items: flex-start; gap: 8px; padding-right: 40px; color: var(--ax-muted); }
+.ax-scope .ldp-client__row > svg { flex: none; margin-top: 3px; }
+.ax-scope .ldp-client__val { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; font-size: 13px; }
+.ax-scope .ldp-client__val a { color: var(--ax-text); text-decoration: none; }
+.ax-scope .ldp-client__val a:hover { color: var(--ax-accent-text); text-decoration: underline; }
+.ax-scope .ldp-client__val small { color: var(--ax-text-2); font-size: 12.5px; }
+.ax-scope .ldp-client__val small + small::before { content: '·'; margin-right: 6px; color: var(--ax-muted); }
+.ax-scope .ldp-client__edit { position: absolute; top: 6px; right: 6px; }
+.ax-scope .ldp-chip.is-done { background: var(--ax-success-bg); color: var(--ax-success); }
+.ax-scope .ldp-form__group { display: flex; align-items: center; gap: 7px; margin: 4px 0 -4px; padding-top: 4px; color: var(--ax-navy); font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+.ax-scope .ldp-form__group:not(:first-child) { margin-top: 10px; padding-top: 14px; border-top: 1px solid var(--ax-border); }
+.ax-scope .ldp-kindpick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ax-scope .ldp-kindpick button { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 8px; row-gap: 2px; padding: 10px 12px; border: 1.5px solid var(--ax-border); border-radius: 12px; background: #fff; color: var(--ax-text-2); font: inherit; text-align: left; cursor: pointer; }
+.ax-scope .ldp-kindpick button svg { grid-row: 1 / 3; color: var(--ax-muted); }
+.ax-scope .ldp-kindpick button b { color: var(--ax-text); font-size: 13.5px; }
+.ax-scope .ldp-kindpick button small { color: var(--ax-muted); font-size: 12px; }
+.ax-scope .ldp-kindpick button.is-on { border-color: var(--ax-accent); background: var(--ax-accent-soft); }
+.ax-scope .ldp-kindpick button.is-on svg { color: var(--ax-accent); }
+@media (max-width: 640px) {
+  .ax-scope .ldp-kinds, .ax-scope .ldp-kindpick { grid-template-columns: 1fr; }
+  .ax-scope .ldp-money-sum { grid-template-columns: 1fr; }
+  .ax-scope .ldp-money-sum > span + span { border-left: 0; border-top: 1px solid var(--ax-border); }
+}

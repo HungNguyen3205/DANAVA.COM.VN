@@ -12,6 +12,21 @@ export const LADI_STATUS = {
 } as const;
 export type LadiStatus = keyof typeof LADI_STATUS;
 
+/** Hai loại: landing do hệ thống tự sinh (đủ thông tin sẵn) và web làm bán cho khách (tên miền, thời gian, báo giá, HĐ, hoá đơn). */
+export const LADI_KIND = {
+  auto: { label: 'Landing tự sinh', short: 'Tự sinh' },
+  client: { label: 'Web làm cho khách', short: 'Làm cho khách' }
+} as const;
+export type LadiKind = keyof typeof LADI_KIND;
+
+export const INVOICE_STATUS = {
+  none: { label: 'Chưa xuất hoá đơn', tone: 'neutral' },
+  unpaid: { label: 'Chưa thanh toán', tone: 'danger' },
+  partial: { label: 'Đã thu một phần', tone: 'warning' },
+  paid: { label: 'Đã thanh toán đủ', tone: 'success' }
+} as const;
+export type InvoiceStatus = keyof typeof INVOICE_STATUS;
+
 export const QUOTE_STATUS = {
   none: { label: 'Chưa báo giá', tone: 'neutral' },
   sent: { label: 'Đã gửi báo giá', tone: 'info' },
@@ -38,11 +53,21 @@ export const LADI_FILES_PER_DOC = 8;
 export type LadiQuote = { status: QuoteStatus; /** VNĐ */ amount: number; /** Ngày gửi YYYY-MM-DD */ date: string; /** Link ngoài (Google Drive…) */ link: string; files: LadiFile[] };
 export type LadiContract = { status: ContractStatus; number: string; /** VNĐ */ value: number; /** Ngày ký YYYY-MM-DD */ date: string; link: string; files: LadiFile[] };
 
+export type LadiInvoice = { status: InvoiceStatus; number: string; /** VNĐ */ amount: number; /** Đã thu (VNĐ) */ paid: number; /** Ngày xuất YYYY-MM-DD */ date: string; link: string; files: LadiFile[] };
+/** Tên miền & hosting của web làm cho khách */
+export type LadiDomain = { name: string; provider: string; expires: string; hostingExpires: string };
+/** Thời gian làm web: bắt đầu, hạn bàn giao, ngày bàn giao thực tế */
+export type LadiTimeline = { start: string; deadline: string; delivered: string };
+
+export const emptyInvoice = (): LadiInvoice => ({ status: 'none', number: '', amount: 0, paid: 0, date: '', link: '', files: [] });
+export const emptyDomain = (): LadiDomain => ({ name: '', provider: '', expires: '', hostingExpires: '' });
+export const emptyTimeline = (): LadiTimeline => ({ start: '', deadline: '', delivered: '' });
 export const emptyQuote = (): LadiQuote => ({ status: 'none', amount: 0, date: '', link: '', files: [] });
 export const emptyContract = (): LadiContract => ({ status: 'none', number: '', value: 0, date: '', link: '', files: [] });
 
 export type LadiSite = {
   id: string;
+  kind: LadiKind;
   name: string;
   url: string;
   password: string;
@@ -56,21 +81,32 @@ export type LadiSite = {
   note: string;
   quote: LadiQuote;
   contract: LadiContract;
+  invoice: LadiInvoice;
+  domain: LadiDomain;
+  timeline: LadiTimeline;
   createdAt: number;
   updatedAt: number;
   updatedBy: string;
 };
 
 /** Phần người dùng nhập (máy chủ tự gán id, thời gian, người sửa). */
-export type LadiInput = Pick<LadiSite, 'name' | 'url' | 'password' | 'client' | 'owner' | 'status' | 'expires' | 'note' | 'quote' | 'contract'>;
+export type LadiInput = Pick<LadiSite, 'name' | 'url' | 'password' | 'client' | 'owner' | 'status' | 'expires' | 'note' | 'kind' | 'quote' | 'contract' | 'invoice' | 'domain' | 'timeline'>;
 
 export const LADI_MAX = 2000;
 const LIMITS = { name: 120, url: 300, password: 60, client: 120, owner: 80, note: 1000 } as const;
 
-export const emptyLadi = (): LadiInput => ({ name: '', url: '', password: '', client: '', owner: '', status: 'live', expires: '', note: '', quote: emptyQuote(), contract: emptyContract() });
+export const emptyLadi = (): LadiInput => ({ name: '', url: '', password: '', client: '', owner: '', status: 'live', expires: '', note: '', kind: 'auto',
+  quote: emptyQuote(), contract: emptyContract(), invoice: emptyInvoice(), domain: emptyDomain(), timeline: emptyTimeline() });
 
 /** Dòng cũ (trước khi có báo giá / hợp đồng) → đủ trường. */
-export const withDocs = <T extends Partial<LadiInput>>(x: T) => ({ ...x, quote: { ...emptyQuote(), ...x.quote }, contract: { ...emptyContract(), ...x.contract } });
+export const withDocs = <T extends Partial<LadiInput>>(x: T) => ({
+  ...x, kind: x.kind === 'client' ? 'client' as const : 'auto' as const,
+  quote: { ...emptyQuote(), ...x.quote }, contract: { ...emptyContract(), ...x.contract }, invoice: { ...emptyInvoice(), ...x.invoice },
+  domain: { ...emptyDomain(), ...x.domain }, timeline: { ...emptyTimeline(), ...x.timeline }
+});
+
+/** Tên miền: bỏ http(s)://, đường dẫn, viết thường. */
+export const cleanDomain = (v: string) => v.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/[/?#].*$/, '').slice(0, 120);
 
 export const formatVnd = (n: number) => n > 0 ? n.toLocaleString('vi-VN') + ' đ' : '';
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -88,18 +124,24 @@ function cleanFiles(v: unknown): LadiFile[] | string {
   return out;
 }
 
-function cleanDoc<T extends 'quote' | 'contract'>(kind: T, v: unknown): (T extends 'quote' ? LadiQuote : LadiContract) | string {
+function cleanDoc<T extends 'quote' | 'contract' | 'invoice'>(kind: T, v: unknown): (T extends 'quote' ? LadiQuote : T extends 'contract' ? LadiContract : LadiInvoice) | string {
   const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
   const files = cleanFiles(o.files);
   if (typeof files === 'string') return files;
   const linkRaw = typeof o.link === 'string' ? o.link.trim() : '';
   const link = linkRaw ? normalizeUrl(linkRaw) : '';
-  if (linkRaw && !link) return `Link ${kind === 'quote' ? 'báo giá' : 'hợp đồng'} chưa đúng.`;
+  if (linkRaw && !link) return `Link ${kind === 'quote' ? 'báo giá' : kind === 'contract' ? 'hợp đồng' : 'hoá đơn'} chưa đúng.`;
   if (link.length > 500) return 'Link quá dài.';
   const date = typeof o.date === 'string' && DATE.test(o.date) ? o.date : '';
   if (kind === 'quote') {
     const status = typeof o.status === 'string' && o.status in QUOTE_STATUS ? (o.status as QuoteStatus) : 'none';
     return { status, amount: money(o.amount), date, link, files } as never;
+  }
+  if (kind === 'invoice') {
+    const status = typeof o.status === 'string' && o.status in INVOICE_STATUS ? (o.status as InvoiceStatus) : 'none';
+    const number = typeof o.number === 'string' ? o.number.trim().slice(0, 60) : '';
+    const amount = money(o.amount);
+    return { status, number, amount, paid: Math.min(money(o.paid), amount || money(o.paid)), date, link, files } as never;
   }
   const status = typeof o.status === 'string' && o.status in CONTRACT_STATUS ? (o.status as ContractStatus) : 'none';
   const number = typeof o.number === 'string' ? o.number.trim().slice(0, 60) : '';
@@ -136,12 +178,19 @@ export function cleanLadi(v: unknown): LadiInput | string {
     name: str('name'), url: normalizeUrl(str('url')), password: str('password'), client: str('client'), owner: str('owner'),
     status: typeof o.status === 'string' && o.status in LADI_STATUS ? (o.status as LadiStatus) : 'live',
     expires: typeof o.expires === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.expires) ? o.expires : '',
-    note: str('note'), quote: emptyQuote(), contract: emptyContract()
+    note: str('note'), kind: 'auto', quote: emptyQuote(), contract: emptyContract(), invoice: emptyInvoice(), domain: emptyDomain(), timeline: emptyTimeline()
   };
-  const quote = cleanDoc('quote', o.quote), contract = cleanDoc('contract', o.contract);
+  const quote = cleanDoc('quote', o.quote), contract = cleanDoc('contract', o.contract), invoice = cleanDoc('invoice', o.invoice);
   if (typeof quote === 'string') return quote;
   if (typeof contract === 'string') return contract;
-  out.quote = quote; out.contract = contract;
+  if (typeof invoice === 'string') return invoice;
+  out.quote = quote; out.contract = contract; out.invoice = invoice;
+  out.kind = o.kind === 'client' ? 'client' : 'auto';
+  const d = (o.domain && typeof o.domain === 'object' ? o.domain : {}) as Record<string, unknown>;
+  const t = (o.timeline && typeof o.timeline === 'object' ? o.timeline : {}) as Record<string, unknown>;
+  const day = (v: unknown) => (typeof v === 'string' && DATE.test(v) ? v : '');
+  out.domain = { name: typeof d.name === 'string' ? cleanDomain(d.name) : '', provider: typeof d.provider === 'string' ? d.provider.trim().slice(0, 80) : '', expires: day(d.expires), hostingExpires: day(d.hostingExpires) };
+  out.timeline = { start: day(t.start), deadline: day(t.deadline), delivered: day(t.delivered) };
   if (!out.url) return 'Link landing chưa đúng (ví dụ https://tenlanding.ladi.site/).';
   if (!out.name) out.name = nameFromUrl(out.url) || 'Landing chưa đặt tên';
   for (const k of Object.keys(LIMITS) as (keyof typeof LIMITS)[]) {

@@ -55,4 +55,4 @@ export async function removeLadiFiles(ids: string[]) {
   await Promise.all(ids.filter(id => LADI_FILE_ID.test(id)).map(id => unlink(join(root, id)).catch(() => {})));
 }
 
-export const fileIds = (x: Pick<LadiInput, 'quote' | 'contract'>) => [...x.quote.files, ...x.contract.files].map(f => f.id);
+export const fileIds = (x: Pick<LadiInput, 'quote' | 'contract' | 'invoice'>) => [...x.quote.files, ...x.contract.files, ...x.invoice.files].map(f => f.id);
