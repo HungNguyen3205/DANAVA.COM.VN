@@ -92,17 +92,18 @@ export default function HomePage({ data }: { data: SiteData }) {
   });
   // Giữ vị trí gốc trong menu để sửa đúng mục (block.menu.columns.0.items.<i>)
   const products = (block(data, 'menu').columns[0]?.items ?? []).map((it, at) => ({ ...it, at })).filter(it => it.href);
-  // Đường hành trình 2016 → 2026: 2016 theo chủ sở hữu (21/11/2026), 2016 theo đăng ký doanh nghiệp, 2021–2026 theo MILESTONES (trang Về chúng tôi)
+  // Đường hành trình 2018 → 2026: 2018 theo đăng ký doanh nghiệp & khởi đầu hành trình, 2021–2026 theo MILESTONES (trang Về chúng tôi)
   const journey = (() => {
     const steps = [
-      { year: 2016, title: 'Khởi đầu hành trình' },
-      { year: 2016, title: 'Thành lập Công ty Cổ phần Giải pháp DANAVA' },
+      { year: 2018, title: 'Khởi đầu hành trình' },
+      { year: 2018, title: 'Thành lập Công ty Cổ phần Giải pháp DANAVA' },
       ...MILESTONES.map(m => ({ year: Number(m.year), title: m.title }))
-    ].filter(x => x.year >= 2016).sort((x, y) => x.year - y.year);
+    ].filter(x => x.year >= 2018).sort((x, y) => x.year - y.year);
     const W = 300, X0 = 16, X1 = 284, YB = 84, YT = 22, GAP = 37;
     // mỗi năm một chấm: nhiều việc cùng năm gộp vào chung nhãn
     const years = [...new Set(steps.map(x => x.year))].map(year => ({ year, title: steps.filter(x => x.year === year).map(x => x.title).join(' · ') }));
-    const xs = years.map(x => X0 + ((x.year - 2016) / 10) * (X1 - X0));
+    const minY = years[0].year, span = Math.max(1, years[years.length - 1].year - minY);
+    const xs = years.map(x => X0 + ((x.year - minY) / span) * (X1 - X0));
     // hai năm sát nhau: tách đều về hai phía cho nhãn dễ đọc, mốc đầu và cuối đứng yên
     for (let i = 1; i < xs.length; i++) {
       const push = (GAP - (xs[i] - xs[i - 1])) / 2;
@@ -118,7 +119,7 @@ export default function HomePage({ data }: { data: SiteData }) {
   const posts = knowledgePosts(data).slice(0, 3);
   const hero = homeHero(data);
   const t = textFn(data);
-  const j = t('journey.title', 'Hành trình DANAVA', 'Tiêu đề hành trình'), js = t('journey.range', '2016 – nay', 'Khoảng thời gian');
+  const j = t('journey.title', 'Hành trình DANAVA', 'Tiêu đề hành trình'), js = t('journey.range', '2018 – nay', 'Khoảng thời gian');
   const social = getApprovedSocialPosts().filter(isPlatformSourced).slice(0, 3);
 
   return (
@@ -142,7 +143,7 @@ export default function HomePage({ data }: { data: SiteData }) {
               <Link className="hb-btn hb-btn--primary" href={hero.primaryHref} {...cmsLink('hero.primaryLabel', 'hero.primaryHref', 'Nút chính')}><span {...cmsLinkText}>{hero.primaryLabel}</span> <ArrowRight aria-hidden="true" /></Link>
               {hero.secondaryLabel && <Link className="hb-btn hb-btn--ghost" href={hero.secondaryHref} {...cmsLink('hero.secondaryLabel', 'hero.secondaryHref', 'Nút phụ')}><span {...cmsLinkText}>{hero.secondaryLabel}</span></Link>}
             </div>
-            {/* Đường hành trình DANAVA 2016 → nay (mốc năm thật, không có trục số) */}
+            {/* Đường hành trình DANAVA 2018 → nay (mốc năm thật, không có trục số) */}
             <figure className="hb-journey">
               <figcaption><span {...j.a}>{j.v}</span> <small {...js.a}>{js.v}</small></figcaption>
               <svg viewBox={`0 0 ${journey.W} 108`} role="img" aria-label={`Hành trình DANAVA: ${journey.pts.map(p => `${p.year} ${p.title}`).join('; ')}`}>

@@ -277,7 +277,7 @@ Trang chủ được làm lại theo cấu trúc trang https://danava.vn/about (
   - 06 Công nghệ & AI, R&D, ngành.
   - 07 Quy trình 7 bước và hành trình 6 bước.
   - 08 Trước/sau; 09 Sáu giá trị; 10 ESG.
-  - 11 Câu chuyện 2016 → 2023 → 2025–2026.
+  - 11 Câu chuyện 2018 → 2023 → 2025–2026.
   - 12 Đối tác: 15 cơ sở thật cùng mạng lưới.
   - 13 Đội ngũ, lấy từ CMS.
   - Blogs, kèm bài đăng mạng xã hội đã duyệt.

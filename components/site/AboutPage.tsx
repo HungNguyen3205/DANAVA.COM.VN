@@ -1,7 +1,7 @@
 /**
  * Trang /about/ (Về DANAVA), server component. Kể câu chuyện DANAVA theo từng chương để khách hiểu
  * DANAVA là ai và vì sao có thể tin chọn:
- *   Bìa (quỹ đạo hệ sinh thái) → DANAVA là gì (30 giây + số liệu) → Hành trình 2016 – nay → Thư nhà sáng lập
+ *   Bìa (quỹ đạo hệ sinh thái) → DANAVA là gì (30 giây + số liệu) → Hành trình 2018 – nay → Thư nhà sáng lập
  *   → Sứ mệnh · Tầm nhìn · 6 giá trị → Trước & sau khi có DANAVA → Cam kết + pháp nhân (con dấu) → Dấu ấn
  *   → Đội ngũ → Nhận xét → Liên hệ.
  * Nội dung: hồ sơ danava.vn/about + Company Profile 2026 (lib/about-danava.ts), khối "about" (cột mốc, ảnh, nguyên tắc)
@@ -92,14 +92,14 @@ export default function AboutPage({ data }: { data: SiteData }) {
     { id: 'lien-he', ...nav('nav.contact', 'Liên hệ') }
   ];
 
-  // Hành trình: khởi đầu 2016 (hồ sơ danava.vn/about) + các cột mốc sửa được trong admin (khối about.milestones)
+  // Hành trình: khởi đầu 2018 (hồ sơ danava.vn/about) + các cột mốc sửa được trong admin (khối about.milestones)
   const firstStory = A.story[0];
   const milestones = [...ab.milestones].map((m, i) => ({ ...m, i })).sort((x, y) => Number(x.year) - Number(y.year));
   const legal = A.company.split(' · ');
   const founder = staff.find(p => p.id === 'le-tan-thanh');
   const audiences = ['Phòng Gym', 'Yoga', 'Pilates', 'Spa & Beauty', 'Dance Studio', 'Bể bơi', 'Du lịch trải nghiệm', 'Doanh nghiệp dịch vụ'];
   const fields = A.fields.map((f, i) => ({ icon: FIELD_ICONS[f] ?? Sparkles, ...t(`fields.${i}`, f, 'Lĩnh vực (vòng xoay)') }));
-  const seal = t('legal.seal', 'DANAVA SOLUTIONS • ĐÀ NẴNG • SINCE 2016 • WELLNESS TECH •', 'Chữ trên con dấu');
+  const seal = t('legal.seal', 'DANAVA SOLUTIONS • ĐÀ NẴNG • SINCE 2018 • WELLNESS TECH •', 'Chữ trên con dấu');
 
   return (
     <main id="main" className="ab">
@@ -142,7 +142,7 @@ export default function AboutPage({ data }: { data: SiteData }) {
             </div>
           </div>
           <div className="ab-orbit__meta">
-            <span className="ab-float ab-float--a"><MapPin aria-hidden="true" /><span><X k="hero.city" d="Đà Nẵng" l="Nhãn nổi" as="b" /><X k="hero.since" d="Từ 2016" l="Nhãn nổi" as="small" /></span></span>
+            <span className="ab-float ab-float--a"><MapPin aria-hidden="true" /><span><X k="hero.city" d="Đà Nẵng" l="Nhãn nổi" as="b" /><X k="hero.since" d="Từ 2018" l="Nhãn nổi" as="small" /></span></span>
             {partners.length > 0 && (
               <span className="ab-float ab-float--b"><i aria-hidden="true" /><span><b>{partners.length}+</b><X k="hero.brands" d="thương hiệu đồng hành" l="Nhãn nổi" as="small" /></span></span>
             )}
@@ -194,7 +194,7 @@ export default function AboutPage({ data }: { data: SiteData }) {
 
           {/* Con số nói thay lời */}
           <dl className="ab-stats" data-reveal>
-            <div className="is-hero"><dd><Num k="stats.years-value" d={10} l="Số năm" suffix="" /><X k="stats.years-unit" d="năm" l="Đơn vị" as="small" className="ab-stats__unit" /></dd><dt><X k="stats.years" d="Hành trình từ 2016" l="Nhãn số liệu" /></dt></div>
+            <div className="is-hero"><dd><Num k="stats.years-value" d={8} l="Số năm" suffix="" /><X k="stats.years-unit" d="năm" l="Đơn vị" as="small" className="ab-stats__unit" /></dd><dt><X k="stats.years" d="Hành trình từ 2018" l="Nhãn số liệu" /></dt></div>
             {A.stats.map((s, i) => (
               <div key={s.label}><dd><Num k={`stats.${i}.value`} d={s.value} /></dd><dt><X k={`stats.${i}.label`} d={`${s.label} trên nền tảng`} l="Nhãn số liệu" /></dt></div>
             ))}
@@ -208,7 +208,7 @@ export default function AboutPage({ data }: { data: SiteData }) {
       <section className="ab-sec ab-journey" id="hanh-trinh" aria-labelledby="ab-journey">
         <div className="s-container">
           <div className="ab-head ab-head--center" data-reveal>
-            <X k="milestones.eyebrow" d="Hành trình 2016 – nay" l="Dòng chữ nhỏ" as="p" className="ab-eyebrow" />
+            <X k="milestones.eyebrow" d="Hành trình 2018 – nay" l="Dòng chữ nhỏ" as="p" className="ab-eyebrow" />
             <X k="milestones.title" d="Từ một vòng tròn cộng đồng *đến hệ sinh thái số.*" l="Tiêu đề" as="h2" className="ab-h2" id="ab-journey" o={{ rich: true }} />
           </div>
           <ol className="ab-path">
