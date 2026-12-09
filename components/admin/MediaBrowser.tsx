@@ -32,7 +32,7 @@ const fmtBytes = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed
 const AREA: Record<string, string> = {
   posts: 'Bài viết', projects: 'Dự án', services: 'Giải pháp', subServices: 'Giải pháp con', clients: 'Đối tác', staff: 'Đội ngũ',
   showcase: 'Portfolio', testimonials: 'Nhận xét', topics: 'Danh mục bài viết', landings: 'Landing page', pageSeo: 'SEO từng trang',
-  blocks: 'Khối nội dung', extras: 'Cấu hình trang', texts: 'Chữ trên trang', homeHero: 'Màn mở đầu trang chủ', careers: 'Tuyển dụng'
+  blocks: 'Khối nội dung', extras: 'Cấu hình trang', texts: 'Chữ trên trang', homeHero: 'Màn mở đầu trang chủ', careers: 'Tuyển dụng', media: 'Hình ảnh & Video'
 };
 function usageIndex(data: SiteData | undefined) {
   const map = new Map<string, Set<string>>();

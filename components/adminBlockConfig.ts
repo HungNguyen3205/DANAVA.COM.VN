@@ -2,6 +2,7 @@
 import type { BlockEditorConfig } from './AdminBlockEditor';
 import type { BlockKey } from '@/lib/blocks';
 import { JOB_TYPES, TEAMS } from '@/lib/careers';
+import { MEDIA_ALBUMS } from '@/lib/media-library';
 
 const COMMON: Record<string, string> = {
   title: 'Tiêu đề', text: 'Nội dung', name: 'Tên', label: 'Nhãn', description: 'Mô tả', badge: 'Nhãn nổi bật', href: 'Đường dẫn',
@@ -27,6 +28,27 @@ export const BLOCK_META: Record<BlockKey, { title: string; desc: string; config:
       long: ['lead', 'emptyText', 'letter', 'summary'],
       enums: { team: [{ value: '', label: '(chọn mảng)' }, ...TEAMS.map(t => ({ value: t.id, label: t.label }))], type: JOB_TYPES.map(value => ({ value, label: value || '(không ghi)' })) },
       hints: { deadline: 'Dạng năm-tháng-ngày, ví dụ 2026-12-31. Để trống = không có hạn.', title: 'Tiêu đề trang: đặt *dấu sao* quanh phần nhấn mạnh.' }
+    }
+  },
+  media: {
+    title: 'Trang Hình ảnh & Video',
+    desc: 'Ảnh và video ở trang /hinh-anh-video/. Mỗi ảnh chọn một nhóm (Văn phòng, Sự kiện, Workshop & cộng đồng); dùng mũi tên để đổi thứ tự. Video: chỉ dán link (không tải video lên) của một video cụ thể trên YouTube (cả Shorts), Facebook (video, Reels) hoặc TikTok. Chỉ dùng ảnh/video thật của DANAVA và đã có sự đồng ý của người xuất hiện.',
+    config: {
+      labels: { ...COMMON, kicker: 'Dòng chữ nhỏ phía trên', title: 'Tiêu đề trang (*phần nhấn mạnh*)', lead: 'Câu dẫn', videoTitle: 'Phần video: tiêu đề', videoLead: 'Phần video: câu dẫn', videoEmpty: 'Khi chưa có video: lời nhắn',
+        videos: 'Video', place: 'Dòng nhỏ phía trên (địa điểm, chương trình)', url: 'Link video (YouTube, Facebook hoặc TikTok)', cover: 'Ảnh bìa riêng (nên chọn cho video Facebook, TikTok)', link: 'Liên kết "Xem thêm" (tùy chọn)',
+        photos: 'Ảnh', caption: 'Chú thích', alt: 'Mô tả ảnh cho người khiếm thị và Google', album: 'Nhóm ảnh', focus: 'Phần cần giữ khi ảnh bị cắt', visible: 'Hiển thị' },
+      long: ['lead', 'videoLead', 'videoEmpty'],
+      enums: {
+        album: MEDIA_ALBUMS.map(a => ({ value: a.value, label: a.label })),
+        focus: [{ value: '', label: 'Giữa ảnh (mặc định)' }, { value: 'top', label: 'Phía trên' }, { value: 'bottom', label: 'Phía dưới' }, { value: 'left', label: 'Bên trái' }, { value: 'right', label: 'Bên phải' }]
+      },
+      hints: { url: 'Ví dụ https://www.youtube.com/shorts/… · https://www.facebook.com/reel/… · https://www.tiktok.com/@tanthanhdanava/video/…. Mở video trên nền tảng → Chia sẻ → Sao chép liên kết.', cover: 'YouTube tự có ảnh bìa. Facebook và TikTok không cho lấy ảnh bìa nên trang hiện thẻ màu nếu để trống.', link: 'Đường dẫn trong website (/du-an/…/) hoặc https://…' },
+      itemTitle: (item, i, k) => {
+        const x = item && typeof item === 'object' && !Array.isArray(item) ? item : null;
+        if (!x) return undefined;
+        if (k === 'photos') { const album = MEDIA_ALBUMS.find(a => a.value === x.album)?.label; return `${album ? album + ' · ' : ''}${String(x.caption || '') || 'Ảnh ' + (i + 1)}`; }
+        return String(x.title || '') || `Video ${i + 1}`;
+      }
     }
   },
   anna: {

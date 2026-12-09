@@ -37,6 +37,7 @@ export const SITE_PAGES: SitePage[] = [
   { id: 'lien-he', label: 'Liên hệ', path: '/lien-he/', group: 'Trang chính', tabs: [text(['lien-he'])] },
   { id: 'doi-ngu', label: 'Đội ngũ', path: '/doi-ngu/', group: 'Trang thông tin', tabs: [text(['doi-ngu'])] },
   { id: 'doi-tac', label: 'Đối tác đồng hành', path: '/doi-tac/', group: 'Trang thông tin', tabs: [text(['doi-tac'])] },
+  { id: 'hinh-anh-video', label: 'Hình ảnh & Video', path: '/hinh-anh-video/', group: 'Trang thông tin', tabs: [{ id: 'noi-dung', label: 'Ảnh & video', kind: 'block', block: 'media' }] },
   { id: 'tuyen-dung', label: 'Tuyển dụng', path: '/tuyen-dung/', group: 'Trang thông tin', tabs: [{ id: 'noi-dung', label: 'Nội dung & vị trí tuyển', kind: 'block', block: 'careers' }] },
   { id: 'chinh-sach-rieng-tu', label: 'Chính sách quyền riêng tư', path: '/chinh-sach-rieng-tu/', group: 'Chính sách', tabs: [{ id: 'noi-dung', label: 'Nội dung', kind: 'block', block: 'privacy' }] },
   { id: 'chinh-sach-dich-vu', label: 'Chính sách dịch vụ', path: '/chinh-sach-dich-vu/', group: 'Chính sách', tabs: [{ id: 'noi-dung', label: 'Nội dung', kind: 'block', block: 'servicePolicy' }] },

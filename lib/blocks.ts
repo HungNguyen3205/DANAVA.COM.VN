@@ -16,6 +16,7 @@ import { PROJECT_STAFF_ASSIGNMENTS, getStaffDetail, getStaffProfile, staffDetail
 import { APPROVED_SERVICE_POLICIES, DRAFT_POLICY_CLAUSES, SERVICE_POLICY_METADATA, SLA_MATRIX, SUPPORT_CHANNELS } from './service-policy.ts';
 import { ANNA, CHANNELS, GALLERY, PRICING, extraError, type ExtraValues } from './site-extras.ts';
 import { CAREERS, CAREERS_SAMPLE, careersError } from './careers.ts';
+import { MEDIA, MEDIA_SAMPLE, mediaError } from './media-library.ts';
 import { COLLAB_STEPS, GOALS, MILESTONES, MOMENTS, PRINCIPLES } from '../components/site/company-content.ts';
 
 /* ------------------------------------------------------------ Mặc định */
@@ -65,7 +66,7 @@ const FOOTER: { columns: FooterColumn[] } = {
   columns: [
     { title: 'Giải pháp', titleKey: 'footer.col1', auto: 'services', items: [] },
     { title: 'Công ty', titleKey: 'footer.col2', auto: '', items: [
-      fItem('Về DANAVA', '/about/', 'footer.company.about'), fItem('Đội ngũ', '/doi-ngu/', 'footer.company.team'),
+      fItem('Về DANAVA', '/about/', 'footer.company.about'), fItem('Đội ngũ', '/doi-ngu/', 'footer.company.team'), fItem('Hình ảnh & Video', '/hinh-anh-video/', 'footer.company.media'),
       fItem('Tuyển dụng', '/tuyen-dung/', 'footer.company.careers'), fItem('Hệ sinh thái', '/he-sinh-thai/', 'footer.company.ecosystem'),
       fItem('Đối tác đồng hành', '/doi-tac/', 'footer.company.partners'), fItem('Dự án', '/du-an/', 'footer.company.projects'), fItem('Blogs', '/blogs/', 'footer.company.blogs')
     ] },
@@ -239,13 +240,14 @@ export function blockDefaults(staff: Person[] = []) {
     anna: ANNA,
     pricing: PRICING,
     careers: CAREERS,
-    footer: FOOTER
+    footer: FOOTER,
+    media: MEDIA
   };
 }
 export type BlockDefaults = ReturnType<typeof blockDefaults>;
 export type BlockKey = keyof BlockDefaults;
 export type ExtraKey = keyof ExtraValues;
-type StoredKey = Exclude<BlockKey, ExtraKey | 'careers' | 'footer'>;
+type StoredKey = Exclude<BlockKey, ExtraKey | 'careers' | 'footer' | 'media'>;
 export type Blocks = { [K in StoredKey]?: BlockDefaults[K] };
 export type Extras = { [K in ExtraKey]?: BlockDefaults[K] };
 /**
@@ -269,12 +271,13 @@ function fillMissing<T>(value: unknown, def: T): T {
 }
 
 const isExtra = (key: string): key is ExtraKey => (EXTRA_KEYS as string[]).includes(key);
-type BlockSource = Pick<SiteData, 'blocks' | 'staff'> & Partial<Pick<SiteData, 'extras' | 'careers' | 'footer'>>;
+type BlockSource = Pick<SiteData, 'blocks' | 'staff'> & Partial<Pick<SiteData, 'extras' | 'careers' | 'footer' | 'media'>>;
 
 /** Giá trị quản trị viên đã lưu (undefined = đang dùng mặc định). */
 export function savedBlock(data: BlockSource, key: BlockKey): unknown {
   if (key === 'careers') return data.careers;
   if (key === 'footer') return data.footer;
+  if (key === 'media') return data.media;
   return isExtra(key) ? data.extras?.[key] : data.blocks?.[key as StoredKey];
 }
 
@@ -282,6 +285,7 @@ export function savedBlock(data: BlockSource, key: BlockKey): unknown {
 export function withBlock(data: SiteData, key: BlockKey, value: unknown): SiteData {
   if (key === 'careers') return { ...data, careers: value as SiteData['careers'] };
   if (key === 'footer') return { ...data, footer: value as SiteData['footer'] };
+  if (key === 'media') return { ...data, media: value as SiteData['media'] };
   const field = isExtra(key) ? 'extras' : 'blocks';
   const next: Record<string, unknown> = { ...(data[field] || {}) };
   if (value === undefined) delete next[key]; else next[key] = value;
@@ -387,6 +391,7 @@ function templates(): Partial<Record<BlockKey, Tpl>> {
   for (const k of [...BLOCK_KEYS, ...EXTRA_KEYS]) TPL[k] = tplOf(k === 'staff' ? [STAFF_SAMPLE] : d[k])!;
   TPL.careers = tplOf(CAREERS_SAMPLE)!;
   TPL.footer = tplOf(FOOTER_SAMPLE)!;
+  TPL.media = tplOf(MEDIA_SAMPLE)!;
   return TPL;
 }
 /** Hợp lệ khi: object, chỉ gồm khóa đã biết, mỗi khối đúng cấu trúc mặc định, tổng dung lượng ≤ 600 KB. */
@@ -445,6 +450,19 @@ export function footerProblem(v: unknown): string {
   if (v === undefined) return '';
   if (!fits(v, templates().footer!)) return 'có ô sai kiểu dữ liệu hoặc thiếu ô bắt buộc.';
   return footerError(v as typeof FOOTER) || 'có ô chưa hợp lệ.';
+}
+/** Trang Hình ảnh & Video (lib/media-library.ts) */
+export function validMedia(v: unknown): boolean {
+  if (v === undefined) return true;
+  if (!isObj(v) || JSON.stringify(v).length > 200_000) return false;
+  return fits(v, templates().media!) && mediaError(v as typeof MEDIA) === '';
+}
+export function mediaProblem(v: unknown): string {
+  if (v === undefined) return '';
+  if (!isObj(v)) return 'dữ liệu không hợp lệ.';
+  if (JSON.stringify(v).length > 200_000) return 'dung lượng vượt 200 KB.';
+  if (!fits(v, templates().media!)) return 'có ô sai kiểu dữ liệu hoặc thiếu ô bắt buộc.';
+  return mediaError(v as typeof MEDIA) || 'có ô chưa hợp lệ.';
 }
 export function careersProblem(v: unknown): string {
   if (!isObj(v)) return 'dữ liệu không hợp lệ.';

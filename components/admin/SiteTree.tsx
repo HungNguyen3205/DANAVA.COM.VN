@@ -116,6 +116,7 @@ function buildTree(d: SiteData, setDraft: (d: SiteData) => void): Node[] {
     staticNode('Hệ sinh thái', '/he-sinh-thai/'),
     staticNode('Đối tác', '/doi-tac/'),
     staticNode('Đội ngũ', '/doi-ngu/', d.staff.filter(p => p.visible).map(p => ({ key: 'st-' + p.id, label: p.name, note: p.role, path: `/doi-ngu/${p.id}/`, status: 'live' as Status, edit: { href: '/admin/thuong-hieu/?tab=doi-ngu', label: 'Sửa hồ sơ' } }))),
+    staticNode('Hình ảnh & Video', '/hinh-anh-video/'),
     staticNode('Tuyển dụng', '/tuyen-dung/'),
     staticNode('Liên hệ', '/lien-he/'),
     staticNode('Bảng giá website', '/bao-gia-web/'),

@@ -22,6 +22,7 @@ import { BlockEditor, BlockPanel } from './AdminBlockEditor';
 import { ChannelsEditor } from './AdminChannels';
 import { AnnaStatus } from './AdminAnnaStatus';
 import { CAREERS_SAMPLE } from '@/lib/careers';
+import { MEDIA_SAMPLE } from '@/lib/media-library';
 import { BLOCK_META, PAGE_NAMES } from './adminBlockConfig';
 import { block, blockDefaults, savedBlock, withBlock, type BlockKey } from '@/lib/blocks';
 import { can } from '@/lib/permissions';
@@ -205,7 +206,7 @@ function AdminWorkspace({ section }: { section: string }) {
   // Khối nội dung (lib/blocks.ts): sửa trong bản nháp, ghi vào database khi bấm Lưu
   const blockPanel = (key: BlockKey) => {
     const meta = BLOCK_META[key];
-    const def = key === 'staff' ? blockDefaults(draft.staff).staff : key === 'careers' ? CAREERS_SAMPLE : blockDefaults()[key];
+    const def = key === 'staff' ? blockDefaults(draft.staff).staff : key === 'careers' ? CAREERS_SAMPLE : key === 'media' ? MEDIA_SAMPLE : blockDefaults()[key];
     const saved = savedBlock(draft, key);
     return (
       <BlockPanel key={key} title={meta.title} desc={meta.desc} edited={saved !== undefined}

@@ -25,7 +25,7 @@ const COLLECTIONS: { key: keyof SiteData; area: string; name: string }[] = [
 const FIELDS: { key: keyof SiteData; label: string }[] = [
   { key: 'heroTitle', label: 'Tiêu đề H1 trang chủ' }, { key: 'headline', label: 'Thông điệp thương hiệu' },
   { key: 'description', label: 'Mô tả trang chủ' }, { key: 'email', label: 'Email' }, { key: 'phone', label: 'Điện thoại' },
-  { key: 'presentation', label: 'Trình chiếu mở đầu' }, { key: 'careers', label: 'Trang Tuyển dụng' }
+  { key: 'presentation', label: 'Trình chiếu mở đầu' }, { key: 'careers', label: 'Trang Tuyển dụng' }, { key: 'media', label: 'Trang Hình ảnh & Video' }
 ];
 const BLOCK_LABELS: Record<string, string> = {
   company: 'Thông tin công ty', menu: 'Menu điều hướng', pages: 'Chữ trên các trang', about: 'Trang Giới thiệu', ecosystem: 'Trang Hệ sinh thái',

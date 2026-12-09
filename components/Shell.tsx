@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { ChevronDown, Menu, Phone, Mail, MapPin, ArrowRight, ArrowUpRight, Home, LayoutGrid, MessageCircle, Briefcase, Newspaper, Info, FolderKanban, BriefcaseBusiness, Users, type LucideIcon } from 'lucide-react';
+import { Images, ChevronDown, Menu, Phone, Mail, MapPin, ArrowRight, ArrowUpRight, Home, LayoutGrid, MessageCircle, Briefcase, Newspaper, Info, FolderKanban, BriefcaseBusiness, Users, type LucideIcon } from 'lucide-react';
 import { useSite } from './SiteStore';
 import { sortServices, CONTACT, formatPhone } from './site/catalog';
 import { block, safeHref } from '@/lib/blocks';
@@ -59,7 +59,8 @@ const ABOUT_COLS: { title: string; sub: string; items: MenuItemData[] }[] = [
     title: 'Giới thiệu', sub: 'Câu chuyện & con người',
     items: [
       { label: 'Giới thiệu', desc: 'Câu chuyện, tầm nhìn và cột mốc phát triển', href: '/about/', badge: '', image: '', icon: Info, tone: 'blue' },
-      { label: 'Đội ngũ', desc: 'Những người trực tiếp tư vấn và triển khai', href: '/doi-ngu/', badge: '', image: '', icon: Users, tone: 'orange' }
+      { label: 'Đội ngũ', desc: 'Những người trực tiếp tư vấn và triển khai', href: '/doi-ngu/', badge: '', image: '', icon: Users, tone: 'orange' },
+      { label: 'Hình ảnh & Video', desc: 'Văn phòng, sự kiện và workshop cùng DANAVA', href: '/hinh-anh-video/', badge: '', image: '', icon: Images, tone: 'blue' }
     ]
   },
   {

@@ -3,6 +3,7 @@ import { createContext, useContext, useRef, useState, type ReactNode } from 'rea
 import { contentError, initial, validateContent, type SiteData } from '@/lib/content';
 import { extraError } from '@/lib/site-extras';
 import { careersError } from '@/lib/careers';
+import { mediaError } from '@/lib/media-library';
 import { contentProblem } from '@/lib/content-check';
 
 export type SaveMode = 'draft' | 'publish';
@@ -64,7 +65,7 @@ export function SiteStore({ children, initialData = initial }: { children: React
     if (!full) { setError('Chưa tải nội dung đầy đủ từ máy chủ nên không thể lưu. Hãy tải lại trang.'); return false; }
     let reason: string | null = null;
     try { reason = contentProblem(next); } catch {}
-    const invalid = extraError(next.extras) || careersError(next.careers) || reason;
+    const invalid = extraError(next.extras) || careersError(next.careers) || mediaError(next.media) || reason;
     if (invalid || !validateContent(next)) { setError(invalid || contentError(next) || 'Nội dung không đúng cấu trúc.'); return false; }
     try {
       const r = await fetch('/api/admin/content/', {

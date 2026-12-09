@@ -6,7 +6,7 @@
  */
 import Link from 'next/link';
 import { useEffect } from 'react';
-import { AppWindow, ArrowRight, ArrowUpRight, Box, BriefcaseBusiness, Calculator, ChevronRight, Dumbbell, FolderKanban, Globe, Home, Info, LayoutGrid, LayoutTemplate, MessageCircle, Network, Newspaper, PartyPopper, Phone, Plane, Ticket, Users, Warehouse, X, type LucideIcon } from 'lucide-react';
+import { Images, AppWindow, ArrowRight, ArrowUpRight, Box, BriefcaseBusiness, Calculator, ChevronRight, Dumbbell, FolderKanban, Globe, Home, Info, LayoutGrid, LayoutTemplate, MessageCircle, Network, Newspaper, PartyPopper, Phone, Plane, Ticket, Users, Warehouse, X, type LucideIcon } from 'lucide-react';
 import { MayFigure } from './anna/MayFigure';
 import { useSite } from '../SiteStore';
 import { block, safeHref } from '@/lib/blocks';
@@ -33,6 +33,7 @@ const PAGES: { href: string; label: string; icon: LucideIcon }[] = [
 /** Nhóm "Về chúng tôi" (gom Dự án, Blogs, Tuyển dụng như menu máy tính) */
 const ABOUT_PAGES: { href: string; label: string; icon: LucideIcon }[] = [
   { href: '/about/', label: 'Về DANAVA', icon: Info },
+  { href: '/hinh-anh-video/', label: 'Hình ảnh & Video', icon: Images },
   { href: '/du-an/', label: 'Dự án', icon: FolderKanban },
   { href: '/blogs/', label: 'Blogs', icon: Newspaper },
   { href: '/tuyen-dung/', label: 'Tuyển dụng', icon: BriefcaseBusiness }

@@ -59,6 +59,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     entry('/blogs/', latest(...posts.map(p => p.updated || p.date))),
     ...topics.map(t => entry(topicHref(t), latest(...postsForTopic(data, t.id).map(p => p.updated || p.date)))),
     ...posts.map(p => entry(`/blogs/${p.slug}/`, p.updated || p.date || undefined)),
+    entry('/hinh-anh-video/'),
     entry('/tuyen-dung/'),
     entry('/lien-he/'),
     entry('/chinh-sach-rieng-tu/'),

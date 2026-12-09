@@ -1,0 +1,230 @@
+'use client';
+/**
+ * Thư viện Hình ảnh & Video (/hinh-anh-video/): bộ lọc nhóm, hàng video, lưới ảnh theo nhóm, xem ảnh lớn.
+ * - Bộ lọc đồng bộ với #hash (#video, #van-phong, #su-kien, #workshop) để gửi link thẳng tới một nhóm.
+ * - Video (YouTube / Facebook / TikTok) chỉ tải trình phát của nền tảng khi người xem bấm (click-to-load), không lưu video trên máy chủ.
+ * - Xem ảnh lớn dùng <dialog>: Esc để đóng, ← → hoặc vuốt để chuyển ảnh.
+ */
+import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import Link from 'next/link';
+import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, Images, Play, X } from 'lucide-react';
+import { PLATFORM_NAMES, type MediaPhoto, type MediaVideo, type VideoSource } from '@/lib/media-library';
+
+export type GalleryText = {
+  all: string; video: string; filterLabel: string; photoCount: string; more: string; play: string; close: string; prev: string; next: string;
+  openOn: string; seeMore: string; channel: string; videoTitle: string; videoLead: string; videoEmpty: string;
+};
+type Video = MediaVideo & VideoSource;
+type Album = { id: string; label: string; count: number };
+
+const FIRST = 9;
+const isExternal = (href: string) => /^https:\/\//.test(href);
+function MoreLink({ href, label }: { href: string; label: string }) {
+  return isExternal(href)
+    ? <a className="md-more-link" href={href} target="_blank" rel="noopener noreferrer">{label}<ArrowUpRight aria-hidden="true" /></a>
+    : <Link className="md-more-link" href={href}>{label}<ArrowRight aria-hidden="true" /></Link>;
+}
+
+export function MediaGallery({ photos, videos, albums, text, channel }: { photos: MediaPhoto[]; videos: Video[]; albums: Album[]; text: GalleryText; channel: string }) {
+  const shown = albums.filter(a => a.count);
+  const tabs = [{ id: 'all', label: text.all, count: photos.length + videos.length }, { id: 'video', label: text.video, count: videos.length }, ...shown];
+  const [tab, setTab] = useState('all');
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const [viewer, setViewer] = useState<{ list: MediaPhoto[]; at: number } | null>(null);
+  const [player, setPlayer] = useState<Video | null>(null);
+
+  // #hash ↔ bộ lọc
+  useEffect(() => {
+    const read = () => { const h = decodeURIComponent(location.hash.slice(1)); setTab(tabs.some(x => x.id === h) && h !== 'all' ? h : 'all'); };
+    read();
+    addEventListener('hashchange', read);
+    return () => removeEventListener('hashchange', read);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const pick = (id: string) => {
+    setTab(id);
+    history.replaceState(null, '', id === 'all' ? location.pathname + location.search : `#${id}`);
+  };
+
+  const showVideo = tab === 'all' || tab === 'video';
+  const visibleAlbums = shown.filter(a => tab === 'all' || tab === a.id);
+
+  return (
+    <>
+      <nav className="md-filter" aria-label={text.filterLabel}>
+        <div className="s-container">
+          <div className="md-filter__row">
+            {tabs.map(x => (
+              <button key={x.id} type="button" className="md-chip" aria-pressed={tab === x.id} onClick={() => pick(x.id)}>
+                {x.label}<span className="md-chip__n">{x.count}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </nav>
+
+      {showVideo && (
+        <section className="md-sec md-sec--video" id="video" aria-labelledby="md-video-t">
+          <div className="s-container">
+            <div className="md-head">
+              <p className="md-no"><b>01</b>{text.video}</p>
+              <h2 className="md-h2" id="md-video-t">{text.videoTitle}</h2>
+              {text.videoLead && <p className="md-text">{text.videoLead}</p>}
+            </div>
+            {videos.length ? (
+              <ul className="md-reel">
+                {videos.map((v, i) => (
+                  <li key={v.platform + v.id + i} className={`md-vid md-vid--${v.platform}${v.vertical ? ' md-vid--short' : ''}`}>
+                    <button type="button" className="md-vid__btn" onClick={() => setPlayer(v)} aria-label={`${text.play}: ${v.title}`}>
+                      {v.cover || v.thumb
+                        ? <img src={v.cover || v.thumb} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" />
+                        : <span className="md-vid__blank" aria-hidden="true" />}
+                      <span className="md-vid__src">{PLATFORM_NAMES[v.platform]}</span>
+                      <span className="md-vid__play" aria-hidden="true"><Play /></span>
+                      <span className="md-vid__cap">
+                        {v.place && <small>{v.place}</small>}
+                        <strong>{v.title}</strong>
+                      </span>
+                    </button>
+                    {v.link && <MoreLink href={v.link} label={text.seeMore} />}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="md-empty">
+                <span className="md-empty__icon" aria-hidden="true"><Play /></span>
+                <p>{text.videoEmpty}</p>
+                {channel && <a className="md-btn" href={channel} target="_blank" rel="noopener noreferrer">{text.channel}<ArrowUpRight aria-hidden="true" /></a>}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {visibleAlbums.map((a, ai) => {
+        const list = photos.filter(p => p.album === a.id);
+        const limit = tab === a.id || open[a.id] ? list.length : FIRST;
+        return (
+          <section key={a.id} className={`md-sec${ai % 2 === 0 ? ' md-sec--soft' : ''}`} id={a.id} aria-labelledby={`md-${a.id}-t`}>
+            <div className="s-container">
+              <div className="md-head md-head--row">
+                <div>
+                  <p className="md-no"><b>{String(shown.findIndex(x => x.id === a.id) + 2).padStart(2, '0')}</b>{a.count} {text.photoCount}</p>
+                  <h2 className="md-h2" id={`md-${a.id}-t`}>{a.label}</h2>
+                </div>
+              </div>
+              <ul className="md-grid">
+                {list.slice(0, limit).map((p, i) => (
+                  <li key={p.image + i}>
+                    <button type="button" className="md-photo" onClick={() => setViewer({ list, at: i })}>
+                      <img src={p.image} alt={p.alt || p.caption} style={p.focus ? { objectPosition: p.focus } : undefined} loading="lazy" decoding="async" />
+                      {p.caption && <span className="md-photo__cap">{p.caption}</span>}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {list.length > limit && (
+                <button type="button" className="md-btn md-btn--ghost md-grid__more" onClick={() => setOpen(o => ({ ...o, [a.id]: true }))}>
+                  <ChevronDown aria-hidden="true" />{text.more} ({list.length - limit})
+                </button>
+              )}
+            </div>
+          </section>
+        );
+      })}
+
+      {viewer && <PhotoViewer list={viewer.list} start={viewer.at} text={text} onClose={() => setViewer(null)} />}
+      {player && <VideoPlayer video={player} text={text} onClose={() => setPlayer(null)} />}
+    </>
+  );
+}
+
+/** <dialog> dùng chung: mở bằng showModal (khóa focus trong hộp, Esc đóng), trả focus về nút đã bấm. */
+function useDialog(onClose: () => void) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const done = useRef(onClose);
+  useEffect(() => { done.current = onClose; });
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    const back = document.activeElement as HTMLElement | null;
+    if (!d.open) d.showModal();
+    document.documentElement.classList.add('md-lock');
+    const close = () => done.current();
+    d.addEventListener('close', close);
+    // Không gọi d.close() ở đây: sự kiện close bắn trễ sẽ đóng nhầm lần mở lại (React chạy hiệu ứng hai lần khi phát triển)
+    return () => { d.removeEventListener('close', close); document.documentElement.classList.remove('md-lock'); back?.focus?.(); };
+  }, []);
+  return ref;
+}
+
+function PhotoViewer({ list, start, text, onClose }: { list: MediaPhoto[]; start: number; text: GalleryText; onClose: () => void }) {
+  const ref = useDialog(onClose);
+  const [at, setAt] = useState(start);
+  const go = useCallback((d: number) => setAt(i => (i + d + list.length) % list.length), [list.length]);
+  const p = list[at];
+  const touch = useRef<number | null>(null);
+
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (e.key === 'ArrowLeft') go(-1); if (e.key === 'ArrowRight') go(1); };
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  }, [go]);
+  // Tải trước ảnh kế tiếp
+  useEffect(() => { if (list.length > 1) { const img = new Image(); img.src = list[(at + 1) % list.length].image; } }, [at, list]);
+
+  const down = (e: ReactPointerEvent) => { touch.current = e.clientX; };
+  const up = (e: ReactPointerEvent) => {
+    if (touch.current === null) return;
+    const dx = e.clientX - touch.current;
+    touch.current = null;
+    if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
+  };
+
+  return (
+    <dialog ref={ref} className="md-viewer" aria-label={p.caption || p.alt} onClick={e => { if (e.target === e.currentTarget) ref.current?.close(); }}>
+      <div className="md-viewer__bar">
+        <span className="md-viewer__n"><Images aria-hidden="true" />{at + 1} / {list.length}</span>
+        <button type="button" className="md-viewer__x" onClick={() => ref.current?.close()} aria-label={text.close}><X aria-hidden="true" /></button>
+      </div>
+      <figure className="md-viewer__fig" onPointerDown={down} onPointerUp={up}>
+        <img key={p.image} src={p.image} alt={p.alt || p.caption} draggable={false} />
+        {(p.caption || p.link) && (
+          <figcaption>
+            {p.caption && <span>{p.caption}</span>}
+            {p.link && <MoreLink href={p.link} label={text.seeMore} />}
+          </figcaption>
+        )}
+      </figure>
+      {list.length > 1 && (
+        <>
+          <button type="button" className="md-viewer__nav md-viewer__nav--prev" onClick={() => go(-1)} aria-label={text.prev}><ArrowLeft aria-hidden="true" /></button>
+          <button type="button" className="md-viewer__nav md-viewer__nav--next" onClick={() => go(1)} aria-label={text.next}><ArrowRight aria-hidden="true" /></button>
+        </>
+      )}
+    </dialog>
+  );
+}
+
+function VideoPlayer({ video, text, onClose }: { video: Video; text: GalleryText; onClose: () => void }) {
+  const ref = useDialog(onClose);
+  return (
+    <dialog ref={ref} className="md-viewer md-viewer--video" aria-label={video.title} onClick={e => { if (e.target === e.currentTarget) ref.current?.close(); }}>
+      <div className="md-viewer__bar">
+        <span className="md-viewer__n">{video.place || text.video}</span>
+        <button type="button" className="md-viewer__x" onClick={() => ref.current?.close()} aria-label={text.close}><X aria-hidden="true" /></button>
+      </div>
+      <div className={`md-player${video.vertical ? ' md-player--short' : ''}`}>
+        <iframe src={video.embed} title={video.title}
+          allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
+      </div>
+      <div className="md-viewer__foot">
+        <strong>{video.title}</strong>
+        <span>
+          {video.link && <MoreLink href={video.link} label={text.seeMore} />}
+          <a className="md-more-link" href={video.watch} target="_blank" rel="noopener noreferrer">{text.openOn} {PLATFORM_NAMES[video.platform]}<ArrowUpRight aria-hidden="true" /></a>
+        </span>
+      </div>
+    </dialog>
+  );
+}
