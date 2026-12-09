@@ -26,6 +26,8 @@ async function table(): Promise<Map<string, string>> {
 
 /** Cờ "đang mở trong trình chỉnh trực tiếp": chỉ proxy được đặt (xóa giá trị gửi từ trình duyệt). Máy chủ còn kiểm tra phiên admin. */
 const CMS_HEADER = 'x-danava-cms';
+/** Cờ "website khách của Web Builder" (/s/…): layout gốc bỏ đo lường và dữ liệu có cấu trúc của DANAVA. Chỉ proxy được đặt. */
+const SURFACE_HEADER = 'x-danava-surface';
 
 export async function proxy(request: NextRequest) {
   // Ngôn ngữ: /en/… /ja/… → chuyển nội bộ về trang tiếng Việt cùng đường dẫn, kèm cờ ngôn ngữ (lib/i18n.ts)
@@ -39,6 +41,8 @@ export async function proxy(request: NextRequest) {
   if (!to) {
     const headers = new Headers(request.headers);
     headers.delete(CMS_HEADER);
+    headers.delete(SURFACE_HEADER);
+    if (path.startsWith('/s/') || path.startsWith('/builder/')) headers.set(SURFACE_HEADER, path.startsWith('/s/') ? 'site' : 'builder');
     // Cờ ngôn ngữ KHÔNG xóa: sau khi chuyển nội bộ /en/x → /x, proxy chạy lại với đường dẫn tiếng Việt và phải giữ cờ.
     // Cờ chỉ đổi ngôn ngữ hiển thị (không liên quan quyền), trang không lưu bộ nhớ đệm chung (force-dynamic, no-store).
     if (request.nextUrl.searchParams.get('cms') === '1') headers.set(CMS_HEADER, '1');

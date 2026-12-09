@@ -118,7 +118,8 @@ function buildTree(d: SiteData, setDraft: (d: SiteData) => void): Node[] {
     staticNode('Đội ngũ', '/doi-ngu/', d.staff.filter(p => p.visible).map(p => ({ key: 'st-' + p.id, label: p.name, note: p.role, path: `/doi-ngu/${p.id}/`, status: 'live' as Status, edit: { href: '/admin/thuong-hieu/?tab=doi-ngu', label: 'Sửa hồ sơ' } }))),
     staticNode('Tuyển dụng', '/tuyen-dung/'),
     staticNode('Liên hệ', '/lien-he/'),
-    staticNode('Báo giá website', '/bao-gia-web/'),
+    staticNode('Bảng giá website', '/bao-gia-web/'),
+    staticNode('Báo giá landing page (ANNA)', '/bao-gia-web/tro-chuyen/'),
     ...((d.landings || []).some(l => l.kind === 'internal') ? [{
       key: 'lp', label: 'Landing page', group: true, children: (d.landings || []).filter(l => l.kind === 'internal').map(l => ({
         key: 'lp-' + l.id, label: l.title, path: lpPath(l.slug), status: (l.status === 'published' ? 'live' : l.status === 'draft' ? 'draft' : 'hidden') as Status, edit: editor(lpPath(l.slug)),

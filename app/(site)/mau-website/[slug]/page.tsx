@@ -57,7 +57,7 @@ export default async function Page({ params }: Params) {
             <div><dt>{T('one.palette', 'Bảng màu', 'Trang mẫu: nhãn bảng màu')}</dt><dd className="mau-one__pal">{t.palette.map(c => <span key={c}><i style={{ background: c }} />{c}</span>)}</dd></div>
             <div><dt>{T('one.fonts', 'Cặp chữ', 'Trang mẫu: nhãn font')}</dt><dd>{t.fonts}</dd></div>
             <div><dt>{T('one.fit', 'Phù hợp', 'Trang mẫu: nhãn phù hợp')}</dt><dd>{R('fit', t.fit, 'Mẫu phù hợp với')}</dd></div>
-            <div className="mau-one__cta"><Link className="s-btn s-btn--primary" href={`/bao-gia-web/?mau=${t.id}`}>{T('pv.use', 'Dùng mẫu này', 'Xem trước: nút dùng mẫu')}</Link><Link className="s-btn s-btn--ghost" href="/lien-he/#dang-ky-tu-van">{T('one.talk', 'Trao đổi với DANAVA', 'Trang mẫu: nút tư vấn')}</Link></div>
+            <div className="mau-one__cta"><Link className="s-btn s-btn--primary" href={`/bao-gia-web/tro-chuyen/?mau=${t.id}`}>{T('pv.use', 'Dùng mẫu này', 'Xem trước: nút dùng mẫu')}</Link><Link className="s-btn s-btn--ghost" href="/lien-he/#dang-ky-tu-van">{T('one.talk', 'Trao đổi với DANAVA', 'Trang mẫu: nút tư vấn')}</Link></div>
           </dl>
         </div>
       </section>

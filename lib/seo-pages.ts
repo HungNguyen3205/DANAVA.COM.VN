@@ -102,9 +102,14 @@ export const STATIC_SEO: StaticSeo[] = [
     description: 'Mẫu website và landing page do DANAVA thiết kế cho bất động sản, gym, spa, yoga, sự kiện và phần mềm. Xem demo chạy thật trên máy tính và điện thoại, chọn mẫu để may đo theo thương hiệu.'
   },
   {
-    path: '/bao-gia-web/', name: 'Báo giá website',
-    title: 'Báo giá thiết kế landing page và website',
-    description: 'Điền yêu cầu để nhận báo giá tham khảo thiết kế landing page hoặc website doanh nghiệp tại DANAVA.'
+    path: '/bao-gia-web/', name: 'Bảng giá website',
+    title: 'Bảng giá thiết kế website: 9, 15 và 30 triệu',
+    description: 'Ba gói thiết kế website DANAVA: Khởi đầu 9 triệu, Kinh doanh 15 triệu, Thương hiệu 30 triệu. Phạm vi, bàn giao, phí duy trì từ năm thứ hai và điều kiện công khai rõ ràng.'
+  },
+  {
+    path: '/bao-gia-web/tro-chuyen/', name: 'Báo giá landing page',
+    title: 'Báo giá thiết kế landing page',
+    description: 'Trò chuyện cùng ANNA để nhận khoảng giá tham khảo thiết kế landing page tại DANAVA; chuyên viên xác nhận báo giá chính thức.'
   },
   {
     path: '/bao-gia-su-kien/', name: 'Báo giá tổ chức sự kiện',

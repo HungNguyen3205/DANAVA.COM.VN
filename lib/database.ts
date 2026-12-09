@@ -85,6 +85,30 @@ CREATE INDEX IF NOT EXISTS visits_started ON visits(started);`;
  *  - bản build cũ vẫn chạy được trên database đã nâng cấp (bỏ qua bảng/cột mới).
  * Khôi phục: xem docs/NANG-CAP-ADMIN-2026-11.md (sao lưu trước khi triển khai; quay về bản cũ không cần đổi database).
  */
+const UTF8 = 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+/** Bảng của DANAVA Web Builder (migration 6); lib/builder/store.ts tạo lại khi server chạy từ trước khi có migration. */
+export const BUILDER_SCHEMA = {
+  mysql: [
+    `CREATE TABLE IF NOT EXISTS bw_workspaces (id VARCHAR(40) PRIMARY KEY, name VARCHAR(150) NOT NULL, created_at BIGINT NOT NULL, created_by VARCHAR(150) NULL) ${UTF8}`,
+    `CREATE TABLE IF NOT EXISTS bw_members (workspace_id VARCHAR(40) NOT NULL, user_id VARCHAR(64) NOT NULL, role VARCHAR(16) NOT NULL, created_at BIGINT NOT NULL, PRIMARY KEY (workspace_id, user_id), INDEX bw_members_user (user_id)) ${UTF8}`,
+    `CREATE TABLE IF NOT EXISTS bw_sites (id VARCHAR(40) PRIMARY KEY, workspace_id VARCHAR(40) NOT NULL, name VARCHAR(150) NOT NULL, slug VARCHAR(60) NOT NULL, kind VARCHAR(16) NOT NULL, template VARCHAR(40) NOT NULL, draft_json LONGTEXT NOT NULL, draft_rev INT NOT NULL DEFAULT 1, published_version INT NULL, published_rev INT NULL, published_at BIGINT NULL, settings_json TEXT NULL, created_at BIGINT NOT NULL, updated_at BIGINT NOT NULL, updated_by VARCHAR(150) NULL, trashed_at BIGINT NULL, UNIQUE KEY bw_sites_slug (slug), INDEX bw_sites_ws (workspace_id, updated_at)) ${UTF8}`,
+    `CREATE TABLE IF NOT EXISTS bw_versions (id VARCHAR(40) PRIMARY KEY, site_id VARCHAR(40) NOT NULL, version INT NOT NULL, json LONGTEXT NOT NULL, created_at BIGINT NOT NULL, author VARCHAR(150) NULL, note VARCHAR(300) NULL, UNIQUE KEY bw_versions_site (site_id, version)) ${UTF8}`,
+    `CREATE TABLE IF NOT EXISTS bw_assets (id VARCHAR(40) PRIMARY KEY, workspace_id VARCHAR(40) NOT NULL, file VARCHAR(80) NOT NULL, name VARCHAR(200) NOT NULL, alt VARCHAR(300) NULL, bytes INT NOT NULL, width INT NULL, height INT NULL, created_at BIGINT NOT NULL, created_by VARCHAR(150) NULL, INDEX bw_assets_ws (workspace_id, created_at)) ${UTF8}`,
+    `CREATE TABLE IF NOT EXISTS bw_leads (id VARCHAR(40) PRIMARY KEY, site_id VARCHAR(40) NOT NULL, workspace_id VARCHAR(40) NOT NULL, page_path VARCHAR(120) NULL, name VARCHAR(150) NOT NULL, phone VARCHAR(40) NOT NULL, email VARCHAR(200) NULL, message TEXT NULL, status VARCHAR(16) NOT NULL DEFAULT 'new', created_at BIGINT NOT NULL, updated_at BIGINT NULL, updated_by VARCHAR(150) NULL, INDEX bw_leads_ws (workspace_id, created_at), INDEX bw_leads_site (site_id, created_at)) ${UTF8}`
+  ],
+  sqlite: [
+    'CREATE TABLE IF NOT EXISTS bw_workspaces (id TEXT PRIMARY KEY, name TEXT NOT NULL, created_at INTEGER NOT NULL, created_by TEXT)',
+    'CREATE TABLE IF NOT EXISTS bw_members (workspace_id TEXT NOT NULL, user_id TEXT NOT NULL, role TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (workspace_id, user_id))',
+    'CREATE TABLE IF NOT EXISTS bw_sites (id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL, name TEXT NOT NULL, slug TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, template TEXT NOT NULL, draft_json TEXT NOT NULL, draft_rev INTEGER NOT NULL DEFAULT 1, published_version INTEGER, published_rev INTEGER, published_at INTEGER, settings_json TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, updated_by TEXT, trashed_at INTEGER)',
+    'CREATE INDEX IF NOT EXISTS bw_sites_ws ON bw_sites(workspace_id, updated_at)',
+    'CREATE TABLE IF NOT EXISTS bw_versions (id TEXT PRIMARY KEY, site_id TEXT NOT NULL, version INTEGER NOT NULL, json TEXT NOT NULL, created_at INTEGER NOT NULL, author TEXT, note TEXT, UNIQUE(site_id, version))',
+    'CREATE TABLE IF NOT EXISTS bw_assets (id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL, file TEXT NOT NULL, name TEXT NOT NULL, alt TEXT, bytes INTEGER NOT NULL, width INTEGER, height INTEGER, created_at INTEGER NOT NULL, created_by TEXT)',
+    'CREATE INDEX IF NOT EXISTS bw_assets_ws ON bw_assets(workspace_id, created_at)',
+    "CREATE TABLE IF NOT EXISTS bw_leads (id TEXT PRIMARY KEY, site_id TEXT NOT NULL, workspace_id TEXT NOT NULL, page_path TEXT, name TEXT NOT NULL, phone TEXT NOT NULL, email TEXT, message TEXT, status TEXT NOT NULL DEFAULT 'new', created_at INTEGER NOT NULL, updated_at INTEGER, updated_by TEXT)",
+    'CREATE INDEX IF NOT EXISTS bw_leads_ws ON bw_leads(workspace_id, created_at)'
+  ]
+};
+
 type Migration = { version: number; name: string; mysql: string[]; sqlite: string[]; data?: (sql: Sql) => Promise<void> };
 const MIGRATIONS: Migration[] = [
   {
@@ -207,6 +231,14 @@ const MIGRATIONS: Migration[] = [
     name: 'so-landing-ladipage',
     mysql: ['CREATE TABLE IF NOT EXISTS ladi_sites (id VARCHAR(40) PRIMARY KEY, json TEXT NOT NULL, created_at BIGINT NOT NULL, updated_at BIGINT NOT NULL, updated_by VARCHAR(150) NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'],
     sqlite: ['CREATE TABLE IF NOT EXISTS ladi_sites (id TEXT PRIMARY KEY, json TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, updated_by TEXT)']
+  },
+  {
+    // DANAVA Web Builder (lib/builder/store.ts): không gian làm việc, thành viên, website khách, phiên bản xuất bản, ảnh, khách liên hệ.
+    // Tách hẳn khỏi bảng content của website DANAVA: website khách không bao giờ ghi đè lên nhau hay lên danava.com.vn.
+    version: 6,
+    name: 'web-builder',
+    mysql: BUILDER_SCHEMA.mysql,
+    sqlite: BUILDER_SCHEMA.sqlite
   }
 ];
 

@@ -36,7 +36,7 @@ export function TemplatePreview({ t }: { t: WebTemplate }) {
         </div>
         <div className="mau-pv__act">
           <a className="mau-pv__full" href={src} target="_blank" rel="noopener">{T('pv.full', 'Mở toàn màn hình', 'Xem trước: mở tab mới')} <ArrowUpRight aria-hidden="true" /></a>
-          <Link className="s-btn s-btn--primary s-btn--sm" href={`/bao-gia-web/?mau=${t.id}`}>{T('pv.use', 'Dùng mẫu này', 'Xem trước: nút dùng mẫu')}</Link>
+          <Link className="s-btn s-btn--primary s-btn--sm" href={`/bao-gia-web/tro-chuyen/?mau=${t.id}`}>{T('pv.use', 'Dùng mẫu này', 'Xem trước: nút dùng mẫu')}</Link>
         </div>
       </div>
       <div className={`mau-pv__stage is-${dev}`}>

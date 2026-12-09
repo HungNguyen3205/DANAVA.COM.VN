@@ -20,7 +20,7 @@ export default function Page() {
             <p>Cần trao đổi gấp? Gọi <a href={`tel:${CONTACT.phone}`}>{CONTACT.phoneDisplay}</a> hoặc nhắn Zalo.</p>
             <div className="qc-done__actions">
               <Link className="qc__btn" href="/">Về trang chủ</Link>
-              <Link className="qc__btn qc__btn--ghost" href="/bao-gia-web/">Báo giá khác</Link>
+              <Link className="qc__btn qc__btn--ghost" href="/bao-gia-web/">Xem bảng giá website</Link>
             </div>
           </div>
         </div>

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { headers } from 'next/headers';
 import { SiteStore } from '@/components/SiteStore';
 import { getSiteContent, requestLocale } from '@/lib/database';
 import { LOCALE_INFO } from '@/lib/i18n';
@@ -50,6 +51,9 @@ export const viewport: Viewport = {
 
 export default async function Layout({ children }: { children: React.ReactNode }) {
   const { data } = await getSiteContent();
+  // Web Builder: website khách (/s/…) và ứng dụng /builder/ không mang đo lường / dữ liệu tổ chức của DANAVA (cờ do proxy.ts đặt)
+  const surface = (await headers()).get('x-danava-surface');
+  const external = surface === 'site' || surface === 'builder';
   const co = block(data, 'company');
   const t = trackingOf(data);
   const ga4 = t.ga4 && TRACKING_RULES.ga4.test(t.ga4) ? t.ga4 : '';
@@ -76,13 +80,13 @@ export default async function Layout({ children }: { children: React.ReactNode }
   return (
     <html lang={LOCALE_INFO[await requestLocale()].html} className={fontVariables}>
       <head>
-        {ga4 && (
+        {ga4 && !external && (
           <>
             {/* Thẻ Google nằm sẵn trong HTML (Google kiểm tra được). Consent Mode v2: mặc định từ chối cookie,
                 chỉ "granted" khi khách đã bấm Đồng ý (TrackingTags gửi consent update). Tắt hẳn trong /admin và khi bật Do-Not-Track. */}
             <script
               dangerouslySetInnerHTML={{
-                __html: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}var g;try{g=localStorage.getItem('danava-analytics-consent')==='yes'}catch(e){}if(location.pathname.indexOf('/admin')===0||navigator.doNotTrack==='1')window['ga-disable-${ga4}']=true;gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:g?'granted':'denied'});gtag('js',new Date());gtag('config','${ga4}',{anonymize_ip:true});`
+                __html: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}var g;try{g=localStorage.getItem('danava-analytics-consent')==='yes'}catch(e){}if(/^\/(admin|builder\/|s\/)/.test(location.pathname)||navigator.doNotTrack==='1')window['ga-disable-${ga4}']=true;gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:g?'granted':'denied'});gtag('js',new Date());gtag('config','${ga4}',{anonymize_ip:true});`
               }}
             />
             <script async src={`https://www.googletagmanager.com/gtag/js?id=${ga4}`} />
@@ -91,11 +95,11 @@ export default async function Layout({ children }: { children: React.ReactNode }
       </head>
       <body>
         <SiteStore initialData={publicContent(data)}>
-          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLD(organization) }} />
+          {!external && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLD(organization) }} />}
           {children}
           {/* Sau nội dung: phím Tab đầu tiên tới liên kết "Đến nội dung chính" thay vì thanh đồng ý đo lường */}
-          <Analytics />
-          <TrackingTags />
+          {!external && <Analytics />}
+          {!external && <TrackingTags />}
         </SiteStore>
       </body>
     </html>

@@ -12,7 +12,7 @@ import { Card, EmptyState } from './kit';
 /** Biểu mẫu đã biết trên website: mã nguồn gửi kèm yêu cầu → tên và nơi đặt. */
 export const FORMS: { id: string; label: string; where: string; test: (source: string) => boolean }[] = [
   { id: 'lien-he', label: 'Form Liên hệ', where: '/lien-he/', test: s => s === 'lien-he' || /\/lien-he\/?$/.test(s) },
-  { id: 'phieu-landing', label: 'Chatbot báo giá landing page / website', where: '/bao-gia-web/', test: s => s === 'phieu-landing' },
+  { id: 'phieu-landing', label: 'Chatbot báo giá landing page / website', where: '/bao-gia-web/tro-chuyen/', test: s => s === 'phieu-landing' },
   { id: 'phieu-su-kien', label: 'Chatbot báo giá tổ chức sự kiện', where: '/dich-vu/', test: s => s === 'phieu-su-kien' },
   { id: 'dich-vu-landing-page', label: 'Form trang Landing page', where: '/dich-vu/landing-page/', test: s => s === 'dich-vu-landing-page' },
   { id: 'tuyen-dung', label: 'Form ứng tuyển', where: '/tuyen-dung/', test: s => s === '/tuyen-dung/' },

@@ -27,6 +27,7 @@ import './site-header.css';
 import './site-landing.css';
 import './site-buttons.css';
 import './site-quote.css';
+import './site-web-pricing.css';
 import './site-quote-chat.css';
 import './site-services.css';
 import './site-gym.css';

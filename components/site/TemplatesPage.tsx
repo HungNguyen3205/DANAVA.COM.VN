@@ -70,7 +70,7 @@ export function TemplatesPage({ data }: { data: SiteData }) {
       <CtaBand data={data}
         title={T('cta.title', 'Chưa thấy mẫu hợp ngành của bạn?', 'Dải cuối trang: tiêu đề')}
         lead={T('cta.lead', 'DANAVA thiết kế riêng từ đầu theo thương hiệu. Kể vài câu về doanh nghiệp, ANNA gửi khoảng giá tham khảo ngay.', 'Dải cuối trang: câu dẫn', { multiline: true })}
-        primary={{ href: '/bao-gia-web/', label: 'Nhận báo giá landing page' }} secondary={{ href: '/du-an/', label: 'Xem dự án đã làm' }} />
+        primary={{ href: '/bao-gia-web/tro-chuyen/', label: 'Nhận báo giá landing page' }} secondary={{ href: '/du-an/', label: 'Xem dự án đã làm' }} />
     </main>
   );
 }

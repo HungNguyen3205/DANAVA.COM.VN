@@ -16,7 +16,8 @@ export function editorPages(d: SiteData): EditorPage[] {
   const out: EditorPage[] = SITE_PAGES.map(p => ({ path: p.path, label: p.label, type: 'Trang' }));
   const add = (p: EditorPage) => { if (!out.some(x => x.path === p.path)) out.push(p); };
   add({ path: '/dich-vu/', label: 'Dịch vụ (tổng hợp)', type: 'Trang' });
-  add({ path: '/bao-gia-web/', label: 'Báo giá website', type: 'Trang' });
+  add({ path: '/bao-gia-web/', label: 'Bảng giá website', type: 'Trang' });
+  add({ path: '/bao-gia-web/tro-chuyen/', label: 'Báo giá landing page (ANNA)', type: 'Trang' });
   // Menu Dịch vụ (lib/services-menu.ts): báo giá sự kiện, setup phòng gym
   add({ path: '/bao-gia-su-kien/', label: 'Báo giá tổ chức sự kiện', type: 'Trang' });
   add({ path: '/giai-phap/setup-van-hanh-phong-gym/', label: 'Setup & vận hành phòng gym', type: 'Trang' });

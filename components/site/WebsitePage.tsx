@@ -44,6 +44,7 @@ export function WebsitePage({ service, data }: { service: Service; data: SiteDat
   const cta = t('hero.cta', 'Nhận tư vấn Website & Landing Page', 'Nút nhận tư vấn');
   const seeProjects = t('hero.projects', 'Xem dự án', 'Nút xem dự án');
   const count = t('hero.count', 'website & nền tảng đang trưng bày', 'Chữ sau số dự án');
+  const pricingLink = t('hero.pricing', 'Bảng giá 3 gói', 'Liên kết bảng giá');
   const galK = t('gallery.kicker', 'Thư viện dự án', 'Dòng chữ nhỏ');
   const galT = t('gallery.title', 'Mỗi website, *một cá tính riêng.*', 'Tiêu đề', { rich: true });
   const galL = t('gallery.lead', 'Landing page, website thương hiệu và nền tảng DANAVA đã thiết kế, phần lớn đang chạy trên tên miền riêng.', 'Câu dẫn', { multiline: true });
@@ -68,7 +69,7 @@ export function WebsitePage({ service, data }: { service: Service; data: SiteDat
               <Link className="s-btn s-btn--primary s-btn--lg" href={contactHref}><span {...cta.a}>{cta.v}</span></Link>
               <a className="s-btn s-btn--secondary s-btn--lg" href="#du-an-web"><span {...seeProjects.a}>{seeProjects.v}</span> <ArrowDown aria-hidden="true" /></a>
             </div>
-            <p className="wb-hero__count"><strong>{items.length}</strong> <span {...count.a}>{count.v}</span> · <a href={`tel:${phone}`}><Phone aria-hidden="true" />{formatPhone(phone)}</a></p>
+            <p className="wb-hero__count"><strong>{items.length}</strong> <span {...count.a}>{count.v}</span> · <Link href="/bao-gia-web/"><span {...pricingLink.a}>{pricingLink.v}</span></Link> · <a href={`tel:${phone}`}><Phone aria-hidden="true" />{formatPhone(phone)}</a></p>
           </div>
           <div className="wb-hero__stack" aria-hidden="true">
             {heroShots.map((x, i) => (

@@ -44,6 +44,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     entry('/bao-gia-setup-phong-gym/'),
     entry('/thiet-bi-gym/'),
     entry('/bao-gia-web/'),
+    entry('/bao-gia-web/tro-chuyen/'),
     entry('/mau-website/'),
     ...publishedTemplates(data).filter(t => t.kind === 'demo').map(t => entry(`/mau-website/${t.id}/`)),
     entry('/bao-gia-su-kien/'),

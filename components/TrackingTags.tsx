@@ -40,7 +40,7 @@ export default function TrackingTags() {
   const pixel = t.metaPixel && TRACKING_RULES.metaPixel.test(t.metaPixel) ? t.metaPixel : '';
 
   useEffect(() => {
-    if (!consent || path.startsWith('/admin') || navigator.doNotTrack === '1') return;
+    if (!consent || /^\/(admin|builder\/|s\/)/.test(path) || navigator.doNotTrack === '1') return;
     // Thẻ GA4 đã nằm sẵn trong <head> (app/layout.tsx, Consent Mode v2): ở đây chỉ báo "đã đồng ý"
     const w = window as unknown as { gtag?: (...a: unknown[]) => void };
     if (ga4 && w.gtag) w.gtag('consent', 'update', { analytics_storage: 'granted' });
@@ -52,7 +52,7 @@ export default function TrackingTags() {
   // Trang đầu tiên đã được gtag('config') và fbq('track') đếm rồi, nên bỏ qua.
   const firstPath = useRef(path);
   useEffect(() => {
-    if (!consent || path.startsWith('/admin') || path === firstPath.current) return;
+    if (!consent || /^\/(admin|builder\/|s\/)/.test(path) || path === firstPath.current) return;
     firstPath.current = '';
     const w = window as unknown as { gtag?: (...a: unknown[]) => void; fbq?: (...a: unknown[]) => void };
     if (ga4 && w.gtag) w.gtag('event', 'page_view', { page_path: path });

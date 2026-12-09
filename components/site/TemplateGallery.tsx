@@ -48,7 +48,7 @@ export function TemplateCard({ t }: { t: WebTemplate }) {
           <Go href={href} className="mau-card__demo">{live ? T('card.case-cta', 'Xem dự án', 'Thẻ mẫu: nút xem dự án thật') : T('card.demo', 'Xem demo', 'Thẻ mẫu: nút xem demo')} <ArrowRight aria-hidden="true" /></Go>
           {live
             ? t.live && t.caseHref && <a className="mau-card__use" href={t.live} target="_blank" rel="noopener">{T('card.live', 'Trang thật', 'Thẻ mẫu: mở trang thật')} <ArrowUpRight aria-hidden="true" /></a>
-            : <Link className="mau-card__use" href={`/bao-gia-web/?mau=${t.id}`}>{T('card.use', 'Dùng mẫu này', 'Thẻ mẫu: nút dùng mẫu')}</Link>}
+            : <Link className="mau-card__use" href={`/bao-gia-web/tro-chuyen/?mau=${t.id}`}>{T('card.use', 'Dùng mẫu này', 'Thẻ mẫu: nút dùng mẫu')}</Link>}
         </div>
       </div>
     </article>

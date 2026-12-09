@@ -111,7 +111,7 @@ export function LandingLeadPage({ service }: { service: Service }) {
             <ul className="lp-points">
               {service.items.slice(0, 4).map((item, i) => <li key={item}><Check aria-hidden="true" />{T(`points.${i}`, item, 'Hạng mục')}</li>)}
             </ul>
-            <p className="lp-alt"><MessageCircle aria-hidden="true" /> {T('alt.text', 'Muốn báo giá chi tiết theo nhu cầu?', 'Câu gợi ý báo giá')} <Link href="/bao-gia-web/">{T('alt.link', 'Trò chuyện với Mây để nhận báo giá tham khảo', 'Chữ liên kết báo giá')} <ArrowRight aria-hidden="true" /></Link></p>
+            <p className="lp-alt"><MessageCircle aria-hidden="true" /> {T('alt.text', 'Muốn báo giá chi tiết theo nhu cầu?', 'Câu gợi ý báo giá')} <Link href="/bao-gia-web/tro-chuyen/">{T('alt.link', 'Trò chuyện với Mây để nhận báo giá tham khảo', 'Chữ liên kết báo giá')} <ArrowRight aria-hidden="true" /></Link></p>
           </div>
 
           <div className={`lp-card${typing ? ' is-typing' : ''}`} id="nhan-tu-van">
