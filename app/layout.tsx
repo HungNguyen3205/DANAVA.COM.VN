@@ -86,7 +86,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
                 chỉ "granted" khi khách đã bấm Đồng ý (TrackingTags gửi consent update). Tắt hẳn trong /admin và khi bật Do-Not-Track. */}
             <script
               dangerouslySetInnerHTML={{
-                __html: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}var g;try{g=localStorage.getItem('danava-analytics-consent')==='yes'}catch(e){}if(/^\/(admin|builder\/|s\/)/.test(location.pathname)||navigator.doNotTrack==='1')window['ga-disable-${ga4}']=true;gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:g?'granted':'denied'});gtag('js',new Date());gtag('config','${ga4}',{anonymize_ip:true});`
+                __html: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}var g;try{g=localStorage.getItem('danava-analytics-consent')==='yes'}catch(e){}if(/^\\/(admin|builder\\/|s\\/)/.test(location.pathname)||navigator.doNotTrack==='1')window['ga-disable-${ga4}']=true;gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:g?'granted':'denied'});gtag('js',new Date());gtag('config','${ga4}',{anonymize_ip:true});`
               }}
             />
             <script async src={`https://www.googletagmanager.com/gtag/js?id=${ga4}`} />
