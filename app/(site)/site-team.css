@@ -460,15 +460,15 @@
 .hb-team__name { margin-top: 12px; font-size: 16px; font-weight: 800; color: #13244f; text-align: center; }
 .hb-team__card:hover .hb-team__name { color: #e0650a; }
 .hb-team__role { margin-top: 2px; font-size: 13.5px; color: #66708c; text-align: center; }
-/* Người sáng lập (Lê Tấn Thành): thẻ cao và to hơn các thẻ khác */
-.hb-team__card--founder .hb-team__media { aspect-ratio: 5 / 6; box-shadow: 0 26px 46px -30px #13244f99; }
-.hb-team__card--founder .hb-team__name { font-size: 19px; }
-.hb-team__card--founder .hb-team__role { color: #e0650a; font-weight: 700; }
+/* Người sáng lập (Lê Tấn Thành): thẻ giữ nguyên cỡ như các thẻ khác, chỉ ảnh tách nền cao và to hơn, nhô lên khỏi khung */
+.hb-team__row:has(.hb-team__card--founder) { padding-top: 44px; }
+.hb-team__card--founder .hb-team__media { overflow: visible; }
+.hb-team__card--founder .hb-team__media img.is-cut { width: 104%; height: 134%; clip-path: inset(-60% 1.92% 0 1.92% round 18px); }
 .hb-team__more { display: flex; justify-content: center; margin-top: 34px; }
 @media (max-width: 640px) {
   .hb-team__row { gap: 12px; margin-top: 18px; }
   .hb-team__card { width: calc((100% - 12px) / 2); }
-  .hb-team__card--founder { order: -1; width: min(76%, 300px); }
+  .hb-team__card--founder { order: -1; }
 }
 /* Khối rộng hơn trang thường; mỗi hàng nằm trên 1 dòng (thẻ co theo hàng dài nhất, tối đa 7 người) */
 .hb-team > .s-container { max-width: min(1560px, 98vw); }
@@ -480,9 +480,6 @@
   .hb-team__row--lead { gap: 18px; }
   .hb-team__row--lead .hb-team__card { flex-basis: 215px; }
   .hb-team__row--lead .hb-team__name { font-size: clamp(14px, 1.15vw, 17px); }
-  .hb-team__row--lead { align-items: flex-end; }
-  .hb-team__row--lead .hb-team__card--founder { flex: 0 0 clamp(240px, 19vw, 300px); }
-  .hb-team__row--lead .hb-team__card--founder .hb-team__name { font-size: clamp(17px, 1.4vw, 21px); }
   /* Chức danh 1 dòng: được tràn sang khoảng hở giữa các thẻ, quá dài mới cắt "…" */
   .hb-team__row:not(.hb-team__row--lead) { --g: clamp(56px, 5vw, 72px); gap: var(--g); }
   .hb-team__row:not(.hb-team__row--lead) :is(.hb-team__name, .hb-team__role) { max-width: calc(100% + var(--g) - 6px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
