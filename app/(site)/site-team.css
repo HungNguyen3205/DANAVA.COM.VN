@@ -460,10 +460,11 @@
 .hb-team__name { margin-top: 12px; font-size: 16px; font-weight: 800; color: #13244f; text-align: center; }
 .hb-team__card:hover .hb-team__name { color: #e0650a; }
 .hb-team__role { margin-top: 2px; font-size: 13.5px; color: #66708c; text-align: center; }
-/* Người sáng lập (Lê Tấn Thành): thẻ giữ nguyên cỡ như các thẻ khác, chỉ ảnh tách nền cao và to hơn, nhô lên khỏi khung */
-.hb-team__row:has(.hb-team__card--founder) { padding-top: 44px; }
-.hb-team__card--founder .hb-team__media { overflow: visible; }
-.hb-team__card--founder .hb-team__media img.is-cut { width: 104%; height: 134%; clip-path: inset(-60% 1.92% 0 1.92% round 18px); }
+/* Người sáng lập (Lê Tấn Thành): thẻ cùng cỡ các thẻ khác; ảnh tách nền to hơn và đỉnh đầu chạm sát mép trên ô.
+   Ảnh public/assets/team/cut/le-tan-thanh.webp (800×1200) trống 7,8% phía trên đầu → rộng 104%, đẩy lên 16,7%
+   (= 7,8% × 1,56w ÷ (1,56w − 0,833w)). Phóng to khi rê chuột lấy mốc ở mép trên để đầu không bị cắt. */
+.hb-team__card--founder .hb-team__media img.is-cut { width: 104%; object-position: 50% 16.7%; }
+.hb-team__card--founder:hover .hb-team__media img.is-cut { transform-origin: 50% 0; }
 .hb-team__more { display: flex; justify-content: center; margin-top: 34px; }
 @media (max-width: 640px) {
   .hb-team__row { gap: 12px; margin-top: 18px; }
