@@ -67,13 +67,18 @@ body:has(main.ta) { background: #fbf5f3; }
 .ta-stage { position: relative; width: 100%; max-width: 600px; margin-inline: auto; }
 
 /* ---------- Hai bàn tay cầm điện thoại (components/site/TriAnHero.tsx) ---------- */
-.ta-hold { position: relative; margin: 0; aspect-ratio: 600 / 640; }
+.ta-hold { position: relative; margin: 0; aspect-ratio: 600 / 640; -webkit-mask-image: linear-gradient(#000 84%, transparent 99%); mask-image: linear-gradient(#000 84%, transparent 99%); }
 .ta-hold__disc { position: absolute; inset: 4% 2% 0 6%; border-radius: 50%; background: radial-gradient(circle at 30% 25%, #fff 0%, #fde7f0 45%, #f3e3fb 75%, #e6f1fd 100%); box-shadow: inset 0 0 0 1px rgba(196, 91, 208, .08); }
-.ta-hold__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 18px 22px rgba(80, 20, 45, .18)); }
-.ta-hold__svg--front { z-index: 2; pointer-events: none; }
-.ta-hold__phone { position: absolute; z-index: 1; left: 31.67%; top: 4.69%; width: 36.67%; height: 74.4%; padding: 2.2%; border-radius: 13% / 6%; background: linear-gradient(145deg, #3a2f3f, #15101a 60%); box-shadow: 0 30px 50px -22px rgba(40, 10, 30, .6), inset 0 0 0 1.5px rgba(255, 255, 255, .12); rotate: 5deg; }
+.ta-hold__floor { position: absolute; left: 22%; right: 18%; bottom: 3%; height: 9%; border-radius: 50%; background: radial-gradient(closest-side, rgba(110, 30, 70, .22), transparent); filter: blur(6px); }
+.ta-hold__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 14px 18px rgba(80, 20, 45, .16)); }
+.ta-hold__svg--front { z-index: 2; pointer-events: none; filter: drop-shadow(0 8px 10px rgba(80, 20, 45, .2)) drop-shadow(0 2px 3px rgba(80, 20, 45, .12)); }
+.ta-hold__phone { position: absolute; z-index: 1; left: 31.67%; top: 4.69%; width: 36.67%; height: 74.4%; padding: 2.2%; border-radius: 13% / 6%; background: linear-gradient(145deg, #4a3d50, #1a131f 45%, #2b2230 75%, #0f0b12); box-shadow: 0 34px 50px -24px rgba(40, 10, 30, .6), 10px 8px 18px -6px rgba(70, 25, 35, .3), inset 0 0 0 1.5px rgba(255, 255, 255, .16), inset 0 0 0 4px #0c090e; rotate: 5deg; }
+.ta-hold__btn { position: absolute; left: -1.6%; width: 1.8%; border-radius: 3px 0 0 3px; background: linear-gradient(90deg, #5a4a60, #241b29); }
+.ta-hold__btn--a { top: 17%; height: 6%; }
+.ta-hold__btn--b { top: 25%; height: 9%; }
 .ta-hold__notch { position: absolute; z-index: 3; top: 3.2%; left: 50%; width: 30%; height: 3.4%; border-radius: 999px; background: #0d0a10; translate: -50% 0; }
 .ta-hold__screen { position: relative; overflow: hidden; height: 100%; border-radius: 11% / 5.2%; background: #fbf5f3; container-type: inline-size; }
+.ta-hold__screen::after { content: ""; position: absolute; inset: 0; z-index: 5; pointer-events: none; background: linear-gradient(118deg, rgba(255, 255, 255, .28) 0%, rgba(255, 255, 255, .06) 32%, transparent 33%, transparent 100%); }
 .ta-hold__tap { fill: rgba(229, 57, 107, .18); stroke: rgba(229, 57, 107, .55); stroke-width: 2; transform-box: fill-box; transform-origin: center; }
 
 /* ---------- Màn hình ứng dụng (dữ liệu minh họa). 1cqi = 1% bề rộng màn hình ---------- */

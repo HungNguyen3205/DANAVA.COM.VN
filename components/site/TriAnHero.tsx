@@ -55,49 +55,99 @@ function AppScreen() {
   );
 }
 
-/** Hai bàn tay cầm điện thoại: lớp sau (tay trái đỡ máy, các ngón lộ ở mép phải) + máy + lớp trước (ngón cái, tay phải chạm màn hình) */
+/** Một ngón tay nằm ngang (lộ ra ở mép phải máy): thân bo tròn, hơi trĩu xuống ở đầu ngón, có nếp đốt */
+function Finger({ y, h, tip, droop }: { y: number; h: number; tip: number; droop: number }) {
+  const r = h / 2;
+  return (
+    <g>
+      <path d={`M380 ${y - r} C${tip - 40} ${y - r} ${tip - r - 6} ${y - r + droop * 0.4} ${tip - r} ${y - r + droop} A${r} ${r} 0 0 1 ${tip - r} ${y + r + droop} C${tip - 40} ${y + r + droop * 0.4} ${tip - 60} ${y + r} 380 ${y + r} Z`} fill="url(#ta-fing-h)" />
+      <path d={`M${tip - r - 14} ${y - r + droop * 0.7 + 6} q-5 ${r - 6} 0 ${2 * r - 12}`} fill="none" stroke="#c97e5b" strokeOpacity=".45" strokeWidth="2.5" strokeLinecap="round" />
+      <path d={`M${tip - 44} ${y - r + 5} C${tip - 30} ${y - r + 4} ${tip - r} ${y - r + droop * 0.5 + 4} ${tip - r + 4} ${y - r + droop + 5}`} fill="none" stroke="#fff" strokeOpacity=".55" strokeWidth="3" strokeLinecap="round" />
+    </g>
+  );
+}
+
+/**
+ * Hai bàn tay cầm điện thoại (vẽ trong hệ tọa độ của máy chưa nghiêng: máy chiếm x 190–410, y 30–506;
+ * cả hai lớp được xoay 5° quanh tâm máy (300,268) cho khớp với `rotate: 5deg` của .ta-hold__phone).
+ * Lớp sau: tay trái đỡ máy (lòng bàn tay, cổ tay, 4 ngón lộ ở mép phải). Lớp trước: ngón cái trái, tay phải chạm màn hình.
+ */
 export function TriAnHold() {
-  const skin = (
+  const defs = (
     <defs>
-      <radialGradient id="ta-skin" cx="35%" cy="30%" r="80%"><stop offset="0" stopColor="#ffe3cf" /><stop offset=".55" stopColor="#f5c2a0" /><stop offset="1" stopColor="#dd9a74" /></radialGradient>
-      <linearGradient id="ta-sleeve" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#d76fe0" /><stop offset=".6" stopColor="#a54cc0" /><stop offset="1" stopColor="#7d3299" /></linearGradient>
-      <linearGradient id="ta-sleeve2" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f07ba6" /><stop offset=".6" stopColor="#d9467c" /><stop offset="1" stopColor="#a92a5c" /></linearGradient>
+      <radialGradient id="ta-skin" cx="38%" cy="28%" r="78%"><stop offset="0" stopColor="#ffeadc" /><stop offset=".5" stopColor="#f7c8a9" /><stop offset=".85" stopColor="#e7a682" /><stop offset="1" stopColor="#d48f6b" /></radialGradient>
+      <linearGradient id="ta-fing-h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f0b591" /><stop offset=".28" stopColor="#ffe6d6" /><stop offset=".65" stopColor="#f6c5a5" /><stop offset="1" stopColor="#cf8762" /></linearGradient>
+      <linearGradient id="ta-fing-v" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#d08b66" /><stop offset=".3" stopColor="#f8cfb3" /><stop offset=".55" stopColor="#ffe8da" /><stop offset="1" stopColor="#d9946f" /></linearGradient>
+      <linearGradient id="ta-nail" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff6f2" /><stop offset="1" stopColor="#f3c4b6" /></linearGradient>
+      <linearGradient id="ta-sleeve" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#d97ae2" /><stop offset=".55" stopColor="#a952c3" /><stop offset="1" stopColor="#74308f" /></linearGradient>
+      <linearGradient id="ta-sleeve2" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f387ae" /><stop offset=".55" stopColor="#d9467c" /><stop offset="1" stopColor="#9f2656" /></linearGradient>
+      <radialGradient id="ta-ao" cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="#6b2a2a" stopOpacity=".28" /><stop offset="1" stopColor="#6b2a2a" stopOpacity="0" /></radialGradient>
     </defs>
   );
   return (
     <figure className="ta-hold">
       <span className="ta-hold__disc" aria-hidden="true" />
+      <span className="ta-hold__floor" aria-hidden="true" />
       {/* Lớp sau */}
       <svg className="ta-hold__svg" viewBox="0 0 600 640" aria-hidden="true" focusable="false">
-        {skin}
-        {/* Ống tay áo trái + cổ tay */}
-        <path d="M-60 560 C10 520 100 476 176 446 C196 438 214 446 222 466 L250 538 C256 556 248 572 230 580 C150 612 70 650 -20 700 Z" fill="url(#ta-sleeve)" />
-        <path d="M168 442 C188 430 214 432 226 452 L256 532 C262 552 252 568 232 576 L214 582 C230 560 232 540 224 516 L200 456 C192 444 180 440 168 442 Z" fill="#e7a0f0" opacity=".9" />
-        <path d="M222 470 C236 440 262 424 292 426 L300 528 C282 540 262 548 246 548 Z" fill="url(#ta-skin)" />
-        {/* Lòng bàn tay sau máy */}
-        <path d="M215 395 C240 330 330 300 400 318 C440 330 456 380 440 430 C420 490 330 520 262 500 C222 488 200 440 215 395 Z" fill="url(#ta-skin)" />
-        {/* Bốn ngón lộ ra ở mép phải máy */}
-        {[188, 238, 288, 338].map((y, i) => (
-          <rect key={y} x={386} y={y} width={100 - i * 8} height={44} rx={22} fill="url(#ta-skin)" stroke="#d99572" strokeOpacity=".35" />
-        ))}
+        {defs}
+        <g transform="rotate(5 300 268)">
+          {/* Cổ tay + ống tay áo trái */}
+          <path d="M196 500 C186 556 170 606 150 672 L306 672 C304 616 310 572 324 536 Z" fill="url(#ta-fing-v)" />
+          <path d="M112 606 C168 586 262 584 336 602 L360 700 L92 700 Z" fill="url(#ta-sleeve)" />
+          <path d="M114 604 C170 584 262 582 336 600 L341 622 C266 604 174 606 118 626 Z" fill="#eaa6f2" opacity=".85" />
+          {/* Lòng bàn tay sau máy (lộ ra ở mép trái và dưới máy) */}
+          <path d="M174 372 C170 304 232 262 304 262 C384 264 434 302 436 362 L432 474 C428 534 380 574 302 576 C230 578 180 540 174 482 Z" fill="url(#ta-skin)" />
+          <path d="M196 540 C226 566 270 574 304 574" fill="none" stroke="#c97e5b" strokeOpacity=".35" strokeWidth="3" strokeLinecap="round" />
+          {/* Bốn ngón ôm mép phải máy */}
+          <Finger y={196} h={44} tip={478} droop={6} />
+          <Finger y={246} h={44} tip={484} droop={8} />
+          <Finger y={296} h={42} tip={474} droop={9} />
+          <Finger y={343} h={36} tip={452} droop={8} />
+          {/* Bóng tiếp xúc giữa ngón và cạnh máy */}
+          <ellipse cx="414" cy="270" rx="14" ry="110" fill="url(#ta-ao)" />
+        </g>
       </svg>
       {/* Điện thoại */}
       <div className="ta-hold__phone" role="img" aria-label="Minh họa giao diện ứng dụng chăm sóc sức khỏe người cao tuổi (dữ liệu minh họa)">
+        <span className="ta-hold__btn ta-hold__btn--a" aria-hidden="true" />
+        <span className="ta-hold__btn ta-hold__btn--b" aria-hidden="true" />
         <span className="ta-hold__notch" aria-hidden="true" />
         <div className="ta-hold__screen" aria-hidden="true"><AppScreen /></div>
       </div>
       {/* Lớp trước */}
       <svg className="ta-hold__svg ta-hold__svg--front" viewBox="0 0 600 640" aria-hidden="true" focusable="false">
-        {skin}
-        {/* Ngón cái tay trái vắt qua mép trái */}
-        <path transform="translate(-20 0)" d="M196 430 C188 400 192 368 206 344 C214 330 232 332 236 348 C242 372 238 404 230 432 C224 452 202 452 196 430 Z" fill="url(#ta-skin)" stroke="#d99572" strokeOpacity=".35" />
-        {/* Tay phải: ống tay áo, nắm tay, ngón trỏ chạm màn hình */}
-        <path d="M380 640 C392 600 410 566 436 548 L560 590 C552 610 548 626 546 640 Z" fill="url(#ta-sleeve2)" />
-        <path d="M352 470 C350 430 380 408 420 410 C466 412 500 444 500 492 C500 540 462 572 416 572 C374 572 354 520 352 470 Z" fill="url(#ta-skin)" />
-        <path d="M356 470 C352 430 346 380 338 336 C334 312 352 298 368 306 C380 312 384 330 388 352 L398 432 Z" fill="url(#ta-skin)" stroke="#d99572" strokeOpacity=".35" />
-        <path d="M398 470 C420 466 446 470 466 480 M392 506 C416 502 444 506 466 516" fill="none" stroke="#d48c66" strokeOpacity=".5" strokeWidth="3" strokeLinecap="round" />
-        {/* Vòng chạm */}
-        <circle className="ta-hold__tap" cx="350" cy="306" r="16" />
+        {defs}
+        <g transform="rotate(5 300 268)">
+          {/* Ngón cái trái vắt qua viền trái */}
+          <g transform="translate(180 494) rotate(16) scale(.86)">
+            <path d="M-26 20 C-28 -30 -24 -80 -20 -112 C-18 -132 -4 -140 8 -136 C20 -132 24 -118 22 -100 C18 -66 16 -26 22 20 Z" fill="url(#ta-fing-v)" />
+            <rect x="-11" y="-134" width="24" height="28" rx="11" fill="url(#ta-nail)" stroke="#d99a86" strokeOpacity=".5" />
+            <path d="M-8 -128 q4 -3 10 -1" fill="none" stroke="#fff" strokeOpacity=".8" strokeWidth="2.5" strokeLinecap="round" />
+            <path d="M-14 -62 q10 4 22 0" fill="none" stroke="#c97e5b" strokeOpacity=".45" strokeWidth="2.5" strokeLinecap="round" />
+          </g>
+          {/* Tay phải: ống tay áo, nắm tay, ngón trỏ chạm màn hình */}
+          <path d="M452 604 C486 582 548 574 600 590 L660 690 L470 700 Z" fill="url(#ta-sleeve2)" />
+          <path d="M454 602 C488 580 548 572 600 588 L606 608 C552 594 494 600 462 622 Z" fill="#f8a9c6" opacity=".9" />
+          <path d="M392 500 C394 462 426 446 462 450 C506 456 532 488 530 530 C528 574 496 600 460 600 C424 600 396 574 394 538 Z" fill="url(#ta-skin)" />
+          {/* Ba ngón co lại */}
+          {[[386, 502, 48], [392, 533, 46], [404, 563, 40]].map(([x, y, w]) => (
+            <g key={y}>
+              <rect x={x} y={y} width={w} height="30" rx="15" fill="url(#ta-fing-h)" />
+              <path d={`M${x + 12} ${y + 6} q-4 11 0 22`} fill="none" stroke="#c97e5b" strokeOpacity=".4" strokeWidth="2.5" strokeLinecap="round" />
+            </g>
+          ))}
+          <path d="M478 474 q20 8 30 26 M484 522 q16 6 26 20" fill="none" stroke="#fff" strokeOpacity=".45" strokeWidth="4" strokeLinecap="round" />
+          {/* Ngón trỏ */}
+          <g transform="translate(420 480) rotate(-25)">
+            <path d="M-19 12 C-19 -40 -17 -100 -16 -138 A16 16 0 0 1 16 -138 C17 -100 19 -40 19 12 Z" fill="url(#ta-fing-v)" />
+            <rect x="-10" y="-152" width="20" height="26" rx="9" fill="url(#ta-nail)" stroke="#d99a86" strokeOpacity=".5" />
+            <path d="M-6 -147 q4 -3 9 -1" fill="none" stroke="#fff" strokeOpacity=".8" strokeWidth="2.5" strokeLinecap="round" />
+            <path d="M-11 -94 q11 4 22 0 M-13 -54 q13 5 26 0" fill="none" stroke="#c97e5b" strokeOpacity=".45" strokeWidth="2.5" strokeLinecap="round" />
+          </g>
+          {/* Vòng chạm */}
+          <circle className="ta-hold__tap" cx="352" cy="330" r="15" />
+        </g>
       </svg>
     </figure>
   );
