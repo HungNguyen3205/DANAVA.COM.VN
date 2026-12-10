@@ -63,9 +63,8 @@ body:has(main.ta) { background: #fbf5f3; }
 
 /* ---------- Hai bàn tay cầm điện thoại (components/site/TriAnHero.tsx) ---------- */
 /* Điện thoại nằm ở ~67% bề ngang ảnh → dời hình sang trái 17% cho máy vào giữa khung */
-.ta-hold { position: relative; margin: 0; aspect-ratio: 860 / 924; container-type: inline-size; translate: -17% 0;
-  -webkit-mask-image: linear-gradient(#000 86%, transparent 99%), linear-gradient(90deg, transparent 17%, #000 40%); -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(#000 86%, transparent 99%), linear-gradient(90deg, transparent 17%, #000 40%); mask-composite: intersect; }
+.ta-hold { position: relative; margin: 0; aspect-ratio: 860 / 924; container-type: inline-size; translate: -17% 0; }
+/* Mờ trái + dưới đã làm sẵn trong ảnh (không dùng mask CSS: mask cắt thẳng bóng đổ và đĩa nền ở mép khung) */
 .ta-hold__disc { position: absolute; inset: 3% -2% 9% 32%; border-radius: 50%; background: radial-gradient(circle at 30% 25%, #fff 0%, #fde7f0 45%, #f3e3fb 75%, #e6f1fd 100%); box-shadow: inset 0 0 0 1px rgba(196, 91, 208, .08); }
 .ta-hold__img { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; filter: drop-shadow(0 24px 30px rgba(80, 20, 45, .18)); }
 .ta-hold__img--front { z-index: 3; filter: none; }
