@@ -233,7 +233,7 @@ export default function HomePage({ data }: { data: SiteData }) {
           <div className="s-container">
             <div className="hb-clients__head">
               <Eyebrow t={t} k="clients.eyebrow" def="Khách hàng & đối tác" />
-              {(() => { const u = t('clients.unit', 'thương hiệu', 'Đơn vị'), h = t('clients.title', 'đã đồng hành cùng DANAVA.', 'Tiêu đề khối'), p = t('clients.text', 'Từ phòng tập, studio wellness trên nền tảng danava.vn đến các thương hiệu bất động sản, nội thất và ẩm thực tin chọn DANAVA cho phần mềm, website và truyền thông.', 'Đoạn giới thiệu', { multiline: true }); return <><h2 className="hb-h2" id="t-clients"><em><CountUp value={logos.length} suffix="" /> <span {...u.a}>{u.v}</span></em> <span {...h.a}>{h.v}</span></h2><p className="hb-text" {...p.a}>{p.v}</p></>; })()}
+              {(() => { const u = t('clients.unit', 'thương hiệu', 'Đơn vị'), h = t('clients.title', 'đã đồng hành cùng DANAVA.', 'Tiêu đề khối'), p = t('clients.text', 'Từ phòng tập, studio wellness trên nền tảng danava.vn đến các thương hiệu bất động sản, nội thất và ẩm thực tin chọn DANAVA cho phần mềm, website và truyền thông.', 'Đoạn giới thiệu', { multiline: true }); return <><h2 className="hb-h2" id="t-clients"><em><CountUp value={100} /> <span {...u.a}>{u.v}</span></em> <span {...h.a}>{h.v}</span></h2><p className="hb-text" {...p.a}>{p.v}</p></>; })()}
             </div>
           </div>
           {/* Dải logo trôi ngang (ý tưởng cleverads.vn): chỉ logo, rê chuột dừng lại và hiện tên */}
