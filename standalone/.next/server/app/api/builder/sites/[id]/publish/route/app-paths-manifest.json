@@ -1,0 +1,3 @@
+{
+  "/api/builder/sites/[id]/publish/route": "app/api/builder/sites/[id]/publish/route.js"
+}

@@ -1,0 +1,3 @@
+module.exports=[826435,a=>{"use strict";var b=a.i(907997),c=a.i(683298);a.s(["default",0,function({children:a}){return(0,b.jsx)(c.default,{children:a})}])},67971,function(a){a.n(a.i(826435))},477562,a=>{"use strict";let b=(0,a.i(211857).registerClientReference)(function(){throw Error("Attempted to call the default export of [project]/components/AdminGate.tsx from the server, but it's on the client. It's not possible to invoke a client function from the server, it can only be rendered as a Component or passed to props of a Client Component.")},"[project]/components/AdminGate.tsx","default");a.s(["default",0,b])},683298,a=>{"use strict";var b=a.i(477562);a.n(b)}];
+
+//# sourceMappingURL=_1g_74rkh9dv09._.js.map
