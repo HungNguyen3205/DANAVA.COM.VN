@@ -6,7 +6,7 @@ import type { LucideIcon } from 'lucide-react';
 import {
   LayoutGrid, Bus, Tag, Laptop, Megaphone, Globe, CalendarDays, FolderKanban, Handshake, Users, Sparkles,
   Cpu, Layers, HeartHandshake, TrendingUp, Search, ChartNoAxesColumn, PenTool, Code, Rocket, GraduationCap, Settings2,
-  Palette, Bot, MessageCircle, Sprout, Network, Plane
+  Palette, Bot, MessageCircle, Sprout, Network, Plane, HeartPulse
 } from 'lucide-react';
 
 export type Tone = 'blue' | 'orange';
@@ -15,6 +15,7 @@ const BY_HREF: [string, LucideIcon, Tone][] = [
   ['/giai-phap/danava-studio', LayoutGrid, 'blue'],
   ['/giai-phap/danava-go', Bus, 'orange'],
   ['/giai-phap/hello-danava', Tag, 'blue'],
+  ['/giai-phap/tri-an', HeartPulse, 'blue'],
   ['/giai-phap/danava-work', Laptop, 'orange'],
   ['/giai-phap/digital-marketing', Megaphone, 'orange'],
   ['/giai-phap/thiet-ke-website', Globe, 'blue'],

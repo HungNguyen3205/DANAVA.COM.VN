@@ -28,6 +28,7 @@ export const MEDIA_GROUPS: MediaGroup[] = [
 
   { id: 'portfolio-vinhomes', section: 'Dự án', label: 'Portfolio: Vinhomes', prefix: '/assets/portfolio/vinhomes/', hint: 'Website / landing page Vinhomes' },
   { id: 'portfolio-hudi', section: 'Dự án', label: 'Portfolio: HUDI Sofa', prefix: '/assets/portfolio/hudi-sofa/', hint: 'Website HUDI Sofa' },
+  { id: 'tri-an', section: 'Dự án', label: 'TRI ÂN', prefix: '/assets/tri-an/', hint: 'Ảnh chụp website TRI ÂN (trang /giai-phap/tri-an/)' },
   { id: 'portfolio', section: 'Dự án', label: 'Portfolio website', prefix: '/assets/portfolio/', hint: 'Website, landing page đã làm cho khách hàng' },
   { id: 'mau', section: 'Dự án', label: 'Kho mẫu website', prefix: '/assets/mau/', hint: 'Ảnh chụp toàn trang các mẫu demo (scripts/mau-thumbs.mjs)' },
   { id: 'marketing-projects', section: 'Dự án', label: 'Dự án marketing', prefix: '/assets/marketing/projects/', hint: 'Logo và ảnh các khách hàng marketing' },

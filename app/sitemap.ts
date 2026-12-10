@@ -38,6 +38,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     entry('/doi-tac/'),
     entry('/giai-phap/danava-go/'),
     entry('/giai-phap/hello-danava/'),
+    entry('/giai-phap/tri-an/'),
     entry('/giai-phap/danava-work/'),
     // Gym & báo giá (trang riêng, không thuộc data.services)
     entry('/giai-phap/setup-van-hanh-phong-gym/'),

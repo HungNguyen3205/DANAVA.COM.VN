@@ -95,6 +95,9 @@ export function footerError(v: { columns: FooterColumn[] }): string {
   return '';
 }
 
+/** Mục TRI ÂN thay cho Hello DANAVA trong cột "Vận hành DANAVA" (trang /giai-phap/tri-an/ trỏ về website TRI ÂN) */
+const TRI_AN_MENU_ITEM = { label: 'TRI ÂN', desc: 'Chăm sóc sức khỏe người cao tuổi bằng AI và IoT', href: '/giai-phap/tri-an/', badge: '', image: '' };
+
 const MENU = {
   columns: [
     {
@@ -102,7 +105,7 @@ const MENU = {
       items: [
         { label: 'DANAVA Studio', desc: 'Phần mềm quản lý Gym, Yoga, Pilates, bể bơi và Spa', href: '/giai-phap/danava-studio/', badge: '', image: '' },
         { label: 'DANAVA GO', desc: 'Đặt vé xe khách trực tuyến cao cấp', href: '/giai-phap/danava-go/', badge: '', image: '' },
-        { label: 'Hello DANAVA', desc: 'Bảng giá, so sánh gói và nhận báo giá DANAVA Studio', href: '/giai-phap/hello-danava/', badge: '', image: '' },
+        TRI_AN_MENU_ITEM,
         { label: 'DANAVA Work', desc: 'Nền tảng quản trị công việc nhóm', href: '/giai-phap/danava-work/', badge: 'Nội bộ', image: '' }
       ]
     },
@@ -316,6 +319,8 @@ export function block<K extends BlockKey>(data: BlockSource, key: K): BlockDefau
         title: column.title === 'Marketing' || column.title === 'Digital Marketing' ? pick(`block.menu.columns.${ci}.title`, services.title) : column.title,
         items: column.items
           .filter(item => item.href !== '/giai-phap/su-kien-truyen-thong/#hang-muc')
+          // Menu đã lưu còn mục Hello DANAVA mặc định → TRI ÂN (mục quản trị đã tự sửa thì giữ nguyên)
+          .map(item => (item.href === '/giai-phap/hello-danava/' && item.label === 'Hello DANAVA' ? { ...item, ...TRI_AN_MENU_ITEM } : item))
           .map((item, ii) => {
             const service = services.items.find(s => s.href === item.href);
             return service ? { ...item, label: pick(`block.menu.columns.${ci}.items.${ii}.label`, service.label), desc: pick(`block.menu.columns.${ci}.items.${ii}.desc`, service.desc) } : item;

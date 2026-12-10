@@ -32,6 +32,11 @@ export const STATIC_SEO: StaticSeo[] = [
     description: 'Phần mềm quản lý phòng tập DANAVA Studio, thiết kế website, sự kiện & truyền thông, du lịch và cộng đồng: chọn đúng giải pháp cho bài toán của doanh nghiệp.'
   },
   {
+    path: '/giai-phap/tri-an/', name: 'TRI ÂN', image: '/assets/tri-an/d-home.webp',
+    title: 'TRI ÂN — Cùng bạn chăm sóc đấng sinh thành',
+    description: 'TRI ÂN: nền tảng AI và IoT hỗ trợ cảnh báo sức khỏe cho người cao tuổi. Tri Ân Care, đồng hồ GS206, Tri Ân Store, Tri Ân Complex; website do DANAVA thiết kế và lập trình.'
+  },
+  {
     path: '/giai-phap/hello-danava/', name: 'Hello DANAVA (bảng giá)', image: '/assets/products/hello-pricing.webp',
     title: 'Hello DANAVA — Bảng giá và báo giá DANAVA Studio',
     description: 'Hello DANAVA: bảng giá 4 gói DANAVA Studio, so sánh tính năng từng module và nhận báo giá cho phòng tập Gym, Yoga, Pilates, bể bơi, Spa.'
