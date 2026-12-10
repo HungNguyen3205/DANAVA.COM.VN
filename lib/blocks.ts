@@ -96,7 +96,7 @@ export function footerError(v: { columns: FooterColumn[] }): string {
 }
 
 /** Mục TRI ÂN thay cho Hello DANAVA trong cột "Vận hành DANAVA" (trang /giai-phap/tri-an/ trỏ về website TRI ÂN) */
-const TRI_AN_MENU_ITEM = { label: 'TRI ÂN', desc: 'Chăm sóc sức khỏe người cao tuổi bằng AI và IoT', href: '/giai-phap/tri-an/', badge: '', image: '' };
+const TRI_AN_MENU_ITEM = { label: 'Tri Ân Care', desc: 'Chăm sóc sức khỏe người cao tuổi bằng AI và IoT', href: '/giai-phap/tri-an/', badge: '', image: '' };
 
 const MENU = {
   columns: [
@@ -319,8 +319,8 @@ export function block<K extends BlockKey>(data: BlockSource, key: K): BlockDefau
         title: column.title === 'Marketing' || column.title === 'Digital Marketing' ? pick(`block.menu.columns.${ci}.title`, services.title) : column.title,
         items: column.items
           .filter(item => item.href !== '/giai-phap/su-kien-truyen-thong/#hang-muc')
-          // Menu đã lưu còn mục Hello DANAVA mặc định → TRI ÂN (mục quản trị đã tự sửa thì giữ nguyên)
-          .map(item => (item.href === '/giai-phap/hello-danava/' && item.label === 'Hello DANAVA' ? { ...item, ...TRI_AN_MENU_ITEM } : item))
+          // Menu đã lưu còn mục Hello DANAVA / 'TRI ÂN' mặc định → Tri Ân Care (mục quản trị đã tự sửa thì giữ nguyên)
+          .map(item => ((item.href === '/giai-phap/hello-danava/' && item.label === 'Hello DANAVA') || (item.href === TRI_AN_MENU_ITEM.href && item.label === 'TRI ÂN') ? { ...item, ...TRI_AN_MENU_ITEM } : item))
           .map((item, ii) => {
             const service = services.items.find(s => s.href === item.href);
             return service ? { ...item, label: pick(`block.menu.columns.${ci}.items.${ii}.label`, service.label), desc: pick(`block.menu.columns.${ci}.items.${ii}.desc`, service.desc) } : item;

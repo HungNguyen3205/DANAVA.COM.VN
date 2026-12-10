@@ -310,6 +310,12 @@ export default function HomePage({ data }: { data: SiteData }) {
           people.filter(p => groupOf(p) === 'chuyen-vien')
         ].filter(r => r.length);
         if (!rows.length) return null;
+        // Người sáng lập: thẻ lớn, đứng giữa hàng ban lãnh đạo
+        const isFounder = (p: (typeof people)[number]) => p.id === 'le-tan-thanh' || p.name === 'Lê Tấn Thành';
+        rows.forEach((row, i) => {
+          const f = row.find(isFounder);
+          if (f && row.length > 2) { const rest = row.filter(p => p !== f); rest.splice(Math.floor(rest.length / 2), 0, f); rows[i] = rest; }
+        });
         return (
           <section className="hb-sec hb-team" id="doi-ngu" aria-labelledby="t-team">
             <div className="s-container">
@@ -322,7 +328,7 @@ export default function HomePage({ data }: { data: SiteData }) {
                   {row.map(p => {
                     const photo = personPhoto(p), cut = personCutout(photo, p);
                     return (
-                      <Link key={p.id} className="hb-team__card" href={`/doi-ngu/${p.id}/`}>
+                      <Link key={p.id} className={`hb-team__card${isFounder(p) ? ' hb-team__card--founder' : ''}`} href={`/doi-ngu/${p.id}/`}>
                         <span className="hb-team__media">
                           {photo ? <img src={cut || photo} alt={`Ảnh ${p.name}`} loading="lazy" style={cut ? undefined : cropStyle(p.crop)} className={cut ? 'is-cut' : ''} /> : <b>{getStaffInitials(p.name.replace(/^(dr|mr|ms|mrs)\.?\s+/i, ''))}</b>}
                         </span>

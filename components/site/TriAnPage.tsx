@@ -4,7 +4,7 @@
  * thay bằng đầu trang + thanh điều hướng dưới (điện thoại) theo phong cách ứng dụng Tri Ân Care.
  * Nội dung: lib/tri-an.ts. CSS: app/(site)/site-tri-an.css (tiền tố ta-).
  */
-import { ArrowUpRight, BellRing, Check, ChevronRight, HeartPulse, House, Info, LayoutGrid, ShoppingBag, Building2, Watch, UserRound, Activity, Users, Bot, Globe, Phone } from 'lucide-react';
+import { ArrowUpRight, BellRing, Check, ChevronRight, HeartPulse, Info, LayoutGrid, ShoppingBag, Building2, Watch, UserRound, Activity, Users, Bot, Globe, Phone } from 'lucide-react';
 import { TRI_AN, TRI_AN_URL, triAnLink } from '@/lib/tri-an';
 import { TriAnHold } from './TriAnHero';
 
@@ -201,10 +201,6 @@ export function TriAnPage() {
       <a className="ta-go" href={triAnLink()} {...ext}><img src="/assets/tri-an/logo-mark.png" alt="" width={30} height={28} /><span><b>Vào website TRI ÂN</b>{host}</span><ArrowUpRight aria-hidden="true" /><NewTab /></a>
 
       {/* Thanh điều hướng dưới (điện thoại), như ứng dụng */}
-      <nav className="ta-tabbar" aria-label="Điều hướng nhanh trang TRI ÂN">
-        <a href="#dau-trang"><House aria-hidden="true" />Đầu trang</a>
-        {NAV.map(n => { const Icon = n.icon; return <a key={n.href} href={n.href}><Icon aria-hidden="true" />{n.label}</a>; })}
-      </nav>
     </main>
   );
 }

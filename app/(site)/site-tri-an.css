@@ -1,12 +1,13 @@
 /* ==========================================================================
    /giai-phap/tri-an/ — landing mang thương hiệu TRI ÂN, giao diện theo ứng dụng Tri Ân Care:
-   nền kem, thẻ trắng bo tròn, nhấn hồng – đỏ, tiêu đề khối kèm "Xem …", thanh điều hướng dưới trên điện thoại.
-   Khung DANAVA (đầu trang, chân trang, ANNA, nút liên hệ nhanh) được ẩn khi trang có main.ta.
+   nền kem, thẻ trắng bo tròn, nhấn hồng – đỏ, tiêu đề khối kèm "Xem …".
+   Giữ menu, thanh tab điện thoại và chân trang DANAVA; chỉ ẩn nền trang trí, ANNA và nút liên hệ nhanh.
+   Thanh .ta-top (mục lục trang TRI ÂN) dính ngay dưới menu DANAVA.
    Component: components/site/TriAnPage.tsx, TriAnHero.tsx. Nội dung: lib/tri-an.ts.
    ========================================================================== */
-.s-app:has(> main.ta) > :is(.s-blobs, .s-header, .s-footer, .s-tabbar, .cd),
+.s-app:has(> main.ta) > :is(.s-blobs, .cd),
 .s-app:has(> main.ta) .an-launch { display: none !important; }
-html:has(main.ta) { scroll-padding-top: 84px; }
+html:has(main.ta) { scroll-padding-top: 168px; }
 body:has(main.ta) { background: #fbf5f3; }
 
 .ta {
@@ -16,7 +17,7 @@ body:has(main.ta) { background: #fbf5f3; }
 }
 .ta-wrap { width: min(1200px, 100% - 40px); margin-inline: auto; }
 .ta-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.ta-sec { position: relative; padding-block: clamp(40px, 5vw, 72px); scroll-margin-top: 84px; }
+.ta-sec { position: relative; padding-block: clamp(40px, 5vw, 72px); scroll-margin-top: calc(var(--s-header-h, 72px) + 84px); }
 .ta-sec--tight { padding-block: clamp(8px, 2vw, 20px); }
 .ta-sec--soft { background: linear-gradient(180deg, #fff6f8, var(--ta-cream)); }
 .ta-sec:focus { outline: none; }
@@ -38,7 +39,7 @@ body:has(main.ta) { background: #fbf5f3; }
 .ta a:focus-visible { outline: 3px solid var(--ta-violet); outline-offset: 3px; }
 
 /* ---------- Đầu trang TRI ÂN ---------- */
-.ta-top { position: sticky; top: 0; z-index: 40; background: rgba(251, 245, 243, .86); backdrop-filter: blur(14px); box-shadow: 0 1px 0 var(--ta-line); }
+.ta-top { position: sticky; top: var(--s-header-h, 72px); z-index: 40; background: rgba(251, 245, 243, .86); backdrop-filter: blur(14px); box-shadow: 0 1px 0 var(--ta-line); }
 .ta-top__in { display: flex; align-items: center; gap: 24px; min-height: 72px; }
 .s-app .ta-logo { display: inline-flex; align-items: center; gap: 10px; color: var(--ta-ink); }
 .ta-logo img { width: 42px; height: auto; }
@@ -237,7 +238,6 @@ body:has(main.ta) { background: #fbf5f3; }
 .ta-foot { padding: 28px 0 32px; border-top: 1px solid var(--ta-line); }
 .ta-foot__in { display: flex; align-items: center; gap: 20px; }
 .s-app .ta-foot p { margin: 0; color: var(--ta-muted); font-size: .84rem; line-height: 1.6; }
-.ta-tabbar { display: none; }
 .s-app .ta-go { position: fixed; z-index: 44; right: 20px; bottom: 20px; display: inline-flex; align-items: center; gap: 10px; padding: 8px 16px 8px 8px; border-radius: 999px; background: linear-gradient(120deg, var(--ta-pink), var(--ta-rose) 50%, var(--ta-deep)); color: #fff; box-shadow: 0 18px 36px -14px rgba(179, 32, 79, .8); transition: transform .25s; }
 .ta-go:hover { transform: translateY(-3px); }
 .ta-go img { width: 36px; height: 36px; padding: 5px; border-radius: 50%; background: #fff; object-fit: contain; }
@@ -266,17 +266,10 @@ body:has(main.ta) { background: #fbf5f3; }
   .ta-top__nav { display: none; }
   .ta-top__in > .ta-btn { margin-left: auto; }
   .ta-pages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  /* Thanh điều hướng dưới như ứng dụng */
-  .ta-tabbar { position: fixed; z-index: 45; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); display: flex; justify-content: space-around; padding: 6px; border-radius: 22px; background: rgba(255, 255, 255, .95); box-shadow: 0 16px 40px -16px rgba(80, 20, 45, .45), inset 0 0 0 1px var(--ta-line); backdrop-filter: blur(12px); }
-  .s-app .ta-tabbar a { display: grid; flex: 1; justify-items: center; gap: 3px; padding: 7px 2px; border-radius: 16px; color: var(--ta-text); font-size: 11px; font-weight: 700; }
-  .ta-tabbar a:first-child { background: var(--ta-soft); color: var(--ta-red); }
-  .ta-tabbar svg { width: 21px; height: 21px; }
-  .ta-foot { padding-bottom: 110px; }
-  .s-app .ta-go { right: 12px; bottom: calc(92px + env(safe-area-inset-bottom)); padding: 6px 12px 6px 6px; }
+  .s-app .ta-go { right: 12px; bottom: calc(var(--s-tabbar-h, 64px) + 14px + env(safe-area-inset-bottom)); padding: 6px 12px 6px 6px; }
   .ta-go img { width: 30px; height: 30px; }
   .ta-go span { font-size: 0; }
   .ta-go b { font-size: 13px; }
-  .ta-foot { padding-bottom: 170px; }
 }
 @media (max-width: 640px) {
   .ta-wrap { width: calc(100% - 32px); }
