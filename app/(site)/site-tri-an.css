@@ -2,12 +2,11 @@
    /giai-phap/tri-an/ — landing mang thương hiệu TRI ÂN, giao diện theo ứng dụng Tri Ân Care:
    nền kem, thẻ trắng bo tròn, nhấn hồng – đỏ, tiêu đề khối kèm "Xem …".
    Giữ menu, thanh tab điện thoại và chân trang DANAVA; chỉ ẩn nền trang trí, ANNA và nút liên hệ nhanh.
-   Thanh .ta-top (mục lục trang TRI ÂN) dính ngay dưới menu DANAVA.
    Component: components/site/TriAnPage.tsx, TriAnHero.tsx. Nội dung: lib/tri-an.ts.
    ========================================================================== */
 .s-app:has(> main.ta) > :is(.s-blobs, .cd),
 .s-app:has(> main.ta) .an-launch { display: none !important; }
-html:has(main.ta) { scroll-padding-top: 168px; }
+html:has(main.ta) { scroll-padding-top: 96px; }
 body:has(main.ta) { background: #fbf5f3; }
 
 .ta {
@@ -17,7 +16,7 @@ body:has(main.ta) { background: #fbf5f3; }
 }
 .ta-wrap { width: min(1200px, 100% - 40px); margin-inline: auto; }
 .ta-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.ta-sec { position: relative; padding-block: clamp(40px, 5vw, 72px); scroll-margin-top: calc(var(--s-header-h, 72px) + 84px); }
+.ta-sec { position: relative; padding-block: clamp(40px, 5vw, 72px); scroll-margin-top: calc(var(--s-header-h, 72px) + 16px); }
 .ta-sec--tight { padding-block: clamp(8px, 2vw, 20px); }
 .ta-sec--soft { background: linear-gradient(180deg, #fff6f8, var(--ta-cream)); }
 .ta-sec:focus { outline: none; }
@@ -39,17 +38,12 @@ body:has(main.ta) { background: #fbf5f3; }
 .ta a:focus-visible { outline: 3px solid var(--ta-violet); outline-offset: 3px; }
 
 /* ---------- Đầu trang TRI ÂN ---------- */
-.ta-top { position: sticky; top: var(--s-header-h, 72px); z-index: 40; background: rgba(251, 245, 243, .86); backdrop-filter: blur(14px); box-shadow: 0 1px 0 var(--ta-line); }
-.ta-top__in { display: flex; align-items: center; gap: 24px; min-height: 72px; }
 .s-app .ta-logo { display: inline-flex; align-items: center; gap: 10px; color: var(--ta-ink); }
 .ta-logo img { width: 42px; height: auto; }
 .ta-logo span { display: grid; color: var(--ta-muted); font-size: 12px; font-weight: 600; line-height: 1.2; }
 .ta-logo b { color: var(--ta-red); font-size: 19px; font-weight: 800; letter-spacing: .06em; }
 .ta-logo--sm img { width: 30px; }
 .ta-logo--sm b { font-size: 15px; }
-.ta-top__nav { display: flex; gap: 4px; margin-left: auto; }
-.s-app .ta-top__nav a { padding: 10px 14px; border-radius: 999px; color: var(--ta-ink); font-size: 15px; font-weight: 700; }
-.s-app .ta-top__nav a:hover { background: var(--ta-soft); color: var(--ta-red); }
 
 /* ---------- Đầu trang nội dung ---------- */
 .ta-hero { position: relative; overflow: hidden; padding: clamp(24px, 4vw, 48px) 0 clamp(32px, 4vw, 56px); background: radial-gradient(55% 70% at 92% 10%, rgba(240, 106, 155, .2), transparent 62%), radial-gradient(40% 60% at 0% 100%, rgba(196, 91, 208, .1), transparent 60%); }
@@ -68,19 +62,16 @@ body:has(main.ta) { background: #fbf5f3; }
 .ta-stage { position: relative; width: 100%; max-width: 600px; margin-inline: auto; }
 
 /* ---------- Hai bàn tay cầm điện thoại (components/site/TriAnHero.tsx) ---------- */
-.ta-hold { position: relative; margin: 0; aspect-ratio: 600 / 640; -webkit-mask-image: linear-gradient(#000 84%, transparent 99%); mask-image: linear-gradient(#000 84%, transparent 99%); }
-.ta-hold__disc { position: absolute; inset: 4% 2% 0 6%; border-radius: 50%; background: radial-gradient(circle at 30% 25%, #fff 0%, #fde7f0 45%, #f3e3fb 75%, #e6f1fd 100%); box-shadow: inset 0 0 0 1px rgba(196, 91, 208, .08); }
-.ta-hold__floor { position: absolute; left: 22%; right: 18%; bottom: 3%; height: 9%; border-radius: 50%; background: radial-gradient(closest-side, rgba(110, 30, 70, .22), transparent); filter: blur(6px); }
-.ta-hold__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 14px 18px rgba(80, 20, 45, .16)); }
-.ta-hold__svg--front { z-index: 2; pointer-events: none; filter: drop-shadow(0 8px 10px rgba(80, 20, 45, .2)) drop-shadow(0 2px 3px rgba(80, 20, 45, .12)); }
-.ta-hold__phone { position: absolute; z-index: 1; left: 31.67%; top: 4.69%; width: 36.67%; height: 74.4%; padding: 2.2%; border-radius: 13% / 6%; background: linear-gradient(145deg, #4a3d50, #1a131f 45%, #2b2230 75%, #0f0b12); box-shadow: 0 34px 50px -24px rgba(40, 10, 30, .6), 10px 8px 18px -6px rgba(70, 25, 35, .3), inset 0 0 0 1.5px rgba(255, 255, 255, .16), inset 0 0 0 4px #0c090e; rotate: 5deg; }
-.ta-hold__btn { position: absolute; left: -1.6%; width: 1.8%; border-radius: 3px 0 0 3px; background: linear-gradient(90deg, #5a4a60, #241b29); }
-.ta-hold__btn--a { top: 17%; height: 6%; }
-.ta-hold__btn--b { top: 25%; height: 9%; }
-.ta-hold__notch { position: absolute; z-index: 3; top: 3.2%; left: 50%; width: 30%; height: 3.4%; border-radius: 999px; background: #0d0a10; translate: -50% 0; }
-.ta-hold__screen { position: relative; overflow: hidden; height: 100%; border-radius: 11% / 5.2%; background: #fbf5f3; container-type: inline-size; }
-.ta-hold__screen::after { content: ""; position: absolute; inset: 0; z-index: 5; pointer-events: none; background: linear-gradient(118deg, rgba(255, 255, 255, .28) 0%, rgba(255, 255, 255, .06) 32%, transparent 33%, transparent 100%); }
-.ta-hold__tap { fill: rgba(229, 57, 107, .18); stroke: rgba(229, 57, 107, .55); stroke-width: 2; transform-box: fill-box; transform-origin: center; }
+.ta-hold { position: relative; margin: 0; aspect-ratio: 860 / 924; container-type: inline-size;
+  -webkit-mask-image: linear-gradient(#000 86%, transparent 99%), linear-gradient(90deg, transparent, #000 16%); -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(#000 86%, transparent 99%), linear-gradient(90deg, transparent, #000 16%); mask-composite: intersect; }
+.ta-hold__disc { position: absolute; inset: 2% 4% 6% 10%; border-radius: 50%; background: radial-gradient(circle at 30% 25%, #fff 0%, #fde7f0 45%, #f3e3fb 75%, #e6f1fd 100%); box-shadow: inset 0 0 0 1px rgba(196, 91, 208, .08); }
+.ta-hold__img { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; filter: drop-shadow(0 24px 30px rgba(80, 20, 45, .18)); }
+.ta-hold__img--front { z-index: 3; filter: none; }
+.ta-hold__stage { position: absolute; left: 0; top: 0; z-index: 2; width: 860px; height: 924px; transform-origin: 0 0; scale: tan(atan2(100cqi, 860px)); pointer-events: none; }
+@supports not (scale: tan(atan2(1px, 1px))) { .ta-hold__stage { display: none; } }
+.ta-hold__screen { position: absolute; left: 0; top: 0; overflow: hidden; width: 300px; height: 680px; border-radius: 30px; background: #fbf5f3; container-type: inline-size; transform-origin: 0 0;
+  transform: matrix3d(0.776848, -0.0386639, 0, 2.513e-07, -0.104499, 0.749907, 0, -7.88301e-05, 0, 0, 1, 0, 487, 22.6, 0, 1); }
 
 /* ---------- Màn hình ứng dụng (dữ liệu minh họa). 1cqi = 1% bề rộng màn hình ---------- */
 .ta-app { position: relative; height: 100%; padding: 0 4.4cqi; color: #2a1d2c; font-size: 3.4cqi; line-height: 1.3; }
@@ -157,7 +148,7 @@ body:has(main.ta) { background: #fbf5f3; }
 .ta-float { position: absolute; z-index: 3; display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 999px; background: #fff; box-shadow: 0 16px 34px -18px rgba(80, 20, 45, .55); color: var(--ta-ink); font-size: 13px; font-weight: 800; white-space: nowrap; }
 .ta-float svg { width: 18px; height: 18px; color: var(--ta-rose); }
 .ta-float--1 { top: 12%; left: 0; }
-.ta-float--2 { top: 44%; right: -2%; }
+.ta-float--2 { top: -1%; right: -14%; }
 .ta-float--3 { bottom: 10%; left: 2%; }
 
 /* ---------- Thẻ chung kiểu ứng dụng ---------- */
@@ -251,11 +242,9 @@ body:has(main.ta) { background: #fbf5f3; }
   .ta-float--1 { animation: ta-bob 6s ease-in-out infinite; }
   .ta-float--2 { animation: ta-bob 7s ease-in-out infinite -2s; }
   .ta-float--3 { animation: ta-bob 8s ease-in-out infinite -4s; }
-  .ta-hold__tap { animation: ta-tap 2.4s ease-out infinite; }
 }
 @keyframes ta-beat { 0% { stroke-dashoffset: 1800; } 60%, 100% { stroke-dashoffset: 0; } }
 @keyframes ta-bob { 50% { translate: 0 -8px; } }
-@keyframes ta-tap { 0% { scale: .4; opacity: 1; } 100% { scale: 1.8; opacity: 0; } }
 
 /* ---------- Màn hình nhỏ ---------- */
 @media (max-width: 1100px) {
@@ -263,8 +252,6 @@ body:has(main.ta) { background: #fbf5f3; }
 }
 @media (max-width: 960px) {
   .ta-hero__grid, .ta-split, .ta-split--watch { grid-template-columns: minmax(0, 1fr); }
-  .ta-top__nav { display: none; }
-  .ta-top__in > .ta-btn { margin-left: auto; }
   .ta-pages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .s-app .ta-go { right: 12px; bottom: calc(var(--s-tabbar-h, 64px) + 14px + env(safe-area-inset-bottom)); padding: 6px 12px 6px 6px; }
   .ta-go img { width: 30px; height: 30px; }
@@ -277,7 +264,7 @@ body:has(main.ta) { background: #fbf5f3; }
   .ta-hero .ta-cta .ta-btn { width: 100%; }
   .ta-stats li { padding: 10px; font-size: 12px; }
   .ta-float { padding: 7px 11px; font-size: 11.5px; }
-  .ta-float--2 { right: 0; }
+  .ta-float--2 { display: none; } /* trùng ô "SOS · 3 cấp độ" ngay phía trên */
   .ta-banner { min-height: 0; padding-top: 180px; background: linear-gradient(180deg, rgba(179, 32, 79, 0) 0, rgba(179, 32, 79, .2) 110px, #b3204f 190px); }
   .ta-banner img { inset: 0 0 auto 0; width: 100%; height: 220px; -webkit-mask-image: linear-gradient(180deg, #000 60%, transparent); mask-image: linear-gradient(180deg, #000 60%, transparent); }
   .s-app .ta-banner__q { max-width: none; }

@@ -4,7 +4,7 @@
  * thay bằng đầu trang + thanh điều hướng dưới (điện thoại) theo phong cách ứng dụng Tri Ân Care.
  * Nội dung: lib/tri-an.ts. CSS: app/(site)/site-tri-an.css (tiền tố ta-).
  */
-import { ArrowUpRight, BellRing, Check, ChevronRight, HeartPulse, Info, LayoutGrid, ShoppingBag, Building2, Watch, UserRound, Activity, Users, Bot, Globe, Phone } from 'lucide-react';
+import { ArrowUpRight, BellRing, Check, ChevronRight, HeartPulse, Info, ShoppingBag, Building2, Watch, UserRound, Activity, Users, Bot, Phone } from 'lucide-react';
 import { TRI_AN, TRI_AN_URL, triAnLink } from '@/lib/tri-an';
 import { TriAnHold } from './TriAnHero';
 
@@ -13,12 +13,6 @@ const CARE_ICONS = [UserRound, Activity, Users, Bot];
 const host = TRI_AN_URL.replace(/^https?:\/\//, '');
 const ext = { target: '_blank', rel: 'noopener' } as const;
 const NewTab = () => <span className="ta-sr"> (mở tab mới)</span>;
-const NAV = [
-  { href: '#he-sinh-thai', label: 'Hệ sinh thái', icon: LayoutGrid },
-  { href: '#tri-an-care', label: 'Tri Ân Care', icon: HeartPulse },
-  { href: '#gs206', label: 'GS206', icon: Watch },
-  { href: '#website', label: 'Website', icon: Globe }
-];
 
 function Browser({ src, alt }: { src: string; alt: string }) {
   return (
@@ -46,19 +40,6 @@ export function TriAnPage() {
   const t = TRI_AN;
   return (
     <main id="main" className="ta">
-      {/* Đầu trang TRI ÂN */}
-      <header className="ta-top" id="dau-trang">
-        <div className="ta-wrap ta-top__in">
-          <a className="ta-logo" href="#dau-trang" aria-label="TRI ÂN — đầu trang">
-            <img src="/assets/tri-an/logo-mark.png" alt="" width={44} height={42} />
-            <span><b>TRI ÂN</b>Chăm sóc đấng sinh thành</span>
-          </a>
-          <nav className="ta-top__nav" aria-label="Các phần của trang">
-            {NAV.map(n => <a key={n.href} href={n.href}>{n.label}</a>)}
-          </nav>
-          <a className="ta-btn ta-btn--rose ta-btn--sm" href={triAnLink()} {...ext}>Mở website<ArrowUpRight aria-hidden="true" /><NewTab /></a>
-        </div>
-      </header>
 
       {/* 1. Đầu trang: tay cầm điện thoại */}
       <section className="ta-hero" aria-labelledby="ta-title">
