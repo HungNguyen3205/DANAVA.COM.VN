@@ -233,6 +233,12 @@ body:has(main.ta) { background: #fbf5f3; }
 .ta-foot__in { display: flex; align-items: center; gap: 20px; }
 .s-app .ta-foot p { margin: 0; color: var(--ta-muted); font-size: .84rem; line-height: 1.6; }
 .ta-tabbar { display: none; }
+.s-app .ta-go { position: fixed; z-index: 44; right: 20px; bottom: 20px; display: inline-flex; align-items: center; gap: 10px; padding: 8px 16px 8px 8px; border-radius: 999px; background: linear-gradient(120deg, var(--ta-pink), var(--ta-rose) 50%, var(--ta-deep)); color: #fff; box-shadow: 0 18px 36px -14px rgba(179, 32, 79, .8); transition: transform .25s; }
+.ta-go:hover { transform: translateY(-3px); }
+.ta-go img { width: 36px; height: 36px; padding: 5px; border-radius: 50%; background: #fff; object-fit: contain; }
+.ta-go span { display: grid; font-size: 11.5px; line-height: 1.25; opacity: .95; }
+.ta-go b { font-size: 14.5px; }
+.ta-go > svg { width: 20px; height: 20px; }
 
 /* ---------- Chuyển động ---------- */
 @media (prefers-reduced-motion: no-preference) {
@@ -261,6 +267,11 @@ body:has(main.ta) { background: #fbf5f3; }
   .ta-tabbar a:first-child { background: var(--ta-soft); color: var(--ta-red); }
   .ta-tabbar svg { width: 21px; height: 21px; }
   .ta-foot { padding-bottom: 110px; }
+  .s-app .ta-go { right: 12px; bottom: calc(92px + env(safe-area-inset-bottom)); padding: 6px 12px 6px 6px; }
+  .ta-go img { width: 30px; height: 30px; }
+  .ta-go span { font-size: 0; }
+  .ta-go b { font-size: 13px; }
+  .ta-foot { padding-bottom: 170px; }
 }
 @media (max-width: 640px) {
   .ta-wrap { width: calc(100% - 32px); }

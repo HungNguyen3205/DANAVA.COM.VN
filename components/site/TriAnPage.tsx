@@ -197,6 +197,9 @@ export function TriAnPage() {
         </div>
       </footer>
 
+      {/* Nút nổi: luôn đi thẳng tới website TRI ÂN */}
+      <a className="ta-go" href={triAnLink()} {...ext}><img src="/assets/tri-an/logo-mark.png" alt="" width={30} height={28} /><span><b>Vào website TRI ÂN</b>{host}</span><ArrowUpRight aria-hidden="true" /><NewTab /></a>
+
       {/* Thanh điều hướng dưới (điện thoại), như ứng dụng */}
       <nav className="ta-tabbar" aria-label="Điều hướng nhanh trang TRI ÂN">
         <a href="#dau-trang"><House aria-hidden="true" />Đầu trang</a>

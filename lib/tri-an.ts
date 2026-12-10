@@ -6,7 +6,7 @@
  * sản phẩm, số liệu và hình ảnh sản phẩm thuộc TRI ÂN và đối tác (ghi rõ ở DISCLAIMER).
  * Đổi tên miền con: sửa TRI_AN_URL (một chỗ duy nhất).
  */
-export const TRI_AN_URL = 'https://trian.danava.com.vn';
+export const TRI_AN_URL = 'https://triancare.danava.com.vn';
 export const triAnLink = (path = '/') => TRI_AN_URL + path;
 
 const A = '/assets/tri-an/';
