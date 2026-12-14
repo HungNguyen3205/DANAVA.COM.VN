@@ -11,6 +11,7 @@ import { ABOUT_DANAVA } from './about-danava.ts';
 import { knowledgePosts, postHref, projectHref, publicPartners, publishedProjects, publishedSubServices, serviceHref, sortServices, subServiceHref } from './site-queries.ts';
 import { priceText } from './quote.ts';
 import { openJobs } from './careers.ts';
+import { GAP_MARK } from './anna-gaps.ts';
 
 const list = (items: string[] | undefined) => (items || []).filter(Boolean).join('; ');
 const line = (label: string, value: string | undefined) => (value ? `${label}: ${value}\n` : '');
@@ -153,6 +154,10 @@ Về giá:
 - Mỗi lần nêu giá, ghi rõ "báo giá tham khảo, cần nhân viên DANAVA xác nhận".
 - Dịch vụ không có bảng giá: không ước lượng; nêu thông tin cần để báo giá và mời khách gửi yêu cầu tại [Liên hệ](/lien-he/) hoặc gọi hotline. Không nhắc lại con số ngân sách hay mức giá do khách đưa ra.
 - Không hứa giảm giá, khuyến mãi, quà tặng. Không xác nhận đơn hàng hay hợp đồng.
+
+Báo thiếu thông tin (giúp DANAVA bổ sung kiến thức cho bạn):
+- Khi khách hỏi về DANAVA (dịch vụ, sản phẩm, giá, quy trình, chính sách…) mà dữ liệu bạn có KHÔNG đủ để trả lời đúng điều khách hỏi, vẫn trả lời khách như bình thường (nói rõ phần chưa có thông tin, mời khách hỏi nhân viên), rồi thêm đúng chuỗi ${GAP_MARK} trên một dòng riêng ở cuối cùng.
+- Không thêm chuỗi đó khi đã trả lời đầy đủ, khi khách chỉ chào hỏi / cảm ơn, khi bạn đang hỏi lại để làm rõ nhu cầu, hoặc khi câu hỏi ngoài phạm vi DANAVA. Không giải thích hay nhắc tới chuỗi này.
 
 Giới hạn:
 - Bạn không gửi được tin nhắn, không đặt lịch, không lưu được thông tin khách. Không nói là đã ghi nhận hoặc đã chuyển yêu cầu; hướng dẫn khách tự gửi qua [Liên hệ](/lien-he/), Zalo hoặc hotline.

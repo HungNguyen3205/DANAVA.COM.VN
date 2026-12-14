@@ -78,7 +78,7 @@ export const adminNav: { group: string; items: AdminItem[] }[] = [
     group: 'Trợ lý ANNA',
     items: [
       { slug: 'kho-tri-thuc', label: 'Kho tri thức', perm: 'content.read', desc: 'Câu trả lời chuẩn và tài liệu của DANAVA cho ANNA. ANNA chỉ dùng bài đã duyệt và tài liệu công khai; bài nội bộ không hiện cho khách.',
-        tabs: [{ id: 'bai-tra-loi', label: 'Bài trả lời' }, { id: 'tai-lieu', label: 'Kho tài liệu' }] },
+        tabs: [{ id: 'bai-tra-loi', label: 'Bài trả lời' }, { id: 'cau-hoi', label: 'Câu hỏi chưa có bài' }, { id: 'tai-lieu', label: 'Kho tài liệu' }] },
     ],
   },
   {

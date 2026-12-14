@@ -139,6 +139,13 @@
 .s-app .an-msg--me { margin: 0 0 8px auto; border-bottom-right-radius: 5px; background: #13244f; color: #fff; white-space: pre-wrap; }
 .an-turn { margin-top: 14px; }
 .s-app .an-state { margin-top: 6px; color: #56607a; font-size: 13px; }
+/* Đánh giá câu trả lời (vòng học ANNA) */
+.s-app .an-rate { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.s-app .an-rate button { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 4px 10px; border: 1px solid #e3ddd3; border-radius: 999px; background: #fff; color: #56607a; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: border-color .15s, color .15s; }
+.s-app .an-rate button:hover, .s-app .an-rate button:focus-visible { border-color: #f26b1d; color: #8f3306; }
+.s-app .an-rate button:focus-visible { outline: 2px solid #13244f; outline-offset: 2px; }
+.an-rate svg { width: 14px; height: 14px; }
+.s-app .an-rate.is-done { color: #56607a; font-size: 12.5px; }
 .s-app .an-typing { display: flex; align-items: center; gap: 4px; margin-top: 8px; color: #56607a; font-size: 13px; }
 .an-typing i { width: 6px; height: 6px; border-radius: 50%; background: #f26b1d; animation: an-dot 1s ease-in-out infinite; }
 .an-typing i:nth-child(2) { animation-delay: .15s; }

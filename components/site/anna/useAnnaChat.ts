@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ANNA_LIMITS, type AnnaErrorCode, type AnnaEvent } from '@/lib/anna-shared';
 
 // 'pending' chứ không phải 'busy': 'busy' là mã lỗi quá tải của máy chủ
-export type Turn = { id: string; q: string; a: string; state: 'pending' | 'done' | 'stopped' | AnnaErrorCode; sig?: string };
+export type Turn = { id: string; q: string; a: string; state: 'pending' | 'done' | 'stopped' | AnnaErrorCode; sig?: string; rated?: 'up' | 'down' };
 export type Readiness = 'checking' | 'ready' | 'off';
 
 const STORE = 'danava-anna-chat';
@@ -97,6 +97,20 @@ export function useAnnaChat(open: boolean) {
     }
   }, []);
 
+  /** Khách đánh giá câu trả lời. "Chưa đúng ý" giúp DANAVA biết câu hỏi nào cần bổ sung kiến thức. */
+  const rate = useCallback((id: string, helpful: boolean) => {
+    const list = turnsRef.current;
+    const i = list.findIndex(t => t.id === id);
+    const turn = list[i];
+    if (!turn || !turn.sig || turn.rated) return;
+    const prev = list.slice(0, i).reverse().find(t => t.state === 'done' && t.sig);
+    setTurns(all => all.map(t => (t.id === id ? { ...t, rated: helpful ? 'up' : 'down' } : t)));
+    void fetch('/api/anna/feedback/', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ turn: { q: turn.q, a: turn.a, sig: turn.sig }, prev: prev ? { q: prev.q, a: prev.a, sig: prev.sig } : undefined, helpful })
+    }).catch(() => {});
+  }, []);
+
   const stop = useCallback(() => running.current?.abort(), []);
   const reset = useCallback(() => {
     running.current?.abort();
@@ -104,5 +118,5 @@ export function useAnnaChat(open: boolean) {
     setTurns([]);
   }, []);
 
-  return { turns, readiness, loaded, busy: turns.some(t => t.state === 'pending'), send, stop, reset };
+  return { turns, readiness, loaded, busy: turns.some(t => t.state === 'pending'), send, stop, reset, rate };
 }

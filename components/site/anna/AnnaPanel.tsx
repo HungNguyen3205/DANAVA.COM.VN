@@ -5,7 +5,7 @@
  */
 import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { ArrowUp, Calculator, ClipboardList, Dumbbell, MessageCircle, Phone, RotateCcw, Send, Square, X } from 'lucide-react';
+import { ArrowUp, Calculator, ClipboardList, Dumbbell, MessageCircle, Phone, RotateCcw, Send, Square, ThumbsDown, ThumbsUp, X } from 'lucide-react';
 import { MayFigure } from './MayFigure';
 import type { AnnaPageTab } from './AnnaProvider';
 import { useSite } from '../../SiteStore';
@@ -67,7 +67,7 @@ export function AnnaPanel({ open, modal, tab, setTab, question, onQuestionTaken,
   const { data } = useSite();
   const config = block(data, 'anna');
   const ref = useDialog(open, onClose, modal);
-  const { turns, readiness, loaded, busy, send, stop, reset } = useAnnaChat(open);
+  const { turns, readiness, loaded, busy, send, stop, reset, rate } = useAnnaChat(open);
   const [text, setText] = useState('');
   const log = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
@@ -177,6 +177,14 @@ export function AnnaPanel({ open, modal, tab, setTab, question, onQuestionTaken,
             <div key={turn.id} className="an-turn">
               <p className="an-msg an-msg--me"><span className="s-sr">{txt(data, 'anna.ui.you', 'Bạn:')} </span>{turn.q}</p>
               {turn.a && <div className="an-msg an-msg--bot"><span className="s-sr">ANNA: </span><AnswerText text={turn.a} /></div>}
+              {turn.state === 'done' && turn.sig && (
+                turn.rated
+                  ? <p className="an-rate is-done" role="status"><U data={data} k={turn.rated === 'up' ? 'fb.thanks-up' : 'fb.thanks-down'} def={turn.rated === 'up' ? 'Cảm ơn bạn!' : 'Cảm ơn bạn, DANAVA sẽ bổ sung thông tin cho câu hỏi này.'} label="Lời cảm ơn sau khi đánh giá (ANNA)" inline /></p>
+                  : <div className="an-rate" role="group" aria-label={txt(data, 'anna.ui.fb.ask', 'Câu trả lời này có giúp được bạn không?')}>
+                      <button type="button" onClick={() => rate(turn.id, true)}><ThumbsUp aria-hidden="true" /><U data={data} k="fb.up" def="Hữu ích" label="Nút đánh giá hữu ích (ANNA)" inline /></button>
+                      <button type="button" onClick={() => rate(turn.id, false)}><ThumbsDown aria-hidden="true" /><U data={data} k="fb.down" def="Chưa đúng ý" label="Nút đánh giá chưa đúng ý (ANNA)" inline /></button>
+                    </div>
+              )}
               {turn.state === 'pending' && <p className="an-typing" role="status"><i /><i /><i /><U data={data} k="typing" def="ANNA đang trả lời…" label="Trạng thái ANNA đang trả lời" inline /></p>}
               {turn.state === 'stopped' && <p className="an-state"><U data={data} k="stopped" def="Đã dừng trả lời." label="Trạng thái ANNA đã dừng" /></p>}
               {turn.state !== 'pending' && turn.state !== 'done' && turn.state !== 'stopped' && (
@@ -206,7 +214,7 @@ export function AnnaPanel({ open, modal, tab, setTab, question, onQuestionTaken,
             ? <button type="button" className="an-send" onClick={stop} aria-label={txt(data, 'anna.ui.stop-aria', 'Dừng trả lời')}><Square aria-hidden="true" /></button>
             : <button type="submit" className="an-send" disabled={!ready || !text.trim()} aria-label={txt(data, 'anna.ui.send-aria', 'Gửi')}><ArrowUp aria-hidden="true" /></button>}
         </form>
-        <p className="an-legal"><U data={data} k="legal" def="ANNA dùng AI bên ngoài nên có thể sai. Câu hỏi được gửi tới dịch vụ AI để trả lời; đừng nhập mật khẩu, số thẻ, CCCD hay thông tin nhạy cảm khác." label="Lưu ý dùng AI (ANNA)" inline /> <Link href="/chinh-sach-rieng-tu/"><U data={data} k="privacy" def="Quyền riêng tư" label="Liên kết quyền riêng tư (ANNA)" inline /></Link></p>
+        <p className="an-legal"><U data={data} k="legal" def="ANNA dùng AI bên ngoài nên có thể sai. Câu hỏi được gửi tới dịch vụ AI để trả lời; đừng nhập mật khẩu, số thẻ, CCCD hay thông tin nhạy cảm khác. Câu ANNA chưa trả lời được hoặc bạn đánh giá chưa đúng ý được lưu (đã xóa số điện thoại, email) để DANAVA bổ sung thông tin, tự xóa sau 90 ngày." label="Lưu ý dùng AI (ANNA)" inline /> <Link href="/chinh-sach-rieng-tu/"><U data={data} k="privacy" def="Quyền riêng tư" label="Liên kết quyền riêng tư (ANNA)" inline /></Link></p>
       </div>
 
       {design && <div className="an-design" hidden={tab !== 'design'} ref={setSlot} />}

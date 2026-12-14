@@ -304,7 +304,7 @@ function Sidebar({ groups, active, mini, counts, onNavigate, onToggle, inDrawer 
               <div key={g.group} className={`ax-side__group${SECTION_START.has(g.group) ? ' is-section' : ''}`}>
                 <Tip label={item.label} disabled={!mini}>
                   <a href={link(item.slug)} onClick={click(item.slug)} className={`ax-side__group-btn ax-side__single${has ? ' is-active has-active' : ''}`} aria-current={has ? 'page' : undefined} style={{ position: 'relative' }}>
-                    <span className="ax-side__ico"><Icon size={18} />{mini && count > 0 && <span className="ax-side__badge">{count > 99 ? '99+' : count}</span>}</span><span className="ax-side__label">{g.group}</span>
+                    <span className="ax-side__ico"><Icon size={18} />{mini && count > 0 && <span className="ax-side__badge">{count > 99 ? '99+' : count}</span>}</span><span className="ax-side__label">{g.group}</span>{!mini && count > 0 && <span className="ax-side__count">{count > 99 ? '99+' : count}</span>}
                     {mini && <span className="ax-side__short">{SHORT[g.group] || g.group}</span>}
                   </a>
                 </Tip>

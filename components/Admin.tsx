@@ -23,6 +23,7 @@ import { ChannelsEditor } from './AdminChannels';
 import { AnnaStatus } from './AdminAnnaStatus';
 import { AnnaKbScreen } from './admin/AnnaKbScreen';
 import { AnnaDocsScreen } from './admin/AnnaDocsScreen';
+import { AnnaGapsScreen } from './admin/AnnaGapsScreen';
 import { CAREERS_SAMPLE } from '@/lib/careers';
 import { MEDIA_SAMPLE } from '@/lib/media-library';
 import { BLOCK_META, PAGE_NAMES } from './adminBlockConfig';
@@ -204,6 +205,12 @@ function AdminWorkspace({ section }: { section: string }) {
       setDraft({ ...draft, staff: draft.staff.filter((p) => p.id !== id) });
   }
   const newLeadCount = leads.filter((l) => (l.status || 'new') === 'new').length;
+  // Số câu hỏi ANNA chưa trả lời được đang chờ viết bài (vòng học)
+  const [openGaps, setOpenGaps] = useState(0);
+  useEffect(() => {
+    if (!can(user.role, 'content.read')) return;
+    fetch('/api/admin/anna-gaps/?count=1', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).then(v => setOpenGaps(Number(v?.open) || 0)).catch(() => {});
+  }, [user.role, section]);
 
   // Khối nội dung (lib/blocks.ts): sửa trong bản nháp, ghi vào database khi bấm Lưu
   const blockPanel = (key: BlockKey) => {
@@ -484,7 +491,7 @@ function AdminWorkspace({ section }: { section: string }) {
       case 'nhan-xet': return <ProofEditor draft={draft} setDraft={setDraft} part="testimonials" />;
       case 'thu-vien': return <MediaLibrary data={draft} />;
       case 'landing-ladi': return <LadiSitesScreen />;
-      case 'kho-tri-thuc': return tab === 'tai-lieu' ? <AnnaDocsScreen /> : <AnnaKbScreen />;
+      case 'kho-tri-thuc': return tab === 'tai-lieu' ? <AnnaDocsScreen /> : tab === 'cau-hoi' ? <AnnaGapsScreen /> : <AnnaKbScreen />;
       case 'thong-ke': return <AnalyticsDashboard />;
       case 'nguon-truy-cap': return <TrafficSources />;
       case 'nguon-khach': return <SourcesReport />;
@@ -546,7 +553,7 @@ function AdminWorkspace({ section }: { section: string }) {
       onDismissNotice={dismissNotice}
       leads={leads}
       records={records}
-      counts={{ 'khach-hang': newLeadCount }}
+      counts={{ 'khach-hang': newLeadCount, 'kho-tri-thuc': openGaps }}
       heading={
         isOverview ? (
           <>

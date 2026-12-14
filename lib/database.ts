@@ -260,6 +260,13 @@ const MIGRATIONS: Migration[] = [
     name: 'vector-anna',
     mysql: ['CREATE TABLE IF NOT EXISTS anna_vectors (k CHAR(40) PRIMARY KEY, vec MEDIUMTEXT NOT NULL, created_at BIGINT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=ascii'],
     sqlite: ['CREATE TABLE IF NOT EXISTS anna_vectors (k TEXT PRIMARY KEY, vec TEXT NOT NULL, created_at INTEGER NOT NULL)']
+  },
+  {
+    // Vòng học ANNA: câu chưa trả lời được / bị khách chê (lib/anna-gaps-db.ts — giữ câu lệnh giống GAPS_TABLE ở đó)
+    version: 10,
+    name: 'vong-hoc-anna',
+    mysql: ['CREATE TABLE IF NOT EXISTS anna_gaps (k CHAR(40) PRIMARY KEY, question TEXT NOT NULL, context TEXT NULL, answer TEXT NULL, gaps INT NOT NULL DEFAULT 0, unhelpful INT NOT NULL DEFAULT 0, first_at BIGINT NOT NULL, last_at BIGINT NOT NULL, status VARCHAR(10) NOT NULL, article_id VARCHAR(40) NULL, handled_by VARCHAR(150) NULL, handled_at BIGINT NULL, INDEX anna_gaps_last (last_at)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'],
+    sqlite: ['CREATE TABLE IF NOT EXISTS anna_gaps (k TEXT PRIMARY KEY, question TEXT NOT NULL, context TEXT, answer TEXT, gaps INTEGER NOT NULL DEFAULT 0, unhelpful INTEGER NOT NULL DEFAULT 0, first_at INTEGER NOT NULL, last_at INTEGER NOT NULL, status TEXT NOT NULL, article_id TEXT, handled_by TEXT, handled_at INTEGER)', 'CREATE INDEX IF NOT EXISTS anna_gaps_last ON anna_gaps(last_at)']
   }
 ];
 

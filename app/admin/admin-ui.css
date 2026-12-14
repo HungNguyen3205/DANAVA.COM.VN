@@ -1626,3 +1626,21 @@ a.ax-kpi:hover { border-color: var(--ax-border-strong); box-shadow: var(--ax-sha
 .ax-scope .ax-uploads li.is-error { background: var(--ax-danger-bg); }
 .ax-scope .ax-uploads li.is-error small { color: var(--ax-danger); }
 .ax-scope .ax-doc-text, .ax-doc-text { max-height: 60vh; overflow: auto; margin: 0; padding: 14px; border-radius: 10px; background: #f5f7fa; font-family: inherit; font-size: 13.5px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+
+/* Câu hỏi chưa có bài (components/admin/AnnaGapsScreen.tsx) */
+.ax-scope .ax-badges { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.ax-gap { display: grid; gap: 14px; }
+.ax-gap__q { display: grid; gap: 4px; margin: 0; padding: 12px 14px; border-radius: 10px; background: #f5f7fa; }
+.ax-gap__q b { font-size: 15px; }
+.ax-gap__q small, .ax-gap__a summary { color: var(--ax-muted, #667085); font-size: 12.5px; }
+.ax-gap__a p { margin: 6px 0 0; white-space: pre-wrap; font-size: 13.5px; }
+.ax-gap__a summary { cursor: pointer; }
+.ax-gap__mode { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
+.ax-gap__mode label { display: flex; gap: 8px; align-items: center; font-weight: 500; cursor: pointer; }
+.ax-gap .ldp-form, .ax-gap .ldp-field { display: grid; gap: 6px; }
+.ax-gap .ldp-form { grid-template-columns: 1fr 1fr; gap: 14px; }
+.ax-gap .ldp-field--wide { grid-column: 1 / -1; }
+.ax-gap .ldp-field > span { font-size: 13px; font-weight: 600; }
+.ax-gap .ldp-field small { color: var(--ax-muted, #667085); font-size: 12px; }
+.ax-gap .ldp-field input, .ax-gap .ldp-field select, .ax-gap .ldp-field textarea { width: 100%; min-height: 40px; padding: 8px 12px; border: 1px solid var(--ax-border, #e4e7ec); border-radius: 10px; background: #fff; font: inherit; font-size: 14px; }
+@media (max-width: 720px) { .ax-gap .ldp-form { grid-template-columns: minmax(0, 1fr); } }
