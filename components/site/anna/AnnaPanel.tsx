@@ -4,8 +4,8 @@
  * Không có câu trả lời soạn sẵn giả làm AI: chưa kết nối hoặc lỗi thì nói rõ và đưa kênh liên hệ.
  */
 import Link from 'next/link';
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { ArrowUp, Calculator, ClipboardList, Dumbbell, MessageCircle, Phone, RotateCcw, Send, Square, ThumbsDown, ThumbsUp, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { ArrowUp, Calculator, ClipboardList, Dumbbell, MessageCircle, Phone, RotateCcw, Send, Square, ThumbsDown, ThumbsUp, UserRound, X } from 'lucide-react';
 import { MayFigure } from './MayFigure';
 import type { AnnaPageTab } from './AnnaProvider';
 import { useSite } from '../../SiteStore';
@@ -16,6 +16,7 @@ import { BrandIcon } from '../BrandIcons';
 import { useDialog } from '../useDialog';
 import { AnswerText } from './AnswerText';
 import { QuickQuote } from './QuickQuote';
+import { Handoff } from './Handoff';
 import { useAnnaChat } from './useAnnaChat';
 import type { AnnaTab } from './AnnaProvider';
 import { cmsText, ct } from '../cms';
@@ -67,8 +68,14 @@ export function AnnaPanel({ open, modal, tab, setTab, question, onQuestionTaken,
   const { data } = useSite();
   const config = block(data, 'anna');
   const ref = useDialog(open, onClose, modal);
-  const { turns, readiness, loaded, busy, send, stop, reset, rate } = useAnnaChat(open);
+  const { turns, readiness, loaded, busy, send: ask, stop, reset: restart, rate, signed } = useAnnaChat(open);
   const [text, setText] = useState('');
+  // Khung gửi nhu cầu cho nhân viên: 'open' đang điền, 'sent' đã lưu xong (giữ lời báo tới khi khách hỏi tiếp)
+  const [handoff, setHandoff] = useState<'closed' | 'open' | 'sent'>('closed');
+  const send = useCallback((q: string) => { setHandoff(h => (h === 'sent' ? 'closed' : h)); return ask(q); }, [ask]);
+  const reset = useCallback(() => { setHandoff('closed'); restart(); }, [restart]);
+  const closeHandoff = useCallback(() => setHandoff('closed'), []);
+  const sentHandoff = useCallback(() => setHandoff('sent'), []);
   const log = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
   const ready = readiness === 'ready';
@@ -87,8 +94,28 @@ export function AnnaPanel({ open, modal, tab, setTab, question, onQuestionTaken,
 
   useEffect(() => {
     const el = log.current;
-    if (open && el && stick.current) el.scrollTop = el.scrollHeight;
-  }, [turns, open, tab]);
+    if (!open || !el || !stick.current) return;
+    // Đợi khung vẽ xong (vừa mở / vừa hiện lời mời gửi nhu cầu) rồi mới cuộn xuống cuối
+    const frame = requestAnimationFrame(() => { el.scrollTop = el.scrollHeight; });
+    return () => cancelAnimationFrame(frame);
+  }, [turns, open, tab, handoff]);
+
+  // Bảng vừa hiện ra, đổi cỡ, hoặc nội dung giãn ra sau khi vẽ (chữ, khung gửi nhu cầu): vẫn bám cuối hội thoại
+  // khi khách chưa tự cuộn lên. Theo dõi cả khung lẫn từng phần tử con (gắn lại khi danh sách con thay đổi).
+  useEffect(() => {
+    const el = log.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(() => { if (stick.current && el.clientHeight) el.scrollTop = el.scrollHeight; });
+    const track = () => {
+      watch.disconnect();
+      watch.observe(el);
+      for (const child of Array.from(el.children)) watch.observe(child);
+    };
+    const children = new MutationObserver(track);
+    children.observe(el, { childList: true });
+    track();
+    return () => { children.disconnect(); watch.disconnect(); };
+  }, []);
 
   // Bàn phím ảo iOS không thu nhỏ viewport → bám theo visualViewport để ô nhập không bị che
   useEffect(() => {
@@ -199,9 +226,18 @@ export function AnnaPanel({ open, modal, tab, setTab, question, onQuestionTaken,
             </div>
           ))}
 
-          {ready && last?.state === 'done' && (
-            <div className="an-human">
-              <p><U data={data} k="human" def="Cần người thật tư vấn hoặc xác nhận báo giá?" label="Câu mời gặp nhân viên (ANNA)" /></p>
+          {handoff !== 'closed' && <Handoff signed={signed} onClose={closeHandoff} onSent={sentHandoff} />}
+
+          {ready && last?.state === 'done' && handoff === 'closed' && (
+            <div className={`an-human${last.handoff ? ' is-invite' : ''}`}>
+              {last.handoff
+                ? <p><U data={data} k="handoff.invite" def="ANNA có thể chuyển nhu cầu của bạn cho nhân viên tư vấn DANAVA." label="Câu mời gửi nhu cầu (ANNA)" /></p>
+                : <p><U data={data} k="human" def="Cần người thật tư vấn hoặc xác nhận báo giá?" label="Câu mời gặp nhân viên (ANNA)" /></p>}
+              {last.sig && (
+                <button type="button" className="an-handoff-cta" onClick={() => { stick.current = true; setHandoff('open'); }}>
+                  <UserRound aria-hidden="true" /><U data={data} k="handoff.open" def="Gửi nhu cầu cho nhân viên" label="Nút gửi nhu cầu cho nhân viên (ANNA)" inline />
+                </button>
+              )}
               <Channels />
             </div>
           )}

@@ -348,3 +348,29 @@
 .s-app .an-quote .an-channels li { display: flex; min-width: 0; margin: 0; }
 .s-app .an-quote .an-channels li > a { flex: 1; }
 @media (max-width: 640px) { .s-app .qq :is(select, input:not([type='checkbox'])) { font-size: 16px; } }
+
+/* ---------- Gửi nhu cầu cho nhân viên (trong chat) ---------- */
+.an-human.is-invite { margin-top: 12px; padding: 12px 14px; border-radius: 16px; background: #fff7f0; box-shadow: inset 0 0 0 1px #f6d2b4; color: #6b2a08; }
+.s-app .an-handoff-cta { display: inline-flex; align-items: center; gap: 7px; min-height: 42px; margin: 8px 0 4px; padding: 0 16px; border-radius: 999px; background: #13244f; color: #fff; font-size: 14px; font-weight: 800; cursor: pointer; }
+.s-app .an-handoff-cta:hover { background: #1f3a8a; }
+.s-app .an-handoff-cta:focus-visible { outline: 3px solid rgba(242, 107, 29, .45); outline-offset: 2px; }
+.an-handoff-cta svg { width: 16px; height: 16px; }
+.an-handoff { margin-top: 12px; padding: 14px; border: 1px solid #e6e9f0; border-radius: 18px; background: #fff; box-shadow: 0 6px 18px rgba(19, 36, 79, .06); }
+.an-handoff__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.s-app .an-handoff__head h3 { margin: 0; color: #13244f; font-size: 15px; font-weight: 800; line-height: 1.3; }
+.s-app .an-handoff__lead { color: #56607a; font-size: 13px; line-height: 1.5; }
+.s-app .an-handoff .qq textarea { width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid #dfe4ee; border-radius: 10px; background: #fff; color: #13244f; font: inherit; font-size: 14.5px; font-weight: 500; line-height: 1.5; resize: vertical; }
+.s-app .an-handoff .qq textarea:focus-visible { border-color: #f26b1d; outline: 3px solid rgba(242, 107, 29, .18); outline-offset: 0; }
+.an-handoff__contact { display: grid; gap: 8px; }
+.s-app .an-handoff__error { padding: 8px 10px; border-radius: 10px; background: #fdecec; color: #9b1c1c; font-size: 13px; line-height: 1.45; }
+.s-app .an-handoff__privacy { color: #56607a; font-size: 12px; line-height: 1.45; }
+.s-app .an-handoff__privacy a { text-decoration: underline; }
+.an-handoff__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.s-app .an-handoff__actions .qq-send { gap: 7px; margin-top: 0; padding: 0 18px; cursor: pointer; }
+.s-app .an-handoff__actions .qq-send:disabled { opacity: .7; cursor: progress; }
+.an-handoff__actions svg, .an-handoff .an-typing svg { width: 16px; height: 16px; }
+.an-handoff.is-done { display: flex; align-items: flex-start; gap: 10px; border-color: #bfe5cf; background: #f1faf5; color: #0b5c3f; font-size: 14px; line-height: 1.5; }
+.an-handoff.is-done svg { flex: none; width: 20px; height: 20px; margin-top: 1px; }
+.an-spin { animation: an-spin 1s linear infinite; }
+@keyframes an-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .an-spin { animation: none; } }

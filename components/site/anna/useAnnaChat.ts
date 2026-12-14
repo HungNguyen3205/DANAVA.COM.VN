@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ANNA_LIMITS, type AnnaErrorCode, type AnnaEvent } from '@/lib/anna-shared';
 
 // 'pending' chứ không phải 'busy': 'busy' là mã lỗi quá tải của máy chủ
-export type Turn = { id: string; q: string; a: string; state: 'pending' | 'done' | 'stopped' | AnnaErrorCode; sig?: string; rated?: 'up' | 'down' };
+export type Turn = { id: string; q: string; a: string; state: 'pending' | 'done' | 'stopped' | AnnaErrorCode; sig?: string; rated?: 'up' | 'down'; handoff?: boolean };
 export type Readiness = 'checking' | 'ready' | 'off';
 
 const STORE = 'danava-anna-chat';
@@ -85,7 +85,7 @@ export function useAnnaChat(open: boolean) {
           const event: AnnaEvent = JSON.parse(line);
           if (event.type === 'delta') update(t => ({ ...t, a: t.a + event.text }));
           else if (event.type === 'replace') update(t => ({ ...t, a: event.text }));
-          else if (event.type === 'done') { finished = true; update(t => ({ ...t, state: 'done', sig: event.sig })); }
+          else if (event.type === 'done') { finished = true; update(t => ({ ...t, state: 'done', sig: event.sig, handoff: event.handoff || undefined })); }
           else { finished = true; update(t => ({ ...t, state: event.code })); }
         }
       }
@@ -111,6 +111,12 @@ export function useAnnaChat(open: boolean) {
     }).catch(() => {});
   }, []);
 
+  /** Các lượt có chữ ký (gần nhất) — để máy chủ tóm tắt nhu cầu khi khách muốn gửi cho nhân viên. */
+  const signed = useCallback(() => turnsRef.current
+    .filter(t => t.state === 'done' && t.sig)
+    .slice(-ANNA_LIMITS.turns)
+    .map(t => ({ q: t.q, a: t.a, sig: t.sig! })), []);
+
   const stop = useCallback(() => running.current?.abort(), []);
   const reset = useCallback(() => {
     running.current?.abort();
@@ -118,5 +124,5 @@ export function useAnnaChat(open: boolean) {
     setTurns([]);
   }, []);
 
-  return { turns, readiness, loaded, busy: turns.some(t => t.state === 'pending'), send, stop, reset, rate };
+  return { turns, readiness, loaded, busy: turns.some(t => t.state === 'pending'), send, stop, reset, rate, signed };
 }

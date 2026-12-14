@@ -10,6 +10,7 @@ import { articlesForPrompt } from './anna-kb';
 import { retrieve } from './anna-retrieve';
 import { MarkerFilter } from './anna-gaps';
 import { recordGap } from './anna-gaps-db';
+import { HANDOFF_MARK } from './anna-handoff';
 
 const DEFAULT_MODEL = 'claude-opus-5-5';
 /** Gồm cả phần suy nghĩ. Chủ động đặt thấp để chặn chi phí: câu trả lời của ANNA ngắn. */
@@ -79,6 +80,7 @@ async function* answerGemini({ data, apiKey, message, history, signal }: Input):
   const kb = await withArticles(message, turns.at(-1)?.q || '', knowledgeChunks(data), signal);
   const checked = new CheckedStream(allowedFacts(`${knowledge}\n${kb.facts}`, pricing.enabled ? pricing : null));
   const gap = new MarkerFilter(); // AI tự báo chưa có thông tin bằng mã ẩn ở cuối câu trả lời
+  const handoff = new MarkerFilter(HANDOFF_MARK); // AI mời khách để lại liên hệ cho nhân viên
   const timeout = AbortSignal.timeout(TOTAL_TIMEOUT_MS);
   const models = [process.env.DANAVA_GEMINI_MODEL?.trim() || GEMINI_DEFAULT_MODEL, GEMINI_FALLBACK_MODEL];
 
@@ -138,7 +140,7 @@ async function* answerGemini({ data, apiKey, message, history, signal }: Input):
         const text = (cand?.content?.parts ?? []).map(p => p.text ?? '').join('');
         if (cand?.finishReason) finish = cand.finishReason;
         if (!text) continue;
-        const safe = checked.push(gap.push(text));
+        const safe = checked.push(gap.push(handoff.push(text)));
         if (safe === null) {
           await reader.cancel();
           console.warn('[anna] blocked an answer with an unverified number');
@@ -162,7 +164,7 @@ async function* answerGemini({ data, apiKey, message, history, signal }: Input):
     yield { type: 'done' };
     return;
   }
-  checked.text += gap.end();
+  checked.text += gap.push(handoff.end()) + gap.end();
   const rest = checked.end();
   if (rest === null) {
     noteGap(message, turns.at(-1)?.q, '(Câu trả lời bị chặn vì có số liệu chưa xác minh)');
@@ -178,10 +180,10 @@ async function* answerGemini({ data, apiKey, message, history, signal }: Input):
   if (gap.found) noteGap(message, turns.at(-1)?.q, checked.text);
   if (finish === 'MAX_TOKENS') {
     yield { type: 'delta', text: CUT };
-    yield { type: 'done' };
+    yield { type: 'done', handoff: handoff.found || undefined };
     return;
   }
-  yield { type: 'done', sig: checked.text.length <= ANNA_LIMITS.answer ? signTurn(key, message, checked.text) : undefined };
+  yield { type: 'done', sig: checked.text.length <= ANNA_LIMITS.answer ? signTurn(key, message, checked.text) : undefined, handoff: handoff.found || undefined };
 }
 
 export async function* answer(input: Input): AsyncGenerator<AnnaEvent> {
@@ -195,6 +197,7 @@ export async function* answer(input: Input): AsyncGenerator<AnnaEvent> {
   const kb = await withArticles(message, turns.at(-1)?.q || '', knowledgeChunks(data), signal);
   const checked = new CheckedStream(allowedFacts(`${knowledge}\n${kb.facts}`, pricing.enabled ? pricing : null));
   const gap = new MarkerFilter(); // AI tự báo chưa có thông tin bằng mã ẩn ở cuối câu trả lời
+  const handoff = new MarkerFilter(HANDOFF_MARK); // AI mời khách để lại liên hệ cho nhân viên
   const timeout = AbortSignal.timeout(TOTAL_TIMEOUT_MS);
 
   const messages: Anthropic.Beta.BetaMessageParam[] = [];
@@ -215,7 +218,7 @@ export async function* answer(input: Input): AsyncGenerator<AnnaEvent> {
 
     for await (const event of stream) {
       if (event.type !== 'content_block_delta' || event.delta.type !== 'text_delta') continue;
-      const safe = checked.push(gap.push(event.delta.text));
+      const safe = checked.push(gap.push(handoff.push(event.delta.text)));
       if (safe === null) {
         stream.abort();
         console.warn('[anna] blocked an answer with an unverified number');
@@ -233,8 +236,8 @@ export async function* answer(input: Input): AsyncGenerator<AnnaEvent> {
       yield { type: 'done' };
       return;
     }
-    checked.text += gap.end();
-  const rest = checked.end();
+    checked.text += gap.push(handoff.end()) + gap.end();
+    const rest = checked.end();
     if (rest === null) {
       console.warn('[anna] blocked an answer with an unverified number');
       noteGap(message, turns.at(-1)?.q, '(Câu trả lời bị chặn vì có số liệu chưa xác minh)');
@@ -250,10 +253,10 @@ export async function* answer(input: Input): AsyncGenerator<AnnaEvent> {
     if (gap.found) noteGap(message, turns.at(-1)?.q, checked.text);
     if (final.stop_reason !== 'end_turn' && final.stop_reason !== 'stop_sequence') {
       yield { type: 'delta', text: CUT };
-      yield { type: 'done' };
+      yield { type: 'done', handoff: handoff.found || undefined };
       return;
     }
-    yield { type: 'done', sig: checked.text.length <= ANNA_LIMITS.answer ? signTurn(key, message, checked.text) : undefined };
+    yield { type: 'done', sig: checked.text.length <= ANNA_LIMITS.answer ? signTurn(key, message, checked.text) : undefined, handoff: handoff.found || undefined };
   } catch (error) {
     if (signal.aborted) return; // khách bấm dừng / đóng tab
     const api = error instanceof Anthropic.APIError ? error : null;

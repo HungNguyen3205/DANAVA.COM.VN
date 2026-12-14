@@ -9,5 +9,6 @@ export type AnnaEvent =
   | { type: 'delta'; text: string }
   /** Thay toàn bộ phần đã hiện (câu trả lời bị chặn hoặc bị từ chối) */
   | { type: 'replace'; text: string }
-  | { type: 'done'; sig?: string }
+  /** handoff: AI mời khách gửi nhu cầu cho nhân viên (đã lọc mã ẩn khỏi câu trả lời) */
+  | { type: 'done'; sig?: string; handoff?: boolean }
   | { type: 'error'; code: AnnaErrorCode };
