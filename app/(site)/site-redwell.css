@@ -1,0 +1,203 @@
+/* ==========================================================================
+   /giai-phap/redwell/ — landing giới thiệu website RedWell (liệu pháp ánh sáng đỏ).
+   Sang: nền đen ấm, ánh đỏ, tiêu đề chữ mảnh cỡ lớn; xen khối sáng màu ngà để dễ đọc.
+   Giữ menu, thanh tab điện thoại và chân trang DANAVA; chỉ ẩn nền trang trí, ANNA và nút liên hệ nhanh.
+   Component: components/site/RedWellPage.tsx. Nội dung: lib/redwell.ts.
+   ========================================================================== */
+.s-app:has(> main.rw) > :is(.s-blobs, .cd),
+.s-app:has(> main.rw) .an-launch { display: none !important; }
+body:has(main.rw) { background: #0d0809; }
+
+.rw {
+  --rw-red: #d0142f; --rw-hot: #ff3348; --rw-deep: #7d0a1d; --rw-night: #0d0809; --rw-coal: #17100f;
+  --rw-ivory: #f7f3ef; --rw-ink: #1b1415; --rw-text: #5d5153; --rw-mist: rgba(255, 240, 238, .68); --rw-line: rgba(255, 255, 255, .1);
+  flex: 1; overflow-x: clip; background: var(--rw-night); color: #fff; font-family: var(--font-sans);
+}
+.rw-wrap { width: min(1200px, 100% - 40px); margin-inline: auto; }
+.rw-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.rw-sec { position: relative; padding-block: clamp(56px, 7vw, 104px); scroll-margin-top: calc(var(--s-header-h, 72px) + 16px); }
+.rw-sec:focus { outline: none; }
+.rw-sec--light { background: var(--rw-ivory); color: var(--rw-ink); }
+.rw-sec--glow { background: radial-gradient(60% 80% at 50% 0%, rgba(208, 20, 47, .28), transparent 70%), var(--rw-coal); }
+.rw a:focus-visible { outline: 3px solid var(--rw-hot); outline-offset: 3px; }
+
+/* Chữ */
+.s-app .rw-eyebrow { display: flex; align-items: center; gap: 12px; margin: 0; color: var(--rw-hot); font-size: 12px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; }
+.rw-eyebrow::before { content: ''; width: 34px; height: 2px; background: currentColor; }
+.rw-sec--light .rw-eyebrow { color: var(--rw-red); }
+.s-app .rw-title { margin: 18px 0 0; color: #fff; font-size: clamp(42px, 6vw, 84px); font-weight: 300; line-height: 1.02; letter-spacing: -.045em; text-wrap: balance; }
+.s-app .rw-h2 { margin: 14px 0 0; color: inherit; font-size: clamp(30px, 4vw, 54px); font-weight: 300; line-height: 1.08; letter-spacing: -.035em; text-wrap: balance; }
+.rw-title em, .rw-h2 em { font-style: normal; font-weight: 700; background: linear-gradient(100deg, #ff6b6b, var(--rw-hot) 45%, var(--rw-red)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.rw-sec--light .rw-h2 em { background: linear-gradient(100deg, var(--rw-red), var(--rw-deep)); -webkit-background-clip: text; background-clip: text; }
+.s-app .rw-h3 { margin: 10px 0 0; color: inherit; font-size: clamp(30px, 3.4vw, 46px); font-weight: 300; letter-spacing: -.035em; }
+.s-app .rw-lead { margin: 22px 0 0; max-width: 33em; color: var(--rw-mist); font-size: 17.5px; line-height: 1.75; }
+.rw-head { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: end; gap: 16px 48px; margin-bottom: clamp(28px, 4vw, 52px); }
+.s-app .rw-head__lead { margin: 0; color: var(--rw-mist); font-size: 16px; line-height: 1.7; }
+.rw-sec--light .rw-head__lead { color: var(--rw-text); }
+
+/* Nút */
+.rw-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+.rw-cta--center { justify-content: center; }
+.s-app .rw-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 26px; border-radius: 999px; font-size: 13.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; transition: transform .25s, box-shadow .25s, background .25s; }
+.rw-btn svg { width: 18px; height: 18px; }
+.rw-btn:hover { transform: translateY(-2px); }
+.s-app .rw-btn--red { background: linear-gradient(120deg, var(--rw-hot), var(--rw-red) 55%, var(--rw-deep)); color: #fff; box-shadow: 0 16px 40px -14px rgba(255, 51, 72, .75); }
+.s-app .rw-btn--red:hover { box-shadow: 0 20px 50px -12px rgba(255, 51, 72, .9); }
+.s-app .rw-btn--line { color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35); }
+.s-app .rw-btn--line:hover { background: rgba(255, 255, 255, .08); }
+
+/* Chữ thương hiệu (không dùng logo RedWell) */
+.s-app .rw-brand { display: inline-flex; align-items: baseline; gap: 12px; margin: 0 0 26px; }
+.rw-brand b { color: #fff; font-size: 26px; font-weight: 800; letter-spacing: -.03em; }
+.rw-brand span { color: var(--rw-mist); font-size: 11.5px; font-weight: 600; letter-spacing: .24em; text-transform: uppercase; }
+.rw-brand--sm b { font-size: 19px; }
+
+/* ---------- Tấm đèn LED dựng bằng CSS ---------- */
+.rw-led { position: relative; display: block; aspect-ratio: 5 / 8; padding: 5%; border-radius: 14px; background: linear-gradient(160deg, #fbf9f7, #d9d3cf); box-shadow: 0 0 0 1px rgba(255, 255, 255, .25), 0 30px 80px -10px rgba(255, 40, 60, .55), 0 0 140px 30px rgba(255, 30, 50, .35); }
+.rw-led__face { display: block; width: 100%; height: 100%; border-radius: 6px; background: radial-gradient(circle at 50% 50%, #fff3f0 0 9%, #ff4a52 15% 30%, #b10b22 38% 46%, transparent 50%) 0 0 / 12.5% 7.8% repeat, #3a0b11; box-shadow: inset 0 0 30px rgba(0, 0, 0, .4); }
+.rw-led--hero { position: absolute; z-index: 0; top: 0; right: 4%; width: 46%; rotate: 6deg; }
+.rw-led--card { width: 44%; margin: 4px auto 22px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 18px 40px -12px rgba(208, 20, 47, .45); }
+.rw-led--glowpro { width: 34%; aspect-ratio: 3 / 8; }
+.rw-led--glowpro .rw-led__face { background-size: 20% 7.4%; }
+.rw-led--glowpro-plus { width: 44%; aspect-ratio: 4 / 8; }
+.rw-led--glowpro-plus .rw-led__face { background-size: 16.6% 6.4%; }
+.rw-led--glowpro-max { width: 56%; aspect-ratio: 5 / 8; }
+.rw-led--glowpro-max .rw-led__face { background-size: 7.7% 4.6%; }
+.rw-led--end { position: absolute; left: 50%; top: 50%; width: min(260px, 40vw); translate: -50% -50%; opacity: .22; }
+
+/* ---------- Đầu trang ---------- */
+.rw-hero { position: relative; overflow: hidden; padding: clamp(48px, 7vw, 100px) 0 clamp(56px, 7vw, 110px); background: radial-gradient(70% 90% at 85% 20%, rgba(208, 20, 47, .45), transparent 65%), radial-gradient(50% 60% at 0% 100%, rgba(125, 10, 29, .45), transparent 70%), var(--rw-night); }
+.rw-hero__glow { position: absolute; inset: auto -10% -40% auto; width: 70vw; height: 70vw; border-radius: 50%; background: radial-gradient(circle, rgba(255, 51, 72, .22), transparent 60%); pointer-events: none; }
+.rw-hero__grid { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); align-items: center; gap: 48px clamp(32px, 5vw, 80px); }
+.rw-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 34px 0 0; padding: 0; list-style: none; }
+.rw-tags li { padding: 7px 14px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--rw-line); color: var(--rw-mist); font-size: 12.5px; font-weight: 600; }
+.rw-stage { position: relative; min-height: clamp(340px, 38vw, 520px); }
+.rw-stage__shot { position: absolute; z-index: 1; left: 0; bottom: 4%; width: 88%; }
+.rw-stage__shot .rw-browser { box-shadow: 0 40px 90px -30px rgba(0, 0, 0, .9), 0 0 0 1px rgba(255, 255, 255, .08); }
+.rw-float { position: absolute; z-index: 2; right: 0; bottom: 0; display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px; background: rgba(23, 16, 15, .78); box-shadow: inset 0 0 0 1px var(--rw-line); color: #fff; font-size: 13px; font-weight: 600; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.rw-float svg { width: 16px; height: 16px; color: var(--rw-hot); }
+
+/* Khung trình duyệt chứa ảnh chụp */
+.rw-browser { overflow: hidden; border-radius: 14px; background: #fff; box-shadow: 0 30px 60px -34px rgba(0, 0, 0, .55), 0 0 0 1px rgba(0, 0, 0, .06); }
+.rw-browser__bar { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; background: #1c1314; }
+.rw-browser__bar i { width: 9px; height: 9px; border-radius: 50%; background: #4a3b3d; }
+.rw-browser__bar i:first-child { background: #ff5f57; } .rw-browser__bar i:nth-child(2) { background: #febc2e; } .rw-browser__bar i:nth-child(3) { background: #28c840; }
+.rw-browser__bar em { margin: 0 auto; padding: 2px 14px; border-radius: 999px; background: rgba(255, 255, 255, .08); color: rgba(255, 255, 255, .7); font-size: 11px; font-style: normal; font-weight: 600; letter-spacing: .02em; }
+.rw-browser img { display: block; width: 100%; height: auto; }
+
+/* ---------- Phương pháp ---------- */
+.rw-method { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; margin: 0; padding: 0; overflow: hidden; border-radius: 24px; background: var(--rw-line); list-style: none; counter-reset: m; }
+.rw-method li { position: relative; display: grid; align-content: start; gap: 10px; padding: clamp(24px, 3vw, 36px); background: var(--rw-coal); transition: background .3s; }
+.rw-method li:hover { background: #22161a; }
+.rw-method__no { color: rgba(255, 255, 255, .28); font-size: 13px; font-weight: 700; letter-spacing: .14em; }
+.rw-method__icon { display: grid; place-items: center; width: 60px; height: 60px; margin: 10px 0 8px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--rw-hot), var(--rw-red) 60%, var(--rw-deep)); box-shadow: 0 0 40px -4px rgba(255, 51, 72, .6); }
+.rw-method__icon svg { width: 26px; height: 26px; color: #fff; }
+.s-app .rw-method h3 { margin: 0; color: #fff; font-size: 22px; font-weight: 600; letter-spacing: -.02em; }
+.rw-method h3 small { display: block; margin-top: 4px; color: var(--rw-hot); font-size: 11.5px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; }
+.s-app .rw-method p { margin: 0; color: var(--rw-mist); font-size: 15px; line-height: 1.65; }
+
+/* ---------- Dòng sản phẩm ---------- */
+.rw-group + .rw-group { margin-top: clamp(28px, 4vw, 44px); }
+.s-app .rw-group__name { display: flex; align-items: center; gap: 14px; margin: 0 0 18px; color: var(--rw-red); font-size: 11.5px; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; }
+.rw-group__name::after { content: ''; flex: 1; height: 1px; background: rgba(27, 20, 21, .12); }
+.rw-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin: 0; padding: 0; list-style: none; }
+.rw-panels li { display: grid; align-content: start; padding: clamp(24px, 3vw, 36px); border-radius: 24px; background: linear-gradient(180deg, #fff, #f1ebe7); box-shadow: 0 20px 50px -36px rgba(60, 10, 20, .5), inset 0 0 0 1px rgba(27, 20, 21, .06); transition: transform .3s, box-shadow .3s; }
+.rw-panels li:hover { transform: translateY(-4px); box-shadow: 0 28px 60px -34px rgba(160, 10, 30, .55), inset 0 0 0 1px rgba(208, 20, 47, .18); }
+.s-app .rw-panels h3 { margin: 0; color: var(--rw-ink); font-size: clamp(24px, 2.4vw, 30px); font-weight: 600; letter-spacing: -.03em; }
+.s-app .rw-panels__lead { margin: 6px 0 0; color: var(--rw-text); font-size: 15px; line-height: 1.6; }
+.s-app .rw-panels__fit { margin: 14px 0 0; padding-top: 14px; border-top: 1px solid rgba(27, 20, 21, .1); color: var(--rw-ink); font-size: 14px; font-weight: 700; }
+.s-app .rw-note { margin: 28px 0 0; color: var(--rw-text); font-size: 14.5px; }
+.s-app .rw-note a { display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; color: var(--rw-red); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.rw-note svg { width: 15px; height: 15px; }
+
+/* ---------- SmartGlow / PulseMini ---------- */
+.rw-extras { display: grid; gap: clamp(48px, 7vw, 96px); }
+.rw-extra { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); align-items: center; gap: 28px clamp(32px, 5vw, 72px); }
+.rw-extra--flip .rw-extra__copy { order: 2; }
+.s-app .rw-extra__copy > p:not(.rw-eyebrow):not(.rw-extra__tags) { margin: 16px 0 0; color: var(--rw-mist); font-size: 16.5px; line-height: 1.75; }
+.s-app .rw-extra__tags { margin: 22px 0 0; padding-top: 16px; border-top: 1px solid var(--rw-line); color: rgba(255, 255, 255, .55); font-size: 11.5px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; }
+
+/* ---------- Không gian ---------- */
+.rw-spaces { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.rw-spaces li { display: grid; align-content: start; gap: 10px; padding: 26px 24px; border-radius: 22px; background: rgba(255, 255, 255, .04); box-shadow: inset 0 0 0 1px var(--rw-line); }
+.rw-spaces svg { width: 26px; height: 26px; color: var(--rw-hot); }
+.s-app .rw-spaces h3 { margin: 6px 0 0; color: #fff; font-size: 19px; font-weight: 600; }
+.s-app .rw-spaces p { margin: 0; color: var(--rw-mist); font-size: 14.5px; line-height: 1.6; }
+
+/* ---------- Website RedWell ---------- */
+.rw-site { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0 0 clamp(32px, 4vw, 52px); padding: 0; list-style: none; }
+.rw-site li { display: grid; align-content: start; gap: 8px; padding: 22px; border-radius: 20px; background: #fff; box-shadow: 0 16px 40px -32px rgba(60, 10, 20, .5); }
+.rw-site svg { width: 24px; height: 24px; color: var(--rw-red); }
+.s-app .rw-site h3 { margin: 6px 0 0; color: var(--rw-ink); font-size: 17px; font-weight: 700; }
+.s-app .rw-site p { margin: 0; color: var(--rw-text); font-size: 14.5px; line-height: 1.6; }
+.rw-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.rw-gallery figure { margin: 0; }
+.s-app .rw-gallery figcaption { margin-top: 10px; color: var(--rw-text); font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+.rw-phones { display: grid; grid-template-columns: repeat(3, minmax(0, 220px)); justify-content: center; gap: clamp(14px, 3vw, 40px); margin-top: clamp(32px, 4vw, 52px); }
+.rw-phone { padding: 6px; border-radius: 30px; background: #120c0d; box-shadow: 0 30px 60px -30px rgba(60, 10, 20, .7); }
+.rw-phone img { display: block; width: 100%; height: auto; border-radius: 24px; }
+.rw-phones .rw-phone:nth-child(2) { translate: 0 -22px; }
+.rw-pages { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: clamp(32px, 4vw, 52px) 0 0; padding: 0; list-style: none; }
+.s-app .rw-pages a { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 0 16px 0 12px; border-radius: 16px; background: var(--rw-ink); color: #fff; font-weight: 600; transition: transform .2s, background .2s; }
+.rw-pages a:hover { transform: translateY(-2px); background: var(--rw-deep); }
+.rw-pages em { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: rgba(255, 255, 255, .08); color: var(--rw-hot); font-size: 12.5px; font-style: normal; font-weight: 800; }
+.rw-pages svg { width: 18px; height: 18px; margin-left: auto; color: var(--rw-hot); }
+
+/* ---------- Cuối trang ---------- */
+.rw-end { overflow: hidden; background: radial-gradient(55% 80% at 50% 50%, rgba(208, 20, 47, .4), transparent 70%), var(--rw-night); text-align: center; }
+.rw-end__in { position: relative; z-index: 1; display: grid; justify-items: center; }
+.rw-end .rw-eyebrow::after { content: ''; width: 34px; height: 2px; background: currentColor; }
+.s-app .rw-end__in > p:not(.rw-eyebrow) { max-width: 34em; margin: 18px 0 0; color: var(--rw-mist); font-size: 16.5px; }
+.rw-foot { padding: 30px 0 34px; border-top: 1px solid var(--rw-line); background: var(--rw-night); }
+.rw-foot__in { display: flex; align-items: center; gap: 24px; }
+.s-app .rw-foot p { margin: 0; color: rgba(255, 240, 238, .5); font-size: .84rem; line-height: 1.6; }
+.s-app .rw-foot .rw-brand { margin: 0; }
+
+/* Nút nổi */
+.s-app .rw-go { position: fixed; z-index: 44; right: 20px; bottom: 20px; display: inline-flex; align-items: center; gap: 12px; padding: 9px 18px 9px 12px; border-radius: 999px; background: linear-gradient(120deg, var(--rw-hot), var(--rw-red) 55%, var(--rw-deep)); color: #fff; box-shadow: 0 18px 40px -14px rgba(255, 51, 72, .8); transition: transform .25s; }
+.rw-go:hover { transform: translateY(-3px); }
+.rw-go__dot { width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle, #fff 0 18%, #ffb3b8 26%, rgba(255, 255, 255, .15) 60%); box-shadow: 0 0 14px rgba(255, 255, 255, .6); }
+.rw-go span:not(.rw-go__dot):not(.rw-sr) { display: grid; font-size: 11.5px; line-height: 1.25; opacity: .95; }
+.rw-go b { font-size: 14.5px; }
+.rw-go > svg { width: 20px; height: 20px; }
+
+/* ---------- Chuyển động ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .rw-led--hero { animation: rw-breathe 6s ease-in-out infinite; }
+  .rw-led--end { animation: rw-breathe-end 7s ease-in-out infinite; }
+  .rw-float { animation: rw-bob 7s ease-in-out infinite; }
+}
+/* chỉ đổi opacity (card đồ họa xử lý) — đổi filter trên khối bóng lớn làm máy yếu bị giật */
+@keyframes rw-breathe { 50% { opacity: .84; } }
+@keyframes rw-breathe-end { 50% { opacity: .32; } }
+@keyframes rw-bob { 50% { translate: 0 -8px; } }
+
+/* ---------- Màn hình nhỏ ---------- */
+@media (max-width: 1100px) {
+  .rw-method, .rw-spaces, .rw-site { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rw-pages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 960px) {
+  .rw-hero__grid, .rw-head, .rw-extra { grid-template-columns: minmax(0, 1fr); }
+  .rw-extra--flip .rw-extra__copy { order: 0; }
+  .rw-stage { min-height: 0; padding-top: 18%; }
+  .rw-stage__shot { position: relative; width: 92%; }
+  .rw-led--hero { width: 40%; right: 2%; }
+  .rw-gallery { grid-template-columns: minmax(0, 1fr); }
+  .s-app .rw-go { right: 12px; bottom: calc(var(--s-tabbar-h, 64px) + 14px + env(safe-area-inset-bottom)); padding: 6px 14px 6px 8px; }
+  .rw-go__dot { width: 24px; height: 24px; }
+  .rw-go span:not(.rw-go__dot):not(.rw-sr) { font-size: 0; }
+  .rw-go b { font-size: 13px; }
+}
+@media (max-width: 640px) {
+  .rw-wrap { width: calc(100% - 32px); }
+  .rw-method, .rw-spaces, .rw-site, .rw-panels, .rw-pages { grid-template-columns: minmax(0, 1fr); }
+  .rw-hero .rw-cta .rw-btn { width: 100%; }
+  .s-app .rw-lead { font-size: 16px; }
+  .rw-float { padding: 8px 12px; font-size: 12px; }
+  .rw-phones { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .rw-phone { padding: 3px; border-radius: 16px; }
+  .rw-phone img { border-radius: 13px; }
+  .rw-phones .rw-phone:nth-child(2) { translate: 0 -10px; }
+  .rw-foot__in { flex-direction: column; align-items: flex-start; gap: 10px; }
+}

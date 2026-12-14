@@ -97,6 +97,8 @@ export function footerError(v: { columns: FooterColumn[] }): string {
 
 /** Mục TRI ÂN thay cho Hello DANAVA trong cột "Vận hành DANAVA" (trang /giai-phap/tri-an/ trỏ về website TRI ÂN) */
 const TRI_AN_MENU_ITEM = { label: 'Tri Ân Care', desc: 'Chăm sóc sức khỏe người cao tuổi bằng AI và IoT', href: '/giai-phap/tri-an/', badge: '', image: '' };
+/** Mục RedWell ngay trên Tri Ân Care (trang /giai-phap/redwell/ giới thiệu website redwelltherapy.com) */
+const REDWELL_MENU_ITEM = { label: 'RedWell', desc: 'Liệu pháp ánh sáng đỏ cao cấp cho sức khỏe và làn da', href: '/giai-phap/redwell/', badge: '', image: '' };
 
 const MENU = {
   columns: [
@@ -105,6 +107,7 @@ const MENU = {
       items: [
         { label: 'DANAVA Studio', desc: 'Phần mềm quản lý Gym, Yoga, Pilates, bể bơi và Spa', href: '/giai-phap/danava-studio/', badge: '', image: '' },
         { label: 'DANAVA GO', desc: 'Đặt vé xe khách trực tuyến cao cấp', href: '/giai-phap/danava-go/', badge: '', image: '' },
+        REDWELL_MENU_ITEM,
         TRI_AN_MENU_ITEM,
         { label: 'DANAVA Work', desc: 'Nền tảng quản trị công việc nhóm', href: '/giai-phap/danava-work/', badge: 'Nội bộ', image: '' }
       ]
@@ -312,9 +315,15 @@ export function block<K extends BlockKey>(data: BlockSource, key: K): BlockDefau
     // Đang xem /en/, /ja/: tên cố định của mục dịch vụ dùng bản dịch (khóa block.menu…, còn khớp câu gốc) — lib/i18n-server.ts
     const tr = (data as { localeView?: { tr: Record<string, { t: string; h: string }> } }).localeView?.tr;
     const pick = (key: string, vi: string) => { const t = tr?.[key]; return t && t.t.trim() && t.h === textHash(vi) ? t.t : vi; };
+    // Menu đã lưu (trước khi có RedWell): chèn mục RedWell ngay trên Tri Ân Care, một lần cho tới khi có mục trỏ /giai-phap/redwell/
+    const hasRedwell = menu.columns.some(c => c.items.some(i => i.href === REDWELL_MENU_ITEM.href));
+    const withRedwell = hasRedwell ? menu.columns : menu.columns.map(c => {
+      const at = c.items.findIndex(i => i.href === TRI_AN_MENU_ITEM.href || (i.href === '/giai-phap/hello-danava/' && i.label === 'Hello DANAVA'));
+      return at < 0 ? c : { ...c, items: [...c.items.slice(0, at), { ...REDWELL_MENU_ITEM }, ...c.items.slice(at)] };
+    });
     return {
       ...menu,
-      columns: menu.columns.map((column, ci) => ({
+      columns: withRedwell.map((column, ci) => ({
         ...column,
         title: column.title === 'Marketing' || column.title === 'Digital Marketing' ? pick(`block.menu.columns.${ci}.title`, services.title) : column.title,
         items: column.items
