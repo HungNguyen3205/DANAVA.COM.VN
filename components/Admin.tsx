@@ -21,6 +21,8 @@ import { TopicsEditor, ProofEditor, ShowcaseEditor, cleanFeatures } from './Admi
 import { BlockEditor, BlockPanel } from './AdminBlockEditor';
 import { ChannelsEditor } from './AdminChannels';
 import { AnnaStatus } from './AdminAnnaStatus';
+import { AnnaKbScreen } from './admin/AnnaKbScreen';
+import { AnnaDocsScreen } from './admin/AnnaDocsScreen';
 import { CAREERS_SAMPLE } from '@/lib/careers';
 import { MEDIA_SAMPLE } from '@/lib/media-library';
 import { BLOCK_META, PAGE_NAMES } from './adminBlockConfig';
@@ -482,6 +484,7 @@ function AdminWorkspace({ section }: { section: string }) {
       case 'nhan-xet': return <ProofEditor draft={draft} setDraft={setDraft} part="testimonials" />;
       case 'thu-vien': return <MediaLibrary data={draft} />;
       case 'landing-ladi': return <LadiSitesScreen />;
+      case 'kho-tri-thuc': return tab === 'tai-lieu' ? <AnnaDocsScreen /> : <AnnaKbScreen />;
       case 'thong-ke': return <AnalyticsDashboard />;
       case 'nguon-truy-cap': return <TrafficSources />;
       case 'nguon-khach': return <SourcesReport />;

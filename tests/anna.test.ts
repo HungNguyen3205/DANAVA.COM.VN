@@ -135,3 +135,18 @@ test('ANNA: chỉ liên kết trong website và tên miền DANAVA', () => {
   for (const ok of ['/lien-he/', 'https://hello.danava.vn/', 'https://zalo.me/0935917677']) assert.ok(linkAllowed(ok, ['https://zalo.me/0935917677']), ok);
   for (const bad of ['//evil.test', '/\\evil.test', '/admin/', 'https://danava.vn.evil.test/', 'https://evildanava.vn/', 'https://danava.vn@evil.test/', 'javascript:alert(1)', 'tel:0900000000']) assert.ok(!linkAllowed(bad, []), bad);
 });
+
+test('ANNA rút gọn: tóm tắt luôn có liên hệ, bảng giá, mọi dịch vụ; chi tiết nằm ở mảnh riêng', async () => {
+  const { buildCoreKnowledge, knowledgeChunks } = await import('../lib/anna-knowledge.ts');
+  const d = site();
+  const core = buildCoreKnowledge(d), full = buildKnowledge(d), chunks = knowledgeChunks(d);
+  assert.ok(core.length < full.length * 0.6, `tóm tắt ${core.length} / đầy đủ ${full.length}`);
+  for (const s of ['0935917677', 'hello@danava.vn', '/giai-phap/thiet-ke-website/', '5.000.000 ₫', 'DANAVA Work', '/lien-he/']) assert.ok(core.includes(s), s);
+  for (const s of d.services) assert.ok(core.includes(s.title), s.title);
+  // Hỏi–đáp của dịch vụ không nằm trong tóm tắt nhưng có trong mảnh của dịch vụ đó
+  const svc = d.services.find(s => s.faqs?.length)!;
+  assert.ok(!core.includes(svc.faqs![0].a));
+  assert.ok(chunks.find(c => c.title === `Dịch vụ ${svc.title}`)!.text.includes(svc.faqs![0].a));
+  // Mọi chi tiết vẫn có trong dữ liệu đầy đủ (bộ lọc số liệu dùng phần này)
+  for (const c of chunks) assert.ok(full.includes(c.text.trim().slice(0, 80)), c.title);
+});

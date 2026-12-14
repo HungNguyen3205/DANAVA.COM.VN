@@ -1329,7 +1329,7 @@
 "txt.anna.ui.input-label":{"t":"Your needs","h":"1mgyymj"},
 "txt.anna.ui.launcher.aria":{"t":"Ask ANNA, DANAVA's AI assistant","h":"1krh6uz"},
 "txt.anna.ui.launcher.tip":{"t":"AI consulting assistant","h":"n6psxg"},
-"txt.anna.ui.legal":{"t":"ANNA uses Anthropic's AI and may make mistakes. Your questions are sent to this service to generate answers; please don't enter sensitive information.","h":"1ajf7af"},
+"txt.anna.ui.legal":{"t":"ANNA uses an external AI service and may make mistakes. Your questions are sent to that AI service to generate answers; please don't enter passwords, card numbers, ID numbers or other sensitive information.","h":"9l0e42"},
 "txt.anna.ui.log-aria":{"t":"Chat with ANNA","h":"qc2x6a"},
 "txt.anna.ui.may-aria":{"t":"Tap Mây to ask ANNA","h":"1u2ljmc"},
 "txt.anna.ui.privacy":{"t":"Privacy","h":"p20fkl"},

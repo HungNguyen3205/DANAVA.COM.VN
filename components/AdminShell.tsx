@@ -12,7 +12,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowUpRight, Bell, Blocks, Briefcase, Building2, ChartColumn, Check, ChevronRight, ClipboardList, ContactRound, Handshake, MessageSquareQuote, ExternalLink, FileText, FolderOpen, FolderTree, Dumbbell,
   Gauge, Globe, History, Image as ImageIcon, Inbox, KeyRound, Layers, LayoutGrid, Link2, LogOut, Menu, Navigation, Package, Palette, PanelLeftClose,
-  PanelLeftOpen, PanelsTopLeft, PieChart, Plug, Plus, Rocket, Save, Search, Settings, Tags, Undo2, Users, Wrench, X, CircleAlert, type LucideIcon, Share2, KeySquare } from 'lucide-react';
+  PanelLeftOpen, PanelsTopLeft, PieChart, Plug, Plus, Rocket, Save, Search, Settings, Tags, Undo2, Users, Wrench, X, CircleAlert, type LucideIcon, Share2, KeySquare, Bot, BookOpenCheck } from 'lucide-react';
 import { allAdminItems, sectionInfo, timeAgo, csrfToken, visibleNav, type AdminLead } from './adminData';
 import { ROLES, can } from '@/lib/permissions';
 import { fold, useAdminUser } from './admin/ui';
@@ -51,18 +51,18 @@ const ICONS: Record<string, LucideIcon> = {
   'tong-quan': LayoutGrid, 'chinh-sua': PanelsTopLeft, trang: PanelsTopLeft, 'landing-page': Rocket, menu: Navigation, 'giao-dien': Palette, 'mau-khoi': Blocks,
   'san-pham': Package, 'nhom-loai': Tags, 'thiet-bi': Dumbbell, 'trang-website': FolderTree, 'bai-viet': FileText, 'du-an': Briefcase, 'thuong-hieu': Building2,
   'khach-hang': Inbox, 'danh-ba': ContactRound, 'bieu-mau': ClipboardList, 'doi-tac': Handshake, 'nhan-xet': MessageSquareQuote, 'thu-vien': ImageIcon, 'landing-ladi': KeySquare,
-  'thong-ke': ChartColumn, 'nguon-truy-cap': Share2, 'nguon-khach': PieChart, 'hieu-qua': Gauge,
+  'thong-ke': ChartColumn, 'nguon-truy-cap': Share2, 'nguon-khach': PieChart, 'hieu-qua': Gauge, 'kho-tri-thuc': BookOpenCheck,
   'cai-dat': Settings, 'tai-khoan': KeyRound, seo: Link2, 'tich-hop': Plug, 'nhat-ky': History
 };
 const GROUP_ICONS: Record<string, LucideIcon> = {
   'Tổng quan': LayoutGrid, Website: Globe, 'Chỉnh sửa website': PanelsTopLeft, 'Giải pháp': Layers, 'Nội dung website': FileText, 'Thương hiệu': Building2,
-  'Khách hàng': Users, 'Tài nguyên': FolderOpen, 'Báo cáo': ChartColumn, 'Hệ thống': Wrench
+  'Khách hàng': Users, 'Tài nguyên': FolderOpen, 'Trợ lý ANNA': Bot, 'Báo cáo': ChartColumn, 'Hệ thống': Wrench
 };
 
 /** Nhãn ngắn dưới biểu tượng khi thanh bên thu gọn */
 const SHORT: Record<string, string> = {
   'Tổng quan': 'Tổng quan', 'Chỉnh sửa website': 'Website', 'Giải pháp': 'Giải pháp', 'Nội dung website': 'Nội dung', 'Thương hiệu': 'Thương hiệu',
-  'Khách hàng': 'Khách hàng', 'Tài nguyên': 'Tài nguyên', 'Báo cáo': 'Báo cáo', 'Hệ thống': 'Hệ thống'
+  'Khách hàng': 'Khách hàng', 'Tài nguyên': 'Tài nguyên', 'Trợ lý ANNA': 'ANNA', 'Báo cáo': 'Báo cáo', 'Hệ thống': 'Hệ thống'
 };
 /** Nhóm bắt đầu một cụm mới trên thanh bên (vạch ngăn phía trên) */
 const SECTION_START = new Set(['Nội dung website', 'Khách hàng', 'Hệ thống']);

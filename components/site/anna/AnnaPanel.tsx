@@ -206,7 +206,7 @@ export function AnnaPanel({ open, modal, tab, setTab, question, onQuestionTaken,
             ? <button type="button" className="an-send" onClick={stop} aria-label={txt(data, 'anna.ui.stop-aria', 'Dừng trả lời')}><Square aria-hidden="true" /></button>
             : <button type="submit" className="an-send" disabled={!ready || !text.trim()} aria-label={txt(data, 'anna.ui.send-aria', 'Gửi')}><ArrowUp aria-hidden="true" /></button>}
         </form>
-        <p className="an-legal"><U data={data} k="legal" def="ANNA dùng AI của Anthropic nên có thể sai. Câu hỏi được gửi tới dịch vụ này để trả lời; đừng nhập thông tin nhạy cảm." label="Lưu ý dùng AI (ANNA)" inline /> <Link href="/chinh-sach-rieng-tu/"><U data={data} k="privacy" def="Quyền riêng tư" label="Liên kết quyền riêng tư (ANNA)" inline /></Link></p>
+        <p className="an-legal"><U data={data} k="legal" def="ANNA dùng AI bên ngoài nên có thể sai. Câu hỏi được gửi tới dịch vụ AI để trả lời; đừng nhập mật khẩu, số thẻ, CCCD hay thông tin nhạy cảm khác." label="Lưu ý dùng AI (ANNA)" inline /> <Link href="/chinh-sach-rieng-tu/"><U data={data} k="privacy" def="Quyền riêng tư" label="Liên kết quyền riêng tư (ANNA)" inline /></Link></p>
       </div>
 
       {design && <div className="an-design" hidden={tab !== 'design'} ref={setSlot} />}

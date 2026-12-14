@@ -239,6 +239,27 @@ const MIGRATIONS: Migration[] = [
     name: 'web-builder',
     mysql: BUILDER_SCHEMA.mysql,
     sqlite: BUILDER_SCHEMA.sqlite
+  },
+  {
+    // Kho tri thức ANNA (lib/anna-kb-db.ts — giữ câu lệnh giống KB_TABLE ở đó): bản đang soạn + bản đã duyệt mỗi bài
+    version: 7,
+    name: 'kho-tri-thuc-anna',
+    mysql: ['CREATE TABLE IF NOT EXISTS anna_articles (id VARCHAR(40) PRIMARY KEY, draft_json MEDIUMTEXT NOT NULL, live_json MEDIUMTEXT NULL, updated_at BIGINT NOT NULL, updated_by VARCHAR(150) NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'],
+    sqlite: ['CREATE TABLE IF NOT EXISTS anna_articles (id TEXT PRIMARY KEY, draft_json TEXT NOT NULL, live_json TEXT, updated_at INTEGER NOT NULL, updated_by TEXT)']
+  },
+  {
+    // Kho tài liệu ANNA (lib/anna-docs-db.ts — giữ câu lệnh giống DOCS_TABLE ở đó): chữ đọc từ file + nhãn công khai / cần duyệt
+    version: 8,
+    name: 'kho-tai-lieu-anna',
+    mysql: ['CREATE TABLE IF NOT EXISTS anna_docs (id VARCHAR(40) PRIMARY KEY, name VARCHAR(200) NOT NULL, ext VARCHAR(8) NOT NULL, size BIGINT NOT NULL, label VARCHAR(10) NOT NULL, active TINYINT NOT NULL DEFAULT 1, chars INT NOT NULL, truncated TINYINT NOT NULL DEFAULT 0, body MEDIUMTEXT NOT NULL, created_at BIGINT NOT NULL, created_by VARCHAR(150) NULL, updated_at BIGINT NOT NULL, updated_by VARCHAR(150) NULL, drafted_at BIGINT NULL, drafted INT NOT NULL DEFAULT 0) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'],
+    sqlite: ['CREATE TABLE IF NOT EXISTS anna_docs (id TEXT PRIMARY KEY, name TEXT NOT NULL, ext TEXT NOT NULL, size INTEGER NOT NULL, label TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, chars INTEGER NOT NULL, truncated INTEGER NOT NULL DEFAULT 0, body TEXT NOT NULL, created_at INTEGER NOT NULL, created_by TEXT, updated_at INTEGER NOT NULL, updated_by TEXT, drafted_at INTEGER, drafted INTEGER NOT NULL DEFAULT 0)']
+  },
+  {
+    // Vector ý nghĩa (Gemini Embedding) của bài và đoạn tài liệu (lib/gemini-embed.ts — giữ câu lệnh giống VECTORS_TABLE ở đó)
+    version: 9,
+    name: 'vector-anna',
+    mysql: ['CREATE TABLE IF NOT EXISTS anna_vectors (k CHAR(40) PRIMARY KEY, vec MEDIUMTEXT NOT NULL, created_at BIGINT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=ascii'],
+    sqlite: ['CREATE TABLE IF NOT EXISTS anna_vectors (k TEXT PRIMARY KEY, vec TEXT NOT NULL, created_at INTEGER NOT NULL)']
   }
 ];
 

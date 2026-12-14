@@ -75,6 +75,13 @@ export const adminNav: { group: string; items: AdminItem[] }[] = [
     ],
   },
   {
+    group: 'Trợ lý ANNA',
+    items: [
+      { slug: 'kho-tri-thuc', label: 'Kho tri thức', perm: 'content.read', desc: 'Câu trả lời chuẩn và tài liệu của DANAVA cho ANNA. ANNA chỉ dùng bài đã duyệt và tài liệu công khai; bài nội bộ không hiện cho khách.',
+        tabs: [{ id: 'bai-tra-loi', label: 'Bài trả lời' }, { id: 'tai-lieu', label: 'Kho tài liệu' }] },
+    ],
+  },
+  {
     group: 'Báo cáo',
     items: [
       { slug: 'thong-ke', label: 'Truy cập', perm: 'reports.read', desc: 'Lượt truy cập thực tế từ trình duyệt đồng ý đo lường. Không thu thập IP, không tính lượt của quản trị viên.' },

@@ -1329,7 +1329,7 @@
 "txt.anna.ui.input-label":{"t":"ご要望","h":"1mgyymj"},
 "txt.anna.ui.launcher.aria":{"t":"DANAVAのAIアシスタントANNAに質問","h":"1krh6uz"},
 "txt.anna.ui.launcher.tip":{"t":"AI相談アシスタント","h":"n6psxg"},
-"txt.anna.ui.legal":{"t":"ANNAはAnthropicのAIを使用しているため、誤りを含む場合があります。ご質問は回答のためこのサービスに送信されます。機密情報は入力しないでください。","h":"1ajf7af"},
+"txt.anna.ui.legal":{"t":"ANNAは外部のAIサービスを使用しているため、誤りを含む場合があります。ご質問は回答のためAIサービスに送信されます。パスワード、カード番号、身分証番号などの機密情報は入力しないでください。","h":"9l0e42"},
 "txt.anna.ui.log-aria":{"t":"ANNAとのチャット","h":"qc2x6a"},
 "txt.anna.ui.may-aria":{"t":"マイをタップしてANNAに質問","h":"1u2ljmc"},
 "txt.anna.ui.privacy":{"t":"プライバシー","h":"p20fkl"},

@@ -2,10 +2,12 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { SiteData } from './content';
 import { block } from './blocks';
-import { buildKnowledge, buildSystem } from './anna-knowledge';
+import { buildCoreKnowledge, buildKnowledge, buildSystem, knowledgeChunks, type SiteChunk } from './anna-knowledge';
 import { allowedFacts, CheckedStream } from './anna-guard';
 import { signTurn, signingKey, trustedHistory, type SignedTurn } from './anna-chat';
 import { ANNA_LIMITS, type AnnaErrorCode, type AnnaEvent } from './anna-shared';
+import { articlesForPrompt } from './anna-kb';
+import { retrieve } from './anna-retrieve';
 
 const DEFAULT_MODEL = 'claude-opus-5-5';
 /** Gồm cả phần suy nghĩ. Chủ động đặt thấp để chặn chi phí: câu trả lời của ANNA ngắn. */
@@ -37,6 +39,26 @@ function errorCode(error: unknown): AnnaErrorCode {
 
 type Input = { data: SiteData; apiKey: string; message: string; history: SignedTurn[]; signal: AbortSignal };
 
+/**
+ * Tài liệu liên quan tới câu hỏi, kèm câu hỏi trước đó để hiểu câu nối tiếp ("thế gói đó bao nhiêu?"):
+ *  1. bài trong kho tri thức (đã duyệt, công khai, còn hiệu lực) — ưu tiên;
+ *  2. đoạn trong Kho tài liệu có nhãn "Công khai · dùng ngay" và đang bật.
+ * Đặt trong tin nhắn của khách, không đặt trong system (giữ bộ nhớ đệm prompt).
+ * `facts`: nội dung đã đưa cho AI, cộng vào dữ liệu được phép để bộ lọc số liệu không chặn giá có trong tài liệu.
+ */
+async function withArticles(message: string, previous: string, site: SiteChunk[], signal?: AbortSignal) {
+  // Câu trước giúp hiểu câu nối tiếp; câu hiện tại đặt sau cùng
+  const found = await retrieve(previous ? `${previous}\n${message}` : message, { site, signal, budget: 60 }).catch(() => null);
+  if (!found) return { prompt: message, facts: '' };
+  const strip = (s: string) => s.replace(/<\/?(tai_lieu_da_duyet|tai_lieu_cong_khai|chi_tiet_website|du_lieu_website)>/gi, '');
+  const parts: string[] = [];
+  if (found.site.length) parts.push(`<chi_tiet_website>\n${found.site.map(h => strip(h.chunk.text)).join('\n')}\n</chi_tiet_website>`);
+  if (found.articles.length) parts.push(`<tai_lieu_da_duyet>\n${strip(articlesForPrompt(found.articles.map(h => h.article)))}\n</tai_lieu_da_duyet>`);
+  if (found.passages.length) parts.push(`<tai_lieu_cong_khai>\n${found.passages.map(h => strip(`### ${h.passage.name}\n${h.passage.text}`)).join('\n\n')}\n</tai_lieu_cong_khai>`);
+  if (!parts.length) return { prompt: message, facts: '' };
+  return { prompt: `${parts.join('\n\n')}\n\n${message}`, facts: parts.join('\n') };
+}
+
 
 /* ===== Nhánh Gemini (khi có GEMINI_API_KEY): gọi REST bằng fetch, không thêm thư viện ===== */
 const GEMINI_DEFAULT_MODEL = 'gemini-flash-latest';
@@ -46,15 +68,17 @@ async function* answerGemini({ data, apiKey, message, history, signal }: Input):
   const key = signingKey(apiKey);
   const knowledge = buildKnowledge(data);
   const pricing = block(data, 'pricing');
-  const checked = new CheckedStream(allowedFacts(knowledge, pricing.enabled ? pricing : null));
+  const turns = trustedHistory(key, history);
+  const kb = await withArticles(message, turns.at(-1)?.q || '', knowledgeChunks(data), signal);
+  const checked = new CheckedStream(allowedFacts(`${knowledge}\n${kb.facts}`, pricing.enabled ? pricing : null));
   const timeout = AbortSignal.timeout(TOTAL_TIMEOUT_MS);
   const models = [process.env.DANAVA_GEMINI_MODEL?.trim() || GEMINI_DEFAULT_MODEL, GEMINI_FALLBACK_MODEL];
 
   const contents: { role: 'user' | 'model'; parts: { text: string }[] }[] = [];
-  for (const turn of trustedHistory(key, history)) {
+  for (const turn of turns) {
     contents.push({ role: 'user', parts: [{ text: turn.q }] }, { role: 'model', parts: [{ text: turn.a }] });
   }
-  contents.push({ role: 'user', parts: [{ text: message }] });
+  contents.push({ role: 'user', parts: [{ text: kb.prompt }] });
 
   let res!: Response; // luôn được gán trong vòng lặp (models không rỗng)
   try {
@@ -64,7 +88,7 @@ async function* answerGemini({ data, apiKey, message, history, signal }: Input):
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: buildSystem(data, knowledge) }] },
+          systemInstruction: { parts: [{ text: buildSystem(data, buildCoreKnowledge(data)) }] },
           contents,
           generationConfig: { maxOutputTokens: MAX_TOKENS, temperature: 0.4 }
         }),
@@ -155,12 +179,14 @@ export async function* answer(input: Input): AsyncGenerator<AnnaEvent> {
   const key = signingKey(apiKey);
   const knowledge = buildKnowledge(data);
   const pricing = block(data, 'pricing');
-  const checked = new CheckedStream(allowedFacts(knowledge, pricing.enabled ? pricing : null));
+  const turns = trustedHistory(key, history);
+  const kb = await withArticles(message, turns.at(-1)?.q || '', knowledgeChunks(data), signal);
+  const checked = new CheckedStream(allowedFacts(`${knowledge}\n${kb.facts}`, pricing.enabled ? pricing : null));
   const timeout = AbortSignal.timeout(TOTAL_TIMEOUT_MS);
 
   const messages: Anthropic.Beta.BetaMessageParam[] = [];
-  for (const turn of trustedHistory(key, history)) messages.push({ role: 'user', content: turn.q }, { role: 'assistant', content: turn.a });
-  messages.push({ role: 'user', content: message });
+  for (const turn of turns) messages.push({ role: 'user', content: turn.q }, { role: 'assistant', content: turn.a });
+  messages.push({ role: 'user', content: kb.prompt });
 
   try {
     const stream = clientFor(apiKey).beta.messages.stream({
@@ -170,7 +196,7 @@ export async function* answer(input: Input): AsyncGenerator<AnnaEvent> {
       // Bộ phân loại an toàn từ chối nhầm → API tự thử lại bằng model dự phòng do Anthropic chọn
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
-      system: [{ type: 'text', text: buildSystem(data, knowledge), cache_control: { type: 'ephemeral' } }],
+      system: [{ type: 'text', text: buildSystem(data, buildCoreKnowledge(data)), cache_control: { type: 'ephemeral' } }],
       messages
     }, { signal: AbortSignal.any([signal, timeout]) });
 

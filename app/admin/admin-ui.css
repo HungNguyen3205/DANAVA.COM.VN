@@ -1601,3 +1601,28 @@ a.ax-kpi:hover { border-color: var(--ax-border-strong); box-shadow: var(--ax-sha
 .ax .ax-content .ldp-quick__name:is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file])) { min-height: 36px; padding: 2px 6px; border-color: transparent; background: none; box-shadow: none; font-size: 18px; font-weight: 800; color: var(--ax-navy); }
 .ax .ax-content .ldp-quick__name:is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file])):hover { border-color: var(--ax-border); }
 .ax .ax-content .ldp-quick__name:is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file])):focus { border-color: var(--ax-accent); box-shadow: var(--ax-focus); }
+
+/* Kho tri thức ANNA (components/admin/AnnaKbScreen.tsx) */
+.ax-scope .ax-kb-hits { margin: var(--s3) 0 0; padding-left: 20px; display: grid; gap: 6px; }
+.ax-scope .ax-kb-hits small { color: var(--ax-muted); margin-left: 6px; }
+.ax .ax-content .adm-inline-msg.is-error { background: var(--ax-danger-bg); color: var(--ax-danger); }
+@media (max-width: 720px) { .ax-scope .ldp-form { grid-template-columns: minmax(0, 1fr); } }
+
+/* Kho tài liệu ANNA (components/admin/AnnaDocsScreen.tsx) */
+.ax-scope .ax-drop { display: grid; justify-items: center; gap: 8px; padding: 28px 16px; border: 2px dashed var(--ax-border); border-radius: 14px; background: #fafbfd; color: var(--ax-text-2); text-align: center; transition: border-color var(--ax-fast), background var(--ax-fast); }
+.ax-scope .ax-drop.is-over { border-color: var(--ax-accent, #f26b1d); background: #fff6ef; }
+.ax-scope .ax-drop b { color: var(--ax-text); font-size: 15px; }
+.ax-scope .ax-drop span { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
+.ax-scope .ax-drop__label { display: grid; gap: 10px; margin: var(--s3) 0 0; padding: 0; border: 0; }
+.ax-scope .ax-drop__label legend { margin-bottom: 8px; color: var(--ax-text-2); font-size: 13px; font-weight: 600; }
+.ax-scope .ax-drop__label label { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: start; font-weight: 400; cursor: pointer; }
+.ax-scope .ax-drop__label label > input { margin-top: 3px; }
+.ax-scope .ax-drop__label label small { grid-column: 2; color: var(--ax-muted); font-size: 12.5px; }
+.ax-scope .ax-drop__label label.is-disabled { opacity: .55; cursor: not-allowed; }
+.ax-scope .ax-uploads { display: grid; gap: 6px; margin: var(--s3) 0 0; padding: 0; list-style: none; font-size: 13px; }
+.ax-scope .ax-uploads li { display: grid; gap: 2px; padding: 8px 12px; border-radius: 10px; background: #f5f7fa; }
+.ax-scope .ax-uploads li small { color: var(--ax-muted); }
+.ax-scope .ax-uploads li.is-done { background: var(--ax-success-bg, #ecfdf3); }
+.ax-scope .ax-uploads li.is-error { background: var(--ax-danger-bg); }
+.ax-scope .ax-uploads li.is-error small { color: var(--ax-danger); }
+.ax-scope .ax-doc-text, .ax-doc-text { max-height: 60vh; overflow: auto; margin: 0; padding: 14px; border-radius: 10px; background: #f5f7fa; font-family: inherit; font-size: 13.5px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
