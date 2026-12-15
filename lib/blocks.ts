@@ -16,7 +16,7 @@ import { PROJECT_STAFF_ASSIGNMENTS, getStaffDetail, getStaffProfile, staffDetail
 import { APPROVED_SERVICE_POLICIES, DRAFT_POLICY_CLAUSES, SERVICE_POLICY_METADATA, SLA_MATRIX, SUPPORT_CHANNELS } from './service-policy.ts';
 import { ANNA, CHANNELS, GALLERY, PRICING, extraError, type ExtraValues } from './site-extras.ts';
 import { CAREERS, CAREERS_SAMPLE, careersError } from './careers.ts';
-import { MEDIA, MEDIA_SAMPLE, mediaError } from './media-library.ts';
+import { MEDIA, MEDIA_MAX_VIDEOS, MEDIA_SAMPLE, mediaError } from './media-library.ts';
 import { COLLAB_STEPS, GOALS, MILESTONES, MOMENTS, PRINCIPLES } from '../components/site/company-content.ts';
 
 /* ------------------------------------------------------------ Mặc định */
@@ -354,7 +354,7 @@ export function staffBlockFor(data: Pick<SiteData, 'blocks' | 'staff'>, person: 
 }
 
 /* ------------------------------------------------------------ Kiểm tra cấu trúc */
-type Tpl = { kind: 'str' } | { kind: 'num' } | { kind: 'bool' } | { kind: 'arr'; item: Tpl | null } | { kind: 'obj'; keys: Record<string, Tpl>; required: Set<string> };
+type Tpl = { kind: 'str' } | { kind: 'num' } | { kind: 'bool' } | { kind: 'arr'; item: Tpl | null; max?: number } | { kind: 'obj'; keys: Record<string, Tpl>; required: Set<string> };
 function tplOf(v: unknown): Tpl | null {
   if (typeof v === 'string') return { kind: 'str' };
   if (typeof v === 'number') return { kind: 'num' };
@@ -383,7 +383,7 @@ function fits(v: unknown, t: Tpl, depth = 0): boolean {
     case 'str': return typeof v === 'string' && v.length <= 6000;
     case 'num': return typeof v === 'number' && Number.isFinite(v);
     case 'bool': return typeof v === 'boolean';
-    case 'arr': return Array.isArray(v) && v.length <= 200 && (t.item ? v.every(x => fits(x, t.item!, depth + 1)) : v.every(x => typeof x === 'string' && x.length <= 6000));
+    case 'arr': return Array.isArray(v) && v.length <= (t.max ?? 200) && (t.item ? v.every(x => fits(x, t.item!, depth + 1)) : v.every(x => typeof x === 'string' && x.length <= 6000));
     case 'obj': return isObj(v) && Object.keys(v).every(k => k in t.keys && fits(v[k], t.keys[k], depth + 1)) && [...t.required].every(k => k in v);
   }
 }
@@ -405,7 +405,16 @@ function templates(): Partial<Record<BlockKey, Tpl>> {
   for (const k of [...BLOCK_KEYS, ...EXTRA_KEYS]) TPL[k] = tplOf(k === 'staff' ? [STAFF_SAMPLE] : d[k])!;
   TPL.careers = tplOf(CAREERS_SAMPLE)!;
   TPL.footer = tplOf(FOOTER_SAMPLE)!;
-  TPL.media = tplOf(MEDIA_SAMPLE)!;
+  const media = tplOf(MEDIA_SAMPLE)!;
+  if (media.kind === 'obj' && media.keys.videos.kind === 'arr') {
+    media.keys.videos.max = MEDIA_MAX_VIDEOS;
+    const item = media.keys.videos.item;
+    if (item?.kind === 'obj') {
+      item.required.delete('category');
+      item.required.delete('date');
+    }
+  }
+  TPL.media = media;
   return TPL;
 }
 /** Hợp lệ khi: object, chỉ gồm khóa đã biết, mỗi khối đúng cấu trúc mặc định, tổng dung lượng ≤ 600 KB. */

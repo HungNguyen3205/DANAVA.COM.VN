@@ -14,6 +14,7 @@ import { EQUIPMENT_SEEDS } from './equipment-seeds.ts';
 import { normalizeTemplates } from './web-templates.ts';
 import { applyStudioUsers, STUDIO_USERS_SEED } from './studio-users.ts';
 import { migrateStaffIds, renameSeedRoles, resetSeedStaffBlocks, seedTeam, TEAM_SEED_MARK, TEAM_ADD_MARK } from './team-seed.ts';
+import { MEDIA_VIDEO_SEED, normalizeMediaVideos } from './media-library.ts';
 
 /* ------------------------------------------------------------------ Dịch vụ */
 type ServiceSeed = Pick<Service, 'heroLead' | 'audience' | 'problems' | 'process' | 'faqs' | 'pricing' | 'productUrl' | 'productLabel'>;
@@ -553,7 +554,8 @@ export function normalizeContent(data: SiteData): SiteData {
     equipment: !data.equipment || (data.equipment.every(x => LEGACY_SEED_IDS.includes(x.id) && !x.price && !x.image && !x.model)) ? structuredClone(EQUIPMENT_SEEDS) : data.equipment,
     // Kho mẫu website: chưa lưu → mẫu mặc định; đã lưu → giữ nguyên, thêm mẫu demo mới có trong mã
     webTemplates: normalizeTemplates(data.webTemplates),
-    seeded: Array.from(new Set([...(data.seeded || []), PARTNER_SEED, MARKETING_SEED, SERVICE_RENAME_SEED, TEAM_SEED_MARK, TEAM_ADD_MARK, STUDIO_USERS_SEED])),
+    ...(data.media ? { media: normalizeMediaVideos(data.media, data.seeded) } : {}),
+    seeded: Array.from(new Set([...(data.seeded || []), PARTNER_SEED, MARKETING_SEED, SERVICE_RENAME_SEED, TEAM_SEED_MARK, TEAM_ADD_MARK, STUDIO_USERS_SEED, MEDIA_VIDEO_SEED])),
     testimonials: fill(data.testimonials, []),
     posts: data.posts.filter(p => !REMOVED_POST_IDS.includes(p.id)).map(p => {
       const saved = fill(p.topicId, POST_TOPICS[p.id] || '');

@@ -8,6 +8,7 @@
  * Video: chỉ lưu link (YouTube / Facebook / TikTok), trang nhúng trình phát của nền tảng khi người xem bấm.
  * Hết video đang bật → trang hiện lời mời xem kênh YouTube.
  */
+import VIDEO_CATALOG from './media-video-catalog.json' with { type: 'json' };
 
 /** Nhóm ảnh (thứ tự = thứ tự trên trang). */
 export const MEDIA_ALBUMS = [
@@ -17,8 +18,23 @@ export const MEDIA_ALBUMS = [
 ] as const;
 export type MediaAlbum = (typeof MEDIA_ALBUMS)[number]['value'];
 
+export const MEDIA_VIDEO_CATEGORIES = [
+  { value: 'su-kien', label: 'Sự kiện' },
+  { value: 'du-an', label: 'Dự án & Sản xuất' },
+  { value: 'studio', label: 'DANAVA Studio' },
+  { value: 'danava', label: 'DANAVA' },
+  { value: 'cong-dong', label: 'Workshop & Cộng đồng' },
+  { value: 'du-lich', label: 'Du lịch' }
+] as const;
+export type MediaVideoCategory = (typeof MEDIA_VIDEO_CATEGORIES)[number]['value'];
+const isVideoCategory = (value: string): value is MediaVideoCategory => MEDIA_VIDEO_CATEGORIES.some(category => category.value === value);
+
 export type MediaVideo = {
   title: string;
+  /** Video cũ được xếp nhóm theo link khi chưa chọn. */
+  category?: MediaVideoCategory | '';
+  /** Ngày đăng do quản trị viên nhập, định dạng YYYY-MM-DD. */
+  date?: string;
   /** Dòng nhỏ phía trên tiêu đề (địa điểm / chương trình) */
   place: string;
   /** Link video YouTube (watch, youtu.be, shorts), Facebook (videos, reel, fb.watch) hoặc TikTok (@tên/video/…) */
@@ -32,8 +48,28 @@ export type MediaVideo = {
 export type MediaPhoto = { image: string; caption: string; alt: string; album: string; focus: string; link: string; visible: boolean };
 
 const PF = '/assets/profile/';
-const video = (title: string, place: string, url: string, link = ''): MediaVideo => ({ title, place, url, cover: '', link, visible: true });
+const video = (title: string, place: string, url: string, category: MediaVideoCategory, link = ''): MediaVideo => ({ title, category, place, url, cover: '', link, visible: true });
 const photo = (image: string, album: MediaAlbum, caption: string, alt: string, link = ''): MediaPhoto => ({ image, caption, alt, album, focus: '', link, visible: true });
+
+// Giữ 12 video mở đầu và liên kết dự án đã có. Danh mục tiếp theo là các link
+// công khai kiểm kê từ YouTube DANAVA, hai fanpage và TikTok của Lê Tấn Thành.
+const FEATURED_VIDEOS = [
+  video('Tổ chức sự kiện', 'DANAVA Solutions', 'https://www.youtube.com/shorts/StOB3ZhNu5E', 'su-kien', '/giai-phap/su-kien-truyen-thong/'),
+  video('Yoga Workshop “Trị liệu cổ vai gáy”', 'Workshop Cột sống là cuộc sống', 'https://www.youtube.com/shorts/OUDbjwTMgWA', 'cong-dong'),
+  video('Ứng dụng A.I trong Yoga tại Cần Thơ', 'Yoga Club Vietnam · GLG', 'https://www.tiktok.com/@tanthanhdanava/video/7458916807189990663', 'cong-dong'),
+  video('Yoga Workshop cùng Yoga Club Vietnam', 'Đơn vị tổ chức: DANAVA', 'https://www.youtube.com/shorts/tZuu9ywLOYs', 'cong-dong'),
+  video('Khóa đào tạo HLV Aerobic K1', 'Kim Như Quỳnh Aerobic', 'https://www.youtube.com/shorts/POGbRoaVkQ8', 'cong-dong'),
+  video('Từ khu check-in đến sàn tập: triển khai DANAVA Studio', 'Hariver Gym', 'https://www.facebook.com/reel/1477356951034988', 'studio'),
+  video('Hariver Gym số hóa những quy trình diễn ra mỗi ngày', 'Hariver Gym', 'https://www.youtube.com/shorts/a8RBHO5JriM', 'studio'),
+  video('GLG Yoga School: quản lý gọn hơn để tập trung cho học viên', 'GLG Yoga School', 'https://www.youtube.com/shorts/-1snQO8jZGM', 'studio'),
+  video('Fuji Swimming Club: quản lý hội viên và ca bơi', 'Fuji Swimming Club', 'https://www.youtube.com/shorts/QgoesG-vcfM', 'studio'),
+  video('Quay phim, chụp hình', 'DANAVA Solutions', 'https://www.youtube.com/shorts/1mHUxIj6bAc', 'danava'),
+  video('Thiết kế website', 'DANAVA Solutions', 'https://www.youtube.com/shorts/HYVEVYis1Tk', 'danava', '/giai-phap/thiet-ke-website/'),
+  video('Marketing tổng thể', 'DANAVA Solutions', 'https://www.youtube.com/shorts/99m1h0l8aaU', 'danava')
+];
+const featuredUrls = new Set(FEATURED_VIDEOS.map(v => v.url));
+const catalogVideos = VIDEO_CATALOG.filter(([url]) => !featuredUrls.has(url))
+  .map(([url, title, place, category]) => video(title, place, url, isVideoCategory(category) ? category : 'danava'));
 
 export const MEDIA = {
   visible: true,
@@ -41,23 +77,9 @@ export const MEDIA = {
   title: 'Khoảnh khắc *cùng DANAVA*',
   lead: 'Văn phòng nơi đội ngũ làm việc mỗi ngày, những sự kiện DANAVA thi công và điều phối, cùng các buổi workshop cộng đồng wellness tại Đà Nẵng.',
   videoTitle: 'Video',
-  videoLead: 'Những thước phim ngắn từ sự kiện, workshop và hậu trường DANAVA.',
+  videoLead: 'Triển khai DANAVA Studio, dự án truyền thông, sự kiện và hoạt động cộng đồng.',
   videoEmpty: 'Video đang được cập nhật. Trong lúc chờ, mời bạn xem kênh YouTube của DANAVA.',
-  /** Chọn từ kênh YouTube @danavasolutions, Fanpage DANAVA Studio và TikTok @tanthanhdanava (10/12/2026). Danh sách đầy đủ: docs/video-links.md */
-  videos: [
-    video('Tổ chức sự kiện', 'DANAVA Solutions', 'https://www.youtube.com/shorts/StOB3ZhNu5E', '/giai-phap/su-kien-truyen-thong/'),
-    video('Yoga Workshop “Trị liệu cổ vai gáy”', 'Workshop Cột sống là cuộc sống', 'https://www.youtube.com/shorts/OUDbjwTMgWA'),
-    video('Ứng dụng A.I trong Yoga tại Cần Thơ', 'Yoga Club Vietnam · GLG', 'https://www.tiktok.com/@tanthanhdanava/video/7458916807189990663'),
-    video('Yoga Workshop cùng Yoga Club Vietnam', 'Đơn vị tổ chức: DANAVA', 'https://www.youtube.com/shorts/tZuu9ywLOYs'),
-    video('Khóa đào tạo HLV Aerobic K1', 'Kim Như Quỳnh Aerobic', 'https://www.youtube.com/shorts/POGbRoaVkQ8'),
-    video('Từ khu check-in đến sàn tập: triển khai DANAVA Studio', 'Hariver Gym', 'https://www.facebook.com/reel/1477356951034988'),
-    video('Hariver Gym số hóa những quy trình diễn ra mỗi ngày', 'Hariver Gym', 'https://www.youtube.com/shorts/a8RBHO5JriM'),
-    video('GLG Yoga School: quản lý gọn hơn để tập trung cho học viên', 'GLG Yoga School', 'https://www.youtube.com/shorts/-1snQO8jZGM'),
-    video('Fuji Swimming Club: quản lý hội viên và ca bơi', 'Fuji Swimming Club', 'https://www.youtube.com/shorts/QgoesG-vcfM'),
-    video('Quay phim, chụp hình', 'DANAVA Solutions', 'https://www.youtube.com/shorts/1mHUxIj6bAc'),
-    video('Thiết kế website', 'DANAVA Solutions', 'https://www.youtube.com/shorts/HYVEVYis1Tk', '/giai-phap/thiet-ke-website/'),
-    video('Marketing tổng thể', 'DANAVA Solutions', 'https://www.youtube.com/shorts/99m1h0l8aaU')
-  ] as MediaVideo[],
+  videos: [...FEATURED_VIDEOS, ...catalogVideos],
   photos: [
     photo('/assets/about/office.webp', 'van-phong', 'Phòng họp tại văn phòng DANAVA, Đà Nẵng', 'Phòng họp tại văn phòng DANAVA Đà Nẵng với bàn họp và màn hình trình chiếu'),
     photo(`${PF}who-gala.webp`, 'su-kien', 'Gala tri ân khách hàng', 'Hệ thống ánh sáng và màn hình trên sân khấu gala'),
@@ -81,14 +103,25 @@ export const MEDIA = {
 };
 export type MediaBlock = typeof MEDIA;
 
+export const MEDIA_VIDEO_SEED = 'media-video-catalog-v1';
+
+/** Bổ sung danh mục cho bộ video mặc định cũ rồi điền nhóm cho các mục chưa chọn. */
+export function normalizeMediaVideos(media: MediaBlock, seeded: string[] | undefined): MediaBlock {
+  const originalSize = media.videos.length === FEATURED_VIDEOS.length;
+  const urls = originalSize && !seeded?.includes(MEDIA_VIDEO_SEED) ? new Set(media.videos.map(v => videoSource(v.url)?.watch)) : null;
+  const addCatalog = urls && FEATURED_VIDEOS.every(v => urls.has(v.url));
+  const videos = media.videos.map(v => v.category === undefined ? { ...v, category: categoryFor(v, videoSource(v.url)) } : v);
+  return { ...media, videos: addCatalog ? [...videos, ...catalogVideos] : videos };
+}
+
 /** Mẫu cấu trúc (mọi danh sách có một phần tử) để kiểm tra dữ liệu lưu và tạo mục mới trong Quản trị. */
 export const MEDIA_SAMPLE: MediaBlock = {
   ...MEDIA,
-  videos: [{ title: '', place: '', url: '', cover: '', link: '', visible: true }]
+  videos: [{ title: '', category: '', date: '', place: '', url: '', cover: '', link: '', visible: true }]
 };
 
 export const MEDIA_MAX_PHOTOS = 200;
-export const MEDIA_MAX_VIDEOS = 40;
+export const MEDIA_MAX_VIDEOS = 400;
 
 const YT_ID = /^[A-Za-z0-9_-]{11}$/;
 /** Mã video YouTube từ link watch / youtu.be / shorts / embed; '' nếu không phải link YouTube. */
@@ -157,11 +190,46 @@ export function videoSource(url: string): VideoSource | null {
   }
   return null;
 }
-export const PLATFORM_NAMES: Record<VideoPlatform, string> = { youtube: 'YouTube', facebook: 'Facebook', tiktok: 'TikTok' };
+
+const videoKey = (source: VideoSource) => `${source.platform}:${source.id}`;
+const catalogCategories = new Map<string, MediaVideoCategory>();
+for (const video of MEDIA.videos) {
+  const source = videoSource(video.url);
+  if (source && video.category) catalogCategories.set(videoKey(source), video.category);
+}
+function categoryFor(video: MediaVideo, source: VideoSource | null): MediaVideoCategory {
+  return video.category || (source && catalogCategories.get(videoKey(source))) || 'danava';
+}
+
+// Giờ đăng đã đối chiếu từ YouTube và TikTok, lưu theo giờ Việt Nam.
+const publishedDates = new Map<string, string>();
+for (const [url, , , , publishedAt] of VIDEO_CATALOG) {
+  const source = publishedAt && videoSource(url);
+  if (source) publishedDates.set(videoKey(source), publishedAt);
+}
+
+const VN_OFFSET_MS = 7 * 3600 * 1000;
+/** Giải mã thời điểm đăng (giờ Việt Nam) từ Snowflake ID của TikTok khi chưa có trong danh mục. */
+function tiktokPublishedAt(id: string): string {
+  try {
+    const sec = Number(BigInt(id) >> 32n);
+    if (sec < 1451606400 || sec > 4102444800) return '';
+    return new Date((sec * 1000) + VN_OFFSET_MS).toISOString().slice(0, 19) + '+07:00';
+  } catch {
+    return '';
+  }
+}
+
+function timeOf(date: string): number {
+  if (!date) return -Infinity;
+  const ms = Date.parse(date.length === 10 ? `${date}T00:00:00+07:00` : date);
+  return Number.isFinite(ms) ? ms : -Infinity;
+}
 
 const IMAGE = /^\/assets\/[a-zA-Z0-9/_.-]+\.(webp|png|jpe?g)$/;
 const LINK = /^(\/(?!\/)[^\s"'<>]*|https:\/\/[^\s"'<>]+)$/;
 const FOCUS = ['', 'top', 'bottom', 'left', 'right'];
+const validDate = (date: string) => /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date;
 
 /** Câu báo lỗi cho quản trị viên, '' khi hợp lệ (cấu trúc đã được kiểm tra ở lib/blocks.ts). */
 export function mediaError(v: MediaBlock | undefined): string {
@@ -180,6 +248,8 @@ export function mediaError(v: MediaBlock | undefined): string {
   }
   for (const [i, x] of v.videos.entries()) {
     const name = `video ${i + 1}${x.title ? ` (“${x.title.slice(0, 40)}”)` : ''}`;
+    if (x.date && !validDate(x.date)) return `Hình ảnh & Video, ${name}: ngày đăng không hợp lệ.`;
+    if (x.category && !isVideoCategory(x.category)) return `Hình ảnh & Video, ${name}: nhóm video không hợp lệ.`;
     if (x.url && !videoSource(x.url)) return `Hình ảnh & Video, ${name}: dán link của một video cụ thể trên YouTube (watch, youtu.be, shorts), Facebook (…/videos/…, /reel/…, fb.watch) hoặc TikTok (…/@tên/video/…).`;
     if (x.visible && !x.url) return `Hình ảnh & Video, ${name}: chưa có link video (hoặc tắt "Hiển thị").`;
     if (x.visible && !x.title.trim()) return `Hình ảnh & Video, ${name}: cần tiêu đề.`;
@@ -189,10 +259,20 @@ export function mediaError(v: MediaBlock | undefined): string {
   return '';
 }
 
-/** Ảnh / video đang hiển thị, theo thứ tự quản trị viên sắp. */
+/** Video mới nhất trước (tính theo timestamp thực), giữ thứ tự quản trị viên khi cùng thời điểm hoặc thiếu ngày. */
 export function visibleMedia(v: MediaBlock) {
+  const videos = v.videos.flatMap(x => {
+    const src = x.visible && videoSource(x.url);
+    if (!src) return [];
+    const published = publishedDates.get(videoKey(src)) || (src.platform === 'tiktok' ? tiktokPublishedAt(src.id) : '');
+    const fullDate = x.date && !published.startsWith(x.date) ? x.date : published;
+    return [{
+      video: { ...x, ...src, category: categoryFor(x, src), publishedAt: fullDate ? fullDate.slice(0, 10) : '' },
+      time: timeOf(fullDate)
+    }];
+  });
   return {
     photos: v.photos.filter(p => p.visible && p.image),
-    videos: v.videos.flatMap(x => { const src = x.visible ? videoSource(x.url) : null; return src ? [{ ...x, ...src }] : []; })
+    videos: videos.sort((a, b) => (a.time === b.time ? 0 : b.time > a.time ? 1 : -1)).map(x => x.video)
   };
 }

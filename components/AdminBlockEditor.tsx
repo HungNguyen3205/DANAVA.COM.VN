@@ -21,6 +21,8 @@ export type BlockEditorConfig = {
   enums?: EnumMap;
   /** Khóa luôn dùng ô nhiều dòng */
   long?: string[];
+  /** Khóa dùng ô chọn ngày. */
+  dates?: string[];
   /** Danh sách cố định số mục (không thêm/xóa), theo tên khóa; '' = gốc */
   fixed?: string[];
   /** Tên hiển thị cho từng khóa con của một object dạng bản đồ (vd. trang) */
@@ -82,7 +84,7 @@ function node(value: Json, def: Json | undefined, onChange: (v: Json) => void, c
     const long = cfg.long?.includes(key) || v.length > 90 || v.includes('\n') || (typeof def === 'string' && def.length > 90);
     return (
       <label className="blk-field">{label(cfg, key)}
-        {long ? <textarea rows={3} value={v} onChange={e => onChange(e.target.value)} /> : <input value={v} onChange={e => onChange(e.target.value)} />}
+        {long ? <textarea rows={3} value={v} onChange={e => onChange(e.target.value)} /> : <input type={cfg.dates?.includes(key) ? 'date' : 'text'} value={v} onChange={e => onChange(e.target.value)} />}
         {cfg.hints?.[key] && <small className="field-note">{cfg.hints[key]}</small>}
       </label>
     );

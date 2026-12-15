@@ -6,7 +6,7 @@ import { initial, validateContent, contentError } from '../lib/content.ts';
 import { normalizeContent } from '../lib/content-defaults.ts';
 import { block, withBlock } from '../lib/blocks.ts';
 import { publicContent } from '../lib/site-queries.ts';
-import { MEDIA, MEDIA_ALBUMS, MEDIA_SAMPLE, mediaError, visibleMedia, youtubeId, isShort, videoSource } from '../lib/media-library.ts';
+import { MEDIA, MEDIA_ALBUMS, MEDIA_SAMPLE, MEDIA_VIDEO_CATEGORIES, mediaError, visibleMedia, youtubeId, isShort, videoSource } from '../lib/media-library.ts';
 
 const base = () => normalizeContent(structuredClone(initial));
 const video = (patch = {}) => ({ ...MEDIA_SAMPLE.videos[0], title: 'Hậu trường sự kiện', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', ...patch });
@@ -31,6 +31,55 @@ test('hình ảnh & video: lưu ở trường riêng, hợp lệ, giữ qua norm
   assert.equal(normalizeContent(structuredClone(d)).media?.videos.length, 1);
   assert.equal(publicContent(d).media, undefined);
   assert.equal(block(d, 'media').videos[0].title, 'Hậu trường sự kiện');
+});
+
+test('hình ảnh & video: lưu được toàn bộ danh mục và cập nhật dữ liệu 12 video ban đầu', () => {
+  const oldVideos = MEDIA.videos.slice(0, 12).map((v, i) => i === 0 ? { ...v, title: 'Tiêu đề đã sửa', visible: false } : v);
+  const oldData = withBlock(structuredClone(initial), 'media', { ...MEDIA, videos: oldVideos });
+  const updated = normalizeContent(oldData);
+  const videos = block(updated, 'media').videos;
+  assert.deepEqual(videos.slice(0, oldVideos.length), oldVideos);
+  assert.ok(videos.length > 200);
+  assert.equal(new Set(videos.map(v => `${videoSource(v.url)?.platform}:${videoSource(v.url)?.id}`)).size, videos.length);
+  assert.ok(validateContent(updated), contentError(updated) ?? '');
+
+  const afterRemoval = withBlock(updated, 'media', { ...MEDIA, videos: oldVideos });
+  assert.deepEqual(block(normalizeContent(afterRemoval), 'media').videos, oldVideos);
+});
+
+test('nhóm video theo nội dung, giữ lựa chọn quản trị và nhận dữ liệu cũ', () => {
+  const event = MEDIA.videos[0];
+  const retro = { title: event.title, url: event.url, place: event.place, cover: event.cover, link: event.link, visible: event.visible };
+  const studio = { ...MEDIA.videos[5], category: 'du-an' as const };
+  const custom = video({ category: '' });
+  const data = withBlock(base(), 'media', { ...MEDIA, videos: [retro, studio, custom] });
+  assert.ok(validateContent(data), contentError(data) ?? '');
+  assert.deepEqual(
+    visibleMedia(block(normalizeContent(data), 'media')).videos.map(v => [v.url, v.category]),
+    [[studio.url, 'du-an'], [retro.url, 'su-kien'], [custom.url, 'danava']]
+  );
+  assert.deepEqual(new Set(visibleMedia(MEDIA).videos.map(video => video.category)), new Set(MEDIA_VIDEO_CATEGORIES.map(group => group.value)));
+  assert.ok(!validateContent(withBlock(base(), 'media', { ...MEDIA, videos: [video({ category: 'bad' })] })));
+});
+
+test('video mới hiện trước theo ngày đăng, mục thiếu ngày xuống cuối', () => {
+  const studio = MEDIA.videos.find(v => v.url.includes('a8RBHO5JriM'))!;
+  const old = MEDIA.videos.find(v => v.url.includes('StOB3ZhNu5E'))!;
+  const undated = video();
+  const edited = { ...old, title: 'Ngày do quản trị viên chỉnh', date: '2026-12-12' };
+  const hidden = { ...studio, date: '2026-12-12', visible: false };
+  const { videos } = visibleMedia({ ...MEDIA, videos: [undated, old, studio, edited, hidden] });
+  assert.deepEqual(videos.map(v => v.title), [edited.title, studio.title, old.title, undated.title]);
+  assert.deepEqual(videos.map(v => v.publishedAt), ['2026-12-12', '2026-10-10', '2023-05-15', '']);
+
+  const allVideos = visibleMedia(MEDIA).videos;
+  assert.ok(allVideos.every(v => v.publishedAt), 'mọi video mặc định đều có ngày đăng đã xác minh');
+  for (let i = 1; i < allVideos.length; i++) {
+    assert.ok(allVideos[i - 1].publishedAt >= allVideos[i].publishedAt, `${allVideos[i - 1].publishedAt} >= ${allVideos[i].publishedAt}`);
+  }
+
+  const data = withBlock(base(), 'media', { ...MEDIA, videos: [video({ date: '2026-02-30' })] });
+  assert.match(contentError(data) ?? '', /ngày đăng không hợp lệ/);
 });
 
 test('hình ảnh & video: link YouTube', () => {

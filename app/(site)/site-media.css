@@ -49,20 +49,24 @@
 .md-chip[aria-pressed='true'] .md-chip__n { background: var(--s-orange); color: #fff; }
 
 /* ---------- Video ---------- */
-.md-reel { display: flex; gap: 16px; margin: 0; padding: 0 0 12px; list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; }
-.md-vid { display: flex; flex: none; flex-direction: column; width: min(420px, 80vw); scroll-snap-align: start; }
-.md-vid--short { width: 250px; }
-.s-app .md-vid__btn { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--s-radius); background: var(--s-navy); color: #fff; text-align: left; }
-.md-vid--short .md-vid__btn { aspect-ratio: 9 / 16; }
-.md-vid__btn img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .5s; }
-.md-vid__btn::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, rgba(12, 20, 48, .82)); }
-.md-vid__btn:hover img { transform: scale(1.04); }
-.md-vid__play { position: absolute; top: 50%; left: 50%; z-index: 1; display: grid; place-items: center; width: 62px; height: 62px; margin: -31px 0 0 -31px; border-radius: 50%; background: var(--s-grad-cta); box-shadow: var(--s-shadow-amber); transition: transform .2s; }
-.md-vid__btn:hover .md-vid__play { transform: scale(1.08); }
-.md-vid__play svg { width: 26px; height: 26px; margin-left: 3px; fill: #fff; stroke: #fff; }
-.md-vid__cap { position: absolute; right: 16px; bottom: 14px; left: 16px; z-index: 1; display: grid; gap: 3px; }
-.md-vid__cap small { color: #ffd78a; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
-.md-vid__cap strong { font-size: 17px; font-weight: 800; line-height: 1.3; }
+.md-video-filter { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: clamp(24px, 4vw, 44px); }
+.md-video-group { scroll-margin-top: 140px; }
+.md-video-group + .md-video-group { margin-top: clamp(24px, 4vw, 44px); padding-top: clamp(24px, 4vw, 44px); border-top: 1px solid var(--s-line); }
+.md-video-group__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; margin-bottom: 14px; }
+.s-app .md-video-group__head h3 { margin: 0; color: var(--s-navy); font-size: clamp(21px, 2.5vw, 30px); font-weight: 800; line-height: 1.25; }
+.md-reel { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; gap: 20px 16px; margin: 0; padding: 0; list-style: none; }
+.md-vid { display: flex; flex-direction: column; min-width: 0; }
+.s-app .md-vid__btn { display: block; width: 100%; padding: 0; border-radius: var(--s-radius-sm); background: transparent; color: var(--s-navy); text-align: left; }
+.md-vid__thumb { position: relative; display: block; aspect-ratio: 16 / 10; overflow: hidden; border-radius: var(--s-radius-sm); background: var(--s-soft); }
+.md-vid__thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.md-vid__play { position: absolute; right: 10px; bottom: 10px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: rgba(12, 20, 48, .85); color: #fff; }
+.md-vid__blank + .md-vid__play { inset: 0; margin: auto; }
+.md-vid__play svg { width: 14px; height: 14px; margin-left: 2px; fill: currentColor; }
+.md-vid__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin-top: 9px; color: var(--s-muted); font-size: 12.5px; font-weight: 700; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.md-vid__meta time { color: var(--s-orange); }
+.md-vid__title { display: -webkit-box; overflow: hidden; margin-top: 4px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 15px; font-weight: 700; line-height: 1.45; overflow-wrap: anywhere; }
+.md-vid__btn:hover .md-vid__title { text-decoration: underline; text-underline-offset: 3px; }
+.md-video-group .md-grid__more { margin-top: 18px; }
 .md-empty { display: grid; justify-items: center; gap: 14px; padding: clamp(32px, 5vw, 52px) 20px; border: 1.5px dashed var(--s-line-strong); border-radius: var(--s-radius); background: var(--s-bg); text-align: center; }
 .md-empty p { max-width: 34em; margin: 0; color: var(--s-ink-2); line-height: 1.7; }
 .md-empty__icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--s-amber-soft); color: var(--s-orange); }
@@ -110,13 +114,15 @@ html.md-lock { overflow: hidden; }
 
 @media (max-width: 960px) {
   .md-hero__grid { grid-template-columns: 1fr; }
+  .md-reel { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .md-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .md-strip li:nth-child(n + 4) { display: none; }
 }
 @media (max-width: 640px) {
   .md-facts dd { font-size: 24px; }
-  .md-vid { width: 84vw; }
-  .md-vid--short { width: 62vw; }
+  .md-reel { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 10px; }
+  .md-vid__title { margin-top: 7px; font-size: 14px; }
+  .md-vid__play { right: 7px; bottom: 7px; width: 30px; height: 30px; }
   .md-grid { columns: 2; column-gap: 10px; }
   .md-grid li { margin-bottom: 10px; }
   .md-photo__cap { padding: 22px 10px 8px; font-size: 12.5px; }
@@ -124,13 +130,7 @@ html.md-lock { overflow: hidden; }
   .md-viewer__fig { padding-bottom: 76px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .md-vid__btn img, .md-photo img, .md-viewer[open], .md-viewer__fig img { transition: none; animation: none; }
-  .md-vid__btn:hover img, .md-photo:hover img { transform: none; }
+  .md-photo img, .md-viewer[open], .md-viewer__fig img { transition: none; animation: none; }
+  .md-photo:hover img { transform: none; }
 }
 .md-facts[data-n='2'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-
-/* Video Facebook / TikTok: nền tảng không cho lấy ảnh bìa → thẻ màu khi chưa chọn ảnh bìa riêng */
-.md-vid__blank { position: absolute; inset: 0; background: var(--s-grad-blue); }
-.md-vid--facebook .md-vid__blank { background: radial-gradient(70% 60% at 80% 10%, #4f8df7, transparent 70%), linear-gradient(160deg, #1b4fbf, #0d2a6b); }
-.md-vid--tiktok .md-vid__blank { background: radial-gradient(60% 50% at 15% 15%, rgba(37, 244, 238, .55), transparent 70%), radial-gradient(60% 50% at 90% 90%, rgba(254, 44, 85, .55), transparent 70%), #111; }
-.md-vid__src { position: absolute; top: 12px; left: 12px; z-index: 1; padding: 4px 10px; border-radius: 999px; background: rgba(12, 20, 48, .55); backdrop-filter: blur(6px); color: #fff; font-size: 11.5px; font-weight: 800; letter-spacing: .04em; }
