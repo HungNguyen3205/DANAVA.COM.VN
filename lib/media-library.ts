@@ -9,6 +9,9 @@
  * Hết video đang bật → trang hiện lời mời xem kênh YouTube.
  */
 import VIDEO_CATALOG from './media-video-catalog.json' with { type: 'json' };
+import VIDEO_COVERS from './media-video-covers.json' with { type: 'json' };
+
+const DEFAULT_VIDEO_COVERS: Record<string, string> = VIDEO_COVERS;
 
 /** Nhóm ảnh (thứ tự = thứ tự trên trang). */
 export const MEDIA_ALBUMS = [
@@ -266,8 +269,9 @@ export function visibleMedia(v: MediaBlock) {
     if (!src) return [];
     const published = publishedDates.get(videoKey(src)) || (src.platform === 'tiktok' ? tiktokPublishedAt(src.id) : '');
     const fullDate = x.date && !published.startsWith(x.date) ? x.date : published;
+    const thumb = src.thumb || DEFAULT_VIDEO_COVERS[videoKey(src)] || '';
     return [{
-      video: { ...x, ...src, category: categoryFor(x, src), publishedAt: fullDate ? fullDate.slice(0, 10) : '' },
+      video: { ...x, ...src, thumb, category: categoryFor(x, src), publishedAt: fullDate ? fullDate.slice(0, 10) : '' },
       time: timeOf(fullDate)
     }];
   });

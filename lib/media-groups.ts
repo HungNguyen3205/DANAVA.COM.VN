@@ -42,6 +42,7 @@ export const MEDIA_GROUPS: MediaGroup[] = [
 
   { id: 'blog', section: 'Bài viết', label: 'Ảnh bài viết', prefix: '/assets/blog/', hint: 'Ảnh bìa và ảnh trong bài Blogs' },
   { id: 'verified', section: 'Bài viết', label: 'Ảnh hoạt động đã xác minh', prefix: '/assets/verified/', hint: 'Ảnh workshop, sự kiện lấy từ bài viết gốc' },
+  { id: 'video-covers', section: 'Bài viết', label: 'Ảnh bìa video', prefix: '/assets/video-covers/', hint: 'Ảnh bìa video Facebook/TikTok trên trang Hình ảnh & Video' },
   { id: 'legacy', section: 'Khác', label: 'Ảnh website cũ', prefix: '/assets/legacy/', hint: 'Ảnh mang sang từ website WordPress trước đây' },
   { id: 'menu', section: 'Khác', label: 'Menu', prefix: '/assets/menu/', hint: 'Ảnh trong menu' }
 ];

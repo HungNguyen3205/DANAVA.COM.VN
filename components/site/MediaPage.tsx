@@ -10,7 +10,8 @@ import type { SiteData } from '@/lib/content';
 import { Crumbs, CtaBand } from './ui';
 import { ct } from './cms';
 import { rich } from './rich';
-import { MediaGallery, type GalleryText } from './MediaGallery';
+import { MediaGallery, MediaHeroStrip, type GalleryText } from './MediaGallery';
+import { MediaPageMotion } from './MediaPageMotion';
 
 export function MediaPage({ data }: { data: SiteData }) {
   const media = block(data, 'media');
@@ -57,6 +58,7 @@ export function MediaPage({ data }: { data: SiteData }) {
 
   return (
     <main id="main" className="md">
+      <MediaPageMotion />
       <section className="md-hero" aria-labelledby="md-title">
         <div className="s-container">
           <Crumbs data={data} items={[{ href: '/', label: 'Trang chủ' }, { href: '/about/', label: 'Về DANAVA' }, { label: 'Hình ảnh & Video' }]} />
@@ -72,11 +74,7 @@ export function MediaPage({ data }: { data: SiteData }) {
               <div><dt>{t('facts.albums', 'Nhóm ảnh', 'Nhãn số liệu')}</dt><dd>{albums.filter(a => a.count).length}</dd></div>
             </dl>
           </div>
-          {photos.length > 0 && (
-            <ul className="md-strip" aria-hidden="true">
-              {photos.slice(0, 6).map((p, i) => <li key={p.image + i}><img src={p.image} alt="" style={p.focus ? { objectPosition: p.focus } : undefined} loading={i < 3 ? 'eager' : 'lazy'} decoding="async" /></li>)}
-            </ul>
-          )}
+          {photos.length > 0 && <MediaHeroStrip photos={photos} />}
         </div>
       </section>
 

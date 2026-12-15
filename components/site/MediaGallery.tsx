@@ -20,10 +20,33 @@ type VideoGroup = { id: string; label: string; videos: Video[] };
 type Album = { id: string; label: string; filterLabel: string; count: number };
 
 const FIRST = 9;
-const VIDEO_PREVIEW = 4;
-const VIDEO_BATCH = 12;
+const VIDEO_PREVIEW_WIDE = 4;
+const VIDEO_PREVIEW_SHORT = 5;
+const VIDEO_BATCH = 15;
 const PLATFORM_NAMES: Record<VideoPlatform, string> = { youtube: 'YouTube', facebook: 'Facebook', tiktok: 'TikTok' };
 const isExternal = (href: string) => /^https:\/\//.test(href);
+const MAX_TILT = 9;
+function onTiltMove(e: ReactPointerEvent<HTMLElement>) {
+  if (e.pointerType !== 'mouse') return;
+  const el = e.currentTarget;
+  const rect = el.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const px = (e.clientX - rect.left) / rect.width;
+  const py = (e.clientY - rect.top) / rect.height;
+  el.dataset.tilting = '1';
+  el.style.setProperty('--rx', `${((0.5 - py) * 2 * MAX_TILT).toFixed(2)}deg`);
+  el.style.setProperty('--ry', `${((px - 0.5) * 2 * MAX_TILT).toFixed(2)}deg`);
+  el.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
+  el.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
+}
+function onTiltLeave(e: ReactPointerEvent<HTMLElement>) {
+  const el = e.currentTarget;
+  delete el.dataset.tilting;
+  el.style.removeProperty('--rx');
+  el.style.removeProperty('--ry');
+  el.style.removeProperty('--mx');
+  el.style.removeProperty('--my');
+}
 const formatDate = (iso: string) => {
   const [y, m, d] = iso.split('-');
   return y && m && d ? `${d}/${m}/${y}` : '';
@@ -32,6 +55,20 @@ function MoreLink({ href, label }: { href: string; label: string }) {
   return isExternal(href)
     ? <a className="md-more-link" href={href} target="_blank" rel="noopener noreferrer">{label}<ArrowUpRight aria-hidden="true" /></a>
     : <Link className="md-more-link" href={href}>{label}<ArrowRight aria-hidden="true" /></Link>;
+}
+
+export function MediaHeroStrip({ photos }: { photos: MediaPhoto[] }) {
+  return (
+    <ul className="md-strip" aria-hidden="true">
+      {photos.slice(0, 6).map((p, i) => (
+        <li key={p.image + i}>
+          <span className="md-strip__card" onPointerMove={onTiltMove} onPointerLeave={onTiltLeave}>
+            <img src={p.image} alt="" style={p.focus ? { objectPosition: p.focus } : undefined} loading={i < 3 ? 'eager' : 'lazy'} decoding="async" />
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 export function MediaGallery({ photos, videoGroups, albums, text, channel }: { photos: MediaPhoto[]; videoGroups: VideoGroup[]; albums: Album[]; text: GalleryText; channel: string }) {
@@ -142,7 +179,7 @@ export function MediaGallery({ photos, videoGroups, albums, text, channel }: { p
               <ul className="md-grid">
                 {list.slice(0, limit).map((p, i) => (
                   <li key={p.image + i}>
-                    <button type="button" className="md-photo" onClick={() => setViewer({ list, at: i })}>
+                    <button type="button" className="md-photo" onClick={() => setViewer({ list, at: i })} onPointerMove={onTiltMove} onPointerLeave={onTiltLeave}>
                       <img src={p.image} alt={p.alt || p.caption} style={p.focus ? { objectPosition: p.focus } : undefined} loading="lazy" decoding="async" />
                       {p.caption && <span className="md-photo__cap">{p.caption}</span>}
                     </button>
@@ -168,8 +205,24 @@ export function MediaGallery({ photos, videoGroups, albums, text, channel }: { p
 function VideoGroupSection({ group, expanded, text, onExpand, onPlay }: { group: VideoGroup; expanded: boolean; text: GalleryText; onExpand: () => void; onPlay: (video: Video) => void }) {
   const [limit, setLimit] = useState(VIDEO_BATCH);
   const nextFocus = useRef(-1);
-  const listed = group.videos.slice(0, expanded ? limit : VIDEO_PREVIEW);
-  const remaining = group.videos.length - listed.length;
+  // Ưu tiên video đã có ảnh bìa (YouTube, Facebook/TikTok đã có cover) hiện trước; vẫn giữ thứ tự mới nhất trước trong từng phần.
+  const ordered = [
+    ...group.videos.filter(v => v.cover || v.thumb),
+    ...group.videos.filter(v => !v.cover && !v.thumb)
+  ];
+  const firstIsVertical = ordered[0]?.vertical ?? false;
+  const previewCount = firstIsVertical && ordered.slice(0, VIDEO_PREVIEW_SHORT).every(v => v.vertical)
+    ? VIDEO_PREVIEW_SHORT
+    : VIDEO_PREVIEW_WIDE;
+  const listed = ordered.slice(0, expanded ? limit : previewCount);
+  const remaining = ordered.length - listed.length;
+
+  const shortVideos = listed.map((video, index) => ({ video, index })).filter(x => x.video.vertical);
+  const wideVideos = listed.map((video, index) => ({ video, index })).filter(x => !x.video.vertical);
+  const buckets = firstIsVertical
+    ? [{ kind: 'short' as const, items: shortVideos }, { kind: 'wide' as const, items: wideVideos }]
+    : [{ kind: 'wide' as const, items: wideVideos }, { kind: 'short' as const, items: shortVideos }];
+
   return (
     <section className="md-video-group" id={group.id} aria-labelledby={`${group.id}-t`}>
       <div className="md-video-group__head">
@@ -180,36 +233,43 @@ function VideoGroupSection({ group, expanded, text, onExpand, onPlay }: { group:
           </button>
         )}
       </div>
-      <ul className="md-reel">
-        {listed.map((video, index) => {
-          const dateLabel = video.publishedAt ? formatDate(video.publishedAt) : '';
-          return (
-            <li key={`${video.platform}:${video.id}:${index}`} className="md-vid">
-              <button type="button" className="md-vid__btn" onClick={() => onPlay(video)} aria-label={`${text.play}: ${video.title}`}
-                ref={node => {
-                  if (node && nextFocus.current === index) {
-                    nextFocus.current = -1;
-                    node.focus();
-                  }
-                }}>
-                <span className="md-vid__thumb">
-                  {video.cover || video.thumb
-                    ? <img src={video.cover || video.thumb} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" />
-                    : <span className="md-vid__blank" aria-hidden="true" />}
-                  <span className="md-vid__play" aria-hidden="true"><Play /></span>
-                </span>
-                {dateLabel && (
-                  <span className="md-vid__meta">
-                    <time dateTime={video.publishedAt}>{dateLabel}</time>
+      {buckets.filter(bucket => bucket.items.length > 0).map(bucket => (
+        <ul key={bucket.kind} className={`md-reel md-reel--${bucket.kind}`}>
+          {bucket.items.map(({ video, index }) => {
+            const dateLabel = video.publishedAt ? formatDate(video.publishedAt) : '';
+            return (
+              <li key={`${video.platform}:${video.id}:${index}`} className="md-vid">
+                <button type="button" className="md-vid__btn" onClick={() => onPlay(video)} aria-label={`${text.play}: ${video.title}`}
+                  ref={node => {
+                    if (node && nextFocus.current === index) {
+                      nextFocus.current = -1;
+                      node.focus();
+                    }
+                  }}>
+                  <span className="md-vid__thumb" onPointerMove={onTiltMove} onPointerLeave={onTiltLeave}>
+                    {video.cover || video.thumb
+                      ? <img src={video.cover || video.thumb} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" />
+                      : (
+                        <span className={`md-vid__blank md-vid__blank--${video.platform}`} aria-hidden="true">
+                          <span className="md-vid__badge">{PLATFORM_NAMES[video.platform]}</span>
+                          {video.place && <span className="md-vid__place">{video.place}</span>}
+                        </span>
+                      )}
+                    <span className="md-vid__play" aria-hidden="true"><Play /></span>
                   </span>
-                )}
-                <span className="md-vid__title" title={video.title}>{video.title}</span>
-              </button>
-              {video.link && <MoreLink href={video.link} label={text.seeMore} />}
-            </li>
-          );
-        })}
-      </ul>
+                  {dateLabel && (
+                    <span className="md-vid__meta">
+                      <time dateTime={video.publishedAt}>{dateLabel}</time>
+                    </span>
+                  )}
+                  <span className="md-vid__title" title={video.title}>{video.title}</span>
+                </button>
+                {video.link && <MoreLink href={video.link} label={text.seeMore} />}
+              </li>
+            );
+          })}
+        </ul>
+      ))}
       {expanded && remaining > 0 && (
         <button type="button" className="md-btn md-btn--ghost md-grid__more" onClick={() => {
           nextFocus.current = listed.length;
