@@ -1,5 +1,5 @@
 /**
- * CRM khách hàng (Quản trị → Khách hàng → Khách hàng & hợp đồng). Dùng chung cho API và giao diện.
+ * CRM khách hàng (Quản trị → Khách hàng → Hồ sơ khách hàng). Dùng chung cho API và giao diện.
  * Mỗi khách hàng: thông tin liên hệ + sản phẩm/dịch vụ đã mua (thời hạn từng sản phẩm) + hợp đồng (file riêng tư) + nhật ký chăm sóc.
  * Dữ liệu NỘI BỘ ở bảng crm_customers (lib/crm-db.ts), không nằm trong nội dung website công khai.
  */
@@ -77,6 +77,8 @@ export type CrmItem = {
   /** Khách đã ngừng dùng / không gia hạn */
   stopped: boolean;
   note: string;
+  /** Mốc nhắc gia hạn đã gửi email: "<ngày hết hạn>|<số ngày>" ('' = chưa nhắc). Đổi ngày hết hạn (gia hạn) → tính lại từ đầu. */
+  reminded: string;
 };
 
 export type CrmContract = {
@@ -116,6 +118,8 @@ export type CrmInput = {
   /** Khách biết DANAVA qua đâu */
   source: string;
   note: string;
+  /** Không tự gửi email nhắc gia hạn cho khách này */
+  noRemind: boolean;
   items: CrmItem[];
   contracts: CrmContract[];
   notes: CrmNote[];
@@ -126,11 +130,12 @@ export type CrmCustomer = CrmInput & { id: string; createdAt: number; updatedAt:
 export const CRM_ID = /^crm_[a-f0-9]{16}$/;
 const SUB_ID = /^[a-z]{1,3}_[a-z0-9]{6,20}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const REMINDED = /^\d{4}-\d{2}-\d{2}\|\d{1,3}$/;
 const LIMITS = { name: 160, contact: 120, phone: 40, email: 160, address: 300, taxCode: 20, owner: 80, source: 80, note: 2000 } as const;
 
 export const newSubId = (prefix: 'it' | 'hd' | 'nt') => `${prefix}_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36).slice(-4)}`;
-export const emptyCustomer = (): CrmInput => ({ kind: 'company', name: '', contact: '', phone: '', email: '', address: '', taxCode: '', owner: '', source: '', note: '', items: [], contracts: [], notes: [] });
-export const emptyItem = (): CrmItem => ({ id: newSubId('it'), name: '', plan: '', contractId: '', price: 0, cycle: 'year', start: today(), end: '', stopped: false, note: '' });
+export const emptyCustomer = (): CrmInput => ({ kind: 'company', name: '', contact: '', phone: '', email: '', address: '', taxCode: '', owner: '', source: '', note: '', noRemind: false, items: [], contracts: [], notes: [] });
+export const emptyItem = (): CrmItem => ({ id: newSubId('it'), name: '', plan: '', contractId: '', price: 0, cycle: 'year', start: today(), end: '', stopped: false, note: '', reminded: '' });
 export const emptyContract = (): CrmContract => ({ id: newSubId('hd'), number: '', title: '', status: 'signed', signed: today(), start: today(), end: '', value: 0, paid: 0, link: '', files: [], note: '' });
 
 /** Hôm nay theo giờ Việt Nam (YYYY-MM-DD). */
@@ -239,7 +244,7 @@ export function cleanCustomer(v: unknown): CrmInput | string {
   const out: CrmInput = {
     kind: o.kind === 'person' ? 'person' : 'company',
     name: s('name'), contact: s('contact'), phone: s('phone'), email: s('email').toLowerCase(), address: s('address'), taxCode: s('taxCode'),
-    owner: s('owner'), source: s('source'), note: s('note'), items: [], contracts: [], notes: []
+    owner: s('owner'), source: s('source'), note: s('note'), noRemind: o.noRemind === true, items: [], contracts: [], notes: []
   };
   if (!out.name) return 'Nhập tên khách hàng.';
   if (out.phone && !/^[+()\d\s.-]{8,20}$/.test(out.phone)) return 'Số điện thoại chưa đúng.';
@@ -275,7 +280,8 @@ export function cleanCustomer(v: unknown): CrmInput | string {
       id: uniqueId(x.id, seen, 'it'), name: text(x.name, 120), plan: text(x.plan, 160),
       contractId: typeof x.contractId === 'string' && contractIds.has(x.contractId) ? x.contractId : '',
       price: money(x.price), cycle: typeof x.cycle === 'string' && x.cycle in CRM_CYCLE ? (x.cycle as CrmCycle) : 'year',
-      start: day(x.start), end: day(x.end), stopped: x.stopped === true, note: text(x.note, 1000)
+      start: day(x.start), end: day(x.end), stopped: x.stopped === true, note: text(x.note, 1000),
+      reminded: typeof x.reminded === 'string' && REMINDED.test(x.reminded) ? x.reminded : ''
     };
     if (!it.name) return 'Nhập tên sản phẩm / dịch vụ.';
     if (it.start && it.end && it.end < it.start) return `${it.name}: ngày hết hạn trước ngày bắt đầu.`;
@@ -316,4 +322,48 @@ export function leadNote(lead: { service?: string; businessType?: string; source
     .filter(Boolean).join(' · ');
   const msg = lead.message.trim();
   return `${head}\n${msg.length > 1700 ? msg.slice(0, 1700) + '…' : msg}`;
+}
+
+/* ================================================================ Nhắc gia hạn qua email */
+/** Nhắc trước ngày hết hạn bao nhiêu ngày. Mỗi mốc gửi một lần cho mỗi ngày hết hạn. */
+export const REMIND_DAYS = [30, 7, 1] as const;
+export const SYSTEM_AUTHOR = 'Hệ thống (nhắc gia hạn)';
+
+/**
+ * Mốc nhắc cần gửi bây giờ cho một sản phẩm (30 / 7 / 1), hoặc null.
+ * Lấy mốc gấp nhất đã tới: máy chủ nghỉ vài ngày rồi chạy lại cũng không gửi dồn nhiều email cho một sản phẩm.
+ * Đã hết hạn (quá ngày) thì không tự nhắc nữa — nhân viên gửi tay nếu cần.
+ */
+export function remindStage(x: CrmItem, now = Date.now()): number | null {
+  if (x.stopped || !x.end) return null;
+  const d = daysTo(x.end, now);
+  if (d === null || d < 0) return null;
+  const reached = REMIND_DAYS.filter(t => d <= t);
+  if (!reached.length) return null;
+  const stage = Math.min(...reached);
+  const [end, sent] = x.reminded.split('|');
+  if (end === x.end && Number(sent) <= stage) return null;
+  return stage;
+}
+
+/** Mốc gấp nhất đã tới (để đánh dấu khi gửi tay), null nếu còn xa hơn mốc đầu tiên. */
+export function currentStage(x: CrmItem, now = Date.now()): number | null {
+  const d = daysTo(x.end, now);
+  if (d === null) return null;
+  const reached = REMIND_DAYS.filter(t => d <= t);
+  return reached.length ? Math.min(...reached) : null;
+}
+
+/** "Đã gửi email nhắc (mốc 7 ngày)" cho sản phẩm, '' nếu chưa nhắc cho ngày hết hạn hiện tại. */
+export function remindedText(x: CrmItem): string {
+  const [end, stage] = x.reminded.split('|');
+  return end && end === x.end ? `Đã gửi email nhắc (mốc ${stage} ngày)` : '';
+}
+
+/** Những khách sẽ được gửi ở lần chạy tự động tới. */
+export function dueReminders(list: CrmCustomer[], now = Date.now()) {
+  return list
+    .filter(c => !c.noRemind)
+    .map(c => ({ customer: c, items: c.items.filter(i => remindStage(i, now) !== null) }))
+    .filter(v => v.items.length);
 }

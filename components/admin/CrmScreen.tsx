@@ -1,18 +1,19 @@
 'use client';
 /**
- * Khách hàng → Khách hàng & hợp đồng (CRM). Hai trang trong cùng một mục:
+ * Khách hàng → Hồ sơ khách hàng (CRM). Hai trang trong cùng một mục:
  *  - Danh sách (/admin/crm/): ai đang dùng gì, hạn gần nhất, hợp đồng, người phụ trách; lọc nhanh sắp hết hạn / đã hết hạn.
  *  - Chi tiết (/admin/crm/?id=…): thông tin liên hệ, sản phẩm đã mua và thời hạn từng sản phẩm (gia hạn một chạm),
  *    hợp đồng (số, hiệu lực, giá trị, đã thu, file đính kèm riêng tư) và nhật ký chăm sóc.
  * Dữ liệu ở API /api/admin/crm/ (bảng crm_customers). Xem cần quyền leads.read, sửa cần leads.write.
  */
-import { ArrowLeft, CalendarPlus, Download, ExternalLink, FileSignature, Mail, MapPin, Package, Pencil, Phone, Plus, RotateCcw, Send, Trash2, Upload, UserRound, X } from 'lucide-react';
+import { ArrowLeft, BellRing, CalendarPlus, Download, ExternalLink, FileSignature, Mail, MapPin, Package, Pencil, Phone, Plus, RotateCcw, Send, Trash2, Upload, UserRound, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  CRM_CONTRACT_STATUS, CRM_CYCLE, CRM_ITEM_STATE, CRM_KIND, CRM_PRODUCT_HINTS, CRM_SOON_DAYS, CRM_STATE, addMonths, dueText, emptyContract, emptyCustomer, emptyItem, formatVnd, itemState, newSubId, renewEnd, summarize, today,
+  CRM_CONTRACT_STATUS, CRM_CYCLE, CRM_ITEM_STATE, CRM_KIND, CRM_PRODUCT_HINTS, CRM_SOON_DAYS, CRM_STATE, REMIND_DAYS, addMonths, currentStage, dueReminders, dueText, remindedText, emptyContract, emptyCustomer, emptyItem, formatVnd, itemState, newSubId, renewEnd, summarize, today,
   type CrmContract, type CrmContractStatus, type CrmCustomer, type CrmCycle, type CrmFile, type CrmInput, type CrmItem, type CrmKind, type CrmState
 } from '@/lib/crm';
 import { LADI_FILE_ACCEPT, LADI_FILE_MAX, LADI_FILES_PER_DOC } from '@/lib/ladi-sites';
+import { composeReminder } from '@/lib/crm-remind';
 import { csrfToken, timeAgo } from '../adminData';
 import { ActionMenu, Button, Card, DataTable, Modal, PageHeader, StatusBadge, ask, type Column } from './kit';
 import { Empty, ErrorBox, Loading, SearchBar, matches, useAdminUser, useCan, usePaged, useQueryParam } from './ui';
@@ -77,6 +78,8 @@ function CrmList({ items, error, reload, onOpen, onChanged }: { items: CrmCustom
   const [product, setProduct] = useState('');
   const [sort, setSort] = useState<Sort>('due');
   const [adding, setAdding] = useState(false);
+  const [remind, setRemind] = useState(false);
+  const due = useMemo(() => dueReminders(items || []), [items]);
 
   const rows: Row[] = useMemo(() => (items || []).map(c => ({ ...c, sum: summarize(c) })), [items]);
   const counts = useMemo(() => rows.reduce((n, r) => ({ ...n, [r.sum.state]: (n[r.sum.state] || 0) + 1 }), {} as Record<string, number>), [rows]);
@@ -143,7 +146,10 @@ function CrmList({ items, error, reload, onOpen, onChanged }: { items: CrmCustom
             {stat('none', 'chưa có sản phẩm', counts.none || 0)}
             {(counts.stopped || 0) > 0 && stat('stopped', 'ngừng sử dụng', counts.stopped || 0)}
           </div>
-          {canWrite && <div className="ldp-top__actions"><Button variant="primary" onClick={() => setAdding(true)}><Plus size={16} /> Thêm khách hàng</Button></div>}
+          <div className="ldp-top__actions">
+            <Button onClick={() => setRemind(true)}><BellRing size={16} /> Nhắc gia hạn{due.length > 0 && <span className="crm-count">{due.length}</span>}</Button>
+            {canWrite && <Button variant="primary" onClick={() => setAdding(true)}><Plus size={16} /> Thêm khách hàng</Button>}
+          </div>
           </div>
           <SearchBar value={search} onChange={setSearch} placeholder="Tìm tên, số điện thoại, email, mã số thuế, sản phẩm, số hợp đồng…">
             <select aria-label="Người phụ trách" value={owner} onChange={e => setOwner(e.target.value)}>
@@ -167,6 +173,7 @@ function CrmList({ items, error, reload, onOpen, onChanged }: { items: CrmCustom
           {pager}
         </>
       )}
+      {remind && <RemindPanel due={due} canWrite={canWrite} onClose={() => setRemind(false)} onOpen={id => { setRemind(false); onOpen(id); }} onDone={reload} />}
       {adding && <CustomerForm title="Thêm khách hàng" value={emptyCustomer()} owners={owners} onClose={() => setAdding(false)}
         onSave={async v => { const r = await call<{ item: CrmCustomer }>('POST', { item: v }); onChanged(r.item); setAdding(false); onOpen(r.item.id); }} />}
     </div>
@@ -183,6 +190,7 @@ function CrmDetail({ id, all, onBack, onChanged }: { id: string; all: CrmCustome
   const [editInfo, setEditInfo] = useState(false);
   const [item, setItem] = useState<CrmItem | null>(null);
   const [contract, setContract] = useState<CrmContract | null>(null);
+  const [mailing, setMailing] = useState(false);
 
   const load = useCallback(() => {
     setError('');
@@ -270,7 +278,10 @@ function CrmDetail({ id, all, onBack, onChanged }: { id: string; all: CrmCustome
       <div className="crm-layout">
         <div className="crm-main">
           <Card title="Sản phẩm & dịch vụ đã mua" description="Mỗi dòng là một sản phẩm khách đang hoặc đã dùng, kèm ngày hết hạn."
-            actions={canWrite && <Button size="sm" variant="primary" onClick={() => setItem(emptyItem())} disabled={busy}><Plus size={15} /> Thêm sản phẩm</Button>}>
+            actions={canWrite && <>
+              {cur.items.some(i => i.end && !i.stopped) && <Button size="sm" onClick={() => setMailing(true)} disabled={busy}><Mail size={15} /> Gửi email nhắc</Button>}
+              <Button size="sm" variant="primary" onClick={() => setItem(emptyItem())} disabled={busy}><Plus size={15} /> Thêm sản phẩm</Button>
+            </>}>
             {!items.length ? <p className="crm-empty"><Package size={18} aria-hidden="true" /> Chưa ghi sản phẩm nào cho khách này.</p> : (
               <ul className="crm-items">
                 {items.map(x => {
@@ -284,6 +295,7 @@ function CrmDetail({ id, all, onBack, onChanged }: { id: string; all: CrmCustome
                           {[x.price > 0 && `${formatVnd(x.price)}${CRM_CYCLE[x.cycle].short}`, x.cycle === 'once' ? CRM_CYCLE.once.label : '', k && `HĐ ${k.number || k.title}`].filter(Boolean).join(' · ')}
                         </small>
                         {x.note && <small className="crm-item__note">{x.note}</small>}
+                        {remindedText(x) && <small className="crm-item__mail"><Mail size={12} aria-hidden="true" /> {remindedText(x)}</small>}
                       </div>
                       <div className="crm-item__time">
                         <span>{x.start ? vnDate(x.start) : '…'} → <b>{x.end ? vnDate(x.end) : 'không thời hạn'}</b></span>
@@ -366,7 +378,8 @@ function CrmDetail({ id, all, onBack, onChanged }: { id: string; all: CrmCustome
             <dl className="crm-dl">
               {cur.contact && <div><dt><UserRound size={14} aria-hidden="true" /> Người liên hệ</dt><dd>{cur.contact}</dd></div>}
               <div><dt><Phone size={14} aria-hidden="true" /> Điện thoại</dt><dd>{cur.phone ? <a href={`tel:${cur.phone.replace(/[^\d+]/g, '')}`}>{cur.phone}</a> : '—'}</dd></div>
-              <div><dt><Mail size={14} aria-hidden="true" /> Email</dt><dd>{cur.email ? <a href={`mailto:${cur.email}`}>{cur.email}</a> : '—'}</dd></div>
+              <div><dt><Mail size={14} aria-hidden="true" /> Email</dt><dd>{cur.email ? <a href={`mailto:${cur.email}`}>{cur.email}</a> : '—'}
+                {cur.noRemind ? <small className="crm-hint">Đã tắt email nhắc gia hạn tự động</small> : !cur.email && cur.items.some(i => i.end && !i.stopped) ? <small className="crm-hint crm-hint--warn">Thêm email để khách được nhắc gia hạn tự động</small> : null}</dd></div>
               {cur.address && <div><dt><MapPin size={14} aria-hidden="true" /> Địa chỉ</dt><dd>{cur.address}</dd></div>}
               {cur.taxCode && <div><dt>Mã số thuế</dt><dd>{cur.taxCode}</dd></div>}
               <div><dt>Người phụ trách</dt><dd>{cur.owner || '—'}</dd></div>
@@ -386,6 +399,8 @@ function CrmDetail({ id, all, onBack, onChanged }: { id: string; all: CrmCustome
           const exists = base.items.some(i => i.id === v.id);
           return saveFrom({ ...base, items: exists ? base.items.map(i => (i.id === v.id ? v : i)) : [...base.items, v] }, exists ? `Đã lưu ${v.name}.` : `Đã thêm ${v.name}.`, () => setItem(null));
         }} />}
+      {mailing && <SendReminder customer={cur} onClose={() => setMailing(false)} onSent={(c, text) => { setCur(c); onChanged(c); setMsg({ text }); setMailing(false); }}
+        onFailed={c => { if (c) { setCur(c); onChanged(c); } }} />}
       {contract && <ContractForm value={contract} isNew={!cur.contracts.some(k => k.id === contract.id)} items={cur.items} onClose={() => setContract(null)}
         onSave={(v, linkIds) => {
           const exists = base.contracts.some(k => k.id === v.id);
@@ -496,6 +511,7 @@ function CustomerForm({ title, value, owners, onClose, onSave }: { title: string
         <datalist id="crm-sources">{['Website', 'Giới thiệu', 'Facebook', 'Zalo', 'Google', 'Sự kiện', 'Khách cũ'].map(o => <option key={o} value={o} />)}</datalist>
       </Field>
       <Field label="Ghi chú" wide><textarea rows={3} value={v.note} maxLength={2000} onChange={e => set({ note: e.target.value })} /></Field>
+      <label className="crm-check ldp-field--wide"><input type="checkbox" checked={v.noRemind} onChange={e => set({ noRemind: e.target.checked })} /> Không tự gửi email nhắc gia hạn cho khách này</label>
     </FormModal>
   );
 }
@@ -637,6 +653,156 @@ function FileDrop({ files, onChange }: { files: CrmFile[]; onChange: (f: CrmFile
         </ul>
       )}
     </div>
+  );
+}
+
+/* ================================================================ Nhắc gia hạn qua email */
+type RemindInfo = { ready: boolean; from: string; replyTo: string; bcc: boolean; days: number[]; lastRun: { at: number; by: string; summary: { sent: number; failed: number; noEmail: number; errors?: string[] } } | null };
+type RunResult = { sent: { name: string; email: string; items: string[] }[]; failed: { name: string; error: string }[]; noEmail: string[] };
+
+async function remindCall<T>(method: string, body?: unknown): Promise<T> {
+  const r = await fetch(API + 'remind/', {
+    method, cache: 'no-store',
+    headers: method === 'GET' ? {} : { 'Content-Type': 'application/json', 'x-csrf-token': await csrfToken() },
+    body: body === undefined ? undefined : JSON.stringify(body)
+  });
+  const out = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(out.error || 'Không kết nối được máy chủ.') as Error & { data?: unknown }; e.data = out; throw e; }
+  return out as T;
+}
+
+/** Ô "Nhắc gia hạn" ở trang danh sách: trạng thái hộp thư gửi, lần chạy gần nhất, khách sẽ được nhắc, gửi ngay, gửi thử. */
+function RemindPanel({ due, canWrite, onClose, onOpen, onDone }: { due: ReturnType<typeof dueReminders>; canWrite: boolean; onClose: () => void; onOpen: (id: string) => void; onDone: () => void }) {
+  const user = useAdminUser();
+  const [info, setInfo] = useState<RemindInfo | null>(null);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState('');
+  const [result, setResult] = useState<RunResult | null>(null);
+  const [testTo, setTestTo] = useState('');
+  const [testMsg, setTestMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  useEffect(() => { remindCall<RemindInfo>('GET').then(setInfo).catch(e => setErr(e.message)); }, []);
+  const withEmail = due.filter(d => d.customer.email);
+  const noEmail = due.filter(d => !d.customer.email);
+
+  async function run() {
+    if (!(await ask(`Gửi email nhắc gia hạn cho ${withEmail.length} khách ngay bây giờ?`, { body: 'Mỗi mốc nhắc chỉ gửi một lần, nên hệ thống sẽ không gửi lại cho những khách này ở lần chạy tự động hôm nay.', confirmLabel: 'Gửi ngay' }))) return;
+    setBusy('run'); setErr('');
+    try { setResult(await remindCall<RunResult>('POST', { action: 'run' })); onDone(); remindCall<RemindInfo>('GET').then(setInfo).catch(() => {}); }
+    catch (e) { setErr((e as Error).message); }
+    finally { setBusy(''); }
+  }
+  async function test() {
+    setBusy('test'); setTestMsg(null);
+    try { await remindCall('POST', { action: 'test', to: testTo.trim() }); setTestMsg({ ok: true, text: `Đã gửi email thử tới ${testTo.trim()}. Kiểm tra hộp thư (cả mục Spam).` }); }
+    catch (e) { setTestMsg({ ok: false, text: (e as Error).message }); }
+    finally { setBusy(''); }
+  }
+
+  return (
+    <Modal open onOpenChange={o => { if (!o && !busy) onClose(); }} title="Nhắc gia hạn qua email" size="lg"
+      description={`Hệ thống tự gửi email cho khách trước ngày hết hạn ${REMIND_DAYS.join(', ')} ngày (mỗi mốc một lần, gộp các sản phẩm của cùng một khách). Gia hạn xong thì các mốc tính lại từ đầu. Mỗi lần gửi được ghi vào nhật ký chăm sóc của khách.`}
+      footer={<Button onClick={onClose} disabled={!!busy}>Đóng</Button>}>
+      <div className="crm-remind">
+        {!info ? (err ? <p className="crm-form-err" role="alert">{err}</p> : <Loading />) : (
+          <>
+            <section className={`crm-remind__status${info.ready ? '' : ' is-off'}`}>
+              {info.ready ? <>
+                <b>Hộp thư gửi: {info.from}</b>
+                <span>{[info.replyTo && `Khách trả lời về ${info.replyTo}`, info.bcc && 'Có gửi bản sao ẩn cho nhân viên'].filter(Boolean).join(' · ') || 'Khách trả lời sẽ về chính hộp thư gửi.'}</span>
+                <span>{info.lastRun ? `Lần chạy gần nhất: ${new Date(info.lastRun.at).toLocaleString('vi-VN')} · ${info.lastRun.by} · đã gửi ${info.lastRun.summary.sent}${info.lastRun.summary.failed ? `, lỗi ${info.lastRun.summary.failed}` : ''}` : 'Chưa chạy lần nào.'}</span>
+                {!!info.lastRun?.summary.errors?.length && <span className="crm-form-err">Lỗi gần nhất: {info.lastRun.summary.errors[0]}</span>}
+              </> : <>
+                <b>Chưa cài hộp thư gửi email</b>
+                <span>Tạo một hộp thư tên miền trong cPanel (ví dụ cskh@danava.com.vn), rồi thêm vào cPanel → Setup Node.js App các biến <code>DANAVA_SMTP_HOST</code>, <code>DANAVA_SMTP_PORT</code> (465), <code>DANAVA_SMTP_USER</code>, <code>DANAVA_SMTP_PASS</code> và bấm RESTART. Hướng dẫn đầy đủ: docs/BAN-GIAO.md mục 5.</span>
+              </>}
+            </section>
+
+            <section>
+              <h4 className="crm-remind__h">Sẽ được nhắc ở lần chạy tới ({withEmail.length} khách)</h4>
+              {!due.length ? <p className="crm-empty">Hiện chưa có khách nào tới mốc nhắc.</p> : (
+                <ul className="crm-remind__list">
+                  {due.map(d => (
+                    <li key={d.customer.id}>
+                      <button type="button" className="crm-link" onClick={() => onOpen(d.customer.id)}>{d.customer.name}</button>
+                      <small>{d.customer.email || <span className="crm-hint--warn">Chưa có email: không gửi được</span>}</small>
+                      <span>{d.items.map(i => `${i.name} · ${dueText(i.end)}`).join(' · ')}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {noEmail.length > 0 && <p className="crm-hint crm-hint--warn">{noEmail.length} khách chưa có email. Mở khách → Sửa thông tin để thêm email.</p>}
+            </section>
+
+            {result && (
+              <section className="crm-remind__result" role="status">
+                <b>Đã gửi {result.sent.length} email{result.failed.length ? `, lỗi ${result.failed.length}` : ''}.</b>
+                {result.failed.map(f => <span key={f.name} className="crm-form-err">{f.name}: {f.error}</span>)}
+              </section>
+            )}
+
+            {canWrite && info.ready && (
+              <section className="crm-remind__actions">
+                <Button variant="primary" onClick={run} loading={busy === 'run'} disabled={!withEmail.length || !!busy}><Send size={15} /> Gửi ngay cho {withEmail.length} khách</Button>
+                <form className="crm-remind__test" onSubmit={e => { e.preventDefault(); if (testTo.trim()) test(); }}>
+                  <input type="email" value={testTo} placeholder={`Email nhận thử, ví dụ ${user.name ? 'email của bạn' : 'ban@danava.vn'}`} aria-label="Email nhận thử" onChange={e => setTestTo(e.target.value)} />
+                  <Button type="submit" loading={busy === 'test'} disabled={!testTo.trim() || !!busy}>Gửi thử</Button>
+                </form>
+                {testMsg && <p className={testMsg.ok ? 'crm-hint' : 'crm-form-err'} role="status">{testMsg.text}</p>}
+              </section>
+            )}
+          </>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
+/** Gửi tay email nhắc cho một khách: chọn sản phẩm, xem trước nội dung rồi gửi. */
+function SendReminder({ customer, onClose, onSent, onFailed }: { customer: CrmCustomer; onClose: () => void; onSent: (c: CrmCustomer, text: string) => void; onFailed: (c?: CrmCustomer) => void }) {
+  const candidates = customer.items.filter(i => i.end && !i.stopped).sort((a, b) => a.end.localeCompare(b.end));
+  const [picked, setPicked] = useState<string[]>(() => {
+    const near = candidates.filter(i => currentStage(i) !== null).map(i => i.id);
+    return near.length ? near : candidates.slice(0, 1).map(i => i.id);
+  });
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const chosen = candidates.filter(i => picked.includes(i.id));
+  const mail = chosen.length ? composeReminder(customer, chosen) : null;
+  async function send() {
+    setBusy(true); setErr('');
+    try {
+      const r = await remindCall<{ item: CrmCustomer }>('POST', { action: 'send', id: customer.id, items: picked });
+      onSent(r.item, `Đã gửi email nhắc gia hạn tới ${customer.email}.`);
+    } catch (e) {
+      setErr((e as Error).message);
+      onFailed((e as Error & { data?: { item?: CrmCustomer } }).data?.item);
+    } finally { setBusy(false); }
+  }
+  return (
+    <Modal open onOpenChange={o => { if (!o && !busy) onClose(); }} title="Gửi email nhắc gia hạn" size="lg"
+      description={customer.email ? `Gửi tới ${customer.email}. Nội dung bên dưới là đúng những gì khách nhận được.` : undefined}
+      footer={<>{err && <span className="crm-form-err" role="alert">{err}</span>}<Button onClick={onClose} disabled={busy}>Huỷ</Button>
+        <Button variant="primary" onClick={send} loading={busy} disabled={!customer.email || !chosen.length}><Send size={15} /> Gửi email</Button></>}>
+      {!customer.email ? <p className="crm-form-err">Khách chưa có email. Đóng hộp thoại này, bấm “Sửa thông tin” để thêm email.</p> : (
+        <div className="crm-remind">
+          <fieldset className="crm-links">
+            <legend>Nhắc cho sản phẩm</legend>
+            {candidates.map(i => (
+              <label key={i.id} className="crm-check">
+                <input type="checkbox" checked={picked.includes(i.id)} onChange={e => setPicked(p => (e.target.checked ? [...p, i.id] : p.filter(x => x !== i.id)))} />
+                {i.name}{i.plan ? ` (${i.plan})` : ''} · {dueText(i.end)}{remindedText(i) ? ` · ${remindedText(i).toLowerCase()}` : ''}
+              </label>
+            ))}
+          </fieldset>
+          {mail && (
+            <div className="crm-mail-preview">
+              <p><span>Tiêu đề</span><b>{mail.subject}</b></p>
+              <pre>{mail.text}</pre>
+            </div>
+          )}
+        </div>
+      )}
+    </Modal>
   );
 }
 

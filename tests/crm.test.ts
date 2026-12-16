@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addMonths, cleanCustomer, daysTo, dueText, emptyItem, itemState, renewEnd, stampNotes, summarize, today, type CrmItem } from '../lib/crm.ts';
+import { addMonths, cleanCustomer, daysTo, dueText, emptyCustomer, emptyItem, itemState, renewEnd, stampNotes, summarize, today, type CrmItem } from '../lib/crm.ts';
 
 // 16/12/2026 10:00 giờ Việt Nam
 const NOW = Date.parse('2026-12-16T10:00:00+07:00');
@@ -111,4 +111,37 @@ test('khách gửi form: so khớp số điện thoại mọi kiểu viết, ghi
   const n = leadNote({ service: 'DANAVA Studio', source: '/giai-phap/danava-studio/', message: 'Tôi cần báo giá ' + 'x'.repeat(3000) });
   assert.match(n, /^Khách gửi yêu cầu trên website · Dịch vụ: DANAVA Studio · Trang: \/giai-phap\/danava-studio\/\nTôi cần báo giá/);
   assert.ok(n.length < 2000 && n.endsWith('…'));
+});
+
+test('nhắc gia hạn: mốc 30 / 7 / 1 ngày, mỗi mốc một lần, gia hạn xong tính lại', async () => {
+  const { remindStage, dueReminders } = await import('../lib/crm.ts');
+  const at = (end: string, reminded = '') => item({ end, reminded });
+  assert.equal(remindStage(at('2027-02-20'), NOW), null, 'còn 65 ngày: chưa nhắc');
+  assert.equal(remindStage(at('2027-01-15'), NOW), 30);
+  assert.equal(remindStage(at('2027-01-15', '2027-01-15|30'), NOW), null, 'đã nhắc mốc 30');
+  assert.equal(remindStage(at('2026-12-21', '2026-12-21|30'), NOW), 7, 'tới mốc 7');
+  assert.equal(remindStage(at('2026-12-20'), NOW), 7, 'chạy trễ: chỉ gửi mốc gấp nhất, không gửi dồn');
+  assert.equal(remindStage(at('2026-12-17', '2026-12-17|7'), NOW), 1);
+  assert.equal(remindStage(at('2026-12-16', '2026-12-16|1'), NOW), null);
+  assert.equal(remindStage(at('2026-12-15'), NOW), null, 'đã quá hạn: không tự nhắc');
+  assert.equal(remindStage(at('2027-01-10', '2026-01-10|1'), NOW), 30, 'đã gia hạn (ngày hết hạn đổi) → tính lại');
+  assert.equal(remindStage(item({ end: '2027-01-10', stopped: true }), NOW), null);
+  const c = (p: object) => ({ ...emptyCustomer(), id: 'crm_0000000000000001', createdAt: 0, updatedAt: 0, updatedBy: '', name: 'A', email: 'a@b.vn', ...p });
+  const list = [c({ items: [at('2027-01-10')] }), c({ noRemind: true, items: [at('2027-01-10')] }), c({ items: [at('2027-06-10')] })];
+  assert.equal(dueReminders(list as never, NOW).length, 1, 'bỏ khách tắt nhắc và khách còn xa hạn');
+});
+
+test('email nhắc gia hạn: tiêu đề, ngày, phí gia hạn, liên hệ chính thức, chống chèn HTML', async () => {
+  const { composeReminder } = await import('../lib/crm-remind.ts');
+  const m = composeReminder({ name: 'Công ty <b>ABC</b>', email: 'a@b.vn', kind: 'company', owner: 'Hưng' },
+    [item({ name: 'Tên miền', plan: 'abc.vn', price: 450000, cycle: 'year', end: '2026-12-23' })], NOW);
+  assert.equal(m.subject, '[DANAVA] Nhắc gia hạn: Tên miền (abc.vn) hết hạn ngày 23/12/2026');
+  assert.match(m.text, /Kính gửi Quý khách Công ty <b>ABC<\/b>,/);
+  assert.match(m.text, /hết hạn ngày 23\/12\/2026 \(còn 7 ngày\)\. Phí gia hạn: 450\.000 đ\/năm\./);
+  assert.match(m.text, /Người phụ trách: Hưng/);
+  assert.match(m.text, /Hotline: 0935 91 76 77/);
+  assert.ok(!m.html.includes('<b>ABC</b>') && m.html.includes('&lt;b&gt;ABC&lt;/b&gt;'));
+  const two = composeReminder({ name: 'B', email: 'b@b.vn', kind: 'person', owner: '' }, [item({ end: '2026-12-10' }), item({ name: 'Hosting', end: '2026-12-01' })], NOW);
+  assert.equal(two.subject, '[DANAVA] Nhắc gia hạn: 2 dịch vụ đã hết hạn');
+  assert.match(two.text, /đã hết hạn từ ngày 10\/12\/2026/);
 });

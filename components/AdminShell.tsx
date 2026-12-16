@@ -354,7 +354,7 @@ function Sidebar({ groups, active, mini, counts, onNavigate, onToggle, inDrawer 
                       {g.items.map(it => (
                         <li key={it.slug}>
                           <a href={link(it.slug)} onClick={click(it.slug)} className={`ax-side__link${it.slug === active ? ' is-active' : ''}`} aria-current={it.slug === active ? 'page' : undefined}>
-                            <span className="ax-side__label">{it.label}</span>
+                            <span className="ax-side__label" title={it.label}>{it.label}</span>
                             {!!counts[it.slug] && <span className="ax-side__count">{counts[it.slug]}</span>}
                           </a>
                         </li>

@@ -97,8 +97,25 @@ Nội dung chỉnh trong admin được lưu vào MySQL (bảng `content`) và *
 | `ANTHROPIC_API_KEY` | khóa API cho trợ lý ANNA (giao riêng; chỉ ở máy chủ). Thiếu thì ANNA báo chưa sẵn sàng |
 | `DANAVA_AI_MODEL` | tùy chọn, mặc định `claude-opus-5-5`. Đổi model phải hỏi thử lại vì chỉ nhận model hỗ trợ `effort` |
 | `DANAVA_AI_DAILY_LIMIT` | tùy chọn, số câu hỏi ANNA tối đa mỗi ngày cho cả website, mặc định 500 |
+| `DANAVA_SMTP_HOST` | máy chủ gửi email của hộp thư tên miền, ví dụ `mail.danava.com.vn` (cPanel → *Email Accounts* → *Connect Devices* → *Outgoing Server*) |
+| `DANAVA_SMTP_PORT` | `465` (SSL). Dùng `587` nếu hosting yêu cầu STARTTLS |
+| `DANAVA_SMTP_USER` | địa chỉ hộp thư gửi, ví dụ `cskh@danava.com.vn` |
+| `DANAVA_SMTP_PASS` | mật khẩu hộp thư gửi (giao riêng; chỉ ở máy chủ) |
+| `DANAVA_SMTP_FROM` | tùy chọn, tên hiển thị, ví dụ `DANAVA Solutions <cskh@danava.com.vn>` |
+| `DANAVA_SMTP_REPLY_TO` | tùy chọn, khách bấm *Trả lời* thì thư về địa chỉ này |
+| `DANAVA_REMIND_BCC` | tùy chọn, gửi kèm bản sao ẩn email nhắc gia hạn cho nhân viên theo dõi |
+| `DANAVA_CRON_SECRET` | khoá ngẫu nhiên ≥ 24 ký tự cho cron nhắc gia hạn (xem bên dưới) |
 
 Sau khi sửa biến: bấm **SAVE** rồi **RESTART**.
+
+**Nhắc gia hạn qua email (CRM)**: tạo hộp thư tên miền trong cPanel → *Email Accounts* (ví dụ `cskh@danava.com.vn`), điền các biến `DANAVA_SMTP_*` ở trên rồi RESTART. Vào Quản trị → Khách hàng → Hồ sơ khách hàng → **Nhắc gia hạn** → *Gửi thử* tới email của bạn để kiểm tra. Hệ thống gửi cho khách trước ngày hết hạn 30, 7 và 1 ngày, mỗi mốc một lần.
+Để gửi đúng giờ mỗi sáng, thêm cPanel → *Cron Jobs*, thời gian `0 8 * * *` (8 giờ sáng theo giờ máy chủ), lệnh:
+
+```bash
+curl -s -H "x-cron-key: <DANAVA_CRON_SECRET>" https://danava.com.vn/api/cron/crm-remind/ >/dev/null 2>&1
+```
+
+Chưa cài cron thì hệ thống vẫn tự gửi vào lần đầu có người mở trang quản trị sau 8 giờ sáng mỗi ngày.
 
 **Đổi mật khẩu admin**: trên máy có mã nguồn, chạy `npm run admin:password`, gõ mật khẩu mới (≥ 12 ký tự), bấm Enter rồi bấm `Ctrl+D` (Windows: `Ctrl+Z` rồi Enter). Chép chuỗi in ra vào `DANAVA_ADMIN_PASSWORD_HASH`, rồi RESTART.
 
@@ -108,7 +125,7 @@ Sau khi sửa biến: bấm **SAVE** rồi **RESTART**.
 
 ## 6. Database
 
-Website tự tạo 5 bảng khi chạy lần đầu, và tự nhập nội dung mặc định nếu bảng `content` trống:
+Website tự tạo các bảng khi chạy lần đầu (CRM khách hàng nằm ở bảng `crm_customers`), và tự nhập nội dung mặc định nếu bảng `content` trống:
 
 | Bảng | Nội dung |
 |---|---|

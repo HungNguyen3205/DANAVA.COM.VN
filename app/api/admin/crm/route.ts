@@ -4,9 +4,10 @@ import { logAction } from '@/lib/database';
 import { CRM_ID, cleanCustomer, crmFileIds, stampNotes, summarize } from '@/lib/crm';
 import { addCustomer, deleteCustomer, getCustomer, listCustomers, updateCustomer } from '@/lib/crm-db';
 import { removeLadiFiles } from '@/lib/ladi-files';
+import { maybeAutoRun } from '@/lib/crm-remind-run';
 
 /**
- * CRM khách hàng (Quản trị → Khách hàng → Khách hàng & hợp đồng). Dữ liệu nội bộ: không bao giờ lưu cache.
+ * CRM khách hàng (Quản trị → Khách hàng → Hồ sơ khách hàng). Dữ liệu nội bộ: không bao giờ lưu cache.
  * GET                         → { items }
  * GET ?count=1                → { due } số khách có sản phẩm sắp hết hạn / đã hết hạn (số trên menu)
  * GET ?id=                    → { item }
@@ -26,6 +27,7 @@ export async function GET(req: Request) {
   if (user instanceof Response) return user;
   const q = new URL(req.url).searchParams;
   if (q.get('count')) {
+    maybeAutoRun(); // gửi nhắc gia hạn hôm nay nếu chưa chạy (chạy nền, không chờ)
     const items = await listCustomers().catch(() => []);
     return NextResponse.json({ due: items.filter(c => { const s = summarize(c).state; return s === 'soon' || s === 'expired'; }).length }, { headers: noStore });
   }
