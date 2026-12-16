@@ -201,3 +201,9 @@ html.has-modal { overflow: hidden; }
 @keyframes s-navsk-in { from { opacity: 0; } }
 @media (max-width: 760px) { .s-navsk__cards { grid-template-columns: 1fr; } .s-navsk__card:nth-child(n + 2) { display: none; } }
 @media (prefers-reduced-motion: reduce) { .s-sk, .s-navsk { animation: none; } }
+
+/* Tự dịch trang khi xem English / 日本語 (components/site/AutoTranslate.tsx) */
+.s-autotr { position: fixed; left: 50%; bottom: 20px; z-index: 60; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; background: #13244f; color: #fff; font-size: 14px; font-weight: 600; box-shadow: 0 8px 24px rgba(19, 36, 79, .25); }
+.s-autotr span { width: 14px; height: 14px; border: 2px solid rgba(255, 255, 255, .35); border-top-color: #f26b1d; border-radius: 50%; animation: s-autotr-spin .8s linear infinite; }
+@keyframes s-autotr-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .s-autotr span { animation: none; } }

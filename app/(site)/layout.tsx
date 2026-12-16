@@ -39,8 +39,9 @@ import './site-about.css';
 import '../profile-canvas.css';
 import { SiteFrame } from '@/components/site/SiteFrame';
 import { CmsOverlay } from '@/components/site/CmsOverlay';
+import { AutoTranslate } from '@/components/site/AutoTranslate';
 
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   // CmsOverlay chỉ hoạt động khi trang mở trong trình chỉnh sửa của admin (iframe + ?cms=1)
-  return <SiteFrame>{children}<CmsOverlay /></SiteFrame>;
+  return <SiteFrame>{children}<CmsOverlay /><AutoTranslate /></SiteFrame>;
 }

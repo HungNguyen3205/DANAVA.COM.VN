@@ -2,6 +2,7 @@ import {mkdirSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {initial,validateContent,siteView,type SiteData} from './content.ts';
 import {normalizeContent} from './content-defaults.ts';
+import {MAX_TRANSLATIONS,textHash,type ForeignLocale} from './i18n.ts';
 
 /*
  * Lớp lưu trữ dùng chung cho hai môi trường:
@@ -557,6 +558,35 @@ export async function writeContent(
     else await sql.run('INSERT INTO content(id, json, revision, published_revision, draft_json, draft_revision) VALUES(1, ?, ?, ?, NULL, ?)', [json, next, published, next]);
     await snapshot(sql, next, options?.kind || 'publish', json, actor, options?.note || '');
     return next;
+  });
+}
+
+/**
+ * Thêm bản dịch tự động vào bản ĐÃ XUẤT BẢN (lib/i18n-fill.ts: khách mở trang /en/, /ja/ còn câu chưa dịch).
+ * Không tạo phiên bản lịch sử và không tăng mã chỉnh sửa (admin đang soạn không bị báo xung đột); bản nháp giữ nguyên —
+ * khi xuất bản, lib/i18n-auto.ts giữ lại các bản dịch đang công khai mà bản nháp thiếu.
+ * Chỉ ghi bản dịch còn khớp câu tiếng Việt đang công khai (dấu câu); không ghi đè bản dịch còn đúng. Trả số bản dịch đã thêm.
+ */
+export async function addPublishedTranslations(loc: ForeignLocale, entries: Record<string, { t: string; h: string }>): Promise<number> {
+  const { readCms } = await import('./cms-paths.ts');
+  return (await db()).tx(async sql => {
+    const row = await readRow(sql, true);
+    if (!row) return 0;
+    const data = parseContent(row.json);
+    const map = { ...(data.i18n?.[loc] || {}) };
+    let added = 0;
+    for (const [key, tr] of Object.entries(entries)) {
+      if (Object.keys(map).length >= MAX_TRANSLATIONS && !map[key]) break;
+      if (textHash(readCms(data, key)) !== tr.h) continue; // câu tiếng Việt vừa đổi trong lúc dịch
+      if (map[key]?.h === tr.h && map[key].t.trim()) continue;
+      map[key] = tr;
+      added++;
+    }
+    if (!added) return 0;
+    const next: SiteData = { ...data, i18n: { ...(data.i18n || {}), [loc]: map } };
+    if (!validateContent(next)) return 0;
+    await sql.run('UPDATE content SET json=? WHERE id=1', [JSON.stringify(next).normalize('NFC')]);
+    return added;
   });
 }
 
