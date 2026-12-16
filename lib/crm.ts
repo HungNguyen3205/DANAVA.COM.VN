@@ -1,0 +1,303 @@
+/**
+ * CRM khách hàng (Quản trị → Khách hàng → Khách hàng & hợp đồng). Dùng chung cho API và giao diện.
+ * Mỗi khách hàng: thông tin liên hệ + sản phẩm/dịch vụ đã mua (thời hạn từng sản phẩm) + hợp đồng (file riêng tư) + nhật ký chăm sóc.
+ * Dữ liệu NỘI BỘ ở bảng crm_customers (lib/crm-db.ts), không nằm trong nội dung website công khai.
+ */
+import { LADI_FILE_ID, LADI_FILES_PER_DOC, normalizeUrl, type LadiFile } from './ladi-sites.ts';
+
+export { formatVnd, daysLeft } from './ladi-sites.ts';
+export type CrmFile = LadiFile;
+
+/** Báo "sắp hết hạn" trước bao nhiêu ngày */
+export const CRM_SOON_DAYS = 30;
+export const CRM_MAX = 5000;
+export const CRM_LIMITS = { items: 100, contracts: 50, notes: 300 } as const;
+
+export const CRM_KIND = {
+  company: { label: 'Doanh nghiệp' },
+  person: { label: 'Cá nhân' }
+} as const;
+export type CrmKind = keyof typeof CRM_KIND;
+
+export const CRM_CYCLE = {
+  month: { label: 'Theo tháng', short: '/tháng', months: 1 },
+  quarter: { label: 'Theo quý', short: '/quý', months: 3 },
+  year: { label: 'Theo năm', short: '/năm', months: 12 },
+  once: { label: 'Trả một lần', short: '', months: 0 }
+} as const;
+export type CrmCycle = keyof typeof CRM_CYCLE;
+
+export const CRM_CONTRACT_STATUS = {
+  drafting: { label: 'Đang soạn', tone: 'warning' },
+  sent: { label: 'Đã gửi khách', tone: 'info' },
+  signed: { label: 'Đã ký', tone: 'success' },
+  ended: { label: 'Đã thanh lý', tone: 'neutral' },
+  cancelled: { label: 'Đã huỷ', tone: 'danger' }
+} as const;
+export type CrmContractStatus = keyof typeof CRM_CONTRACT_STATUS;
+
+/** Trạng thái một sản phẩm/dịch vụ khách đang dùng (tính theo ngày hết hạn). */
+export const CRM_ITEM_STATE = {
+  active: { label: 'Đang sử dụng', tone: 'success' },
+  forever: { label: 'Không thời hạn', tone: 'info' },
+  soon: { label: 'Sắp hết hạn', tone: 'warning' },
+  expired: { label: 'Đã hết hạn', tone: 'danger' },
+  stopped: { label: 'Đã ngừng', tone: 'neutral' }
+} as const;
+export type CrmItemState = keyof typeof CRM_ITEM_STATE;
+
+/** Trạng thái khách hàng (để lọc danh sách). */
+export const CRM_STATE = {
+  expired: { label: 'Có sản phẩm hết hạn', short: 'Đã hết hạn', tone: 'danger' },
+  soon: { label: 'Sắp hết hạn', short: 'Sắp hết hạn', tone: 'warning' },
+  active: { label: 'Đang sử dụng', short: 'Đang sử dụng', tone: 'success' },
+  none: { label: 'Chưa có sản phẩm', short: 'Chưa có sản phẩm', tone: 'neutral' },
+  stopped: { label: 'Ngừng sử dụng', short: 'Ngừng sử dụng', tone: 'neutral' }
+} as const;
+export type CrmState = keyof typeof CRM_STATE;
+
+/** Gợi ý tên sản phẩm khi nhập (vẫn gõ tên khác được). */
+export const CRM_PRODUCT_HINTS = ['DANAVA Studio', 'DANAVA GO', 'DANAVA Work', 'Tri Ân Care', 'Website', 'Landing page', 'Tên miền', 'Hosting', 'Email doanh nghiệp', 'Marketing & Truyền thông', 'Quảng cáo', 'Tổ chức sự kiện', 'Bảo trì website'];
+
+export type CrmItem = {
+  id: string;
+  /** Tên sản phẩm / dịch vụ */
+  name: string;
+  /** Gói, phiên bản, tên miền… */
+  plan: string;
+  /** Hợp đồng liên quan ('' = chưa gắn) */
+  contractId: string;
+  /** Giá mỗi chu kỳ (VNĐ) */
+  price: number;
+  cycle: CrmCycle;
+  /** YYYY-MM-DD */
+  start: string;
+  /** Ngày hết hạn YYYY-MM-DD, '' = không thời hạn */
+  end: string;
+  /** Khách đã ngừng dùng / không gia hạn */
+  stopped: boolean;
+  note: string;
+};
+
+export type CrmContract = {
+  id: string;
+  number: string;
+  title: string;
+  status: CrmContractStatus;
+  /** Ngày ký */
+  signed: string;
+  /** Hiệu lực từ … đến … */
+  start: string;
+  end: string;
+  /** Giá trị hợp đồng (VNĐ) */
+  value: number;
+  /** Đã thu (VNĐ) */
+  paid: number;
+  /** Link Google Drive… */
+  link: string;
+  files: CrmFile[];
+  note: string;
+};
+
+export type CrmNote = { id: string; at: number; by: string; text: string };
+
+export type CrmInput = {
+  kind: CrmKind;
+  /** Tên khách hàng / tên doanh nghiệp */
+  name: string;
+  /** Người liên hệ (doanh nghiệp) hoặc chức vụ */
+  contact: string;
+  phone: string;
+  email: string;
+  address: string;
+  taxCode: string;
+  /** Người phụ trách bên DANAVA */
+  owner: string;
+  /** Khách biết DANAVA qua đâu */
+  source: string;
+  note: string;
+  items: CrmItem[];
+  contracts: CrmContract[];
+  notes: CrmNote[];
+};
+
+export type CrmCustomer = CrmInput & { id: string; createdAt: number; updatedAt: number; updatedBy: string };
+
+export const CRM_ID = /^crm_[a-f0-9]{16}$/;
+const SUB_ID = /^[a-z]{1,3}_[a-z0-9]{6,20}$/;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const LIMITS = { name: 160, contact: 120, phone: 40, email: 160, address: 300, taxCode: 20, owner: 80, source: 80, note: 2000 } as const;
+
+export const newSubId = (prefix: 'it' | 'hd' | 'nt') => `${prefix}_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36).slice(-4)}`;
+export const emptyCustomer = (): CrmInput => ({ kind: 'company', name: '', contact: '', phone: '', email: '', address: '', taxCode: '', owner: '', source: '', note: '', items: [], contracts: [], notes: [] });
+export const emptyItem = (): CrmItem => ({ id: newSubId('it'), name: '', plan: '', contractId: '', price: 0, cycle: 'year', start: today(), end: '', stopped: false, note: '' });
+export const emptyContract = (): CrmContract => ({ id: newSubId('hd'), number: '', title: '', status: 'signed', signed: today(), start: today(), end: '', value: 0, paid: 0, link: '', files: [], note: '' });
+
+/** Hôm nay theo giờ Việt Nam (YYYY-MM-DD). */
+export function today(now = Date.now()) {
+  return new Date(now + 7 * 3600_000).toISOString().slice(0, 10);
+}
+
+/** Cộng n tháng vào ngày YYYY-MM-DD (31/01 + 1 tháng → 28/02 hoặc 29/02). */
+export function addMonths(date: string, months: number): string {
+  const [y, m, d] = (DATE.test(date) ? date : today()).split('-').map(Number);
+  const first = new Date(Date.UTC(y, m - 1 + months, 1));
+  const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  first.setUTCDate(Math.min(d, last));
+  return first.toISOString().slice(0, 10);
+}
+
+/** Số ngày còn lại tới hết ngày `end` (giờ Việt Nam): 0 = hết hạn cuối hôm nay, âm = đã quá hạn. */
+export function daysTo(end: string, now = Date.now()): number | null {
+  if (!DATE.test(end)) return null;
+  const t = Date.parse(end + 'T23:59:59+07:00');
+  return Number.isNaN(t) ? null : Math.ceil((t - now) / 86400_000) - 1;
+}
+
+export function itemState(x: CrmItem, now = Date.now()): CrmItemState {
+  if (x.stopped) return 'stopped';
+  const d = daysTo(x.end, now);
+  if (d === null) return 'forever';
+  if (d < 0) return 'expired';
+  return d <= CRM_SOON_DAYS ? 'soon' : 'active';
+}
+
+/** "Còn 12 ngày" / "Hết hạn hôm nay" / "Quá hạn 3 ngày" */
+export function dueText(end: string, now = Date.now()): string {
+  const d = daysTo(end, now);
+  if (d === null) return 'Không thời hạn';
+  if (d === 0) return 'Hết hạn hôm nay';
+  return d > 0 ? `Còn ${d} ngày` : `Quá hạn ${-d} ngày`;
+}
+
+/** Gia hạn thêm một chu kỳ, tính từ ngày hết hạn cũ (giữ đúng chu kỳ khách đã trả). */
+export function renewEnd(x: CrmItem): string {
+  const months = CRM_CYCLE[x.cycle].months || 12;
+  return addMonths(x.end || today(), months);
+}
+
+export type CrmSummary = {
+  state: CrmState;
+  /** Sản phẩm còn dùng (chưa ngừng, chưa hết hạn) */
+  using: CrmItem[];
+  soon: number;
+  expired: number;
+  /** Sản phẩm (chưa ngừng) có hạn gần nhất — kể cả đã quá hạn */
+  next: CrmItem | null;
+  contractValue: number;
+  paid: number;
+  owed: number;
+  signed: number;
+};
+
+export function summarize(c: Pick<CrmInput, 'items' | 'contracts'>, now = Date.now()): CrmSummary {
+  const states = c.items.map(x => ({ x, s: itemState(x, now) }));
+  const live = states.filter(v => v.s !== 'stopped');
+  const soon = states.filter(v => v.s === 'soon').length;
+  const expired = states.filter(v => v.s === 'expired').length;
+  const dated = live.filter(v => v.x.end).sort((a, b) => a.x.end.localeCompare(b.x.end));
+  const counted = c.contracts.filter(k => k.status === 'signed' || k.status === 'ended');
+  const contractValue = counted.reduce((n, k) => n + k.value, 0);
+  const paid = counted.reduce((n, k) => n + k.paid, 0);
+  const using = states.filter(v => v.s === 'active' || v.s === 'soon' || v.s === 'forever').map(v => v.x);
+  const state: CrmState = expired ? 'expired' : soon ? 'soon' : using.length ? 'active' : c.items.length ? 'stopped' : 'none';
+  return { state, using, soon, expired, next: dated[0]?.x || null, contractValue, paid, owed: Math.max(0, contractValue - paid), signed: counted.length };
+}
+
+/** Mọi file đính kèm của một khách (để xoá file không còn dùng). */
+export const crmFileIds = (c: Pick<CrmInput, 'contracts'>) => c.contracts.flatMap(k => k.files.map(f => f.id));
+
+const money = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 1e13 ? Math.round(v) : 0);
+const day = (v: unknown) => (typeof v === 'string' && DATE.test(v) && !Number.isNaN(Date.parse(v)) ? v : '');
+const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().normalize('NFC').slice(0, max) : '');
+const obj = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}) as Record<string, unknown>;
+
+function cleanFiles(v: unknown): CrmFile[] | string {
+  if (v === undefined) return [];
+  if (!Array.isArray(v) || v.length > LADI_FILES_PER_DOC) return `Mỗi hợp đồng tối đa ${LADI_FILES_PER_DOC} file.`;
+  const out: CrmFile[] = [];
+  for (const f of v) {
+    const o = obj(f);
+    if (typeof o.id !== 'string' || !LADI_FILE_ID.test(o.id) || typeof o.name !== 'string' || !o.name.trim() || o.name.length > 160) return 'File đính kèm không hợp lệ.';
+    out.push({ id: o.id, name: o.name.trim().normalize('NFC'), size: money(o.size), at: money(o.at) });
+  }
+  return out;
+}
+
+function uniqueId(raw: unknown, seen: Set<string>, prefix: 'it' | 'hd' | 'nt') {
+  let id = typeof raw === 'string' && SUB_ID.test(raw) ? raw : newSubId(prefix);
+  while (seen.has(id)) id = newSubId(prefix);
+  seen.add(id);
+  return id;
+}
+
+/** Kiểm tra + làm sạch dữ liệu khách hàng gửi lên. Trả chuỗi lỗi (tiếng Việt) hoặc dữ liệu sạch. */
+export function cleanCustomer(v: unknown): CrmInput | string {
+  if (!v || typeof v !== 'object') return 'Thiếu thông tin khách hàng.';
+  const o = v as Record<string, unknown>;
+  const s = (k: keyof typeof LIMITS) => text(o[k], LIMITS[k]);
+  const out: CrmInput = {
+    kind: o.kind === 'person' ? 'person' : 'company',
+    name: s('name'), contact: s('contact'), phone: s('phone'), email: s('email').toLowerCase(), address: s('address'), taxCode: s('taxCode'),
+    owner: s('owner'), source: s('source'), note: s('note'), items: [], contracts: [], notes: []
+  };
+  if (!out.name) return 'Nhập tên khách hàng.';
+  if (out.phone && !/^[+()\d\s.-]{8,20}$/.test(out.phone)) return 'Số điện thoại chưa đúng.';
+  if (out.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(out.email)) return 'Email chưa đúng.';
+  if (out.taxCode && !/^[0-9-]{10,14}$/.test(out.taxCode)) return 'Mã số thuế gồm 10 hoặc 13 chữ số.';
+
+  const contracts = Array.isArray(o.contracts) ? o.contracts : [];
+  if (contracts.length > CRM_LIMITS.contracts) return `Mỗi khách tối đa ${CRM_LIMITS.contracts} hợp đồng.`;
+  const seen = new Set<string>();
+  for (const raw of contracts) {
+    const k = obj(raw);
+    const files = cleanFiles(k.files);
+    if (typeof files === 'string') return files;
+    const linkRaw = text(k.link, 500);
+    const link = linkRaw ? normalizeUrl(linkRaw) : '';
+    if (linkRaw && !link) return 'Link hợp đồng chưa đúng.';
+    const c: CrmContract = {
+      id: uniqueId(k.id, seen, 'hd'), number: text(k.number, 60), title: text(k.title, 160),
+      status: typeof k.status === 'string' && k.status in CRM_CONTRACT_STATUS ? (k.status as CrmContractStatus) : 'signed',
+      signed: day(k.signed), start: day(k.start), end: day(k.end), value: money(k.value), paid: money(k.paid), link, files, note: text(k.note, 1000)
+    };
+    if (!c.number && !c.title) return 'Hợp đồng cần số hợp đồng hoặc tên hợp đồng.';
+    if (c.start && c.end && c.end < c.start) return `Hợp đồng ${c.number || c.title}: ngày kết thúc trước ngày bắt đầu.`;
+    out.contracts.push(c);
+  }
+
+  const items = Array.isArray(o.items) ? o.items : [];
+  if (items.length > CRM_LIMITS.items) return `Mỗi khách tối đa ${CRM_LIMITS.items} sản phẩm.`;
+  const contractIds = new Set(out.contracts.map(c => c.id));
+  for (const raw of items) {
+    const x = obj(raw);
+    const it: CrmItem = {
+      id: uniqueId(x.id, seen, 'it'), name: text(x.name, 120), plan: text(x.plan, 160),
+      contractId: typeof x.contractId === 'string' && contractIds.has(x.contractId) ? x.contractId : '',
+      price: money(x.price), cycle: typeof x.cycle === 'string' && x.cycle in CRM_CYCLE ? (x.cycle as CrmCycle) : 'year',
+      start: day(x.start), end: day(x.end), stopped: x.stopped === true, note: text(x.note, 1000)
+    };
+    if (!it.name) return 'Nhập tên sản phẩm / dịch vụ.';
+    if (it.start && it.end && it.end < it.start) return `${it.name}: ngày hết hạn trước ngày bắt đầu.`;
+    out.items.push(it);
+  }
+
+  const notes = Array.isArray(o.notes) ? o.notes : [];
+  if (notes.length > CRM_LIMITS.notes) return `Nhật ký tối đa ${CRM_LIMITS.notes} dòng. Xoá bớt ghi chú cũ.`;
+  for (const raw of notes) {
+    const n = obj(raw);
+    const t = text(n.text, 2000);
+    if (!t) continue;
+    out.notes.push({ id: uniqueId(n.id, seen, 'nt'), at: money(n.at), by: text(n.by, 150), text: t });
+  }
+  return out;
+}
+
+/**
+ * Nhật ký chăm sóc: ghi chú mới do máy chủ đóng dấu người viết + thời gian (không tin trình duyệt);
+ * ghi chú cũ giữ nguyên nội dung, người viết, thời gian (không sửa được ghi chú của người khác, chỉ xoá).
+ */
+export function stampNotes(next: CrmNote[], before: CrmNote[], by: string, now = Date.now()): CrmNote[] {
+  const old = new Map(before.map(n => [n.id, n]));
+  return next.map((n, i) => old.get(n.id) || { ...n, by, at: now - i });
+}

@@ -38,6 +38,7 @@ import { SITE_PAGES } from './admin/websitePages';
 import { AccountScreen, AuditScreen, RevisionsScreen, UsersScreen } from './admin/SystemScreens';
 import ProfileBuilder from './admin/ProfileBuilder';
 import { GroupsScreen, ProductsScreen } from './admin/ProductsScreen';
+import { CrmScreen } from './admin/CrmScreen';
 import { PostsScreen } from './admin/PostsScreen';
 import { BlockLibraryScreen, LandingsScreen } from './admin/LandingsScreen';
 import { LiveEditor, type EditorPanel } from './admin/LiveEditor';
@@ -210,6 +211,12 @@ function AdminWorkspace({ section }: { section: string }) {
   useEffect(() => {
     if (!can(user.role, 'content.read')) return;
     fetch('/api/admin/anna-gaps/?count=1', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).then(v => setOpenGaps(Number(v?.open) || 0)).catch(() => {});
+  }, [user.role, section]);
+  // Số khách có sản phẩm sắp hết hạn / đã hết hạn (CRM)
+  const [crmDue, setCrmDue] = useState(0);
+  useEffect(() => {
+    if (!can(user.role, 'leads.read')) return;
+    fetch('/api/admin/crm/?count=1', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).then(v => setCrmDue(Number(v?.due) || 0)).catch(() => {});
   }, [user.role, section]);
 
   // Khối nội dung (lib/blocks.ts): sửa trong bản nháp, ghi vào database khi bấm Lưu
@@ -484,6 +491,7 @@ function AdminWorkspace({ section }: { section: string }) {
           case 'cong-ty': return blockPanel('company'); // liên kết cũ
           default: return staffEditor;
         }
+      case 'crm': return <CrmScreen />;
       case 'khach-hang': return <LeadsManager />;
       case 'danh-ba': return <ContactBook />;
       case 'bieu-mau': return <FormsReport />;
@@ -553,7 +561,7 @@ function AdminWorkspace({ section }: { section: string }) {
       onDismissNotice={dismissNotice}
       leads={leads}
       records={records}
-      counts={{ 'khach-hang': newLeadCount, 'kho-tri-thuc': openGaps }}
+      counts={{ 'khach-hang': newLeadCount, 'kho-tri-thuc': openGaps, crm: crmDue }}
       heading={
         isOverview ? (
           <>

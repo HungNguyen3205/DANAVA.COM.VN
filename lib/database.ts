@@ -267,6 +267,13 @@ const MIGRATIONS: Migration[] = [
     name: 'vong-hoc-anna',
     mysql: ['CREATE TABLE IF NOT EXISTS anna_gaps (k CHAR(40) PRIMARY KEY, question TEXT NOT NULL, context TEXT NULL, answer TEXT NULL, gaps INT NOT NULL DEFAULT 0, unhelpful INT NOT NULL DEFAULT 0, first_at BIGINT NOT NULL, last_at BIGINT NOT NULL, status VARCHAR(10) NOT NULL, article_id VARCHAR(40) NULL, handled_by VARCHAR(150) NULL, handled_at BIGINT NULL, INDEX anna_gaps_last (last_at)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'],
     sqlite: ['CREATE TABLE IF NOT EXISTS anna_gaps (k TEXT PRIMARY KEY, question TEXT NOT NULL, context TEXT, answer TEXT, gaps INTEGER NOT NULL DEFAULT 0, unhelpful INTEGER NOT NULL DEFAULT 0, first_at INTEGER NOT NULL, last_at INTEGER NOT NULL, status TEXT NOT NULL, article_id TEXT, handled_by TEXT, handled_at INTEGER)', 'CREATE INDEX IF NOT EXISTS anna_gaps_last ON anna_gaps(last_at)']
+  },
+  {
+    // CRM khách hàng: thông tin, sản phẩm đã mua + thời hạn, hợp đồng, nhật ký chăm sóc (lib/crm-db.ts — giữ câu lệnh giống CRM_TABLE ở đó)
+    version: 11,
+    name: 'crm-khach-hang',
+    mysql: ['CREATE TABLE IF NOT EXISTS crm_customers (id VARCHAR(40) PRIMARY KEY, json MEDIUMTEXT NOT NULL, created_at BIGINT NOT NULL, updated_at BIGINT NOT NULL, updated_by VARCHAR(150) NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'],
+    sqlite: ['CREATE TABLE IF NOT EXISTS crm_customers (id TEXT PRIMARY KEY, json TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, updated_by TEXT)']
   }
 ];
 

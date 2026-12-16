@@ -7,11 +7,14 @@ import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { LADI_FILE_ID, type LadiFile, type LadiInput } from './ladi-sites.ts';
 
-async function dir() {
+/** Thư mục riêng tư cho từng sổ: 'ladi-files' (Landing LadiPage), 'crm-files' (hợp đồng CRM). */
+export type FileFolder = 'ladi-files' | 'crm-files';
+
+async function dir(folder: FileFolder = 'ladi-files') {
   const base = process.env.VERCEL
     ? (process.env.DANAVA_DATA_DIR && process.env.DANAVA_DATA_DIR.startsWith('/tmp') ? process.env.DANAVA_DATA_DIR : '/tmp/.data')
     : resolve(/* turbopackIgnore: true */ process.env.DANAVA_DATA_DIR || '.data');
-  const root = resolve(base, 'ladi-files');
+  const root = resolve(base, folder);
   await mkdir(root, { recursive: true, mode: 0o700 });
   return root;
 }
@@ -35,23 +38,23 @@ function sniff(buf: Buffer, ext: string): boolean {
   return false;
 }
 
-export async function saveLadiFile(name: string, buf: Buffer): Promise<LadiFile | string> {
+export async function saveLadiFile(name: string, buf: Buffer, folder: FileFolder = 'ladi-files'): Promise<LadiFile | string> {
   const clean = name.replace(/[\u0000-\u001f\/:*?"<>|]+/g, ' ').trim().normalize('NFC').slice(0, 160);
   const ext = (clean.split('.').pop() || '').toLowerCase();
   if (!clean || !(ext in LADI_MIME)) return 'Chỉ nhận PDF, Word, Excel, PowerPoint, ảnh (PNG/JPG/WebP) hoặc ZIP.';
   if (!sniff(buf, ext)) return 'Nội dung file không khớp với đuôi file (file hỏng hoặc đổi đuôi).';
   const id = `${randomUUID().replace(/-/g, '')}.${ext}`;
-  await writeFile(join(await dir(), id), buf, { mode: 0o600 });
+  await writeFile(join(await dir(folder), id), buf, { mode: 0o600 });
   return { id, name: clean, size: buf.length, at: Date.now() };
 }
 
-export async function readLadiFile(id: string): Promise<Buffer | null> {
+export async function readLadiFile(id: string, folder: FileFolder = 'ladi-files'): Promise<Buffer | null> {
   if (!LADI_FILE_ID.test(id)) return null;
-  try { return await readFile(join(await dir(), id)); } catch { return null; }
+  try { return await readFile(join(await dir(folder), id)); } catch { return null; }
 }
 
-export async function removeLadiFiles(ids: string[]) {
-  const root = await dir();
+export async function removeLadiFiles(ids: string[], folder: FileFolder = 'ladi-files') {
+  const root = await dir(folder);
   await Promise.all(ids.filter(id => LADI_FILE_ID.test(id)).map(id => unlink(join(root, id)).catch(() => {})));
 }
 
