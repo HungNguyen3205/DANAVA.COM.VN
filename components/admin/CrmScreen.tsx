@@ -6,14 +6,15 @@
  *    hợp đồng (số, hiệu lực, giá trị, đã thu, file đính kèm riêng tư) và nhật ký chăm sóc.
  * Dữ liệu ở API /api/admin/crm/ (bảng crm_customers). Xem cần quyền leads.read, sửa cần leads.write.
  */
-import { ArrowLeft, BellRing, CalendarPlus, Download, ExternalLink, FileSignature, Mail, MapPin, Package, Pencil, Phone, Plus, RotateCcw, Send, Trash2, Upload, UserRound, X } from 'lucide-react';
+import { ArrowLeft, BellRing, Inbox, Star, CalendarPlus, Download, ExternalLink, FileSignature, Mail, MapPin, Package, Pencil, Phone, Plus, RotateCcw, Send, Trash2, Upload, UserRound, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   CRM_CONTRACT_STATUS, CRM_CYCLE, CRM_ITEM_STATE, CRM_KIND, CRM_PRODUCT_HINTS, CRM_SOON_DAYS, CRM_STATE, REMIND_DAYS, addMonths, currentStage, dueReminders, dueText, remindedText, emptyContract, emptyCustomer, emptyItem, formatVnd, itemState, newSubId, renewEnd, summarize, today,
   type CrmContract, type CrmContractStatus, type CrmCustomer, type CrmCycle, type CrmFile, type CrmInput, type CrmItem, type CrmKind, type CrmState
 } from '@/lib/crm';
 import { LADI_FILE_ACCEPT, LADI_FILE_MAX, LADI_FILES_PER_DOC } from '@/lib/ladi-sites';
-import { composeReminder } from '@/lib/crm-remind';
+import { DEFAULT_BRAND, composeReminder } from '@/lib/crm-remind';
+import { GMAIL_HOST, brandOf, type Mailbox, type MailboxInput } from '@/lib/crm-mailbox';
 import { csrfToken, timeAgo } from '../adminData';
 import { ActionMenu, Button, Card, DataTable, Modal, PageHeader, StatusBadge, ask, type Column } from './kit';
 import { Empty, ErrorBox, Loading, SearchBar, matches, useAdminUser, useCan, usePaged, useQueryParam } from './ui';
@@ -380,6 +381,7 @@ function CrmDetail({ id, all, onBack, onChanged }: { id: string; all: CrmCustome
               <div><dt><Phone size={14} aria-hidden="true" /> Điện thoại</dt><dd>{cur.phone ? <a href={`tel:${cur.phone.replace(/[^\d+]/g, '')}`}>{cur.phone}</a> : '—'}</dd></div>
               <div><dt><Mail size={14} aria-hidden="true" /> Email</dt><dd>{cur.email ? <a href={`mailto:${cur.email}`}>{cur.email}</a> : '—'}
                 {cur.noRemind ? <small className="crm-hint">Đã tắt email nhắc gia hạn tự động</small> : !cur.email && cur.items.some(i => i.end && !i.stopped) ? <small className="crm-hint crm-hint--warn">Thêm email để khách được nhắc gia hạn tự động</small> : null}</dd></div>
+              <SenderRow mailbox={cur.mailbox} />
               {cur.address && <div><dt><MapPin size={14} aria-hidden="true" /> Địa chỉ</dt><dd>{cur.address}</dd></div>}
               {cur.taxCode && <div><dt>Mã số thuế</dt><dd>{cur.taxCode}</dd></div>}
               <div><dt>Người phụ trách</dt><dd>{cur.owner || '—'}</dd></div>
@@ -511,6 +513,7 @@ function CustomerForm({ title, value, owners, onClose, onSave }: { title: string
         <datalist id="crm-sources">{['Website', 'Giới thiệu', 'Facebook', 'Zalo', 'Google', 'Sự kiện', 'Khách cũ'].map(o => <option key={o} value={o} />)}</datalist>
       </Field>
       <Field label="Ghi chú" wide><textarea rows={3} value={v.note} maxLength={2000} onChange={e => set({ note: e.target.value })} /></Field>
+      <MailboxSelect value={v.mailbox} onChange={mailbox => set({ mailbox })} />
       <label className="crm-check ldp-field--wide"><input type="checkbox" checked={v.noRemind} onChange={e => set({ noRemind: e.target.checked })} /> Không tự gửi email nhắc gia hạn cho khách này</label>
     </FormModal>
   );
@@ -657,7 +660,7 @@ function FileDrop({ files, onChange }: { files: CrmFile[]; onChange: (f: CrmFile
 }
 
 /* ================================================================ Nhắc gia hạn qua email */
-type RemindInfo = { ready: boolean; from: string; replyTo: string; bcc: boolean; days: number[]; lastRun: { at: number; by: string; summary: { sent: number; failed: number; noEmail: number; errors?: string[] } } | null };
+type RemindInfo = { ready: boolean; env: { from: string; replyTo: string } | null; mailboxes: Mailbox[]; canStore: boolean; bcc: boolean; days: number[]; lastRun: { at: number; by: string; summary: { sent: number; failed: number; noEmail: number; errors?: string[] } } | null };
 type RunResult = { sent: { name: string; email: string; items: string[] }[]; failed: { name: string; error: string }[]; noEmail: string[] };
 
 async function remindCall<T>(method: string, body?: unknown): Promise<T> {
@@ -680,20 +683,24 @@ function RemindPanel({ due, canWrite, onClose, onOpen, onDone }: { due: ReturnTy
   const [result, setResult] = useState<RunResult | null>(null);
   const [testTo, setTestTo] = useState('');
   const [testMsg, setTestMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  useEffect(() => { remindCall<RemindInfo>('GET').then(setInfo).catch(e => setErr(e.message)); }, []);
+  const [testBox, setTestBox] = useState('');
+  const [boxes, setBoxes] = useState(false);
+  const canManage = useCan('system.manage');
+  const shared = useSenders();
+  useEffect(() => { if (shared.info) setInfo(shared.info); else if (shared.error) setErr(shared.error); }, [shared]);
   const withEmail = due.filter(d => d.customer.email);
   const noEmail = due.filter(d => !d.customer.email);
 
   async function run() {
     if (!(await ask(`Gửi email nhắc gia hạn cho ${withEmail.length} khách ngay bây giờ?`, { body: 'Mỗi mốc nhắc chỉ gửi một lần, nên hệ thống sẽ không gửi lại cho những khách này ở lần chạy tự động hôm nay.', confirmLabel: 'Gửi ngay' }))) return;
     setBusy('run'); setErr('');
-    try { setResult(await remindCall<RunResult>('POST', { action: 'run' })); onDone(); remindCall<RemindInfo>('GET').then(setInfo).catch(() => {}); }
+    try { setResult(await remindCall<RunResult>('POST', { action: 'run' })); onDone(); refreshSenders(); }
     catch (e) { setErr((e as Error).message); }
     finally { setBusy(''); }
   }
   async function test() {
     setBusy('test'); setTestMsg(null);
-    try { await remindCall('POST', { action: 'test', to: testTo.trim() }); setTestMsg({ ok: true, text: `Đã gửi email thử tới ${testTo.trim()}. Kiểm tra hộp thư (cả mục Spam).` }); }
+    try { await remindCall('POST', { action: 'test', to: testTo.trim(), mailbox: testBox }); setTestMsg({ ok: true, text: `Đã gửi email thử tới ${testTo.trim()}. Kiểm tra hộp thư (cả mục Spam).` }); }
     catch (e) { setTestMsg({ ok: false, text: (e as Error).message }); }
     finally { setBusy(''); }
   }
@@ -707,14 +714,15 @@ function RemindPanel({ due, canWrite, onClose, onOpen, onDone }: { due: ReturnTy
           <>
             <section className={`crm-remind__status${info.ready ? '' : ' is-off'}`}>
               {info.ready ? <>
-                <b>Hộp thư gửi: {info.from}</b>
-                <span>{[info.replyTo && `Khách trả lời về ${info.replyTo}`, info.bcc && 'Có gửi bản sao ẩn cho nhân viên'].filter(Boolean).join(' · ') || 'Khách trả lời sẽ về chính hộp thư gửi.'}</span>
+                <b>Hộp thư gửi mặc định: {senderLabel(info, '')}</b>
+                <span>{[info.mailboxes.length ? `${info.mailboxes.length} hộp thư Gmail` : '', info.env?.replyTo && !info.mailboxes.some(m => m.isDefault) && `Khách trả lời về ${info.env.replyTo}`, info.bcc && 'Có gửi bản sao ẩn cho nhân viên'].filter(Boolean).join(' · ') || 'Khách trả lời sẽ về chính hộp thư gửi.'}</span>
                 <span>{info.lastRun ? `Lần chạy gần nhất: ${new Date(info.lastRun.at).toLocaleString('vi-VN')} · ${info.lastRun.by} · đã gửi ${info.lastRun.summary.sent}${info.lastRun.summary.failed ? `, lỗi ${info.lastRun.summary.failed}` : ''}` : 'Chưa chạy lần nào.'}</span>
                 {!!info.lastRun?.summary.errors?.length && <span className="crm-form-err">Lỗi gần nhất: {info.lastRun.summary.errors[0]}</span>}
               </> : <>
-                <b>Chưa cài hộp thư gửi email</b>
-                <span>Tạo một hộp thư tên miền trong cPanel (ví dụ cskh@danava.com.vn), rồi thêm vào cPanel → Setup Node.js App các biến <code>DANAVA_SMTP_HOST</code>, <code>DANAVA_SMTP_PORT</code> (465), <code>DANAVA_SMTP_USER</code>, <code>DANAVA_SMTP_PASS</code> và bấm RESTART. Hướng dẫn đầy đủ: docs/BAN-GIAO.md mục 5.</span>
+                <b>Chưa có hộp thư gửi email</b>
+                <span>Bấm “Hộp thư gửi” để thêm Gmail (dùng Mật khẩu ứng dụng của Google). Hoặc dùng hộp thư tên miền cPanel qua các biến <code>DANAVA_SMTP_*</code>, xem docs/BAN-GIAO.md mục 5.</span>
               </>}
+              {(canManage || info.mailboxes.length > 0) && <span><Button size="sm" onClick={() => setBoxes(true)}><Inbox size={14} /> Hộp thư gửi ({info.mailboxes.length})</Button></span>}
             </section>
 
             <section>
@@ -724,7 +732,7 @@ function RemindPanel({ due, canWrite, onClose, onOpen, onDone }: { due: ReturnTy
                   {due.map(d => (
                     <li key={d.customer.id}>
                       <button type="button" className="crm-link" onClick={() => onOpen(d.customer.id)}>{d.customer.name}</button>
-                      <small>{d.customer.email || <span className="crm-hint--warn">Chưa có email: không gửi được</span>}</small>
+                      <small>{d.customer.email ? `${d.customer.email} · gửi từ ${senderLabel(info, d.customer.mailbox, true)}` : <span className="crm-hint--warn">Chưa có email: không gửi được</span>}</small>
                       <span>{d.items.map(i => `${i.name} · ${dueText(i.end)}`).join(' · ')}</span>
                     </li>
                   ))}
@@ -744,6 +752,12 @@ function RemindPanel({ due, canWrite, onClose, onOpen, onDone }: { due: ReturnTy
               <section className="crm-remind__actions">
                 <Button variant="primary" onClick={run} loading={busy === 'run'} disabled={!withEmail.length || !!busy}><Send size={15} /> Gửi ngay cho {withEmail.length} khách</Button>
                 <form className="crm-remind__test" onSubmit={e => { e.preventDefault(); if (testTo.trim()) test(); }}>
+                  {info.mailboxes.length > 0 && (
+                    <select aria-label="Gửi thử từ hộp thư" value={testBox} onChange={e => setTestBox(e.target.value)}>
+                      <option value="">{`Mặc định: ${senderLabel(info, '', true)}`}</option>
+                      {info.mailboxes.map(m => <option key={m.id} value={m.id}>{m.name} · {m.email}</option>)}
+                    </select>
+                  )}
                   <input type="email" value={testTo} placeholder={`Email nhận thử, ví dụ ${user.name ? 'email của bạn' : 'ban@danava.vn'}`} aria-label="Email nhận thử" onChange={e => setTestTo(e.target.value)} />
                   <Button type="submit" loading={busy === 'test'} disabled={!testTo.trim() || !!busy}>Gửi thử</Button>
                 </form>
@@ -753,6 +767,7 @@ function RemindPanel({ due, canWrite, onClose, onOpen, onDone }: { due: ReturnTy
           </>
         )}
       </div>
+      {boxes && info && <MailboxManager info={info} canManage={canManage} onClose={() => setBoxes(false)} />}
     </Modal>
   );
 }
@@ -767,7 +782,9 @@ function SendReminder({ customer, onClose, onSent, onFailed }: { customer: CrmCu
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const chosen = candidates.filter(i => picked.includes(i.id));
-  const mail = chosen.length ? composeReminder(customer, chosen) : null;
+  const { info } = useSenders();
+  const box = senderBox(info, customer.mailbox);
+  const mail = chosen.length ? composeReminder(customer, chosen, Date.now(), box ? brandOf(box) : DEFAULT_BRAND) : null;
   async function send() {
     setBusy(true); setErr('');
     try {
@@ -780,7 +797,7 @@ function SendReminder({ customer, onClose, onSent, onFailed }: { customer: CrmCu
   }
   return (
     <Modal open onOpenChange={o => { if (!o && !busy) onClose(); }} title="Gửi email nhắc gia hạn" size="lg"
-      description={customer.email ? `Gửi tới ${customer.email}. Nội dung bên dưới là đúng những gì khách nhận được.` : undefined}
+      description={customer.email ? `Gửi từ ${info ? senderLabel(info, customer.mailbox) : '…'} tới ${customer.email}. Nội dung bên dưới là đúng những gì khách nhận được.` : undefined}
       footer={<>{err && <span className="crm-form-err" role="alert">{err}</span>}<Button onClick={onClose} disabled={busy}>Huỷ</Button>
         <Button variant="primary" onClick={send} loading={busy} disabled={!customer.email || !chosen.length}><Send size={15} /> Gửi email</Button></>}>
       {!customer.email ? <p className="crm-form-err">Khách chưa có email. Đóng hộp thoại này, bấm “Sửa thông tin” để thêm email.</p> : (
@@ -806,3 +823,159 @@ function SendReminder({ customer, onClose, onSent, onFailed }: { customer: CrmCu
   );
 }
 
+/* ================================================================ Hộp thư gửi (nhiều Gmail, mỗi đơn vị một hộp thư) */
+// Một bản dùng chung cho cả trang: danh sách hộp thư (không có mật khẩu) + hộp thư cPanel mặc định
+let sendersState: { info: RemindInfo | null; error: string } = { info: null, error: '' };
+let sendersLoading: Promise<void> | null = null;
+const sendersListeners = new Set<() => void>();
+function refreshSenders() {
+  sendersLoading = remindCall<RemindInfo>('GET')
+    .then(info => { sendersState = { info, error: '' }; })
+    .catch(e => { sendersState = { info: sendersState.info, error: (e as Error).message }; })
+    .finally(() => { sendersLoading = null; sendersListeners.forEach(f => f()); });
+  return sendersLoading;
+}
+function useSenders() {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const f = () => tick(n => n + 1);
+    sendersListeners.add(f);
+    if (!sendersState.info && !sendersLoading) refreshSenders();
+    return () => { sendersListeners.delete(f); };
+  }, []);
+  return sendersState;
+}
+
+/** Hộp thư dùng để gửi cho khách chọn `id` ('' = hộp thư mặc định; null = hộp thư cPanel / đã bị xoá). */
+function senderBox(info: RemindInfo | null, id: string): Mailbox | null {
+  if (!info) return null;
+  return (id ? info.mailboxes.find(m => m.id === id) : info.mailboxes.find(m => m.isDefault)) || null;
+}
+function senderLabel(info: RemindInfo, id: string, short = false): string {
+  const box = senderBox(info, id);
+  if (box) return short ? box.name : `${box.name} <${box.email}>`;
+  if (id) return 'hộp thư đã bị xoá';
+  return info.env ? info.env.from : 'chưa có hộp thư';
+}
+
+function SenderRow({ mailbox }: { mailbox: string }) {
+  const { info } = useSenders();
+  if (!info || (!info.mailboxes.length && !mailbox)) return null;
+  const box = senderBox(info, mailbox);
+  return (
+    <div><dt><Send size={14} aria-hidden="true" /> Gửi nhắc từ</dt>
+      <dd>{senderLabel(info, mailbox, true)}{!mailbox && <small className="crm-hint">Hộp thư mặc định</small>}
+        {mailbox && !box && <small className="crm-hint crm-hint--warn">Hộp thư đã bị xoá: chọn lại trong “Sửa thông tin”</small>}
+        {box && !box.ok && <small className="crm-hint crm-hint--warn">Hộp thư cần nhập lại mật khẩu ứng dụng</small>}</dd></div>
+  );
+}
+
+function MailboxSelect({ value, onChange }: { value: string; onChange: (id: string) => void }) {
+  const { info } = useSenders();
+  if (!info || (!info.mailboxes.length && !value)) return null;
+  const missing = value && !info.mailboxes.some(m => m.id === value);
+  return (
+    <Field label="Gửi email nhắc gia hạn từ" wide hint="Email nhắc gia hạn ký tên đơn vị, hotline và email liên hệ của hộp thư này.">
+      <select value={value} onChange={e => onChange(e.target.value)}>
+        <option value="">{`Hộp thư mặc định (${senderLabel(info, '')})`}</option>
+        {info.mailboxes.map(m => <option key={m.id} value={m.id}>{m.name} · {m.email}</option>)}
+        {missing && <option value={value}>(Hộp thư đã bị xoá)</option>}
+      </select>
+    </Field>
+  );
+}
+
+async function boxCall<T>(method: string, body?: unknown, query = ''): Promise<T> {
+  const r = await fetch(API + 'mailboxes/' + query, {
+    method, cache: 'no-store',
+    headers: { 'Content-Type': 'application/json', 'x-csrf-token': await csrfToken() },
+    body: body === undefined ? undefined : JSON.stringify(body)
+  });
+  const out = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(out.error || (r.status === 403 ? 'Chỉ quản trị hệ thống được thêm / sửa hộp thư gửi.' : 'Không kết nối được máy chủ.'));
+  return out as T;
+}
+
+const emptyBox = (): MailboxInput => ({ name: '', email: '', host: GMAIL_HOST, port: 465, phone: '', replyTo: '', isDefault: false });
+
+function MailboxManager({ info, canManage, onClose }: { info: RemindInfo; canManage: boolean; onClose: () => void }) {
+  const [edit, setEdit] = useState<{ id: string; value: MailboxInput } | null>(null);
+  const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null);
+  const boxes = useSenders().info?.mailboxes || info.mailboxes;
+  async function remove(m: Mailbox) {
+    if (!(await ask(`Xoá hộp thư ${m.email}?`, { body: 'Mật khẩu ứng dụng đã lưu cũng bị xoá. Nên thu hồi mật khẩu ứng dụng này trong tài khoản Google.', confirmLabel: 'Xoá' }))) return;
+    try { await boxCall('DELETE', undefined, `?id=${m.id}`); await refreshSenders(); setMsg({ text: `Đã xoá ${m.email}.` }); }
+    catch (e) { setMsg({ text: (e as Error).message, bad: true }); }
+  }
+  async function makeDefault(m: Mailbox) {
+    const { id, ok: _o, updatedAt: _u, updatedBy: _b, ...value } = m;
+    try { await boxCall('PUT', { id, item: { ...value, isDefault: true }, pass: '' }); await refreshSenders(); setMsg({ text: `${m.name} là hộp thư mặc định.` }); }
+    catch (e) { setMsg({ text: (e as Error).message, bad: true }); }
+  }
+  return (
+    <Modal open onOpenChange={o => { if (!o) onClose(); }} title="Hộp thư gửi email" size="lg"
+      description="Mỗi đơn vị (ví dụ từng nhà xe) một hộp thư Gmail. Email nhắc gia hạn gửi từ hộp thư của đơn vị, ký tên và hotline của đơn vị đó. Khách chưa chọn hộp thư sẽ gửi từ hộp thư mặc định."
+      footer={<>{canManage && <Button variant="primary" onClick={() => setEdit({ id: '', value: { ...emptyBox(), isDefault: !boxes.length && !info.env } })}><Plus size={15} /> Thêm hộp thư</Button>}<Button onClick={onClose}>Đóng</Button></>}>
+      <div className="crm-remind">
+        {!info.canStore && canManage && <p className="crm-form-err">Máy chủ chưa có khoá mã hoá mật khẩu. Thêm biến <code>DANAVA_MAIL_KEY</code> (chuỗi ngẫu nhiên ≥ 16 ký tự) trong cPanel → Setup Node.js App rồi RESTART.</p>}
+        {msg && <p className={msg.bad ? 'crm-form-err' : 'crm-hint'} role="status">{msg.text}</p>}
+        {info.env && <p className="crm-hint">Hộp thư cPanel: {info.env.from}{boxes.some(m => m.isDefault) ? '' : ' (đang là mặc định)'}</p>}
+        {!boxes.length ? <p className="crm-empty">Chưa có hộp thư Gmail nào.</p> : (
+          <ul className="crm-boxes">
+            {boxes.map(m => (
+              <li key={m.id}>
+                <div>
+                  <b>{m.name}{m.isDefault && <span className="crm-chip"><Star size={11} aria-hidden="true" /> Mặc định</span>}</b>
+                  <small>{m.email}{m.host !== GMAIL_HOST ? ` · ${m.host}:${m.port}` : ''}{m.phone ? ` · Hotline ${m.phone}` : ''}{m.replyTo ? ` · Trả lời về ${m.replyTo}` : ''}</small>
+                  {!m.ok && <small className="crm-hint--warn">Cần nhập lại mật khẩu ứng dụng (khoá mã hoá trên máy chủ đã đổi)</small>}
+                </div>
+                {canManage && (
+                  <ActionMenu label={`Thao tác với ${m.email}`} actions={[
+                    { label: 'Sửa', icon: <Pencil size={14} />, onSelect: () => { const { id, ok: _o, updatedAt: _u, updatedBy: _b, ...value } = m; setEdit({ id, value }); } },
+                    { label: 'Đặt làm mặc định', icon: <Star size={14} />, hidden: m.isDefault, onSelect: () => { makeDefault(m); } },
+                    { label: 'Xoá', icon: <Trash2 size={14} />, danger: true, onSelect: () => { remove(m); } }
+                  ]} />
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {!canManage && <p className="crm-hint">Chỉ quản trị hệ thống được thêm, sửa hoặc xoá hộp thư gửi.</p>}
+      </div>
+      {edit && <MailboxForm id={edit.id} value={edit.value} onClose={() => setEdit(null)}
+        onSaved={m => { setEdit(null); setMsg({ text: edit.id ? `Đã lưu ${m.email}.` : `Đã thêm ${m.email}. Nên bấm “Gửi thử” trong ô Nhắc gia hạn để kiểm tra.` }); refreshSenders(); }} />}
+    </Modal>
+  );
+}
+
+function MailboxForm({ id, value, onClose, onSaved }: { id: string; value: MailboxInput; onClose: () => void; onSaved: (m: Mailbox) => void }) {
+  const [v, setV] = useState(value);
+  const [pass, setPass] = useState('');
+  const [other, setOther] = useState(value.host !== GMAIL_HOST);
+  const set = (p: Partial<MailboxInput>) => setV(x => ({ ...x, ...p }));
+  return (
+    <FormModal title={id ? 'Sửa hộp thư gửi' : 'Thêm hộp thư Gmail'} saveLabel={id ? 'Lưu' : 'Thêm hộp thư'} onClose={onClose}
+      onSave={async () => {
+        const item = other ? v : { ...v, host: GMAIL_HOST, port: 465 };
+        const r = await boxCall<{ item: Mailbox }>(id ? 'PUT' : 'POST', { id: id || undefined, item, pass });
+        onSaved(r.item);
+      }}>
+      <Field label="Tên đơn vị *" wide hint="Hiện ở tên người gửi và chữ ký email, ví dụ: Nhà xe Phương Nam."><input value={v.name} maxLength={80} onChange={e => set({ name: e.target.value })} autoFocus /></Field>
+      <Field label="Địa chỉ Gmail *"><input type="email" value={v.email} maxLength={160} placeholder="nhaxe@gmail.com" onChange={e => set({ email: e.target.value })} /></Field>
+      <Field label={id ? 'Mật khẩu ứng dụng (để trống = giữ nguyên)' : 'Mật khẩu ứng dụng *'} hint="16 chữ cái Google cấp, không phải mật khẩu Gmail.">
+        <input type="password" value={pass} maxLength={200} autoComplete="new-password" placeholder="xxxx xxxx xxxx xxxx" onChange={e => setPass(e.target.value)} />
+      </Field>
+      <Field label="Hotline ghi trong email"><input type="tel" value={v.phone} maxLength={40} onChange={e => set({ phone: e.target.value })} /></Field>
+      <Field label="Email nhận khi khách trả lời" hint="Để trống = về chính hộp thư Gmail này."><input type="email" value={v.replyTo} maxLength={160} onChange={e => set({ replyTo: e.target.value })} /></Field>
+      <label className="crm-check ldp-field--wide"><input type="checkbox" checked={v.isDefault} onChange={e => set({ isDefault: e.target.checked })} /> Hộp thư mặc định (cho khách chưa chọn hộp thư)</label>
+      <label className="crm-check ldp-field--wide"><input type="checkbox" checked={other} onChange={e => { setOther(e.target.checked); if (!e.target.checked) set({ host: GMAIL_HOST, port: 465 }); }} /> Không phải Gmail (nhập máy chủ SMTP riêng)</label>
+      {other && <>
+        <Field label="Máy chủ SMTP"><input value={v.host} maxLength={120} placeholder="mail.tenmien.vn" onChange={e => set({ host: e.target.value })} /></Field>
+        <Field label="Cổng"><select value={v.port} onChange={e => set({ port: Number(e.target.value) })}><option value={465}>465 (SSL)</option><option value={587}>587 (STARTTLS)</option></select></Field>
+      </>}
+      <div className="crm-hint ldp-field--wide">
+        Cách lấy mật khẩu ứng dụng: đăng nhập Gmail → bật <b>Xác minh 2 bước</b> → mở <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">myaccount.google.com/apppasswords <ExternalLink size={12} aria-hidden="true" /></a> → đặt tên “DANAVA CRM” → sao chép 16 chữ cái. Mật khẩu được mã hoá khi lưu và không hiện lại.
+      </div>
+    </FormModal>
+  );
+}

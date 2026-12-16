@@ -120,6 +120,8 @@ export type CrmInput = {
   note: string;
   /** Không tự gửi email nhắc gia hạn cho khách này */
   noRemind: boolean;
+  /** Hộp thư gửi email nhắc gia hạn ('' = hộp thư mặc định), lib/crm-mailbox.ts */
+  mailbox: string;
   items: CrmItem[];
   contracts: CrmContract[];
   notes: CrmNote[];
@@ -134,7 +136,7 @@ const REMINDED = /^\d{4}-\d{2}-\d{2}\|\d{1,3}$/;
 const LIMITS = { name: 160, contact: 120, phone: 40, email: 160, address: 300, taxCode: 20, owner: 80, source: 80, note: 2000 } as const;
 
 export const newSubId = (prefix: 'it' | 'hd' | 'nt') => `${prefix}_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36).slice(-4)}`;
-export const emptyCustomer = (): CrmInput => ({ kind: 'company', name: '', contact: '', phone: '', email: '', address: '', taxCode: '', owner: '', source: '', note: '', noRemind: false, items: [], contracts: [], notes: [] });
+export const emptyCustomer = (): CrmInput => ({ kind: 'company', name: '', contact: '', phone: '', email: '', address: '', taxCode: '', owner: '', source: '', note: '', noRemind: false, mailbox: '', items: [], contracts: [], notes: [] });
 export const emptyItem = (): CrmItem => ({ id: newSubId('it'), name: '', plan: '', contractId: '', price: 0, cycle: 'year', start: today(), end: '', stopped: false, note: '', reminded: '' });
 export const emptyContract = (): CrmContract => ({ id: newSubId('hd'), number: '', title: '', status: 'signed', signed: today(), start: today(), end: '', value: 0, paid: 0, link: '', files: [], note: '' });
 
@@ -244,7 +246,7 @@ export function cleanCustomer(v: unknown): CrmInput | string {
   const out: CrmInput = {
     kind: o.kind === 'person' ? 'person' : 'company',
     name: s('name'), contact: s('contact'), phone: s('phone'), email: s('email').toLowerCase(), address: s('address'), taxCode: s('taxCode'),
-    owner: s('owner'), source: s('source'), note: s('note'), noRemind: o.noRemind === true, items: [], contracts: [], notes: []
+    owner: s('owner'), source: s('source'), note: s('note'), noRemind: o.noRemind === true, mailbox: typeof o.mailbox === 'string' && /^mb_[a-z0-9]{8,24}$/.test(o.mailbox) ? o.mailbox : '', items: [], contracts: [], notes: []
   };
   if (!out.name) return 'Nhập tên khách hàng.';
   if (out.phone && !/^[+()\d\s.-]{8,20}$/.test(out.phone)) return 'Số điện thoại chưa đúng.';

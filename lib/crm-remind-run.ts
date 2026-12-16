@@ -8,7 +8,8 @@ import { logAction, db } from './database.ts';
 import { SYSTEM_AUTHOR, currentStage, dueReminders, newSubId, remindStage, today, type CrmCustomer, type CrmInput, type CrmItem } from './crm.ts';
 import { composeReminder } from './crm-remind.ts';
 import { getCustomer, listCustomers, updateCustomer } from './crm-db.ts';
-import { mailSettings, sendMail } from './crm-mail.ts';
+import { sendWith } from './crm-mail.ts';
+import { anySender, senderFor } from './crm-mailbox-db.ts';
 
 export type RemindResult = { sent: { name: string; email: string; items: string[] }[]; failed: { name: string; error: string }[]; noEmail: string[] };
 const SYSTEM = { id: 'system', name: SYSTEM_AUTHOR };
@@ -21,21 +22,24 @@ const strip = ({ id: _i, createdAt: _c, updatedAt: _u, updatedBy: _b, ...rest }:
  */
 async function sendOne(c: CrmCustomer, items: CrmItem[], by: string, how: 'tự động' | 'gửi tay', stages: Map<string, number | null>): Promise<{ error: string; item?: CrmCustomer }> {
   const now = Date.now();
-  const mail = composeReminder(c, items, now);
+  // Hộp thư gửi của khách (hỏng / bị xoá → báo lỗi, không tự đổi sang hộp thư của đơn vị khác)
+  const sender = await senderFor(c.mailbox);
+  if (typeof sender === 'string') return { error: sender };
+  const mail = composeReminder(c, items, now, sender.brand);
   const noteId = newSubId('nt');
   const list = items.map(i => `${i.name}${i.plan ? ` (${i.plan})` : ''} – hết hạn ${vnDate(i.end)}`).join('; ');
   const base = strip(c);
   const marked: CrmInput = {
     ...base,
     items: base.items.map(i => { const st = stages.get(i.id); return st ? { ...i, reminded: `${i.end}|${st}` } : i; }),
-    notes: [{ id: noteId, at: now, by, text: `Đã gửi email nhắc gia hạn (${how}) tới ${c.email}: ${list}.` }, ...base.notes].slice(0, 300)
+    notes: [{ id: noteId, at: now, by, text: `Đã gửi email nhắc gia hạn (${how}) từ ${sender.smtp.fromAddress} tới ${c.email}: ${list}.` }, ...base.notes].slice(0, 300)
   };
   // 1. Đánh dấu trước (người khác vừa sửa → bỏ qua lượt này, lần sau thử lại)
   const claimed = await updateCustomer(c.id, marked, by, c.updatedAt);
   if (!claimed) return { error: 'Không tìm thấy khách hàng.' };
   if (claimed === 'conflict') return { error: 'Hồ sơ khách vừa được sửa, thử lại.' };
   // 2. Gửi
-  const error = await sendMail(mail, { bcc: true });
+  const error = await sendWith(sender.smtp, mail, { bcc: true });
   if (!error) return { error: '', item: claimed };
   // 3. Lỗi → gỡ đánh dấu, ghi lỗi vào nhật ký
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -79,15 +83,17 @@ export function runReminders(by = SYSTEM_AUTHOR, actor = SYSTEM): Promise<Remind
 
 /** Tự chạy một lần mỗi ngày (sau 8 giờ sáng giờ Việt Nam) khi có người mở trang quản trị — dự phòng khi chưa cài cron. */
 export function maybeAutoRun(now = Date.now()) {
-  if (!mailSettings().ready || running) return;
+  if (running) return;
   const day = today(now);
   const hour = new Date(now + 7 * 3600_000).getUTCHours();
   if (autoDay === day || hour < 8) return;
   autoDay = day;
-  lastRun().then(r => {
+  (async () => {
+    if (!(await anySender())) { autoDay = ''; return; } // chưa có hộp thư gửi: thử lại lần sau
+    const r = await lastRun();
     if (r && today(r.at) === day) return; // tiến trình khác / cron đã chạy hôm nay
     return runReminders();
-  }).catch(e => console.error('[crm-remind] auto run failed', (e as Error)?.name));
+  })().catch(e => console.error('[crm-remind] auto run failed', (e as Error)?.name));
 }
 
 /** Gửi tay cho một khách (nút "Gửi email nhắc" trong trang chi tiết). */

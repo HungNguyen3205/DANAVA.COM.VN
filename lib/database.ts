@@ -274,6 +274,13 @@ const MIGRATIONS: Migration[] = [
     name: 'crm-khach-hang',
     mysql: ['CREATE TABLE IF NOT EXISTS crm_customers (id VARCHAR(40) PRIMARY KEY, json MEDIUMTEXT NOT NULL, created_at BIGINT NOT NULL, updated_at BIGINT NOT NULL, updated_by VARCHAR(150) NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'],
     sqlite: ['CREATE TABLE IF NOT EXISTS crm_customers (id TEXT PRIMARY KEY, json TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, updated_by TEXT)']
+  },
+  {
+    // Hộp thư gửi email nhắc gia hạn (nhiều Gmail; mật khẩu ứng dụng mã hoá) — lib/crm-mailbox-db.ts, giữ câu lệnh giống MAILBOX_TABLE ở đó
+    version: 12,
+    name: 'crm-hop-thu-gui',
+    mysql: ['CREATE TABLE IF NOT EXISTS crm_mailboxes (id VARCHAR(40) PRIMARY KEY, json TEXT NOT NULL, updated_at BIGINT NOT NULL, updated_by VARCHAR(150) NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'],
+    sqlite: ['CREATE TABLE IF NOT EXISTS crm_mailboxes (id TEXT PRIMARY KEY, json TEXT NOT NULL, updated_at INTEGER NOT NULL, updated_by TEXT)']
   }
 ];
 

@@ -5,6 +5,12 @@ import { CRM_ID, cleanCustomer, crmFileIds, stampNotes, summarize } from '@/lib/
 import { addCustomer, deleteCustomer, getCustomer, listCustomers, updateCustomer } from '@/lib/crm-db';
 import { removeLadiFiles } from '@/lib/ladi-files';
 import { maybeAutoRun } from '@/lib/crm-remind-run';
+import { listMailboxes } from '@/lib/crm-mailbox-db';
+
+/** Hộp thư gửi khách chọn phải còn tồn tại. */
+async function badMailbox(id: string) {
+  return !!id && !(await listMailboxes()).some(m => m.id === id);
+}
 
 /**
  * CRM khách hàng (Quản trị → Khách hàng → Hồ sơ khách hàng). Dữ liệu nội bộ: không bao giờ lưu cache.
@@ -54,6 +60,7 @@ export async function POST(req: Request) {
   if (!v) return bad('Không đọc được dữ liệu gửi lên.');
   const x = cleanCustomer(v.item);
   if (typeof x === 'string') return bad(x);
+  if (await badMailbox(x.mailbox)) return bad('Hộp thư gửi đã chọn không còn. Chọn lại hộp thư.');
   const actor = actorOf(user);
   x.notes = stampNotes(x.notes, [], actor.name);
   const item = await addCustomer(x, actor.name);
@@ -72,6 +79,7 @@ export async function PUT(req: Request) {
   if (!id) return bad('Thiếu mã khách hàng.');
   const x = cleanCustomer(v.item);
   if (typeof x === 'string') return bad(x);
+  if (await badMailbox(x.mailbox)) return bad('Hộp thư gửi đã chọn không còn. Chọn lại hộp thư.');
   const before = await getCustomer(id);
   if (!before) return bad('Không tìm thấy khách hàng (có thể đã bị xoá).', 404);
   const actor = actorOf(user);

@@ -105,10 +105,13 @@ Nội dung chỉnh trong admin được lưu vào MySQL (bảng `content`) và *
 | `DANAVA_SMTP_REPLY_TO` | tùy chọn, khách bấm *Trả lời* thì thư về địa chỉ này |
 | `DANAVA_REMIND_BCC` | tùy chọn, gửi kèm bản sao ẩn email nhắc gia hạn cho nhân viên theo dõi |
 | `DANAVA_CRON_SECRET` | khoá ngẫu nhiên ≥ 24 ký tự cho cron nhắc gia hạn (xem bên dưới) |
+| `DANAVA_MAIL_KEY` | khoá ngẫu nhiên ≥ 16 ký tự để mã hoá mật khẩu ứng dụng của các hộp thư Gmail lưu trong CRM. Đặt một lần, **không đổi** (đổi khoá thì phải nhập lại mật khẩu ứng dụng của từng hộp thư) |
 
 Sau khi sửa biến: bấm **SAVE** rồi **RESTART**.
 
 **Nhắc gia hạn qua email (CRM)**: tạo hộp thư tên miền trong cPanel → *Email Accounts* (ví dụ `cskh@danava.com.vn`), điền các biến `DANAVA_SMTP_*` ở trên rồi RESTART. Vào Quản trị → Khách hàng → Hồ sơ khách hàng → **Nhắc gia hạn** → *Gửi thử* tới email của bạn để kiểm tra. Hệ thống gửi cho khách trước ngày hết hạn 30, 7 và 1 ngày, mỗi mốc một lần.
+
+**Nhiều hộp thư Gmail (mỗi đơn vị / nhà xe một hộp thư)**: đặt biến `DANAVA_MAIL_KEY` rồi RESTART. Quản trị viên vào **Nhắc gia hạn → Hộp thư gửi → Thêm hộp thư**: nhập tên đơn vị, địa chỉ Gmail, hotline và *Mật khẩu ứng dụng* (Gmail → bật Xác minh 2 bước → https://myaccount.google.com/apppasswords → 16 chữ cái). Trong hồ sơ từng khách, chọn *Gửi email nhắc gia hạn từ* hộp thư của đơn vị: email sẽ ký tên, hotline và email liên hệ của đơn vị đó. Khách chưa chọn → gửi từ hộp thư đánh dấu *Mặc định*, không có thì dùng hộp thư cPanel (`DANAVA_SMTP_*`). Gmail miễn phí nhưng giới hạn khoảng 500 email/ngày mỗi hộp thư; nếu hosting chặn cổng 465 thì *Gửi thử* sẽ báo không kết nối được.
 Để gửi đúng giờ mỗi sáng, thêm cPanel → *Cron Jobs*, thời gian `0 8 * * *` (8 giờ sáng theo giờ máy chủ), lệnh:
 
 ```bash
@@ -125,7 +128,7 @@ Chưa cài cron thì hệ thống vẫn tự gửi vào lần đầu có ngườ
 
 ## 6. Database
 
-Website tự tạo các bảng khi chạy lần đầu (CRM khách hàng nằm ở bảng `crm_customers`), và tự nhập nội dung mặc định nếu bảng `content` trống:
+Website tự tạo các bảng khi chạy lần đầu (CRM khách hàng nằm ở bảng `crm_customers`, hộp thư gửi ở bảng `crm_mailboxes`), và tự nhập nội dung mặc định nếu bảng `content` trống:
 
 | Bảng | Nội dung |
 |---|---|

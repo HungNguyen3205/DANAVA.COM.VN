@@ -145,3 +145,52 @@ test('email nhắc gia hạn: tiêu đề, ngày, phí gia hạn, liên hệ ch�
   assert.equal(two.subject, '[DANAVA] Nhắc gia hạn: 2 dịch vụ đã hết hạn');
   assert.match(two.text, /đã hết hạn từ ngày 10\/12\/2026/);
 });
+
+test('email nhắc gia hạn gửi từ hộp thư của đơn vị: ký tên, hotline, email của đơn vị; không lộ người phụ trách DANAVA', async () => {
+  const { composeReminder } = await import('../lib/crm-remind.ts');
+  const { brandOf } = await import('../lib/crm-mailbox.ts');
+  const brand = brandOf({ name: 'Nhà xe <Phương Nam>', phone: '0900 000 111', email: 'nhaxe@gmail.com', replyTo: '' });
+  const m = composeReminder({ name: 'Khách A', email: 'a@b.vn', kind: 'person', owner: 'Hưng' }, [item({ name: 'Vé tháng', end: '2026-12-23' })], NOW, brand);
+  assert.match(m.subject, /^\[Nhà xe <Phương Nam>\] Nhắc gia hạn: Vé tháng/);
+  assert.match(m.text, /Nhà xe <Phương Nam> xin thông báo/);
+  assert.match(m.text, /liên hệ Nhà xe <Phương Nam> để gia hạn/);
+  assert.match(m.text, /Hotline: 0900 000 111/);
+  assert.match(m.text, /Email: nhaxe@gmail\.com/);
+  assert.ok(!/DANAVA|0935 91 76 77|Người phụ trách/.test(m.text), 'không còn thông tin DANAVA');
+  assert.ok(!m.html.includes('<Phương Nam>') && m.html.includes('&lt;Phương Nam&gt;'));
+  assert.equal(brandOf({ name: 'X', phone: '', email: 'x@gmail.com', replyTo: 'cskh@x.vn' }).email, 'cskh@x.vn', 'khách liên hệ về email nhận trả lời');
+});
+
+test('hộp thư gửi: kiểm tra dữ liệu và mật khẩu ứng dụng Gmail', async () => {
+  const { cleanMailbox, cleanAppPassword, GMAIL_HOST } = await import('../lib/crm-mailbox.ts');
+  assert.equal(typeof cleanMailbox({ name: '', email: 'a@gmail.com' }), 'string');
+  assert.equal(typeof cleanMailbox({ name: 'A', email: 'không phải email' }), 'string');
+  assert.equal(typeof cleanMailbox({ name: 'A', email: 'a@gmail.com', replyTo: 'sai' }), 'string');
+  const ok = cleanMailbox({ name: ' Nhà xe A ', email: 'NhaXe@Gmail.com', phone: '0900 000 111', isDefault: true });
+  assert.deepEqual(ok, { name: 'Nhà xe A', email: 'nhaxe@gmail.com', host: GMAIL_HOST, port: 465, phone: '0900 000 111', replyTo: '', isDefault: true });
+  assert.equal(cleanAppPassword('abcd efgh ijkl mnop', GMAIL_HOST), 'abcdefghijklmnop', 'bỏ dấu cách Google hiển thị');
+  assert.ok(typeof cleanAppPassword('matkhau123', GMAIL_HOST) === 'object', 'không nhận mật khẩu Gmail thường');
+  assert.equal(cleanAppPassword(' p@ss word ', 'mail.abc.vn'), 'p@ss word');
+});
+
+test('mã hoá mật khẩu hộp thư: giải mã đúng, đổi khoá thì không giải mã ra rác, sửa dữ liệu thì bị phát hiện', async () => {
+  const { seal, open } = await import('../lib/secret-box.ts');
+  const old = { key: process.env.DANAVA_MAIL_KEY, admin: process.env.DANAVA_ADMIN_PASSWORD_HASH };
+  try {
+    delete process.env.DANAVA_ADMIN_PASSWORD_HASH;
+    process.env.DANAVA_MAIL_KEY = '';
+    assert.equal(seal('x'), null, 'không có khoá thì không lưu');
+    process.env.DANAVA_MAIL_KEY = 'khoa-thu-nghiem-0123456789';
+    const a = seal('abcdefghijklmnop')!;
+    assert.ok(a && !a.includes('abcdefghijklmnop'));
+    assert.notEqual(seal('abcdefghijklmnop'), a, 'mỗi lần mã hoá khác nhau');
+    assert.equal(open(a), 'abcdefghijklmnop');
+    const parts = a.split(':'); parts[4] = Buffer.from('zzzz').toString('base64');
+    assert.equal(open(parts.join(':')), null, 'dữ liệu bị sửa');
+    process.env.DANAVA_MAIL_KEY = 'khoa-khac-hoan-toan-9876543210';
+    assert.equal(open(a), null, 'đổi khoá');
+  } finally {
+    if (old.key === undefined) delete process.env.DANAVA_MAIL_KEY; else process.env.DANAVA_MAIL_KEY = old.key;
+    if (old.admin !== undefined) process.env.DANAVA_ADMIN_PASSWORD_HASH = old.admin;
+  }
+});

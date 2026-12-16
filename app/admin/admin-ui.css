@@ -1762,7 +1762,16 @@ a.ax-kpi:hover { border-color: var(--ax-border-strong); box-shadow: var(--ax-sha
 .ax-scope .crm-remind__result { display: grid; gap: 4px; padding: 10px 14px; border-radius: 10px; background: var(--ax-info-bg); }
 .ax-scope .crm-remind__actions { display: grid; gap: 10px; justify-items: start; padding-top: 12px; border-top: 1px solid var(--ax-border); }
 .ax-scope .crm-remind__test { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
-.ax-scope .crm-remind__test input { flex: 1 1 220px; min-height: 38px; padding: 7px 12px; border: 1px solid var(--ax-border-strong); border-radius: 10px; font: inherit; font-size: 14px; }
+.ax-scope .crm-remind__test input, .ax-scope .crm-remind__test select { flex: 1 1 220px; min-height: 38px; padding: 7px 12px; border: 1px solid var(--ax-border-strong); border-radius: 10px; font: inherit; font-size: 14px; }
+.ax-scope .crm-remind__test select { flex: 1 1 100%; background: #fff; }
+/* Hộp thư gửi */
+.ax-scope .crm-boxes { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ax-scope .crm-boxes li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--ax-border); border-radius: 10px; }
+.ax-scope .crm-boxes li > div { display: grid; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.ax-scope .crm-boxes b { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--ax-text); font-size: 14.5px; }
+.ax-scope .crm-boxes small { color: var(--ax-text-2); font-size: 12.5px; overflow-wrap: anywhere; }
+.ax-scope .crm-boxes .crm-chip { display: inline-flex; align-items: center; gap: 3px; }
+
 .ax-scope .crm-remind__test input:focus { outline: none; border-color: var(--ax-accent); box-shadow: var(--ax-focus); }
 .ax-scope .crm-mail-preview { border: 1px solid var(--ax-border); border-radius: 10px; overflow: hidden; }
 .ax-scope .crm-mail-preview p { display: grid; gap: 2px; margin: 0; padding: 10px 14px; border-bottom: 1px solid var(--ax-border); background: var(--ax-surface-2); }

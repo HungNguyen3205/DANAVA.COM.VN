@@ -1,6 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
-import { mailSettings } from '@/lib/crm-mail';
+import { anySender } from '@/lib/crm-mailbox-db';
 import { runReminders } from '@/lib/crm-remind-run';
 
 /**
@@ -22,7 +22,7 @@ function allowed(req: Request) {
 
 async function handle(req: Request) {
   if (!allowed(req)) return new Response(null, { status: 404 });
-  if (!mailSettings().ready) return NextResponse.json({ error: 'Chưa cài hộp thư gửi email.' }, { status: 503, headers: noStore });
+  if (!(await anySender())) return NextResponse.json({ error: 'Chưa cài hộp thư gửi email.' }, { status: 503, headers: noStore });
   const r = await runReminders();
   return NextResponse.json({ sent: r.sent.length, failed: r.failed.length, noEmail: r.noEmail.length }, { headers: noStore });
 }
