@@ -301,3 +301,19 @@ export function stampNotes(next: CrmNote[], before: CrmNote[], by: string, now =
   const old = new Map(before.map(n => [n.id, n]));
   return next.map((n, i) => old.get(n.id) || { ...n, by, at: now - i });
 }
+
+/** Số điện thoại để so khớp: chỉ chữ số, +84 / 84 → 0. */
+export function phoneKey(v: string): string {
+  const d = v.replace(/\D/g, '');
+  return d.startsWith('84') && d.length >= 11 ? '0' + d.slice(2) : d;
+}
+
+export const WEBSITE_AUTHOR = 'Website (khách tự gửi)';
+
+/** Ghi chú nhật ký cho một lần khách gửi biểu mẫu. */
+export function leadNote(lead: { service?: string; businessType?: string; source?: string; message: string; leadId?: string }): string {
+  const head = ['Khách gửi yêu cầu trên website', lead.service && `Dịch vụ: ${lead.service}`, lead.businessType && `Loại hình: ${lead.businessType}`, lead.source && `Trang: ${lead.source.slice(0, 120)}`]
+    .filter(Boolean).join(' · ');
+  const msg = lead.message.trim();
+  return `${head}\n${msg.length > 1700 ? msg.slice(0, 1700) + '…' : msg}`;
+}

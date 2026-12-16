@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { saveLead, checkRecentDuplicateLead } from '@/lib/database';
+import { upsertFromLead } from '@/lib/crm-db';
 import { isValidPhoneNumber } from '@/lib/contact-services';
 import { sameOrigin } from '@/lib/origin';
 
@@ -87,6 +88,8 @@ export async function POST(req: Request) {
       source: source || (req.headers.get('referer') || ''),
       message
     });
+    // Tự đưa khách vào CRM (khách cũ: thêm vào nhật ký chăm sóc). Lỗi CRM không ảnh hưởng yêu cầu vừa lưu.
+    await upsertFromLead({ name, phone, email, service, businessType, source, message, leadId });
 
     return NextResponse.json({
       ok: true,

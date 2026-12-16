@@ -102,3 +102,13 @@ test('stampNotes: ghi chú mới mang tên người lưu; ghi chú cũ không b�
   assert.deepEqual(next[0], { id: 'nt_new00001', at: NOW, by: 'Hưng', text: 'Mới' });
   assert.deepEqual(next[1], before[0]);
 });
+
+test('khách gửi form: so khớp số điện thoại mọi kiểu viết, ghi chú nhật ký gọn', async () => {
+  const { phoneKey, leadNote } = await import('../lib/crm.ts');
+  assert.equal(phoneKey('0905 111 222'), '0905111222');
+  assert.equal(phoneKey('+84 905.111.222'), '0905111222');
+  assert.equal(phoneKey('84905111222'), '0905111222');
+  const n = leadNote({ service: 'DANAVA Studio', source: '/giai-phap/danava-studio/', message: 'Tôi cần báo giá ' + 'x'.repeat(3000) });
+  assert.match(n, /^Khách gửi yêu cầu trên website · Dịch vụ: DANAVA Studio · Trang: \/giai-phap\/danava-studio\/\nTôi cần báo giá/);
+  assert.ok(n.length < 2000 && n.endsWith('…'));
+});

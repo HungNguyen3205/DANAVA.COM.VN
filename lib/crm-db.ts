@@ -5,7 +5,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { db } from './database.ts';
-import { CRM_MAX, cleanCustomer, emptyCustomer, type CrmCustomer, type CrmInput } from './crm.ts';
+import { CRM_LIMITS, CRM_MAX, WEBSITE_AUTHOR, cleanCustomer, emptyCustomer, leadNote, newSubId, phoneKey, type CrmCustomer, type CrmInput } from './crm.ts';
 
 export const CRM_TABLE = {
   mysql: 'CREATE TABLE IF NOT EXISTS crm_customers (id VARCHAR(40) PRIMARY KEY, json MEDIUMTEXT NOT NULL, created_at BIGINT NOT NULL, updated_at BIGINT NOT NULL, updated_by VARCHAR(150) NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci',
@@ -73,4 +73,38 @@ export async function deleteCustomer(id: string): Promise<boolean> {
   if (!(await s.get('SELECT id FROM crm_customers WHERE id=?', [id]))) return false;
   await s.run('DELETE FROM crm_customers WHERE id=?', [id]);
   return true;
+}
+
+/**
+ * Khách gửi biểu mẫu trên website → tự vào CRM (gọi từ /api/lead sau khi đã lưu yêu cầu tư vấn).
+ *  - Đã có khách cùng số điện thoại hoặc email → thêm lần gửi này vào nhật ký chăm sóc, điền email/SĐT còn thiếu.
+ *  - Chưa có → tạo khách mới (nguồn Website), nội dung khách gửi là dòng đầu tiên của nhật ký.
+ * Không bao giờ ném lỗi: CRM hỏng không được làm mất yêu cầu của khách.
+ */
+export async function upsertFromLead(lead: { name: string; phone: string; email?: string; service?: string; businessType?: string; source?: string; message: string; leadId?: string }): Promise<{ id: string; created: boolean } | null> {
+  try {
+    const phone = phoneKey(lead.phone);
+    const email = (lead.email || '').trim().toLowerCase();
+    const note = { id: newSubId('nt'), at: Date.now(), by: WEBSITE_AUTHOR, text: leadNote(lead) };
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const all = await listCustomers();
+      const hit = all.find(c => (phone.length >= 9 && phoneKey(c.phone) === phone) || (email && c.email === email));
+      if (!hit) {
+        const draft = cleanCustomer({ ...emptyCustomer(), kind: 'person', name: lead.name, phone: lead.phone, email, source: 'Website' });
+        // SĐT / email lạ định dạng (đã được /api/lead chấp nhận) → vẫn tạo khách, chỉ giữ tên + nhật ký
+        const x = typeof draft === 'string' ? { ...emptyCustomer(), kind: 'person' as const, name: lead.name.trim().slice(0, 160), phone: lead.phone.trim().slice(0, 40), source: 'Website' } : draft;
+        const added = await addCustomer({ ...x, notes: [note] }, WEBSITE_AUTHOR);
+        return added ? { id: added.id, created: true } : null;
+      }
+      const { id, createdAt: _c, updatedAt, updatedBy: _b, ...data } = hit;
+      const next: CrmInput = { ...data, phone: data.phone || lead.phone.trim().slice(0, 40), email: data.email || email, notes: [note, ...data.notes].slice(0, CRM_LIMITS.notes) };
+      const r = await updateCustomer(id, next, WEBSITE_AUTHOR, updatedAt);
+      if (r && r !== 'conflict') return { id, created: false };
+      if (!r) continue; // vừa bị xoá → thử tạo mới
+    }
+    return null;
+  } catch (e) {
+    console.error('[crm] lead → crm failed', (e as Error)?.name);
+    return null;
+  }
 }
