@@ -63,6 +63,12 @@ jobs:
           set -euo pipefail
           OUT="$RUNNER_TEMP/deploy"
           mkdir -p "$OUT"
+          # Chốt chặn: đường dẫn file động mà Turbopack không đoán được sẽ kéo CẢ dự án (kể cả .git) vào standalone
+          # → nhánh deploy chỉ còn một liên kết submodule, hosting thiếu server.js và trả 503. Dừng build ngay nếu gặp.
+          test -f .next/standalone/server.js || { echo "::error::Thiếu .next/standalone/server.js"; exit 1; }
+          for bad in .git .github; do
+            if [ -e ".next/standalone/$bad" ]; then echo "::error::.next/standalone chứa $bad: có đường dẫn file động thiếu /* turbopackIgnore: true */"; exit 1; fi
+          done
           cp -a .next/standalone "$OUT/standalone"
           # Thư mục app nằm trong document root của tên miền: chặn tải trực tiếp mã đã build qua HTTP.
           # Next.js đọc file từ ổ đĩa nên không bị ảnh hưởng.

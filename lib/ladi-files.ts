@@ -14,7 +14,8 @@ async function dir(folder: FileFolder = 'ladi-files') {
   const base = process.env.VERCEL
     ? (process.env.DANAVA_DATA_DIR && process.env.DANAVA_DATA_DIR.startsWith('/tmp') ? process.env.DANAVA_DATA_DIR : '/tmp/.data')
     : resolve(/* turbopackIgnore: true */ process.env.DANAVA_DATA_DIR || '.data');
-  const root = resolve(base, folder);
+  // Hai nhánh cố định (không resolve(base, biến)): Turbopack không đoán được đường dẫn động sẽ gom CẢ dự án vào bản build
+  const root = folder === 'crm-files' ? resolve(base, 'crm-files') : resolve(base, 'ladi-files');
   await mkdir(root, { recursive: true, mode: 0o700 });
   return root;
 }
@@ -44,18 +45,18 @@ export async function saveLadiFile(name: string, buf: Buffer, folder: FileFolder
   if (!clean || !(ext in LADI_MIME)) return 'Chỉ nhận PDF, Word, Excel, PowerPoint, ảnh (PNG/JPG/WebP) hoặc ZIP.';
   if (!sniff(buf, ext)) return 'Nội dung file không khớp với đuôi file (file hỏng hoặc đổi đuôi).';
   const id = `${randomUUID().replace(/-/g, '')}.${ext}`;
-  await writeFile(join(await dir(folder), id), buf, { mode: 0o600 });
+  await writeFile(join(/* turbopackIgnore: true */ await dir(folder), id), buf, { mode: 0o600 });
   return { id, name: clean, size: buf.length, at: Date.now() };
 }
 
 export async function readLadiFile(id: string, folder: FileFolder = 'ladi-files'): Promise<Buffer | null> {
   if (!LADI_FILE_ID.test(id)) return null;
-  try { return await readFile(join(await dir(folder), id)); } catch { return null; }
+  try { return await readFile(join(/* turbopackIgnore: true */ await dir(folder), id)); } catch { return null; }
 }
 
 export async function removeLadiFiles(ids: string[], folder: FileFolder = 'ladi-files') {
   const root = await dir(folder);
-  await Promise.all(ids.filter(id => LADI_FILE_ID.test(id)).map(id => unlink(join(root, id)).catch(() => {})));
+  await Promise.all(ids.filter(id => LADI_FILE_ID.test(id)).map(id => unlink(join(/* turbopackIgnore: true */ root, id)).catch(() => {})));
 }
 
 export const fileIds = (x: Pick<LadiInput, 'quote' | 'contract' | 'invoice'>) => [...x.quote.files, ...x.contract.files, ...x.invoice.files].map(f => f.id);
