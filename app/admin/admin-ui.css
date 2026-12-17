@@ -1905,6 +1905,49 @@ a.ax-kpi:hover { border-color: var(--ax-border-strong); box-shadow: var(--ax-sha
 .ax-scope .crm-tbl tbody tr:last-child td { border-bottom: 0 !important; }
 .ax-scope .crm-tbl--plain td, .ax-scope .crm-tbl--plain th { padding: 8px 10px !important; font-size: 13px !important; }
 .ax-scope .crm-tbl__plan b { font-size: 14px; }
+
+/* Danh sách khách: dòng bảng có ảnh đại diện, mã khách, thanh thời hạn, nhãn trạng thái */
+.ax-scope .crm-tbl th { padding: 11px 14px !important; color: var(--ax-muted) !important; font-size: 11.5px !important; font-weight: 700 !important; letter-spacing: .05em !important; text-transform: uppercase; }
+.ax-scope .crm-tbl:not(.crm-tbl--plain) td { padding: 12px 14px !important; }
+.ax-scope .crm-tbl:not(.crm-tbl--plain) tbody tr { box-shadow: inset 3px 0 0 transparent; transition: background var(--ax-fast), box-shadow var(--ax-fast); }
+.ax-scope .crm-tbl:not(.crm-tbl--plain) tbody tr:hover { background: #f8faff; box-shadow: inset 3px 0 0 var(--ax-accent); }
+.ax-scope .crm-person { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.ax-scope .crm-person > div { display: grid; gap: 3px; min-width: 0; }
+.ax-scope .crm-person__av { display: grid; flex: none; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--ax-navy); color: #fff; font-size: 15px; font-weight: 800; box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px rgba(19, 36, 79, .1); }
+.ax-scope .crm-person__av.is-soon { background: var(--ax-warning); }
+.ax-scope .crm-person__av.is-expired { background: var(--ax-danger); }
+.ax-scope .crm-person__av.is-none, .ax-scope .crm-person__av.is-stopped { background: #8a94ab; }
+.ax-scope .crm-tbl__who .crm-link { font-size: 14.5px; line-height: 1.25; }
+.ax-scope .crm-tbl__who small { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
+.ax-scope .crm-code { padding: 1px 7px; border-radius: 6px; background: var(--ax-surface-2); color: var(--ax-text-2); font-size: 11px; font-weight: 600; letter-spacing: .03em; font-variant-numeric: tabular-nums; }
+.ax-scope .crm-person__contact { color: var(--ax-muted); font-size: 12px; }
+.ax-scope .crm-tbl__phone a, .ax-scope .crm-tbl__phone small { display: inline-flex; align-items: center; gap: 6px; }
+.ax-scope .crm-tbl__phone a { font-weight: 600; }
+.ax-scope .crm-tbl__phone svg { flex: none; color: var(--ax-muted); }
+.ax-scope .crm-tbl__phone small { display: flex; }
+.ax-scope .crm-tbl__plan { min-width: 220px; }
+.ax-scope .crm-tbl__plan b svg { flex: none; color: var(--ax-accent); }
+.ax-scope .crm-tbl__plan b .crm-tbl__haslink { color: var(--ax-info, #2f5bd3); }
+.ax-scope .crm-prog { display: block; max-width: 240px; height: 5px; margin: 7px 0 5px; overflow: hidden; border-radius: 999px; background: #edf0f6; }
+.ax-scope .crm-prog i { display: block; height: 100%; border-radius: inherit; background: var(--ax-success); }
+.ax-scope .crm-prog.is-amber i { background: var(--ax-warning); }
+.ax-scope .crm-prog.is-red i { background: var(--ax-danger); }
+.ax-scope .crm-tbl__plan small { margin-top: 2px; font-size: 12px; }
+.ax-scope .crm-tbl__plan small.is-green { color: var(--ax-success); }
+.ax-scope .crm-dot { margin: 0 5px; color: var(--ax-muted); }
+.ax-scope .crm-tbl__plan small .crm-dot ~ * , .ax-scope .crm-tbl__plan small { font-variant-numeric: tabular-nums; }
+.ax-scope .crm-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 8px; border-radius: 999px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.ax-scope .crm-pill::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.ax-scope .crm-pill.is-active { background: #e8f6ee; color: var(--ax-success); }
+.ax-scope .crm-pill.is-soon { background: #fff4e0; color: var(--ax-warning); }
+.ax-scope .crm-pill.is-expired { background: #fdeceb; color: var(--ax-danger); }
+.ax-scope .crm-pill.is-none, .ax-scope .crm-pill.is-stopped { background: var(--ax-surface-2); color: var(--ax-muted); }
+.ax-scope .crm-tbl__date { font-size: 13px; }
+.ax-scope .crm-tbl__date svg { margin-right: 6px; color: var(--ax-muted); vertical-align: -2px; }
+@media (max-width: 760px) {
+  .ax-scope .crm-tbl__plan { min-width: 0; }
+  .ax-scope .crm-prog { max-width: none; }
+}
 @media (max-width: 760px) {
   .ax-scope .crm-tbl:not(.crm-tbl--plain) td { padding: 0 !important; border: 0 !important; }
 }

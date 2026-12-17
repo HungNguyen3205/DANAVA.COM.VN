@@ -36,6 +36,10 @@ async function call<T>(method: string, body?: unknown, query = ''): Promise<T> {
 }
 
 const vnDate = (d: string) => (d ? d.split('-').reverse().join('/') : '');
+/** Chữ đầu của tên gọi (từ cuối, bỏ Mr./Chị…): "Mr.Lâm" → L, "Nguyễn Văn Đức" → Đ */
+const initialOf = (name: string) => (name.trim().split(/[\s.]+/).filter(Boolean).pop() || '?').charAt(0).toUpperCase();
+/** Phần thời gian đã dùng (0–100) từ ngày bắt đầu tới ngày hết hạn */
+const usedPct = (start: string, end: string) => { const a = daysTo(start), b = daysTo(end); if (a === null || b === null) return null; const all = b - a; if (all <= 0) return 100; return Math.max(0, Math.min(100, Math.round((-a / all) * 100))); };
 /** Chữ hiển thị cho link: bỏ https://, www. và dấu / cuối, cắt gọn */
 const linkText = (u: string) => { const s = u.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, ''); return s.length > 42 ? s.slice(0, 40) + '…' : s; };
 const input = (c: CrmCustomer): CrmInput => {
@@ -270,18 +274,31 @@ function CrmList({ items, error, reload, onOpen, onChanged }: { items: CrmCustom
                         <td className="crm-tbl__check"><input type="checkbox" checked={picked.includes(r.id)} onChange={() => toggle(r.id)} aria-label={`Chọn ${r.name}`} /></td>
                         <td className="crm-tbl__no">{order.get(r.id)}</td>
                         <td className="crm-tbl__who">
-                          <button type="button" className="crm-link" onClick={() => onOpen(r.id)}>{r.name}</button>
-                          <small>{r.code}{r.contact ? ` · ${r.contact}` : ''}</small>
+                          <div className="crm-person">
+                            <span className={`crm-person__av is-${r.sum.state}`} aria-hidden="true">{initialOf(r.name)}</span>
+                            <div>
+                              <button type="button" className="crm-link" onClick={() => onOpen(r.id)}>{r.name}</button>
+                              <small><span className="crm-code">{r.code}</span>{r.contact ? <span className="crm-person__contact">{r.contact}</span> : null}</small>
+                            </div>
+                          </div>
                         </td>
-                        <td className="crm-tbl__phone">{r.phone ? <a href={`tel:${r.phone.replace(/[^\d+]/g, '')}`}>{r.phone}</a> : <span className="crm-muted">—</span>}{r.email && <small>{r.email}</small>}</td>
+                        <td className="crm-tbl__phone">
+                          {r.phone ? <a href={`tel:${r.phone.replace(/[^\d+]/g, '')}`}><Phone size={13} aria-hidden="true" />{r.phone}</a> : <span className="crm-muted">—</span>}
+                          {r.email && <small><Mail size={12} aria-hidden="true" />{r.email}</small>}
+                        </td>
                         <td className="crm-tbl__plan">
-                          {n ? <>
-                            <b>{n.name}{n.plan ? <span> · {n.plan}</span> : null}{extra > 0 && <span className="crm-chip crm-chip--more">+{extra}</span>}</b>
-                            <small className={d === null ? '' : d < 0 ? 'is-red' : d <= CRM_SOON_DAYS ? 'is-amber' : ''}>{n.end ? `Đến hạn ${vnDate(n.end)} (${d !== null && d < 0 ? `quá ${-d} ngày` : `còn ${d} ngày`})` : 'Không thời hạn'}</small>
-                          </> : <span className="crm-muted">Chưa có dịch vụ</span>}
+                          {n ? (() => {
+                            const tone = d === null ? 'is-free' : d < 0 ? 'is-red' : d <= CRM_SOON_DAYS ? 'is-amber' : 'is-green';
+                            const pct = usedPct(n.start, n.end);
+                            return <>
+                              <b><Package size={14} aria-hidden="true" />{n.name}{n.plan ? <span> · {n.plan}</span> : null}{n.link && <Link2 size={13} aria-label="Có link sản phẩm" className="crm-tbl__haslink" />}{extra > 0 && <span className="crm-chip crm-chip--more">+{extra}</span>}</b>
+                              {pct !== null && <span className={`crm-prog ${tone}`} aria-hidden="true"><i style={{ width: `${pct}%` }} /></span>}
+                              <small className={tone}>{n.end ? <>{d !== null && d < 0 ? `Quá hạn ${-d} ngày` : `Còn ${d} ngày`}<span className="crm-dot">·</span>{vnDate(n.end)}</> : 'Không thời hạn'}</small>
+                            </>;
+                          })() : <span className="crm-muted">Chưa có dịch vụ</span>}
                         </td>
-                        <td className={`crm-tbl__state is-${r.sum.state}`}>{STATE_TEXT[r.sum.state]}</td>
-                        <td className="crm-tbl__date">{vnDate(r.added)}</td>
+                        <td className="crm-tbl__state"><span className={`crm-pill is-${r.sum.state}`}>{STATE_TEXT[r.sum.state]}</span></td>
+                        <td className="crm-tbl__date"><CalendarDays size={13} aria-hidden="true" />{vnDate(r.added)}</td>
                       </tr>
                     );
                   })}
@@ -566,7 +583,7 @@ function CrmDetail({ id, all, onBack, onChanged }: { id: string; all: CrmCustome
   const sum = summarize(cur);
   const base = input(cur);
   const canMail = cur.items.some(i => i.end && !i.stopped);
-  const initial = (cur.name.trim().split(/\s+/).pop() || '?').charAt(0).toUpperCase();
+  const initial = initialOf(cur.name);
 
   async function removeCustomer() {
     if (!cur || !(await ask(`Xoá khách hàng “${cur.name}”?`, { body: 'Xoá cả sản phẩm, hợp đồng, file đính kèm và nhật ký chăm sóc của khách này. Không khôi phục được.', confirmLabel: 'Xoá khách hàng' }))) return;
