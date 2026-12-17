@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addMonths, cleanCustomer, daysTo, dueText, emptyCustomer, emptyItem, itemState, renewEnd, stampNotes, summarize, today, type CrmInput, type CrmItem } from '../lib/crm.ts';
+import { addMonths, cleanCustomer, crmFileIds, daysTo, dueText, emptyCustomer, emptyItem, itemState, renewEnd, stampNotes, summarize, today, type CrmInput, type CrmItem } from '../lib/crm.ts';
 
 // 16/12/2026 10:00 giờ Việt Nam
 const NOW = Date.parse('2026-12-16T10:00:00+07:00');
@@ -200,4 +200,15 @@ test('link sản phẩm: tự thêm https://, chặn link sai, bỏ trống đư
   assert.equal(ok.items[0].link, 'https://abc.vn/trang');
   assert.equal(ok.items[1].link, '');
   assert.equal(cleanCustomer({ name: 'A', items: [{ name: 'Website', link: 'javascript:alert(1)' }] }), 'Website: link sản phẩm chưa đúng.');
+});
+
+test('hồ sơ & tài liệu: lưu file tải lên, chặn file lạ, khách cũ không có thì rỗng', () => {
+  const f = { id: 'a'.repeat(32) + '.pdf', name: 'Báo giá.pdf', size: 1200, at: 1 };
+  const ok = cleanCustomer({ name: 'A', docs: [f] }) as CrmInput;
+  assert.deepEqual(ok.docs, [f]);
+  assert.deepEqual((cleanCustomer({ name: 'B' }) as CrmInput).docs, []);
+  assert.equal(cleanCustomer({ name: 'A', docs: [{ ...f, id: '../x.pdf' }] }), 'File đính kèm không hợp lệ.');
+  assert.match(cleanCustomer({ name: 'A', docs: Array.from({ length: 61 }, () => f) }) as string, /tối đa 60 file/);
+  // xoá khách / gỡ file → dọn cả file trong hồ sơ
+  assert.deepEqual(crmFileIds({ contracts: [], docs: [f] }), [f.id]);
 });

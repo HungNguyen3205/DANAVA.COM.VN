@@ -11,7 +11,7 @@ export type CrmFile = LadiFile;
 /** Báo "sắp hết hạn" trước bao nhiêu ngày */
 export const CRM_SOON_DAYS = 30;
 export const CRM_MAX = 5000;
-export const CRM_LIMITS = { items: 100, contracts: 50, notes: 300 } as const;
+export const CRM_LIMITS = { items: 100, contracts: 50, notes: 300, docs: 60 } as const;
 
 export const CRM_KIND = {
   company: { label: 'Doanh nghiệp' },
@@ -126,6 +126,8 @@ export type CrmInput = {
   mailbox: string;
   items: CrmItem[];
   contracts: CrmContract[];
+  /** Hồ sơ, tài liệu, báo giá, hợp đồng đã ký… tải lên trực tiếp (không cần điền thông tin) */
+  docs: CrmFile[];
   notes: CrmNote[];
 };
 
@@ -138,7 +140,7 @@ const REMINDED = /^\d{4}-\d{2}-\d{2}\|\d{1,3}$/;
 const LIMITS = { name: 160, contact: 120, phone: 40, email: 160, address: 300, taxCode: 20, owner: 80, source: 80, note: 2000 } as const;
 
 export const newSubId = (prefix: 'it' | 'hd' | 'nt') => `${prefix}_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36).slice(-4)}`;
-export const emptyCustomer = (): CrmInput => ({ kind: 'company', name: '', contact: '', phone: '', email: '', address: '', taxCode: '', owner: '', source: '', note: '', noRemind: false, mailbox: '', items: [], contracts: [], notes: [] });
+export const emptyCustomer = (): CrmInput => ({ kind: 'company', name: '', contact: '', phone: '', email: '', address: '', taxCode: '', owner: '', source: '', note: '', noRemind: false, mailbox: '', items: [], contracts: [], docs: [], notes: [] });
 export const emptyItem = (): CrmItem => ({ id: newSubId('it'), name: '', plan: '', link: '', contractId: '', price: 0, cycle: 'year', start: today(), end: '', stopped: false, note: '', reminded: '' });
 export const emptyContract = (): CrmContract => ({ id: newSubId('hd'), number: '', title: '', status: 'signed', signed: today(), start: today(), end: '', value: 0, paid: 0, link: '', files: [], note: '' });
 
@@ -214,16 +216,16 @@ export function summarize(c: Pick<CrmInput, 'items' | 'contracts'>, now = Date.n
 }
 
 /** Mọi file đính kèm của một khách (để xoá file không còn dùng). */
-export const crmFileIds = (c: Pick<CrmInput, 'contracts'>) => c.contracts.flatMap(k => k.files.map(f => f.id));
+export const crmFileIds = (c: Pick<CrmInput, 'contracts'> & { docs?: CrmFile[] }) => [...c.contracts.flatMap(k => k.files.map(f => f.id)), ...(c.docs || []).map(f => f.id)];
 
 const money = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 1e13 ? Math.round(v) : 0);
 const day = (v: unknown) => (typeof v === 'string' && DATE.test(v) && !Number.isNaN(Date.parse(v)) ? v : '');
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().normalize('NFC').slice(0, max) : '');
 const obj = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}) as Record<string, unknown>;
 
-function cleanFiles(v: unknown): CrmFile[] | string {
+function cleanFiles(v: unknown, max: number = LADI_FILES_PER_DOC, what = 'Mỗi hợp đồng'): CrmFile[] | string {
   if (v === undefined) return [];
-  if (!Array.isArray(v) || v.length > LADI_FILES_PER_DOC) return `Mỗi hợp đồng tối đa ${LADI_FILES_PER_DOC} file.`;
+  if (!Array.isArray(v) || v.length > max) return `${what} tối đa ${max} file.`;
   const out: CrmFile[] = [];
   for (const f of v) {
     const o = obj(f);
@@ -248,7 +250,7 @@ export function cleanCustomer(v: unknown): CrmInput | string {
   const out: CrmInput = {
     kind: o.kind === 'person' ? 'person' : 'company',
     name: s('name'), contact: s('contact'), phone: s('phone'), email: s('email').toLowerCase(), address: s('address'), taxCode: s('taxCode'),
-    owner: s('owner'), source: s('source'), note: s('note'), noRemind: o.noRemind === true, mailbox: typeof o.mailbox === 'string' && /^mb_[a-z0-9]{8,24}$/.test(o.mailbox) ? o.mailbox : '', items: [], contracts: [], notes: []
+    owner: s('owner'), source: s('source'), note: s('note'), noRemind: o.noRemind === true, mailbox: typeof o.mailbox === 'string' && /^mb_[a-z0-9]{8,24}$/.test(o.mailbox) ? o.mailbox : '', items: [], contracts: [], docs: [], notes: []
   };
   if (!out.name) return 'Nhập tên khách hàng.';
   if (out.phone && !/^[+()\d\s.-]{8,20}$/.test(out.phone)) return 'Số điện thoại chưa đúng.';
@@ -274,6 +276,10 @@ export function cleanCustomer(v: unknown): CrmInput | string {
     if (c.start && c.end && c.end < c.start) return `Hợp đồng ${c.number || c.title}: ngày kết thúc trước ngày bắt đầu.`;
     out.contracts.push(c);
   }
+
+  const docs = cleanFiles(o.docs, CRM_LIMITS.docs, 'Hồ sơ mỗi khách');
+  if (typeof docs === 'string') return docs;
+  out.docs = docs;
 
   const items = Array.isArray(o.items) ? o.items : [];
   if (items.length > CRM_LIMITS.items) return `Mỗi khách tối đa ${CRM_LIMITS.items} sản phẩm.`;
