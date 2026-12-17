@@ -66,6 +66,18 @@ const SHORT: Record<string, string> = {
 };
 /** Nhóm bắt đầu một cụm mới trên thanh bên (vạch ngăn phía trên) */
 const SECTION_START = new Set(['Nội dung website', 'Khách hàng', 'Hệ thống']);
+/** Nhãn khu vực hiện phía trên nhóm mở đầu khu vực (menu mở rộng) */
+const SECTION_LABEL: Record<string, string> = { 'Nội dung website': 'Nội dung', 'Khách hàng': 'Kinh doanh', 'Hệ thống': 'Hệ thống' };
+/** Màu riêng của từng nhóm (biểu tượng) — menu nhìn sinh động mà vẫn dễ nhận ra */
+const GROUP_COLOR: Record<string, string> = {
+  'Tổng quan': '#7cb4ff', 'Chỉnh sửa website': '#4fd8c4', 'Nội dung website': '#ffc15e', 'Giải pháp': '#b39bff', 'Thương hiệu': '#ff8fc4',
+  'Tài nguyên': '#5cc8ff', 'Khách hàng': '#4ee39a', 'Trợ lý ANNA': '#ff9d5c', 'Báo cáo': '#8fb0ff', 'Hệ thống': '#a9b6cf'
+};
+const groupAttrs = (group: string) => ({
+  className: `ax-side__group${SECTION_START.has(group) ? ' is-section' : ''}`,
+  'data-section': SECTION_LABEL[group],
+  style: { '--g': GROUP_COLOR[group] || '#a9b6cf' } as React.CSSProperties
+});
 
 /** Chờ menu Radix đóng hẳn (trả focus trong setTimeout 0) trước khi mở hộp thoại. */
 const settle = () => new Promise(r => setTimeout(r, 40));
@@ -301,7 +313,7 @@ function Sidebar({ groups, active, mini, counts, onNavigate, onToggle, inDrawer 
           if (g.items.length === 1) {
             const item = g.items[0];
             return (
-              <div key={g.group} className={`ax-side__group${SECTION_START.has(g.group) ? ' is-section' : ''}`}>
+              <div key={g.group} {...groupAttrs(g.group)}>
                 <Tip label={item.label} disabled={!mini}>
                   <a href={link(item.slug)} onClick={click(item.slug)} className={`ax-side__group-btn ax-side__single${has ? ' is-active has-active' : ''}`} aria-current={has ? 'page' : undefined} style={{ position: 'relative' }}>
                     <span className="ax-side__ico"><Icon size={18} />{mini && count > 0 && <span className="ax-side__badge">{count > 99 ? '99+' : count}</span>}</span><span className="ax-side__label">{g.group}</span>{!mini && count > 0 && <span className="ax-side__count">{count > 99 ? '99+' : count}</span>}
@@ -314,7 +326,7 @@ function Sidebar({ groups, active, mini, counts, onNavigate, onToggle, inDrawer 
           // Thu gọn: icon nhóm + menu bay ra bên phải
           if (mini) {
             return (
-              <div key={g.group} className={`ax-side__group${SECTION_START.has(g.group) ? ' is-section' : ''}`}>
+              <div key={g.group} {...groupAttrs(g.group)}>
                 <DropdownMenu.Root>
                   <Tip label={g.group}>
                     <DropdownMenu.Trigger asChild>
@@ -340,7 +352,7 @@ function Sidebar({ groups, active, mini, counts, onNavigate, onToggle, inDrawer 
           }
           const isOpen = open.has(g.group);
           return (
-            <div key={g.group} className={`ax-side__group${SECTION_START.has(g.group) ? ' is-section' : ''}`}>
+            <div key={g.group} {...groupAttrs(g.group)}>
               <button type="button" className={`ax-side__group-btn${has ? ' has-active' : ''}`} aria-expanded={isOpen}
                 onClick={() => setOpen(s => { const n = new Set(s); if (n.has(g.group)) n.delete(g.group); else n.add(g.group); return n; })}>
                 <span className="ax-side__ico"><Icon size={18} /></span><span className="ax-side__label">{g.group}</span>

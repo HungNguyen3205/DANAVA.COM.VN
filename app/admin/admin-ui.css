@@ -2131,3 +2131,75 @@ a.ax-kpi:hover { border-color: var(--ax-border-strong); box-shadow: var(--ax-sha
   .ax-scope .crm-quick { grid-template-columns: repeat(2, 1fr); gap: 8px; }
   .ax-scope .crm-info { grid-template-columns: 1fr; }
 }
+
+/* ==========================================================================
+   Thanh menu quản trị — bản "ngầu": nền ánh sáng + lưới chấm, màu riêng từng nhóm,
+   nhãn khu vực, mục đang mở phát sáng cam. (components/AdminShell.tsx → Sidebar)
+   ========================================================================== */
+.ax-scope .ax-side {
+  isolation: isolate;
+  background:
+    radial-gradient(90% 38% at 0% 100%, rgba(242, 107, 29, .26), transparent 70%),
+    radial-gradient(80% 30% at 100% 0%, rgba(80, 130, 255, .22), transparent 70%),
+    linear-gradient(180deg, #0a1433 0%, #0d1a40 55%, #101e48 100%);
+  border-right: 1px solid rgba(255, 255, 255, .06);
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, .03), 6px 0 30px -18px rgba(5, 12, 35, .8);
+}
+.ax-scope .ax-side::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background-image: radial-gradient(rgba(255, 255, 255, .07) 1px, transparent 1.2px); background-size: 18px 18px; -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 45%, transparent 70%, rgba(0, 0, 0, .7) 100%); mask-image: linear-gradient(180deg, #000 0%, transparent 45%, transparent 70%, rgba(0, 0, 0, .7) 100%); }
+.ax-scope .ax-side::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; z-index: -1; width: 1px; pointer-events: none; background: linear-gradient(180deg, transparent, rgba(242, 107, 29, .55) 30%, rgba(124, 180, 255, .45) 70%, transparent); }
+
+/* Thương hiệu */
+.ax-scope .ax-side__brand { border-bottom-color: rgba(255, 255, 255, .07); }
+.ax-scope .ax-side__brand img { width: 36px; height: 36px; border-radius: 11px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .2), 0 8px 22px -6px rgba(242, 107, 29, .75); transition: transform .35s cubic-bezier(.2, .8, .2, 1.2); }
+.ax-scope .ax-side__brand a:hover img { transform: rotate(-8deg) scale(1.06); }
+.ax-scope .ax-side__brand b { background: linear-gradient(90deg, #fff 0%, #ffd2b0 60%, #ff9a4d 100%); -webkit-background-clip: text; background-clip: text; color: transparent; font-size: 16px; font-weight: 800; letter-spacing: .08em; }
+.ax-scope .ax-side__brand small { display: flex; align-items: center; gap: 6px; color: #8d99ba; font-size: 11px; letter-spacing: .02em; }
+.ax-scope .ax-side__brand small::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #4ee39a; box-shadow: 0 0 0 3px rgba(78, 227, 154, .18); }
+
+/* Nhãn khu vực (thay đường kẻ) */
+.ax-scope .ax-side__group.is-section::before { content: attr(data-section); display: flex; align-items: center; gap: 8px; height: auto; margin: 16px 8px 6px; background: none; color: #6f7ca0; font-size: 10.5px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+.ax-scope .ax-side__group { position: relative; }
+.ax.is-collapsed .ax-side__group.is-section::before { content: ""; height: 1px; margin: 8px 14px 10px; background: rgba(255, 255, 255, .1); }
+
+/* Nút nhóm: biểu tượng mang màu riêng của nhóm */
+.ax-scope .ax-side__group-btn { height: 42px; border-radius: 12px; color: #c9d2e8; font-size: 13.5px; transition: background .2s ease, color .2s ease; }
+.ax-scope .ax-side__ico { color: var(--g, #c3cce0); background: color-mix(in srgb, var(--g, #c3cce0) 11%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--g, #c3cce0) 18%, transparent); transition: background .2s ease, color .2s ease, box-shadow .2s ease, transform .25s cubic-bezier(.2, .8, .2, 1.3); }
+.ax-scope .ax-side__group-btn:hover { background: linear-gradient(90deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .015)); color: #fff; }
+.ax-scope .ax-side__group-btn:hover .ax-side__ico, .ax-scope .ax-side__foot a:hover .ax-side__ico, .ax-scope .ax-side__foot button:hover .ax-side__ico { background: color-mix(in srgb, var(--g, #fff) 22%, transparent); color: var(--g, #fff); transform: translateY(-1px) scale(1.06); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--g, #fff) 35%, transparent), 0 6px 16px -8px var(--g, transparent); }
+.ax-scope .ax-side__group-btn .ax-side__label { transition: transform .2s ease; }
+.ax-scope .ax-side__group-btn:hover .ax-side__label { transform: translateX(2px); }
+.ax-scope .ax-side__group-btn:focus-visible { outline: 2px solid #ffb27a; outline-offset: -2px; }
+
+/* Nhóm đang dùng: biểu tượng cam phát sáng + nền mờ */
+.ax-scope .ax-side__group-btn.has-active { color: #fff; }
+.ax-scope .ax-side__group-btn.has-active .ax-side__ico, .ax-scope .ax-side__single.is-active .ax-side__ico { background: linear-gradient(135deg, #ffb06b, #f26b1d 55%, #e2560c); color: #fff; box-shadow: 0 0 0 1px rgba(255, 190, 140, .45), 0 10px 24px -8px rgba(242, 107, 29, .95); }
+.ax-scope .ax-side__single.is-active { background: linear-gradient(90deg, rgba(242, 107, 29, .2), rgba(242, 107, 29, .02) 80%); box-shadow: inset 0 0 0 1px rgba(242, 107, 29, .22); }
+.ax-scope .ax-side__chev { color: #6f7ca0; }
+.ax-scope .ax-side__group-btn:hover .ax-side__chev { color: #fff; }
+
+/* Mục con: đường cây + chấm, mục đang mở sáng cam */
+.ax-scope .ax-side__items ul { position: relative; gap: 1px; margin: 4px 0 8px 22px; padding-left: 16px; border-left: 0; }
+.ax-scope .ax-side__items ul::before { content: ""; position: absolute; top: 4px; bottom: 10px; left: 0; width: 1px; background: linear-gradient(180deg, color-mix(in srgb, var(--g, #fff) 55%, transparent), rgba(255, 255, 255, .05)); }
+.ax-scope .ax-side__link { min-height: 34px; padding: 0 10px; border-radius: 10px; color: #a9b4cf; font-size: 13px; transition: background .2s ease, color .2s ease, padding .2s ease; }
+.ax-scope .ax-side__items .ax-side__link::after { content: ""; display: block; position: absolute; top: 50%; left: -19px; width: 7px; height: 7px; border-radius: 50%; background: #0d1a40; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .22); transform: translateY(-50%); transition: background .2s ease, box-shadow .2s ease; }
+.ax-scope .ax-side__link:hover { background: rgba(255, 255, 255, .05); color: #fff; padding-left: 13px; }
+.ax-scope .ax-side__link:hover::after { box-shadow: inset 0 0 0 1.5px var(--g, #fff); }
+.ax-scope .ax-side__link.is-active { background: linear-gradient(90deg, rgba(242, 107, 29, .24), rgba(242, 107, 29, .04)); box-shadow: inset 0 0 0 1px rgba(242, 107, 29, .25); color: #fff; font-weight: 700; }
+.ax-scope .ax-side__link.is-active::before { display: none; }
+.ax-scope .ax-side__link.is-active::after { background: #ff8a3d; box-shadow: 0 0 0 3px rgba(242, 107, 29, .25), 0 0 12px 2px rgba(242, 107, 29, .8); }
+.ax-scope .ax-side__link:focus-visible { outline: 2px solid #ffb27a; outline-offset: -2px; }
+
+/* Số đếm */
+.ax-scope .ax-side__count { background: linear-gradient(135deg, #ff9a4d, #f26b1d); box-shadow: 0 4px 12px -4px rgba(242, 107, 29, .9); }
+
+/* Chân menu: "Xem website" thành thẻ kính */
+.ax-scope .ax-side__foot { gap: 6px; padding: 12px; border-top-color: rgba(255, 255, 255, .07); background: linear-gradient(180deg, transparent, rgba(5, 10, 30, .35)); }
+.ax-scope .ax-side__foot > a, .ax-scope .ax-side__foot > button { height: 42px; border-radius: 12px; color: #c9d2e8; }
+.ax-scope .ax-side__foot > a { --g: #5cc8ff; background: linear-gradient(135deg, rgba(92, 200, 255, .12), rgba(255, 255, 255, .03)); box-shadow: inset 0 0 0 1px rgba(92, 200, 255, .2); }
+.ax-scope .ax-side__foot > a:hover { background: linear-gradient(135deg, rgba(92, 200, 255, .2), rgba(255, 255, 255, .05)); color: #fff; }
+.ax-scope .ax-side__foot > button { --g: #a9b6cf; }
+.ax.is-collapsed .ax-side__foot > a { background: none; box-shadow: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ax-scope .ax-side__ico, .ax-scope .ax-side__group-btn .ax-side__label, .ax-scope .ax-side__link, .ax-scope .ax-side__brand img { transition: none; }
+}
