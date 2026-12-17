@@ -1955,12 +1955,18 @@ a.ax-kpi:hover { border-color: var(--ax-border-strong); box-shadow: var(--ax-sha
 .ax-scope .crm-tbl__who small { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
 .ax-scope .crm-code { padding: 1px 7px; border-radius: 6px; background: var(--ax-surface-2); color: var(--ax-text-2); font-size: 11px; font-weight: 600; letter-spacing: .03em; font-variant-numeric: tabular-nums; }
 .ax-scope .crm-person__contact { color: var(--ax-muted); font-size: 12px; }
-.ax-scope .crm-tbl__who { width: 34%; }
+.ax-scope .crm-tbl__who { width: 270px; white-space: nowrap; }
+.ax-scope .crm-tbl__who .crm-link { max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.ax-scope .crm-tbl:not(.crm-tbl--plain) .crm-tbl__check { width: 36px; padding-right: 4px !important; }
+.ax-scope .crm-tbl:not(.crm-tbl--plain) .crm-tbl__no { width: 28px; padding-left: 4px !important; padding-right: 4px !important; text-align: center; }
+.ax-scope .crm-tbl:not(.crm-tbl--plain) th.crm-tbl__no { text-align: center; }
+.ax-scope .crm-tbl__plan b { flex-wrap: nowrap; min-width: 0; white-space: nowrap; }
+.ax-scope .crm-tbl__plan b span:not(.crm-chip) { flex: 0 1 auto; min-width: 0; max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ax-scope .crm-tbl__who .crm-link { font-size: 15px; }
 .ax-scope .crm-tbl__who small { gap: 6px 10px; margin-top: 3px; }
 .ax-scope .crm-code--tel { white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px 2px 7px; border-radius: 999px; background: #eef2fb; color: var(--ax-navy); font-size: 12px; font-weight: 700; letter-spacing: .02em; text-decoration: none; transition: background var(--ax-fast), color var(--ax-fast); }
 .ax-scope .crm-code--tel svg { color: var(--ax-accent); }
-@media (max-width: 760px) { .ax-scope .crm-tbl:not(.crm-tbl--plain) .crm-tbl__who { width: auto; min-width: 0; } }
+@media (max-width: 760px) { .ax-scope .crm-tbl:not(.crm-tbl--plain) .crm-tbl__who { width: auto; min-width: 0; white-space: normal; } .ax-scope .crm-tbl__who .crm-link { max-width: none; white-space: normal; } }
 .ax-scope .crm-code--tel:hover { background: var(--ax-navy); color: #fff; }
 .ax-scope .crm-code--tel:hover svg { color: #fff; }
 .ax-scope .crm-code--tel:focus-visible { outline: none; box-shadow: var(--ax-focus); }

@@ -278,11 +278,10 @@ function CrmList({ items, error, reload, onOpen, onChanged }: { items: CrmCustom
                           <div className="crm-person">
                             <span className={`crm-person__av is-${r.sum.state}`} aria-hidden="true">{initialOf(r.name)}</span>
                             <div>
-                              <button type="button" className="crm-link" onClick={() => onOpen(r.id)}>{r.name}</button>
+                              <button type="button" className="crm-link" title={r.name} onClick={() => onOpen(r.id)}>{r.name}</button>
                               <small>
                                 {r.phone ? <a className="crm-code crm-code--tel" href={`tel:${r.phone.replace(/[^\d+]/g, '')}`} title={`Gọi ${r.phone}`}><Phone size={11} aria-hidden="true" />{r.phone}</a>
                                   : <button type="button" className="crm-code crm-code--tel is-missing" onClick={() => onOpen(r.id, canWrite)} title={canWrite ? 'Bấm để thêm số điện thoại' : 'Chưa có số điện thoại'}><Phone size={11} aria-hidden="true" />{canWrite ? 'Thêm SĐT' : 'Chưa có SĐT'}</button>}
-                                {r.email && <span className="crm-person__mail" title={r.email}><Mail size={11} aria-hidden="true" />{r.email}</span>}
                               </small>
                             </div>
                           </div>
@@ -292,7 +291,7 @@ function CrmList({ items, error, reload, onOpen, onChanged }: { items: CrmCustom
                             const tone = d === null ? 'is-free' : d < 0 ? 'is-red' : d <= CRM_SOON_DAYS ? 'is-amber' : 'is-green';
                             const pct = usedPct(n.start, n.end);
                             return <>
-                              <b><Package size={14} aria-hidden="true" />{n.name}{n.plan ? <span> · {n.plan}</span> : null}{n.link && <Link2 size={13} aria-label="Có link sản phẩm" className="crm-tbl__haslink" />}{extra > 0 && <span className="crm-chip crm-chip--more">+{extra}</span>}</b>
+                              <b><Package size={14} aria-hidden="true" />{n.name}{n.plan ? <span title={n.plan}> · {n.plan}</span> : null}{n.link && <Link2 size={13} aria-label="Có link sản phẩm" className="crm-tbl__haslink" />}{extra > 0 && <span className="crm-chip crm-chip--more">+{extra}</span>}</b>
                               {pct !== null && <span className={`crm-prog ${tone}`} aria-hidden="true"><i style={{ width: `${pct}%` }} /></span>}
                               <small className={tone}>{n.end ? <>{d !== null && d < 0 ? `Quá hạn ${-d} ngày` : `Còn ${d} ngày`}<span className="crm-dot">·</span>{vnDate(n.end)}</> : 'Không thời hạn'}</small>
                             </>;
