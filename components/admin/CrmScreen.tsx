@@ -299,7 +299,7 @@ function CrmList({ items, error, reload, onOpen, onChanged }: { items: CrmCustom
 }
 
 /* ---------------- Thêm nhanh: chỉ tên, số điện thoại, loại dịch vụ, sản phẩm, thời gian ---------------- */
-const TERMS: [number, string][] = [[1, '1 tháng'], [3, '3 tháng'], [6, '6 tháng'], [12, '1 năm'], [24, '2 năm'], [0, 'Không thời hạn']];
+const TERMS: [number, string][] = [[1, '1 tháng'], [3, '3 tháng'], [6, '6 tháng'], [12, '1 năm'], [24, '2 năm'], [0, 'Không hạn']];
 const cycleOf = (months: number): CrmCycle => (months === 1 ? 'month' : months === 3 ? 'quarter' : months === 12 || months === 24 ? 'year' : 'once');
 
 /** Khách mới từ 5 thông tin cơ bản (thêm chi tiết sau trong trang khách). */
@@ -325,21 +325,28 @@ function QuickAddForm({ services, onClose, onSaved }: { services: string[]; onCl
         const r = await call<{ item: CrmCustomer }>('POST', { item: quickCustomer(v, user.name) });
         onSaved(r.item);
       }}>
-      <Field label="Tên khách hàng *" wide><input value={v.name} maxLength={160} placeholder="Ví dụ: Kiến Gym Âu Cơ / Nguyễn Văn A" onChange={e => set({ name: e.target.value })} autoFocus /></Field>
-      <Field label="Số điện thoại" wide><input type="tel" inputMode="tel" value={v.phone} maxLength={40} placeholder="09xx xxx xxx" onChange={e => set({ phone: e.target.value })} /></Field>
+      <Field label="Tên khách hàng *"><span className="crm-ifield"><UserRound size={16} aria-hidden /><input value={v.name} maxLength={160} placeholder="Kiến Gym Âu Cơ / Nguyễn Văn A" onChange={e => set({ name: e.target.value })} autoFocus /></span></Field>
+      <Field label="Số điện thoại"><span className="crm-ifield"><Phone size={16} aria-hidden /><input type="tel" inputMode="tel" value={v.phone} maxLength={40} placeholder="09xx xxx xxx" onChange={e => set({ phone: e.target.value })} /></span></Field>
       <Field label="Loại dịch vụ">
-        <input value={v.service} maxLength={120} list="crm-services" placeholder="Chọn hoặc gõ: Website, DANAVA Studio…" onChange={e => set({ service: e.target.value })} />
+        <span className="crm-ifield"><Package size={16} aria-hidden /><input value={v.service} maxLength={120} list="crm-services" placeholder="Website, DANAVA Studio…" onChange={e => set({ service: e.target.value })} /></span>
         <datalist id="crm-services">{hints.map(o => <option key={o} value={o} />)}</datalist>
       </Field>
-      <Field label="Sản phẩm đã cung cấp"><input value={v.product} maxLength={160} placeholder="Ví dụ: Gói Premium, website abc.vn" onChange={e => set({ product: e.target.value })} /></Field>
+      <Field label="Sản phẩm đã cung cấp"><span className="crm-ifield"><Sparkles size={16} aria-hidden /><input value={v.product} maxLength={160} placeholder="Gói Premium, website abc.vn" onChange={e => set({ product: e.target.value })} /></span></Field>
+      {hints.length > 0 && (
+        <div className="crm-picks ldp-field--wide" role="group" aria-label="Chọn nhanh loại dịch vụ">
+          {hints.slice(0, 6).map(o => <button key={o} type="button" className={`crm-pick${v.service === o ? ' is-on' : ''}`} aria-pressed={v.service === o} onClick={() => set({ service: v.service === o ? '' : o })}>{o}</button>)}
+        </div>
+      )}
       <div className="ldp-field ldp-field--wide">
         <span>Thời gian sử dụng</span>
-        <div className="crm-terms" role="group" aria-label="Thời hạn">
-          {TERMS.map(([m, label]) => <button key={m} type="button" className={`crm-chip2${v.months === m ? ' is-on' : ''}`} aria-pressed={v.months === m} onClick={() => term(m)}>{label}</button>)}
+        <div className="crm-seg" role="group" aria-label="Thời hạn">
+          {TERMS.map(([m, label]) => <button key={m} type="button" className={v.months === m ? 'is-on' : ''} aria-pressed={v.months === m} onClick={() => term(m)}>{label}</button>)}
         </div>
-        <div className="crm-dates2">
-          <label>Từ ngày<input type="date" value={v.start} onChange={e => set({ start: e.target.value, end: v.months > 0 ? addMonths(e.target.value, v.months) : v.end })} /></label>
-          <label>Đến ngày<input type="date" value={v.end} min={v.start || undefined} onChange={e => set({ end: e.target.value, months: e.target.value ? -1 : 0 })} /></label>
+        <div className="crm-span">
+          <label><small>Từ ngày</small><input type="date" value={v.start} onChange={e => set({ start: e.target.value, end: v.months > 0 ? addMonths(e.target.value, v.months) : v.end })} /></label>
+          <span className="crm-span__arrow" aria-hidden>→</span>
+          <label><small>Đến ngày</small><input type="date" value={v.end} min={v.start || undefined} onChange={e => set({ end: e.target.value, months: e.target.value ? -1 : 0 })} /></label>
+          <p className="crm-span__sum"><CalendarDays size={14} aria-hidden />{v.end ? <>Hết hạn <b>{vnDate(v.end)}</b>{v.months > 0 && <> · {TERMS.find(t => t[0] === v.months)?.[1]}</>}</> : <b>Không thời hạn</b>}</p>
         </div>
       </div>
       <p className="crm-hint ldp-field--wide">Email, địa chỉ, hợp đồng, giá… thêm sau trong trang chi tiết khách.</p>
@@ -621,12 +628,12 @@ function CrmDetail({ id, all, onBack, onChanged }: { id: string; all: CrmCustome
       )}
 
       <div className="crm-quick">
-        {cur.phone ? <a className="crm-quick__btn" href={`tel:${cur.phone.replace(/[^\d+]/g, '')}`}><Phone size={17} aria-hidden="true" /> Gọi điện</a>
-          : <span className="crm-quick__btn is-off" aria-disabled="true"><Phone size={17} aria-hidden="true" /> Gọi điện</span>}
-        {canWrite && <button type="button" className="crm-quick__btn" onClick={() => setItem(emptyItem())} disabled={busy}><Plus size={17} aria-hidden="true" /> Thêm dịch vụ</button>}
-        {canWrite && <button type="button" className="crm-quick__btn" onClick={() => { setTab('contracts'); setContract(emptyContract()); }} disabled={busy}><FileSignature size={17} aria-hidden="true" /> Thêm hợp đồng</button>}
-        {canWrite && <button type="button" className="crm-quick__btn" onClick={() => setMailing(true)} disabled={busy || !canMail} title={canMail ? undefined : 'Chưa có dịch vụ có ngày hết hạn'}><Send size={17} aria-hidden="true" /> Gửi email nhắc</button>}
-        {canWrite && <button type="button" className="crm-quick__btn" onClick={goNotes}><NotebookPen size={17} aria-hidden="true" /> Thêm ghi chú</button>}
+        {cur.phone ? <a className="crm-quick__btn" href={`tel:${cur.phone.replace(/[^\d+]/g, '')}`}><Phone size={15} aria-hidden="true" /> Gọi điện</a>
+          : <span className="crm-quick__btn is-off" aria-disabled="true"><Phone size={15} aria-hidden="true" /> Gọi điện</span>}
+        {canWrite && <button type="button" className="crm-quick__btn" onClick={() => setItem(emptyItem())} disabled={busy}><Plus size={15} aria-hidden="true" /> Thêm dịch vụ</button>}
+        {canWrite && <button type="button" className="crm-quick__btn" onClick={() => { setTab('contracts'); setContract(emptyContract()); }} disabled={busy}><FileSignature size={15} aria-hidden="true" /> Thêm hợp đồng</button>}
+        {canWrite && <button type="button" className="crm-quick__btn" onClick={() => setMailing(true)} disabled={busy || !canMail} title={canMail ? undefined : 'Chưa có dịch vụ có ngày hết hạn'}><Send size={15} aria-hidden="true" /> Gửi email nhắc</button>}
+        {canWrite && <button type="button" className="crm-quick__btn" onClick={goNotes}><NotebookPen size={15} aria-hidden="true" /> Thêm ghi chú</button>}
       </div>
 
       <div className="crm-detail">
