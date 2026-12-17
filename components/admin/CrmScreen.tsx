@@ -59,7 +59,9 @@ export function CrmScreen() {
     call<{ items: CrmCustomer[] }>('GET').then(v => setItems(v.items)).catch(e => setError(e.message));
   }, []);
   useEffect(load, [load]);
-  const open = useCallback((next: string) => { setId(next, true); window.scrollTo({ top: 0 }); }, [setId]);
+  // Khách vừa bấm "Chưa có SĐT" → mở chi tiết và mở luôn form sửa thông tin để điền số
+  const [editId, setEditId] = useState('');
+  const open = useCallback((next: string, edit = false) => { setEditId(edit ? next : ''); setId(next, true); window.scrollTo({ top: 0 }); }, [setId]);
   const changed = useCallback((c: CrmCustomer | null, removedId?: string) => {
     setItems(list => {
       if (!list) return list;
@@ -69,7 +71,7 @@ export function CrmScreen() {
     });
   }, []);
 
-  if (id) return <CrmDetail key={id} id={id} all={items || []} onBack={() => open('')} onChanged={changed} />;
+  if (id) return <CrmDetail key={id} id={id} all={items || []} startEdit={editId === id} onBack={() => open('')} onChanged={changed} />;
   return <CrmList items={items} error={error} reload={load} onOpen={open} onChanged={changed} />;
 }
 
@@ -101,7 +103,7 @@ function rangeOf(r: DateRange, from: string, to: string): [string, string] | nul
 const DATE_CHIPS: [DateRange, string][] = [['today', 'Hôm nay'], ['yesterday', 'Hôm qua'], ['week', 'Tuần này'], ['lastWeek', 'Tuần trước'], ['month', 'Tháng này'], ['lastMonth', 'Tháng trước']];
 const STATE_TEXT: Record<CrmState, string> = { active: 'Đang sử dụng', soon: 'Sắp hết hạn', expired: 'Đã hết hạn', none: 'Chưa có dịch vụ', stopped: 'Ngừng sử dụng' };
 
-function CrmList({ items, error, reload, onOpen, onChanged }: { items: CrmCustomer[] | null; error: string; reload: () => void; onOpen: (id: string) => void; onChanged: (c: CrmCustomer | null, removedId?: string) => void }) {
+function CrmList({ items, error, reload, onOpen, onChanged }: { items: CrmCustomer[] | null; error: string; reload: () => void; onOpen: (id: string, edit?: boolean) => void; onChanged: (c: CrmCustomer | null, removedId?: string) => void }) {
   const canWrite = useCan('leads.write');
   const [search, setSearch] = useState('');
   const [state, setState] = useState<'' | CrmState>('');
@@ -279,7 +281,7 @@ function CrmList({ items, error, reload, onOpen, onChanged }: { items: CrmCustom
                               <button type="button" className="crm-link" onClick={() => onOpen(r.id)}>{r.name}</button>
                               <small>
                                 {r.phone ? <a className="crm-code crm-code--tel" href={`tel:${r.phone.replace(/[^\d+]/g, '')}`} title={`Gọi ${r.phone}`}><Phone size={11} aria-hidden="true" />{r.phone}</a>
-                                  : <span className="crm-code" title="Mã khách (chưa có số điện thoại)">{r.code}</span>}
+                                  : <button type="button" className="crm-code crm-code--tel is-missing" onClick={() => onOpen(r.id, canWrite)} title={canWrite ? 'Bấm để thêm số điện thoại' : 'Chưa có số điện thoại'}><Phone size={11} aria-hidden="true" />{canWrite ? 'Thêm SĐT' : 'Chưa có SĐT'}</button>}
                                 {r.email && <span className="crm-person__mail" title={r.email}><Mail size={11} aria-hidden="true" />{r.email}</span>}
                               </small>
                             </div>
@@ -530,13 +532,13 @@ function ImportCsv({ existing, onClose, onDone }: { existing: Row[]; onClose: ()
 /* ================================================================ Trang 2: chi tiết một khách hàng */
 type Tab = 'overview' | 'services' | 'docs' | 'notes' | 'info';
 
-function CrmDetail({ id, all, onBack, onChanged }: { id: string; all: CrmCustomer[]; onBack: () => void; onChanged: (c: CrmCustomer | null, removedId?: string) => void }) {
+function CrmDetail({ id, all, startEdit = false, onBack, onChanged }: { id: string; all: CrmCustomer[]; startEdit?: boolean; onBack: () => void; onChanged: (c: CrmCustomer | null, removedId?: string) => void }) {
   const canWrite = useCan('leads.write');
   const [cur, setCur] = useState<CrmCustomer | null>(null);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState<{ text: string; bad?: boolean; reload?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [editInfo, setEditInfo] = useState(false);
+  const [editInfo, setEditInfo] = useState(startEdit && canWrite);
   const [item, setItem] = useState<CrmItem | null>(null);
   const [contract, setContract] = useState<CrmContract | null>(null);
   const [mailing, setMailing] = useState(false);
@@ -615,7 +617,8 @@ function CrmDetail({ id, all, onBack, onChanged }: { id: string; all: CrmCustome
               <span className="crm-tag">{CRM_KIND[cur.kind].label}</span>
               {cur.owner && <span className="crm-tag"><UserRound size={12} aria-hidden="true" /> {cur.owner}</span>}
               {cur.source && <span className="crm-tag">Nguồn: {cur.source}</span>}
-              {!cur.phone && <span className="crm-hero__code"># {codeOf(cur.id)}</span>}
+              {!cur.phone && (canWrite ? <button type="button" className="crm-code crm-code--tel is-missing" onClick={() => setEditInfo(true)}><Phone size={11} aria-hidden="true" /> Thêm SĐT</button>
+                : <span className="crm-code crm-code--tel is-missing"><Phone size={11} aria-hidden="true" /> Chưa có SĐT</span>)}
             </div>
           </div>
           {canWrite && (

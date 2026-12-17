@@ -1964,6 +1964,10 @@ a.ax-kpi:hover { border-color: var(--ax-border-strong); box-shadow: var(--ax-sha
 .ax-scope .crm-code--tel:hover { background: var(--ax-navy); color: #fff; }
 .ax-scope .crm-code--tel:hover svg { color: #fff; }
 .ax-scope .crm-code--tel:focus-visible { outline: none; box-shadow: var(--ax-focus); }
+.ax-scope .crm-code--tel.is-missing { border: 1px dashed var(--ax-border-strong); background: none; color: var(--ax-muted); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.ax-scope span.crm-code--tel.is-missing { cursor: default; }
+.ax-scope button.crm-code--tel.is-missing:hover { border-style: solid; border-color: var(--ax-accent); background: var(--ax-accent-soft); color: var(--ax-accent); }
+.ax-scope button.crm-code--tel.is-missing:hover svg { color: var(--ax-accent); }
 .ax-scope .crm-person__mail { display: inline-flex; align-items: center; gap: 4px; max-width: 220px; overflow: hidden; color: var(--ax-muted); font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
 .ax-scope .crm-person__mail svg { flex: none; }
 .ax-scope .crm-tbl__phone a, .ax-scope .crm-tbl__phone small { display: inline-flex; align-items: center; gap: 6px; }
