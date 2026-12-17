@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addMonths, cleanCustomer, daysTo, dueText, emptyCustomer, emptyItem, itemState, renewEnd, stampNotes, summarize, today, type CrmItem } from '../lib/crm.ts';
+import { addMonths, cleanCustomer, daysTo, dueText, emptyCustomer, emptyItem, itemState, renewEnd, stampNotes, summarize, today, type CrmInput, type CrmItem } from '../lib/crm.ts';
 
 // 16/12/2026 10:00 giờ Việt Nam
 const NOW = Date.parse('2026-12-16T10:00:00+07:00');
@@ -193,4 +193,11 @@ test('mã hoá mật khẩu hộp thư: giải mã đúng, đổi khoá thì kh�
     if (old.key === undefined) delete process.env.DANAVA_MAIL_KEY; else process.env.DANAVA_MAIL_KEY = old.key;
     if (old.admin !== undefined) process.env.DANAVA_ADMIN_PASSWORD_HASH = old.admin;
   }
+});
+
+test('link sản phẩm: tự thêm https://, chặn link sai, bỏ trống được', () => {
+  const ok = cleanCustomer({ name: 'A', items: [{ name: 'Website', link: 'abc.vn/trang' }, { name: 'App' }] }) as CrmInput;
+  assert.equal(ok.items[0].link, 'https://abc.vn/trang');
+  assert.equal(ok.items[1].link, '');
+  assert.equal(cleanCustomer({ name: 'A', items: [{ name: 'Website', link: 'javascript:alert(1)' }] }), 'Website: link sản phẩm chưa đúng.');
 });

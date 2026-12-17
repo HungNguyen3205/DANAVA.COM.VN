@@ -57,7 +57,7 @@ export const CRM_STATE = {
 export type CrmState = keyof typeof CRM_STATE;
 
 /** Gợi ý tên sản phẩm khi nhập (vẫn gõ tên khác được). */
-export const CRM_PRODUCT_HINTS = ['DANAVA Studio', 'DANAVA GO', 'DANAVA Work', 'Tri Ân Care', 'Website', 'Landing page', 'Tên miền', 'Hosting', 'Email doanh nghiệp', 'Marketing & Truyền thông', 'Quảng cáo', 'Tổ chức sự kiện', 'Bảo trì website'];
+export const CRM_PRODUCT_HINTS = ['DANAVA Studio', 'DANAVA GO', 'Website', 'Landing page', 'Tên miền', 'Hosting', 'Email doanh nghiệp', 'Marketing & Truyền thông', 'Quảng cáo', 'Tổ chức sự kiện', 'Bảo trì website'];
 
 export type CrmItem = {
   id: string;
@@ -65,6 +65,8 @@ export type CrmItem = {
   name: string;
   /** Gói, phiên bản, tên miền… */
   plan: string;
+  /** Link sản phẩm đã giao (website, app, Google Drive…), '' = không có */
+  link: string;
   /** Hợp đồng liên quan ('' = chưa gắn) */
   contractId: string;
   /** Giá mỗi chu kỳ (VNĐ) */
@@ -137,7 +139,7 @@ const LIMITS = { name: 160, contact: 120, phone: 40, email: 160, address: 300, t
 
 export const newSubId = (prefix: 'it' | 'hd' | 'nt') => `${prefix}_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36).slice(-4)}`;
 export const emptyCustomer = (): CrmInput => ({ kind: 'company', name: '', contact: '', phone: '', email: '', address: '', taxCode: '', owner: '', source: '', note: '', noRemind: false, mailbox: '', items: [], contracts: [], notes: [] });
-export const emptyItem = (): CrmItem => ({ id: newSubId('it'), name: '', plan: '', contractId: '', price: 0, cycle: 'year', start: today(), end: '', stopped: false, note: '', reminded: '' });
+export const emptyItem = (): CrmItem => ({ id: newSubId('it'), name: '', plan: '', link: '', contractId: '', price: 0, cycle: 'year', start: today(), end: '', stopped: false, note: '', reminded: '' });
 export const emptyContract = (): CrmContract => ({ id: newSubId('hd'), number: '', title: '', status: 'signed', signed: today(), start: today(), end: '', value: 0, paid: 0, link: '', files: [], note: '' });
 
 /** Hôm nay theo giờ Việt Nam (YYYY-MM-DD). */
@@ -278,14 +280,17 @@ export function cleanCustomer(v: unknown): CrmInput | string {
   const contractIds = new Set(out.contracts.map(c => c.id));
   for (const raw of items) {
     const x = obj(raw);
+    const itemLinkRaw = text(x.link, 500);
+    const itemLink = itemLinkRaw ? normalizeUrl(itemLinkRaw) : '';
     const it: CrmItem = {
-      id: uniqueId(x.id, seen, 'it'), name: text(x.name, 120), plan: text(x.plan, 160),
+      id: uniqueId(x.id, seen, 'it'), name: text(x.name, 120), plan: text(x.plan, 160), link: itemLink,
       contractId: typeof x.contractId === 'string' && contractIds.has(x.contractId) ? x.contractId : '',
       price: money(x.price), cycle: typeof x.cycle === 'string' && x.cycle in CRM_CYCLE ? (x.cycle as CrmCycle) : 'year',
       start: day(x.start), end: day(x.end), stopped: x.stopped === true, note: text(x.note, 1000),
       reminded: typeof x.reminded === 'string' && REMINDED.test(x.reminded) ? x.reminded : ''
     };
     if (!it.name) return 'Nhập tên sản phẩm / dịch vụ.';
+    if (itemLinkRaw && !itemLink) return `${it.name}: link sản phẩm chưa đúng.`;
     if (it.start && it.end && it.end < it.start) return `${it.name}: ngày hết hạn trước ngày bắt đầu.`;
     out.items.push(it);
   }

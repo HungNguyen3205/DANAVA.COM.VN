@@ -6,13 +6,13 @@
  *    hợp đồng (số, hiệu lực, giá trị, đã thu, file đính kèm riêng tư) và nhật ký chăm sóc.
  * Dữ liệu ở API /api/admin/crm/ (bảng crm_customers). Xem cần quyền leads.read, sửa cần leads.write.
  */
-import { Activity, AlertTriangle, ArrowLeft, Building2, Hash, IdCard, NotebookPen, BellRing, CalendarDays, Inbox, Search, SlidersHorizontal, Sparkles, Star, UserPlus, Users, XCircle, CalendarPlus, Download, ExternalLink, FileSignature, Mail, MapPin, Package, Pencil, Phone, Plus, RotateCcw, Send, Trash2, Upload, UserRound, X } from 'lucide-react';
+import { Activity, AlertTriangle, ArrowLeft, Building2, Hash, IdCard, NotebookPen, BellRing, CalendarDays, Inbox, Link2, Search, SlidersHorizontal, Sparkles, Star, UserPlus, Users, XCircle, CalendarPlus, Download, ExternalLink, FileSignature, Mail, MapPin, Package, Pencil, Phone, Plus, RotateCcw, Send, Trash2, Upload, UserRound, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
   CRM_CONTRACT_STATUS, CRM_CYCLE, CRM_ITEM_STATE, CRM_KIND, CRM_PRODUCT_HINTS, CRM_SOON_DAYS, CRM_STATE, REMIND_DAYS, addMonths, currentStage, daysTo, dueReminders, dueText, remindedText, emptyContract, emptyCustomer, emptyItem, formatVnd, itemState, newSubId, renewEnd, summarize, today,
   type CrmContract, type CrmContractStatus, type CrmCustomer, type CrmCycle, type CrmFile, type CrmInput, type CrmItem, type CrmKind, type CrmState
 } from '@/lib/crm';
-import { LADI_FILE_ACCEPT, LADI_FILE_MAX, LADI_FILES_PER_DOC } from '@/lib/ladi-sites';
+import { LADI_FILE_ACCEPT, LADI_FILE_MAX, LADI_FILES_PER_DOC, normalizeUrl } from '@/lib/ladi-sites';
 import { DEFAULT_BRAND, composeReminder } from '@/lib/crm-remind';
 import { GMAIL_HOST, brandOf, type Mailbox, type MailboxInput } from '@/lib/crm-mailbox';
 import { csrfToken, timeAgo } from '../adminData';
@@ -36,6 +36,8 @@ async function call<T>(method: string, body?: unknown, query = ''): Promise<T> {
 }
 
 const vnDate = (d: string) => (d ? d.split('-').reverse().join('/') : '');
+/** Chữ hiển thị cho link: bỏ https://, www. và dấu / cuối, cắt gọn */
+const linkText = (u: string) => { const s = u.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, ''); return s.length > 42 ? s.slice(0, 40) + '…' : s; };
 const input = (c: CrmCustomer): CrmInput => {
   const { id: _i, createdAt: _c, updatedAt: _u, updatedBy: _b, ...rest } = c;
   return rest;
@@ -136,7 +138,7 @@ function CrmList({ items, error, reload, onOpen, onChanged }: { items: CrmCustom
       if (service && !r.items.some(i => i.name === service)) return false;
       if (owner && r.owner !== owner) return false;
       if (span && (r.added < span[0] || r.added > span[1])) return false;
-      return matches(search, r.name, r.code, r.contact, r.phone, r.email, r.taxCode, r.owner, ...r.items.map(i => `${i.name} ${i.plan}`), ...r.contracts.map(k => `${k.number} ${k.title}`));
+      return matches(search, r.name, r.code, r.contact, r.phone, r.email, r.taxCode, r.owner, ...r.items.map(i => `${i.name} ${i.plan} ${i.link}`), ...r.contracts.map(k => `${k.number} ${k.title}`));
     });
     const dueOf = (r: Row) => r.sum.next?.end || '9999-12-31';
     return list.sort(sort === 'name' ? (a, b) => a.name.localeCompare(b.name, 'vi') : sort === 'recent' ? (a, b) => b.createdAt - a.createdAt : (a, b) => dueOf(a).localeCompare(dueOf(b)) || b.createdAt - a.createdAt);
@@ -303,17 +305,17 @@ const TERMS: [number, string][] = [[1, '1 tháng'], [3, '3 tháng'], [6, '6 thá
 const cycleOf = (months: number): CrmCycle => (months === 1 ? 'month' : months === 3 ? 'quarter' : months === 12 || months === 24 ? 'year' : 'once');
 
 /** Khách mới từ 5 thông tin cơ bản (thêm chi tiết sau trong trang khách). */
-function quickCustomer(v: { name: string; phone: string; email?: string; service: string; product: string; start: string; end: string; months: number }, owner: string): CrmInput {
+function quickCustomer(v: { name: string; phone: string; email?: string; service: string; product: string; link?: string; start: string; end: string; months: number }, owner: string): CrmInput {
   const name = v.service.trim() || v.product.trim();
   return {
     ...emptyCustomer(), kind: 'person', name: v.name.trim(), phone: v.phone.trim(), email: (v.email || '').trim(), owner,
-    items: name ? [{ ...emptyItem(), name, plan: v.service.trim() ? v.product.trim() : '', start: v.start, end: v.end, cycle: cycleOf(v.months) }] : []
+    items: name ? [{ ...emptyItem(), name, plan: v.service.trim() ? v.product.trim() : '', link: normalizeUrl(v.link || ''), start: v.start, end: v.end, cycle: cycleOf(v.months) }] : []
   };
 }
 
 function QuickAddForm({ services, onClose, onSaved }: { services: string[]; onClose: () => void; onSaved: (c: CrmCustomer) => void }) {
   const user = useAdminUser();
-  const [v, setV] = useState({ name: '', phone: '', service: '', product: '', start: today(), end: addMonths(today(), 12), months: 12 });
+  const [v, setV] = useState({ name: '', phone: '', service: '', product: '', link: '', start: today(), end: addMonths(today(), 12), months: 12 });
   const set = (p: Partial<typeof v>) => setV(x => ({ ...x, ...p }));
   const term = (months: number) => set({ months, end: months ? addMonths(v.start, months) : '' });
   const hints = [...new Set([...CRM_PRODUCT_HINTS, ...services])];
@@ -322,6 +324,7 @@ function QuickAddForm({ services, onClose, onSaved }: { services: string[]; onCl
       onSave={async () => {
         if (!v.name.trim()) throw Error('Nhập tên khách hàng.');
         if (v.end && v.start && v.end < v.start) throw Error('Ngày hết hạn phải sau ngày bắt đầu.');
+        if (v.link.trim() && !normalizeUrl(v.link)) throw Error('Link sản phẩm chưa đúng (ví dụ: abc.vn hoặc https://…).');
         const r = await call<{ item: CrmCustomer }>('POST', { item: quickCustomer(v, user.name) });
         onSaved(r.item);
       }}>
@@ -337,6 +340,7 @@ function QuickAddForm({ services, onClose, onSaved }: { services: string[]; onCl
           {hints.slice(0, 6).map(o => <button key={o} type="button" className={`crm-pick${v.service === o ? ' is-on' : ''}`} aria-pressed={v.service === o} onClick={() => set({ service: v.service === o ? '' : o })}>{o}</button>)}
         </div>
       )}
+      <Field label="Link sản phẩm" wide><span className="crm-ifield"><Link2 size={16} aria-hidden /><input type="url" inputMode="url" value={v.link} maxLength={500} placeholder="abc.vn, link app, Google Drive… (không bắt buộc)" onChange={e => set({ link: e.target.value })} /></span></Field>
       <div className="ldp-field ldp-field--wide">
         <span>Thời gian sử dụng</span>
         <div className="crm-seg" role="group" aria-label="Thời hạn">
@@ -703,6 +707,7 @@ function ServicesCard({ customer: cur, canWrite, busy, onEdit, onSave: save, onM
               <li key={x.id} className={`crm-item crm-item--${s}`}>
                 <div className="crm-item__main">
                   <b>{x.name}</b>{x.plan && <span className="crm-item__plan">{x.plan}</span>}
+                  {x.link && <a className="crm-item__link" href={x.link} target="_blank" rel="noopener noreferrer" title={x.link}><Link2 size={13} aria-hidden="true" />{linkText(x.link)}<ExternalLink size={12} aria-hidden="true" /><span className="ax-sr"> (mở tab mới)</span></a>}
                   <small>{[x.price > 0 && `${formatVnd(x.price)}${CRM_CYCLE[x.cycle].short}`, x.cycle === 'once' ? CRM_CYCLE.once.label : '', k && `HĐ ${k.number || k.title}`].filter(Boolean).join(' · ')}</small>
                   {x.note && <small className="crm-item__note">{x.note}</small>}
                   {remindedText(x) && <small className="crm-item__mail"><Mail size={12} aria-hidden="true" /> {remindedText(x)}</small>}
@@ -933,12 +938,13 @@ function ItemForm({ value, isNew, contracts, products, onClose, onSave }: { valu
   const quick = (months: number) => set({ end: addMonths(v.start || today(), months) });
   return (
     <FormModal title={isNew ? 'Thêm sản phẩm / dịch vụ' : `Sửa ${value.name}`} onClose={onClose} saveLabel={isNew ? 'Thêm sản phẩm' : 'Lưu'}
-      onSave={() => { if (!v.name.trim()) throw Error('Nhập tên sản phẩm / dịch vụ.'); if (v.start && v.end && v.end < v.start) throw Error('Ngày hết hạn phải sau ngày bắt đầu.'); return onSave(v); }}>
+      onSave={() => { if (!v.name.trim()) throw Error('Nhập tên sản phẩm / dịch vụ.'); if (v.start && v.end && v.end < v.start) throw Error('Ngày hết hạn phải sau ngày bắt đầu.'); const link = (v.link || '').trim() ? normalizeUrl(v.link) : ''; if ((v.link || '').trim() && !link) throw Error('Link sản phẩm chưa đúng (ví dụ: abc.vn hoặc https://…).'); return onSave({ ...v, link }); }}>
       <Field label="Sản phẩm / dịch vụ *">
         <input value={v.name} maxLength={120} list="crm-products" onChange={e => set({ name: e.target.value })} autoFocus placeholder="DANAVA Studio, Website, Tên miền…" />
         <datalist id="crm-products">{products.map(p => <option key={p} value={p} />)}</datalist>
       </Field>
       <Field label="Gói / chi tiết" hint="Ví dụ: Gói Pro 3 chi nhánh, tên miền abc.vn"><input value={v.plan} maxLength={160} onChange={e => set({ plan: e.target.value })} /></Field>
+      <Field label="Link sản phẩm" hint="Website, app, Google Drive… (không bắt buộc)"><input type="url" inputMode="url" value={v.link} maxLength={500} placeholder="https://abc.vn" onChange={e => set({ link: e.target.value })} /></Field>
       <Field label="Cách tính tiền">
         <select value={v.cycle} onChange={e => set({ cycle: e.target.value as CrmCycle })}>
           {(Object.keys(CRM_CYCLE) as CrmCycle[]).map(c => <option key={c} value={c}>{CRM_CYCLE[c].label}</option>)}
