@@ -6,8 +6,8 @@
  *    hợp đồng (số, hiệu lực, giá trị, đã thu, file đính kèm riêng tư) và nhật ký chăm sóc.
  * Dữ liệu ở API /api/admin/crm/ (bảng crm_customers). Xem cần quyền leads.read, sửa cần leads.write.
  */
-import { Activity, AlertTriangle, ArrowLeft, BellRing, CalendarDays, Inbox, Search, SlidersHorizontal, Sparkles, Star, UserPlus, Users, XCircle, CalendarPlus, Download, ExternalLink, FileSignature, Mail, MapPin, Package, Pencil, Phone, Plus, RotateCcw, Send, Trash2, Upload, UserRound, X } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Activity, AlertTriangle, ArrowLeft, Building2, Hash, IdCard, NotebookPen, BellRing, CalendarDays, Inbox, Search, SlidersHorizontal, Sparkles, Star, UserPlus, Users, XCircle, CalendarPlus, Download, ExternalLink, FileSignature, Mail, MapPin, Package, Pencil, Phone, Plus, RotateCcw, Send, Trash2, Upload, UserRound, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
   CRM_CONTRACT_STATUS, CRM_CYCLE, CRM_ITEM_STATE, CRM_KIND, CRM_PRODUCT_HINTS, CRM_SOON_DAYS, CRM_STATE, REMIND_DAYS, addMonths, currentStage, daysTo, dueReminders, dueText, remindedText, emptyContract, emptyCustomer, emptyItem, formatVnd, itemState, newSubId, renewEnd, summarize, today,
   type CrmContract, type CrmContractStatus, type CrmCustomer, type CrmCycle, type CrmFile, type CrmInput, type CrmItem, type CrmKind, type CrmState
@@ -16,7 +16,7 @@ import { LADI_FILE_ACCEPT, LADI_FILE_MAX, LADI_FILES_PER_DOC } from '@/lib/ladi-
 import { DEFAULT_BRAND, composeReminder } from '@/lib/crm-remind';
 import { GMAIL_HOST, brandOf, type Mailbox, type MailboxInput } from '@/lib/crm-mailbox';
 import { csrfToken, timeAgo } from '../adminData';
-import { ActionMenu, Button, Card, Modal, PageHeader, StatusBadge, ask } from './kit';
+import { ActionMenu, Button, Card, Modal, StatusBadge, ask } from './kit';
 import { Empty, ErrorBox, Loading, matches, useAdminUser, useCan, usePaged, useQueryParam } from './ui';
 
 const API = '/api/admin/crm/';
@@ -501,6 +501,8 @@ function ImportCsv({ existing, onClose, onDone }: { existing: Row[]; onClose: ()
 }
 
 /* ================================================================ Trang 2: chi tiết một khách hàng */
+type Tab = 'overview' | 'services' | 'contracts' | 'notes' | 'info';
+
 function CrmDetail({ id, all, onBack, onChanged }: { id: string; all: CrmCustomer[]; onBack: () => void; onChanged: (c: CrmCustomer | null, removedId?: string) => void }) {
   const canWrite = useCan('leads.write');
   const [cur, setCur] = useState<CrmCustomer | null>(null);
@@ -511,6 +513,8 @@ function CrmDetail({ id, all, onBack, onChanged }: { id: string; all: CrmCustome
   const [item, setItem] = useState<CrmItem | null>(null);
   const [contract, setContract] = useState<CrmContract | null>(null);
   const [mailing, setMailing] = useState(false);
+  const [tab, setTab] = useState<Tab>('overview');
+  const noteBox = useRef<HTMLTextAreaElement>(null);
 
   const load = useCallback(() => {
     setError('');
@@ -550,167 +554,96 @@ function CrmDetail({ id, all, onBack, onChanged }: { id: string; all: CrmCustome
 
   const sum = summarize(cur);
   const base = input(cur);
-  const items = [...cur.items].sort((a, b) => Number(a.stopped) - Number(b.stopped) || (a.end || '9999').localeCompare(b.end || '9999'));
-  const contractOf = (cid: string) => cur.contracts.find(k => k.id === cid);
+  const canMail = cur.items.some(i => i.end && !i.stopped);
+  const initial = (cur.name.trim().split(/\s+/).pop() || '?').charAt(0).toUpperCase();
 
   async function removeCustomer() {
     if (!cur || !(await ask(`Xoá khách hàng “${cur.name}”?`, { body: 'Xoá cả sản phẩm, hợp đồng, file đính kèm và nhật ký chăm sóc của khách này. Không khôi phục được.', confirmLabel: 'Xoá khách hàng' }))) return;
     try { await call('DELETE', undefined, `?id=${cur.id}`); onChanged(null, cur.id); onBack(); }
     catch (e) { setMsg({ text: (e as Error).message, bad: true }); }
   }
-  async function removeItem(x: CrmItem) {
-    if (!(await ask(`Xoá “${x.name}” khỏi danh sách sản phẩm?`, { body: 'Nếu khách chỉ ngừng dùng, chọn “Đánh dấu đã ngừng” để giữ lịch sử.', confirmLabel: 'Xoá' }))) return;
-    await save({ ...base, items: base.items.filter(i => i.id !== x.id) }, `Đã xoá ${x.name}.`);
-  }
-  async function removeContract(k: CrmContract) {
-    if (!(await ask(`Xoá hợp đồng ${k.number || k.title}?`, { body: 'File đính kèm của hợp đồng cũng bị xoá. Sản phẩm gắn với hợp đồng này vẫn giữ lại.', confirmLabel: 'Xoá hợp đồng' }))) return;
-    await save({ ...base, contracts: base.contracts.filter(c => c.id !== k.id), items: base.items.map(i => (i.contractId === k.id ? { ...i, contractId: '' } : i)) }, 'Đã xoá hợp đồng.');
-  }
-  const renew = (x: CrmItem) => {
-    const end = renewEnd(x);
-    return save({ ...base, items: base.items.map(i => (i.id === x.id ? { ...i, end, stopped: false } : i)) }, `Đã gia hạn ${x.name} tới ${vnDate(end)}.`);
-  };
-  const toggleStop = (x: CrmItem) => save({ ...base, items: base.items.map(i => (i.id === x.id ? { ...i, stopped: !i.stopped } : i)) }, x.stopped ? `${x.name}: đã dùng lại.` : `${x.name}: đã đánh dấu ngừng sử dụng.`);
+  const goNotes = () => { setTab('notes'); setTimeout(() => noteBox.current?.focus(), 50); };
+
+  const services = <ServicesCard customer={cur} canWrite={canWrite} busy={busy} onEdit={setItem} onSave={save} onMail={() => setMailing(true)} />;
+  const info = <InfoCard customer={cur} canWrite={canWrite} onEdit={() => setEditInfo(true)} />;
+  const TABS: [Tab, ReactNode, string, number?][] = [
+    ['overview', <UserRound key="i" size={16} aria-hidden="true" />, 'Tổng quan'],
+    ['services', <Package key="i" size={16} aria-hidden="true" />, 'Dịch vụ', cur.items.length],
+    ['contracts', <FileSignature key="i" size={16} aria-hidden="true" />, 'Hợp đồng', cur.contracts.length],
+    ['notes', <NotebookPen key="i" size={16} aria-hidden="true" />, 'Nhật ký chăm sóc', cur.notes.length],
+    ['info', <IdCard key="i" size={16} aria-hidden="true" />, 'Thông tin']
+  ];
 
   return (
     <div className="crm">
       <BackButton onBack={onBack} />
-      <PageHeader
-        title={<span className="crm-title">{cur.name} <StatusBadge tone={CRM_STATE[sum.state].tone}>{CRM_STATE[sum.state].label}</StatusBadge></span>}
-        description={[CRM_KIND[cur.kind].label, cur.contact, cur.owner && `Phụ trách: ${cur.owner}`].filter(Boolean).join(' · ')}
-        actions={canWrite && <>
-          <Button onClick={() => setEditInfo(true)}><Pencil size={15} /> Sửa thông tin</Button>
-          <ActionMenu actions={[{ label: 'Xoá khách hàng', icon: <Trash2 size={15} />, danger: true, onSelect: removeCustomer }]} />
-        </>} />
+      <section className="crm-hero" aria-label="Khách hàng">
+        <div className="crm-hero__top">
+          <span className={`crm-hero__avatar is-${sum.state}`} aria-hidden="true">{initial}</span>
+          <div className="crm-hero__who">
+            <h2>{cur.phone && <span className="crm-hero__phone">{cur.phone}</span>}{cur.name}</h2>
+            <div className="crm-hero__tags">
+              <span className={`crm-hero__state is-${sum.state}`}>{STATE_TEXT[sum.state]}</span>
+              <span className="crm-tag">{CRM_KIND[cur.kind].label}</span>
+              {cur.owner && <span className="crm-tag"><UserRound size={12} aria-hidden="true" /> {cur.owner}</span>}
+              {cur.source && <span className="crm-tag">Nguồn: {cur.source}</span>}
+              <span className="crm-hero__code"># {codeOf(cur.id)}</span>
+            </div>
+          </div>
+          {canWrite && (
+            <div className="crm-hero__acts">
+              {canMail && <Button size="sm" onClick={() => setMailing(true)} disabled={busy}><Mail size={15} /> Gửi email nhắc</Button>}
+              <Button size="sm" variant="navy" onClick={() => setEditInfo(true)}><Pencil size={15} /> Sửa</Button>
+              <Button size="sm" variant="danger" onClick={removeCustomer}><Trash2 size={15} /> Xoá</Button>
+            </div>
+          )}
+        </div>
+        <div className="crm-hero__bottom">
+          <div className="crm-hero__next">
+            {sum.next ? <><CalendarDays size={15} aria-hidden="true" /> Hạn gần nhất: <b>{sum.next.name}</b> · {vnDate(sum.next.end)} <span className={`crm-hero__due is-${itemState(sum.next)}`}>({dueText(sum.next.end)})</span></>
+              : <span className="crm-muted">Chưa có dịch vụ có thời hạn</span>}
+          </div>
+          <div className="crm-mini">
+            <div><span>Đang dùng</span><b>{sum.using.length}</b></div>
+            <div><span>Hợp đồng</span><b>{sum.signed}</b></div>
+            <div><span>Giá trị HĐ</span><b>{formatVnd(sum.contractValue) || '0 đ'}</b></div>
+            <div className={sum.owed ? 'is-owed' : ''}><span>Còn phải thu</span><b>{formatVnd(sum.owed) || '0 đ'}</b></div>
+          </div>
+        </div>
+      </section>
+
       {msg && (
-        <p className={`adm-inline-msg${msg.bad ? ' crm-msg--bad' : ''}`} role={msg.bad ? 'alert' : 'status'}>
-          {msg.text} {msg.reload && <Button size="sm" variant="ghost" onClick={() => { setMsg(null); load(); }}><RotateCcw size={14} /> Tải lại</Button>}
+        <p className={`crm-flash${msg.bad ? ' is-bad' : ''}`} role={msg.bad ? 'alert' : 'status'}>
+          <span>{msg.text}</span>
+          {msg.reload ? <Button size="sm" variant="ghost" onClick={() => { setMsg(null); load(); }}><RotateCcw size={14} /> Tải lại</Button>
+            : <button type="button" aria-label="Đóng thông báo" onClick={() => setMsg(null)}><X size={14} /></button>}
         </p>
       )}
 
-      <div className="crm-kpis">
-        <div className="crm-kpi"><span>Đang sử dụng</span><b>{sum.using.length} sản phẩm</b><small>{cur.items.length > sum.using.length ? `${cur.items.length} sản phẩm đã mua` : ' '}</small></div>
-        <div className={`crm-kpi${sum.next ? ' crm-kpi--' + itemState(sum.next) : ''}`}><span>Hạn gần nhất</span><b>{sum.next ? vnDate(sum.next.end) : '—'}</b><small>{sum.next ? `${sum.next.name} · ${dueText(sum.next.end)}` : 'Chưa có sản phẩm có hạn'}</small></div>
-        <div className="crm-kpi"><span>Giá trị hợp đồng</span><b>{formatVnd(sum.contractValue) || '0 đ'}</b><small>{sum.signed} hợp đồng đã ký</small></div>
-        <div className={`crm-kpi${sum.owed ? ' crm-kpi--soon' : ''}`}><span>Còn phải thu</span><b>{formatVnd(sum.owed) || '0 đ'}</b><small>Đã thu {formatVnd(sum.paid) || '0 đ'}</small></div>
+      <div className="crm-quick">
+        {cur.phone ? <a className="crm-quick__btn" href={`tel:${cur.phone.replace(/[^\d+]/g, '')}`}><Phone size={17} aria-hidden="true" /> Gọi điện</a>
+          : <span className="crm-quick__btn is-off" aria-disabled="true"><Phone size={17} aria-hidden="true" /> Gọi điện</span>}
+        {canWrite && <button type="button" className="crm-quick__btn" onClick={() => setItem(emptyItem())} disabled={busy}><Plus size={17} aria-hidden="true" /> Thêm dịch vụ</button>}
+        {canWrite && <button type="button" className="crm-quick__btn" onClick={() => { setTab('contracts'); setContract(emptyContract()); }} disabled={busy}><FileSignature size={17} aria-hidden="true" /> Thêm hợp đồng</button>}
+        {canWrite && <button type="button" className="crm-quick__btn" onClick={() => setMailing(true)} disabled={busy || !canMail} title={canMail ? undefined : 'Chưa có dịch vụ có ngày hết hạn'}><Send size={17} aria-hidden="true" /> Gửi email nhắc</button>}
+        {canWrite && <button type="button" className="crm-quick__btn" onClick={goNotes}><NotebookPen size={17} aria-hidden="true" /> Thêm ghi chú</button>}
       </div>
 
-      <div className="crm-layout">
-        <div className="crm-main">
-          <Card title="Sản phẩm & dịch vụ đã mua" description="Mỗi dòng là một sản phẩm khách đang hoặc đã dùng, kèm ngày hết hạn."
-            actions={canWrite && <>
-              {cur.items.some(i => i.end && !i.stopped) && <Button size="sm" onClick={() => setMailing(true)} disabled={busy}><Mail size={15} /> Gửi email nhắc</Button>}
-              <Button size="sm" variant="primary" onClick={() => setItem(emptyItem())} disabled={busy}><Plus size={15} /> Thêm sản phẩm</Button>
-            </>}>
-            {!items.length ? <p className="crm-empty"><Package size={18} aria-hidden="true" /> Chưa ghi sản phẩm nào cho khách này.</p> : (
-              <ul className="crm-items">
-                {items.map(x => {
-                  const s = itemState(x);
-                  const k = contractOf(x.contractId);
-                  return (
-                    <li key={x.id} className={`crm-item crm-item--${s}`}>
-                      <div className="crm-item__main">
-                        <b>{x.name}</b>{x.plan && <span className="crm-item__plan">{x.plan}</span>}
-                        <small>
-                          {[x.price > 0 && `${formatVnd(x.price)}${CRM_CYCLE[x.cycle].short}`, x.cycle === 'once' ? CRM_CYCLE.once.label : '', k && `HĐ ${k.number || k.title}`].filter(Boolean).join(' · ')}
-                        </small>
-                        {x.note && <small className="crm-item__note">{x.note}</small>}
-                        {remindedText(x) && <small className="crm-item__mail"><Mail size={12} aria-hidden="true" /> {remindedText(x)}</small>}
-                      </div>
-                      <div className="crm-item__time">
-                        <span>{x.start ? vnDate(x.start) : '…'} → <b>{x.end ? vnDate(x.end) : 'không thời hạn'}</b></span>
-                        <StatusBadge tone={CRM_ITEM_STATE[s].tone}>{s === 'stopped' ? CRM_ITEM_STATE.stopped.label : x.end ? dueText(x.end) : CRM_ITEM_STATE.forever.label}</StatusBadge>
-                      </div>
-                      {canWrite && (
-                        <div className="crm-item__acts">
-                          {x.end && !x.stopped && x.cycle !== 'once' && (
-                            <Button size="sm" onClick={() => renew(x)} disabled={busy} title={`Gia hạn tới ${vnDate(renewEnd(x))}`}><CalendarPlus size={14} /> Gia hạn {CRM_CYCLE[x.cycle].short.replace('/', '1 ')}</Button>
-                          )}
-                          <ActionMenu label={`Thao tác với ${x.name}`} actions={[
-                            { label: 'Sửa', icon: <Pencil size={15} />, onSelect: () => setItem(x) },
-                            { label: x.stopped ? 'Dùng lại' : 'Đánh dấu đã ngừng', icon: <RotateCcw size={15} />, onSelect: () => { toggleStop(x); } },
-                            { label: 'Xoá', icon: <Trash2 size={15} />, danger: true, onSelect: () => { removeItem(x); } }
-                          ]} />
-                        </div>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </Card>
-
-          <Card title="Hợp đồng" description="Số hợp đồng, thời gian hiệu lực, giá trị, đã thu và bản scan đã ký."
-            actions={canWrite && <Button size="sm" variant="primary" onClick={() => setContract(emptyContract())} disabled={busy}><Plus size={15} /> Thêm hợp đồng</Button>}>
-            {!cur.contracts.length ? <p className="crm-empty"><FileSignature size={18} aria-hidden="true" /> Chưa có hợp đồng.</p> : (
-              <ul className="crm-contracts">
-                {cur.contracts.map(k => {
-                  const st = CRM_CONTRACT_STATUS[k.status];
-                  const ended = k.status === 'signed' && k.end && k.end < today();
-                  const linked = cur.items.filter(i => i.contractId === k.id);
-                  return (
-                    <li key={k.id} className="crm-contract">
-                      <div className="crm-contract__head">
-                        <div>
-                          <b>{k.number ? `HĐ ${k.number}` : k.title}</b>
-                          {k.number && k.title && <span>{k.title}</span>}
-                        </div>
-                        <div className="crm-contract__badges">
-                          <StatusBadge tone={st.tone}>{st.label}</StatusBadge>
-                          {ended && <StatusBadge tone="neutral">Hết hiệu lực</StatusBadge>}
-                          {canWrite && <ActionMenu label={`Thao tác với hợp đồng ${k.number || k.title}`} actions={[
-                            { label: 'Sửa', icon: <Pencil size={15} />, onSelect: () => setContract(k) },
-                            { label: 'Xoá', icon: <Trash2 size={15} />, danger: true, onSelect: () => { removeContract(k); } }
-                          ]} />}
-                        </div>
-                      </div>
-                      <dl className="crm-dl crm-dl--grid">
-                        <div><dt>Ngày ký</dt><dd>{vnDate(k.signed) || '—'}</dd></div>
-                        <div><dt>Hiệu lực</dt><dd>{k.start || k.end ? `${vnDate(k.start) || '…'} → ${vnDate(k.end) || 'không thời hạn'}` : '—'}</dd></div>
-                        <div><dt>Giá trị</dt><dd>{formatVnd(k.value) || '—'}</dd></div>
-                        <div><dt>Đã thu</dt><dd>{formatVnd(k.paid) || '0 đ'}{k.value > k.paid && <small className="crm-owed"> · còn {formatVnd(k.value - k.paid)}</small>}</dd></div>
-                      </dl>
-                      {linked.length > 0 && <p className="crm-contract__items">Gồm: {linked.map(i => i.name + (i.plan ? ` (${i.plan})` : '')).join(', ')}</p>}
-                      {k.note && <p className="crm-contract__note">{k.note}</p>}
-                      {(k.files.length > 0 || k.link) && (
-                        <ul className="ldp-filelist">
-                          {k.files.map(f => (
-                            <li key={f.id}>
-                              <span className="ldp-filelist__ext">{(f.name.split('.').pop() || '').toUpperCase().slice(0, 4)}</span>
-                              <a href={fileUrl(f)} target="_blank" rel="noopener" className="ldp-filelist__name" title={f.name}>{f.name}</a>
-                              <small>{fileSize(f.size)}</small>
-                              <a className="ldp-copy" href={fileUrl(f, true)} aria-label={`Tải ${f.name}`} title="Tải về"><Download size={15} /></a>
-                            </li>
-                          ))}
-                          {k.link && <li><span className="ldp-filelist__ext">LINK</span><a href={k.link} target="_blank" rel="noopener noreferrer" className="ldp-filelist__name">{k.link}</a><ExternalLink size={15} aria-hidden="true" /></li>}
-                        </ul>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </Card>
+      <div className="crm-detail">
+        <nav className="crm-tabs" aria-label="Mục thông tin khách hàng">
+          {TABS.map(([k, icon, label, n]) => (
+            <button key={k} type="button" className={tab === k ? 'is-on' : ''} aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>
+              {icon}<span>{label}</span>{n ? <em>{n}</em> : null}
+            </button>
+          ))}
+        </nav>
+        <div className="crm-panel">
+          {tab === 'overview' && <>{services}{info}</>}
+          {tab === 'services' && services}
+          {tab === 'contracts' && <ContractsCard customer={cur} canWrite={canWrite} busy={busy} onEdit={setContract} onSave={save} />}
+          {tab === 'notes' && <NotesCard customer={cur} canWrite={canWrite} busy={busy} onSave={save} box={noteBox} />}
+          {tab === 'info' && info}
         </div>
-
-        <aside className="crm-side">
-          <Card title="Thông tin liên hệ" actions={canWrite && <Button size="sm" variant="ghost" onClick={() => setEditInfo(true)} aria-label="Sửa thông tin liên hệ"><Pencil size={14} /></Button>}>
-            <dl className="crm-dl">
-              {cur.contact && <div><dt><UserRound size={14} aria-hidden="true" /> Người liên hệ</dt><dd>{cur.contact}</dd></div>}
-              <div><dt><Phone size={14} aria-hidden="true" /> Điện thoại</dt><dd>{cur.phone ? <a href={`tel:${cur.phone.replace(/[^\d+]/g, '')}`}>{cur.phone}</a> : '—'}</dd></div>
-              <div><dt><Mail size={14} aria-hidden="true" /> Email</dt><dd>{cur.email ? <a href={`mailto:${cur.email}`}>{cur.email}</a> : '—'}
-                {cur.noRemind ? <small className="crm-hint">Đã tắt email nhắc gia hạn tự động</small> : !cur.email && cur.items.some(i => i.end && !i.stopped) ? <small className="crm-hint crm-hint--warn">Thêm email để khách được nhắc gia hạn tự động</small> : null}</dd></div>
-              <SenderRow mailbox={cur.mailbox} />
-              {cur.address && <div><dt><MapPin size={14} aria-hidden="true" /> Địa chỉ</dt><dd>{cur.address}</dd></div>}
-              {cur.taxCode && <div><dt>Mã số thuế</dt><dd>{cur.taxCode}</dd></div>}
-              <div><dt>Người phụ trách</dt><dd>{cur.owner || '—'}</dd></div>
-              {cur.source && <div><dt>Nguồn khách</dt><dd>{cur.source}</dd></div>}
-              {cur.note && <div><dt>Ghi chú</dt><dd className="crm-pre">{cur.note}</dd></div>}
-            </dl>
-            <p className="crm-meta">Thêm ngày {new Date(cur.createdAt).toLocaleDateString('vi-VN')} · Sửa {timeAgo(cur.updatedAt)}{cur.updatedBy ? ` bởi ${cur.updatedBy}` : ''}</p>
-          </Card>
-          <NotesCard customer={cur} canWrite={canWrite} busy={busy} onSave={save} />
-        </aside>
       </div>
 
       {editInfo && <CustomerForm title="Sửa thông tin khách hàng" value={base} owners={owners} onClose={() => setEditInfo(false)}
@@ -732,12 +665,161 @@ function CrmDetail({ id, all, onBack, onChanged }: { id: string; all: CrmCustome
   );
 }
 
+type SaveFn = (next: CrmInput, done: string) => Promise<true | string>;
+
+/** Dịch vụ / sản phẩm khách đang hoặc đã dùng, kèm thời hạn, gia hạn một chạm. */
+function ServicesCard({ customer: cur, canWrite, busy, onEdit, onSave: save, onMail }: { customer: CrmCustomer; canWrite: boolean; busy: boolean; onEdit: (x: CrmItem) => void; onSave: SaveFn; onMail: () => void }) {
+  const base = input(cur);
+  const items = [...cur.items].sort((a, b) => Number(a.stopped) - Number(b.stopped) || (a.end || '9999').localeCompare(b.end || '9999'));
+  const contractOf = (cid: string) => cur.contracts.find(k => k.id === cid);
+  async function removeItem(x: CrmItem) {
+    if (!(await ask(`Xoá “${x.name}” khỏi danh sách dịch vụ?`, { body: 'Nếu khách chỉ ngừng dùng, chọn “Đánh dấu đã ngừng” để giữ lịch sử.', confirmLabel: 'Xoá' }))) return;
+    await save({ ...base, items: base.items.filter(i => i.id !== x.id) }, `Đã xoá ${x.name}.`);
+  }
+  const renew = (x: CrmItem) => {
+    const end = renewEnd(x);
+    return save({ ...base, items: base.items.map(i => (i.id === x.id ? { ...i, end, stopped: false } : i)) }, `Đã gia hạn ${x.name} tới ${vnDate(end)}.`);
+  };
+  const toggleStop = (x: CrmItem) => save({ ...base, items: base.items.map(i => (i.id === x.id ? { ...i, stopped: !i.stopped } : i)) }, x.stopped ? `${x.name}: đã dùng lại.` : `${x.name}: đã đánh dấu ngừng sử dụng.`);
+  return (
+    <Card title={<span className="crm-card-title"><Package size={17} aria-hidden="true" /> Dịch vụ &amp; sản phẩm</span>} description="Mỗi dòng là một dịch vụ khách đang hoặc đã dùng, kèm ngày hết hạn."
+      actions={canWrite && <>
+        {cur.items.some(i => i.end && !i.stopped) && <Button size="sm" onClick={onMail} disabled={busy}><Mail size={15} /> Gửi email nhắc</Button>}
+        <Button size="sm" variant="primary" onClick={() => onEdit(emptyItem())} disabled={busy}><Plus size={15} /> Thêm dịch vụ</Button>
+      </>}>
+      {!items.length ? <p className="crm-empty"><Package size={18} aria-hidden="true" /> Chưa ghi dịch vụ nào cho khách này.</p> : (
+        <ul className="crm-items">
+          {items.map(x => {
+            const s = itemState(x);
+            const k = contractOf(x.contractId);
+            return (
+              <li key={x.id} className={`crm-item crm-item--${s}`}>
+                <div className="crm-item__main">
+                  <b>{x.name}</b>{x.plan && <span className="crm-item__plan">{x.plan}</span>}
+                  <small>{[x.price > 0 && `${formatVnd(x.price)}${CRM_CYCLE[x.cycle].short}`, x.cycle === 'once' ? CRM_CYCLE.once.label : '', k && `HĐ ${k.number || k.title}`].filter(Boolean).join(' · ')}</small>
+                  {x.note && <small className="crm-item__note">{x.note}</small>}
+                  {remindedText(x) && <small className="crm-item__mail"><Mail size={12} aria-hidden="true" /> {remindedText(x)}</small>}
+                </div>
+                <div className="crm-item__time">
+                  <span>{x.start ? vnDate(x.start) : '…'} → <b>{x.end ? vnDate(x.end) : 'không thời hạn'}</b></span>
+                  <StatusBadge tone={CRM_ITEM_STATE[s].tone}>{s === 'stopped' ? CRM_ITEM_STATE.stopped.label : x.end ? dueText(x.end) : CRM_ITEM_STATE.forever.label}</StatusBadge>
+                </div>
+                {canWrite && (
+                  <div className="crm-item__acts">
+                    {x.end && !x.stopped && x.cycle !== 'once' && (
+                      <Button size="sm" onClick={() => renew(x)} disabled={busy} title={`Gia hạn tới ${vnDate(renewEnd(x))}`}><CalendarPlus size={14} /> Gia hạn {CRM_CYCLE[x.cycle].short.replace('/', '1 ')}</Button>
+                    )}
+                    <ActionMenu label={`Thao tác với ${x.name}`} actions={[
+                      { label: 'Sửa', icon: <Pencil size={15} />, onSelect: () => onEdit(x) },
+                      { label: x.stopped ? 'Dùng lại' : 'Đánh dấu đã ngừng', icon: <RotateCcw size={15} />, onSelect: () => { toggleStop(x); } },
+                      { label: 'Xoá', icon: <Trash2 size={15} />, danger: true, onSelect: () => { removeItem(x); } }
+                    ]} />
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+/** Hợp đồng: số, hiệu lực, giá trị, đã thu, file scan / đường dẫn. */
+function ContractsCard({ customer: cur, canWrite, busy, onEdit, onSave: save }: { customer: CrmCustomer; canWrite: boolean; busy: boolean; onEdit: (k: CrmContract) => void; onSave: SaveFn }) {
+  const base = input(cur);
+  async function removeContract(k: CrmContract) {
+    if (!(await ask(`Xoá hợp đồng ${k.number || k.title}?`, { body: 'File đính kèm của hợp đồng cũng bị xoá. Dịch vụ gắn với hợp đồng này vẫn giữ lại.', confirmLabel: 'Xoá hợp đồng' }))) return;
+    await save({ ...base, contracts: base.contracts.filter(c => c.id !== k.id), items: base.items.map(i => (i.contractId === k.id ? { ...i, contractId: '' } : i)) }, 'Đã xoá hợp đồng.');
+  }
+  return (
+    <Card title={<span className="crm-card-title"><FileSignature size={17} aria-hidden="true" /> Hợp đồng</span>} description="Số hợp đồng, thời gian hiệu lực, giá trị, đã thu và bản scan đã ký."
+      actions={canWrite && <Button size="sm" variant="primary" onClick={() => onEdit(emptyContract())} disabled={busy}><Plus size={15} /> Thêm hợp đồng</Button>}>
+      {!cur.contracts.length ? <p className="crm-empty"><FileSignature size={18} aria-hidden="true" /> Chưa có hợp đồng.</p> : (
+        <ul className="crm-contracts">
+          {cur.contracts.map(k => {
+            const st = CRM_CONTRACT_STATUS[k.status];
+            const ended = k.status === 'signed' && k.end && k.end < today();
+            const linked = cur.items.filter(i => i.contractId === k.id);
+            return (
+              <li key={k.id} className="crm-contract">
+                <div className="crm-contract__head">
+                  <div>
+                    <b>{k.number ? `HĐ ${k.number}` : k.title}</b>
+                    {k.number && k.title && <span>{k.title}</span>}
+                  </div>
+                  <div className="crm-contract__badges">
+                    <StatusBadge tone={st.tone}>{st.label}</StatusBadge>
+                    {ended && <StatusBadge tone="neutral">Hết hiệu lực</StatusBadge>}
+                    {canWrite && <ActionMenu label={`Thao tác với hợp đồng ${k.number || k.title}`} actions={[
+                      { label: 'Sửa', icon: <Pencil size={15} />, onSelect: () => onEdit(k) },
+                      { label: 'Xoá', icon: <Trash2 size={15} />, danger: true, onSelect: () => { removeContract(k); } }
+                    ]} />}
+                  </div>
+                </div>
+                <dl className="crm-dl crm-dl--grid">
+                  <div><dt>Ngày ký</dt><dd>{vnDate(k.signed) || '—'}</dd></div>
+                  <div><dt>Hiệu lực</dt><dd>{k.start || k.end ? `${vnDate(k.start) || '…'} → ${vnDate(k.end) || 'không thời hạn'}` : '—'}</dd></div>
+                  <div><dt>Giá trị</dt><dd>{formatVnd(k.value) || '—'}</dd></div>
+                  <div><dt>Đã thu</dt><dd>{formatVnd(k.paid) || '0 đ'}{k.value > k.paid && <small className="crm-owed"> · còn {formatVnd(k.value - k.paid)}</small>}</dd></div>
+                </dl>
+                {linked.length > 0 && <p className="crm-contract__items">Gồm: {linked.map(i => i.name + (i.plan ? ` (${i.plan})` : '')).join(', ')}</p>}
+                {k.note && <p className="crm-contract__note">{k.note}</p>}
+                {(k.files.length > 0 || k.link) && (
+                  <ul className="ldp-filelist">
+                    {k.files.map(f => (
+                      <li key={f.id}>
+                        <span className="ldp-filelist__ext">{(f.name.split('.').pop() || '').toUpperCase().slice(0, 4)}</span>
+                        <a href={fileUrl(f)} target="_blank" rel="noopener" className="ldp-filelist__name" title={f.name}>{f.name}</a>
+                        <small>{fileSize(f.size)}</small>
+                        <a className="ldp-copy" href={fileUrl(f, true)} aria-label={`Tải ${f.name}`} title="Tải về"><Download size={15} /></a>
+                      </li>
+                    ))}
+                    {k.link && <li><span className="ldp-filelist__ext">LINK</span><a href={k.link} target="_blank" rel="noopener noreferrer" className="ldp-filelist__name">{k.link}</a><ExternalLink size={15} aria-hidden="true" /></li>}
+                  </ul>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+/** Thông tin khách: lưới 2 cột như hồ sơ hội viên DANAVA Studio. */
+function InfoCard({ customer: cur, canWrite, onEdit }: { customer: CrmCustomer; canWrite: boolean; onEdit: () => void }) {
+  const row = (icon: ReactNode, label: string, value: ReactNode, extra?: ReactNode) => (
+    <div className="crm-info__row"><dt>{icon}{label}</dt><dd>{value || '—'}{extra}</dd></div>
+  );
+  return (
+    <Card title={<span className="crm-card-title"><IdCard size={17} aria-hidden="true" /> Thông tin khách hàng</span>}
+      actions={canWrite && <Button size="sm" onClick={onEdit}><Pencil size={14} /> Sửa</Button>}>
+      <dl className="crm-info">
+        {row(<Phone size={15} aria-hidden="true" />, 'Điện thoại', cur.phone && <a href={`tel:${cur.phone.replace(/[^\d+]/g, '')}`}>{cur.phone}</a>)}
+        {row(<Mail size={15} aria-hidden="true" />, 'Email', cur.email && <a href={`mailto:${cur.email}`}>{cur.email}</a>,
+          cur.noRemind ? <small className="crm-hint">Đã tắt email nhắc gia hạn tự động</small> : !cur.email && cur.items.some(i => i.end && !i.stopped) ? <small className="crm-hint crm-hint--warn">Thêm email để khách được nhắc gia hạn tự động</small> : null)}
+        {row(<UserRound size={15} aria-hidden="true" />, cur.kind === 'company' ? 'Người liên hệ' : 'Chức vụ / nơi làm việc', cur.contact)}
+        {row(<Building2 size={15} aria-hidden="true" />, 'Loại khách', CRM_KIND[cur.kind].label)}
+        {row(<MapPin size={15} aria-hidden="true" />, 'Địa chỉ', cur.address)}
+        {row(<Hash size={15} aria-hidden="true" />, 'Mã số thuế', cur.taxCode)}
+        {row(<UserRound size={15} aria-hidden="true" />, 'Người phụ trách', cur.owner)}
+        {row(<Hash size={15} aria-hidden="true" />, 'Nguồn khách', cur.source)}
+        {row(<CalendarDays size={15} aria-hidden="true" />, 'Ngày thêm', new Date(cur.createdAt).toLocaleDateString('vi-VN'))}
+        {row(<RotateCcw size={15} aria-hidden="true" />, 'Cập nhật', `${timeAgo(cur.updatedAt)}${cur.updatedBy ? ` bởi ${cur.updatedBy}` : ''}`)}
+        <SenderRow mailbox={cur.mailbox} />
+        <div className="crm-info__row crm-info__row--wide"><dt><Pencil size={15} aria-hidden="true" />Ghi chú</dt><dd className="crm-pre">{cur.note || '—'}</dd></div>
+      </dl>
+    </Card>
+  );
+}
+
 function BackButton({ onBack }: { onBack: () => void }) {
   return <div className="crm-back"><Button variant="ghost" size="sm" onClick={onBack}><ArrowLeft size={15} /> Danh sách khách hàng</Button></div>;
 }
 
 /* ================================================================ Nhật ký chăm sóc */
-function NotesCard({ customer, canWrite, busy, onSave }: { customer: CrmCustomer; canWrite: boolean; busy: boolean; onSave: (next: CrmInput, done: string) => Promise<true | string> }) {
+function NotesCard({ customer, canWrite, busy, onSave, box }: { customer: CrmCustomer; canWrite: boolean; busy: boolean; onSave: (next: CrmInput, done: string) => Promise<true | string>; box?: RefObject<HTMLTextAreaElement | null> }) {
   const user = useAdminUser();
   const [text, setText] = useState('');
   const notes = [...customer.notes].sort((a, b) => b.at - a.at);
@@ -752,10 +834,10 @@ function NotesCard({ customer, canWrite, busy, onSave }: { customer: CrmCustomer
     await onSave({ ...base, notes: base.notes.filter(n => n.id !== id) }, 'Đã xoá ghi chú.');
   }
   return (
-    <Card title="Nhật ký chăm sóc" description="Gọi điện, gặp khách, báo giá, nhắc gia hạn…">
+    <Card title={<span className="crm-card-title"><NotebookPen size={17} aria-hidden="true" /> Nhật ký chăm sóc</span>} description="Gọi điện, gặp khách, báo giá, nhắc gia hạn…">
       {canWrite && (
         <div className="crm-note-add">
-          <textarea rows={3} value={text} maxLength={2000} placeholder="Ví dụ: Đã gọi nhắc gia hạn, khách hẹn chuyển khoản thứ Sáu." aria-label="Ghi chú mới"
+          <textarea ref={box} rows={3} value={text} maxLength={2000} placeholder="Ví dụ: Đã gọi nhắc gia hạn, khách hẹn chuyển khoản thứ Sáu." aria-label="Ghi chú mới"
             onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); add(); } }} />
           <Button size="sm" variant="primary" onClick={add} disabled={!text.trim()} loading={busy && !!text.trim()}><Send size={14} /> Thêm ghi chú</Button>
         </div>
@@ -1182,7 +1264,7 @@ function SenderRow({ mailbox }: { mailbox: string }) {
   if (!info || (!info.mailboxes.length && !mailbox)) return null;
   const box = senderBox(info, mailbox);
   return (
-    <div><dt><Send size={14} aria-hidden="true" /> Gửi nhắc từ</dt>
+    <div className="crm-info__row"><dt><Send size={15} aria-hidden="true" />Gửi nhắc từ</dt>
       <dd>{senderLabel(info, mailbox, true)}{!mailbox && <small className="crm-hint">Hộp thư mặc định</small>}
         {mailbox && !box && <small className="crm-hint crm-hint--warn">Hộp thư đã bị xoá: chọn lại trong “Sửa thông tin”</small>}
         {box && !box.ok && <small className="crm-hint crm-hint--warn">Hộp thư cần nhập lại mật khẩu ứng dụng</small>}</dd></div>
