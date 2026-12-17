@@ -258,7 +258,6 @@ function CrmList({ items, error, reload, onOpen, onChanged }: { items: CrmCustom
                     <th className="crm-tbl__check"><input type="checkbox" checked={allPicked} onChange={togglePage} aria-label="Chọn tất cả trên trang này" /></th>
                     <th className="crm-tbl__no">#</th>
                     <th>Khách hàng</th>
-                    <th>SĐT / Email</th>
                     <th>Dịch vụ &amp; hết hạn</th>
                     <th>Trạng thái</th>
                     <th>Ngày thêm</th>
@@ -278,13 +277,13 @@ function CrmList({ items, error, reload, onOpen, onChanged }: { items: CrmCustom
                             <span className={`crm-person__av is-${r.sum.state}`} aria-hidden="true">{initialOf(r.name)}</span>
                             <div>
                               <button type="button" className="crm-link" onClick={() => onOpen(r.id)}>{r.name}</button>
-                              <small><span className="crm-code">{r.code}</span>{r.contact ? <span className="crm-person__contact">{r.contact}</span> : null}</small>
+                              <small>
+                                {r.phone ? <a className="crm-code crm-code--tel" href={`tel:${r.phone.replace(/[^\d+]/g, '')}`} title={`Gọi ${r.phone}`}><Phone size={11} aria-hidden="true" />{r.phone}</a>
+                                  : <span className="crm-code" title="Mã khách (chưa có số điện thoại)">{r.code}</span>}
+                                {r.email && <span className="crm-person__mail" title={r.email}><Mail size={11} aria-hidden="true" />{r.email}</span>}
+                              </small>
                             </div>
                           </div>
-                        </td>
-                        <td className="crm-tbl__phone">
-                          {r.phone ? <a href={`tel:${r.phone.replace(/[^\d+]/g, '')}`}><Phone size={13} aria-hidden="true" />{r.phone}</a> : <span className="crm-muted">—</span>}
-                          {r.email && <small><Mail size={12} aria-hidden="true" />{r.email}</small>}
                         </td>
                         <td className="crm-tbl__plan">
                           {n ? (() => {
@@ -616,7 +615,7 @@ function CrmDetail({ id, all, onBack, onChanged }: { id: string; all: CrmCustome
               <span className="crm-tag">{CRM_KIND[cur.kind].label}</span>
               {cur.owner && <span className="crm-tag"><UserRound size={12} aria-hidden="true" /> {cur.owner}</span>}
               {cur.source && <span className="crm-tag">Nguồn: {cur.source}</span>}
-              <span className="crm-hero__code"># {codeOf(cur.id)}</span>
+              {!cur.phone && <span className="crm-hero__code"># {codeOf(cur.id)}</span>}
             </div>
           </div>
           {canWrite && (

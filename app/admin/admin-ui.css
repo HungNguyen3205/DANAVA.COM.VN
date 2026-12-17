@@ -1955,6 +1955,17 @@ a.ax-kpi:hover { border-color: var(--ax-border-strong); box-shadow: var(--ax-sha
 .ax-scope .crm-tbl__who small { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
 .ax-scope .crm-code { padding: 1px 7px; border-radius: 6px; background: var(--ax-surface-2); color: var(--ax-text-2); font-size: 11px; font-weight: 600; letter-spacing: .03em; font-variant-numeric: tabular-nums; }
 .ax-scope .crm-person__contact { color: var(--ax-muted); font-size: 12px; }
+.ax-scope .crm-tbl__who { width: 34%; }
+.ax-scope .crm-tbl__who .crm-link { font-size: 15px; }
+.ax-scope .crm-tbl__who small { gap: 6px 10px; margin-top: 3px; }
+.ax-scope .crm-code--tel { white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px 2px 7px; border-radius: 999px; background: #eef2fb; color: var(--ax-navy); font-size: 12px; font-weight: 700; letter-spacing: .02em; text-decoration: none; transition: background var(--ax-fast), color var(--ax-fast); }
+.ax-scope .crm-code--tel svg { color: var(--ax-accent); }
+@media (max-width: 760px) { .ax-scope .crm-tbl:not(.crm-tbl--plain) .crm-tbl__who { width: auto; min-width: 0; } }
+.ax-scope .crm-code--tel:hover { background: var(--ax-navy); color: #fff; }
+.ax-scope .crm-code--tel:hover svg { color: #fff; }
+.ax-scope .crm-code--tel:focus-visible { outline: none; box-shadow: var(--ax-focus); }
+.ax-scope .crm-person__mail { display: inline-flex; align-items: center; gap: 4px; max-width: 220px; overflow: hidden; color: var(--ax-muted); font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
+.ax-scope .crm-person__mail svg { flex: none; }
 .ax-scope .crm-tbl__phone a, .ax-scope .crm-tbl__phone small { display: inline-flex; align-items: center; gap: 6px; }
 .ax-scope .crm-tbl__phone a { font-weight: 600; }
 .ax-scope .crm-tbl__phone svg { flex: none; color: var(--ax-muted); }
