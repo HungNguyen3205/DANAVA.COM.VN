@@ -11,8 +11,7 @@ import LeadsManager from './LeadsManager';
 import { personPhoto } from '@/lib/media';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AdminShell, { type SearchRecord } from './AdminShell';
-import AdminOverview, { greeting } from './AdminOverview';
-import { Icon } from './AdminIcons';
+import AdminOverview from './AdminOverview';
 import { LEGACY_SECTIONS, sectionInfo, useAdminLeads, visibleTabs } from './adminData';
 import { contentError, initial, validateContent, type SiteData } from '@/lib/content';
 import { normalizeContent } from '@/lib/content-defaults';
@@ -464,7 +463,7 @@ function AdminWorkspace({ section }: { section: string }) {
   function body() {
     if (!allowed) return <Empty>Tài khoản của bạn chưa được cấp quyền dùng mục này. Liên hệ quản trị viên nếu cần.</Empty>;
     switch (section) {
-      case 'tong-quan': return <div className="blk-stack"><OverviewTasks data={data} leads={leads} draft={serverDraft} />{can(user.role, 'content.read') && <AdminOverview data={data} leads={leads} />}</div>;
+      case 'tong-quan': return <div className="blk-stack"><OverviewTasks data={data} leads={leads} draft={serverDraft} />{can(user.role, 'content.read') && <AdminOverview data={data} leads={leads} reports={can(user.role, 'reports.read')} sales={can(user.role, 'leads.read')} />}</div>;
       case EDITOR_SLUG: return edPath ? (
         <LiveEditor path={edPath} onPathChange={p => setEdPath(p, true)} pages={editorPageList}
           panel={edPanel} onPanel={p => setEdPanel(p)} renderPanel={renderEditorPanel}
@@ -562,25 +561,7 @@ function AdminWorkspace({ section }: { section: string }) {
       leads={leads}
       records={records}
       counts={{ 'khach-hang': newLeadCount, 'kho-tri-thuc': openGaps, crm: crmDue }}
-      heading={
-        isOverview ? (
-          <>
-            <h1>{greeting()}, {user.name}</h1>
-            <p>
-              {can(user.role, 'leads.read') && (newLeadCount ? <>Có <b>{newLeadCount} khách hàng mới</b> đang chờ phân công.{' '}</> : <>Mọi yêu cầu tư vấn đã được xử lý. </>)}
-              Website đang có {(data.projects || []).filter((p) => p.published).length} dự án và {data.posts.filter((p) => p.published).length} bài viết công khai.
-            </p>
-          </>
-        ) : undefined
-      }
-      actions={
-        isOverview && can(user.role, 'content.read') ? (
-          <>
-            {can(user.role, 'reports.read') && <Link href="/admin/thong-ke/" className="adm-btn adm-btn-ghost"><Icon name="chart" /> Truy cập</Link>}
-            <Link href="/admin/bai-viet/?new=1" className="adm-btn adm-btn-ghost"><Icon name="plus" /> Viết bài</Link>
-          </>
-        ) : undefined
-      }
+      heading={isOverview ? null : undefined}
     >
       <div className="adm-section" data-section={section}>{body()}</div>
     </AdminShell>

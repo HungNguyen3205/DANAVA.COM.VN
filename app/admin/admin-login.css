@@ -204,6 +204,80 @@
   .lg *, .lg *::before, .lg *::after { animation: none !important; transition: none !important; }
   .lg-cloud { display: none; }
 }
-/* Tải lại trang khi đang đăng nhập (components/AdminGate.tsx): màn chờ gọn thay cho màn đăng nhập */
-.adm-boot { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 100vh; background: #f6f8fc; font: 600 14px/1.4 var(--font-sans, system-ui, sans-serif); color: #44506e; }
-.adm-boot svg { color: #f2850e; }
+/* ==========================================================================
+   MÀN CHỜ QUẢN TRỊ (components/admin/AdminBoot.tsx) — kiểm tra phiên / tải dữ liệu / vừa đăng nhập.
+   Trời kem sáng, quầng cam / xanh trôi chậm; biểu tượng DANAVA giữa hai vòng quỹ đạo, máy bay giấy kéo vệt cam bay vòng.
+   ========================================================================== */
+.boot {
+  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow: hidden;
+  background: linear-gradient(180deg, #fffaf4 0%, #f6f8fc 55%, #eef3fb 100%);
+  color: #13244f; font-family: var(--font-sans, system-ui, sans-serif);
+  animation: boot-in .35s ease both;
+}
+@keyframes boot-in { from { opacity: 0; } }
+.boot-sky { position: absolute; inset: 0; pointer-events: none; }
+.boot-blob { position: absolute; width: 520px; height: 520px; border-radius: 50%; filter: blur(70px); opacity: .55; }
+.boot-blob--a { top: -180px; left: -140px; background: radial-gradient(circle, #ffb37a, transparent 70%); animation: boot-drift 14s ease-in-out infinite alternate; }
+.boot-blob--b { right: -160px; bottom: -200px; background: radial-gradient(circle, #9db7ff, transparent 70%); animation: boot-drift 16s ease-in-out infinite alternate-reverse; }
+@keyframes boot-drift { to { transform: translate(60px, 40px) scale(1.08); } }
+.boot-grid {
+  position: absolute; inset: 0; background-image: radial-gradient(#13244f14 1px, transparent 1.3px); background-size: 22px 22px;
+  mask-image: radial-gradient(circle at 50% 45%, #000 0, transparent 60%); -webkit-mask-image: radial-gradient(circle at 50% 45%, #000 0, transparent 60%);
+}
+
+.boot-stage { position: relative; display: grid; justify-items: center; gap: 18px; animation: boot-rise .7s cubic-bezier(.16, 1, .3, 1) both .05s; }
+@keyframes boot-rise { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+
+/* Quỹ đạo */
+.boot-orbit { position: relative; width: 200px; height: 200px; margin-bottom: 6px; }
+.boot-ring { position: absolute; border-radius: 50%; }
+.boot-ring--outer { inset: 0; border: 1.5px dashed #2b429433; animation: boot-spin 40s linear infinite; }
+.boot-ring--inner { inset: 30px; border: 1px solid #f26b1d2e; }
+.boot-spin { position: absolute; inset: 0; animation: boot-spin 2.6s linear infinite; }
+@keyframes boot-spin { to { transform: rotate(360deg); } }
+/* Máy bay giấy ở đỉnh vòng ngoài, mũi hướng theo chiều bay */
+.boot-plane { position: absolute; top: -9px; left: 50%; margin-left: -9px; color: #f26b1d; transform: rotate(45deg); filter: drop-shadow(0 3px 6px #f26b1d66); }
+.boot-trail { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0deg 285deg, #f26b1d00 285deg, #f26b1dcc 355deg, transparent 356deg);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px)); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px)); }
+.boot-spin--a { inset: 30px; animation-duration: 4.2s; animation-direction: reverse; }
+.boot-spin--b { inset: 30px; animation-duration: 6s; animation-delay: -2s; }
+.boot-spin i { position: absolute; top: -5px; left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #53a5db; box-shadow: 0 0 0 4px #53a5db26; }
+.boot-spin--b i { width: 8px; height: 8px; margin-left: -4px; top: -4px; background: #2b4294; box-shadow: 0 0 0 4px #2b429422; }
+
+.boot-core {
+  position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%;
+  background: #fff; box-shadow: 0 20px 44px -18px #f26b1d8c, 0 0 0 8px #ffffffb3;
+  animation: boot-breathe 2.6s ease-in-out infinite;
+}
+@keyframes boot-breathe { 50% { transform: scale(1.04); } }
+.boot-core img { position: relative; width: 58px; height: 58px; object-fit: contain; }
+.boot-pulse { position: absolute; inset: -8px; border: 2px solid #f26b1d59; border-radius: 50%; animation: boot-pulse 2.6s ease-out infinite; }
+.boot-pulse--late { animation-delay: 1.3s; }
+@keyframes boot-pulse { from { transform: scale(.9); opacity: .9; } to { transform: scale(1.6); opacity: 0; } }
+
+.boot-logo { width: 168px; height: auto; }
+.boot-text { display: flex; align-items: baseline; min-height: 22px; margin: -4px 0 0; color: #4a5675; font-size: 14.5px; font-weight: 600; }
+.boot-text > span { animation: boot-text .45s cubic-bezier(.16, 1, .3, 1) both; }
+@keyframes boot-text { from { opacity: 0; transform: translateY(6px); filter: blur(2px); } }
+.boot-dots { display: inline-flex; gap: 3px; margin-left: 4px; }
+.boot-dots b { width: 4px; height: 4px; border-radius: 50%; background: #f26b1d; animation: boot-dot 1.2s ease-in-out infinite; }
+.boot-dots b:nth-child(2) { animation-delay: .15s; }
+.boot-dots b:nth-child(3) { animation-delay: .3s; }
+@keyframes boot-dot { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+
+.boot-bar { position: relative; width: 200px; height: 4px; overflow: hidden; border-radius: 999px; background: #13244f12; }
+.boot-bar span { position: absolute; top: 0; bottom: 0; left: 0; width: 40%; border-radius: inherit; background: linear-gradient(90deg, #ffb06e, #f26b1d, #2b4294); animation: boot-bar 1.5s cubic-bezier(.65, 0, .35, 1) infinite; }
+@keyframes boot-bar { from { transform: translateX(-110%); } to { transform: translateX(260%); } }
+
+.boot-foot { position: absolute; bottom: 28px; left: 0; right: 0; margin: 0; color: #7a849c; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-align: center; text-transform: uppercase; }
+
+@media (max-width: 480px) {
+  .boot-orbit { width: 168px; height: 168px; }
+  .boot-ring--inner, .boot-spin--a, .boot-spin--b { inset: 24px; }
+  .boot-core { width: 84px; height: 84px; margin: -42px 0 0 -42px; }
+  .boot-core img { width: 50px; height: 50px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boot, .boot *, .boot *::before, .boot *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+  .boot-bar span { left: 30%; transform: none; }
+}

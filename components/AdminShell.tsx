@@ -239,7 +239,7 @@ function Shell({
 
         <main id="main" className="ax-content" key={section}>
           <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: DUR.base, ease: EASE }}>
-            {(heading || actions || info.desc) && (
+            {heading !== null && (heading || actions || info.desc) && (
               <div className="ax-intro">
                 <div>{heading || <p>{info.desc}</p>}</div>
                 {actions && <div className="ax-intro__actions">{actions}</div>}

@@ -72,9 +72,10 @@ export function useAdminLeads(limit = 100, enabled = true) {
   return { leads, setLeads, loading, error, reload };
 }
 
-export function useAdminAnalytics(days = 30) {
+export function useAdminAnalytics(days = 30, enabled = true) {
   const [data, setData] = useState<AdminAnalytics | null>(null);
   useEffect(() => {
+    if (!enabled) return;
     let alive = true;
     fetch(`/api/admin/analytics/?days=${days}`, { cache: 'no-store' })
       .then(r => (r.ok ? r.json() : null))
@@ -83,7 +84,7 @@ export function useAdminAnalytics(days = 30) {
     return () => {
       alive = false;
     };
-  }, [days]);
+  }, [days, enabled]);
   return data;
 }
 

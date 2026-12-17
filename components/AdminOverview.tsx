@@ -68,22 +68,8 @@ function Bars({ values }: { values: number[] }) {
   );
 }
 
-function Spark({ values }: { values: number[] }) {
-  const w = 110,
-    h = 34,
-    max = Math.max(1, ...values);
-  const d = values
-    .map((v, i) => `${i ? 'L' : 'M'}${((i / Math.max(1, values.length - 1)) * w).toFixed(1)},${(h - 3 - (v / max) * (h - 8)).toFixed(1)}`)
-    .join(' ');
-  return (
-    <svg className="adm-spark" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden="true">
-      <path d={d} vectorEffect="non-scaling-stroke" />
-    </svg>
-  );
-}
-
-export default function AdminOverview({ data, leads }: { data: SiteData; leads: AdminLead[] }) {
-  const analytics = useAdminAnalytics(30);
+export default function AdminOverview({ data, leads, reports = true, sales = true }: { data: SiteData; leads: AdminLead[]; reports?: boolean; sales?: boolean }) {
+  const analytics = useAdminAnalytics(30, reports);
   const days = useMemo(() => fillDays(analytics?.daily || [], 30), [analytics]);
   const totals = analytics?.totals || { pageviews: 0, visitors: 0, sessions: 0, seconds: 0 };
   const hasTraffic = totals.pageviews > 0;
@@ -93,194 +79,111 @@ export default function AdminOverview({ data, leads }: { data: SiteData; leads: 
   const latest = [...published].sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0];
   const latestImage = latest ? latest.image || postPhotos[latest.id] : '';
   const projects = data.projects || [];
-
-  const week = Date.now() - 7 * 86400_000;
-  const leadsWeek = leads.filter(l => l.created_at >= week).length;
   const newLeads = leads.filter(l => (l.status || 'new') === 'new');
-  const leadDays = useMemo(() => {
-    const out = Array(14).fill(0);
-    const start = Date.now() - 14 * 86400_000;
-    for (const l of leads) if (l.created_at >= start) out[Math.min(13, Math.floor((l.created_at - start) / 86400_000))]++;
-    return out;
-  }, [leads]);
 
   const checklist = [
     { done: projects.some(p => p.published), label: 'Có ít nhất một dự án xuất bản', href: 'du-an' },
     { done: published.length >= 3, label: 'Có từ 3 bài viết xuất bản trở lên', href: 'bai-viet' },
     { done: data.staff.some(s => s.visible), label: 'Hồ sơ đội ngũ đang hiển thị', href: 'nhan-su' },
     { done: Boolean(data.phone && data.email), label: 'Hotline và email liên hệ đã điền', href: 'cai-dat' },
-    { done: newLeads.length === 0, label: 'Không còn khách hàng mới chưa phân công', href: 'khach-hang' },
+    ...(sales ? [{ done: newLeads.length === 0, label: 'Không còn khách hàng mới chưa phân công', href: 'khach-hang' }] : [])
   ];
+  const doneCount = checklist.filter(c => c.done).length;
+  const pct = Math.round((doneCount / checklist.length) * 100);
+
+  const latestCard = (
+    <section className="ov-card ov-post">
+      <div className="ov-post__img" style={latestImage ? { backgroundImage: `url("${latestImage}")` } : undefined}>
+        <span className="ov-chip"><Icon name="file" size={13} /> {latest ? 'Bài viết mới nhất' : 'Chưa có bài viết xuất bản'}</span>
+      </div>
+      <div className="ov-post__body">
+        {latest && <small>{latest.date ? latest.date.split('-').reverse().join('/') : 'Chưa đặt ngày'}</small>}
+        <h3>{latest?.title || 'Hãy viết bài đầu tiên cho website'}</h3>
+        {latest
+          ? <Link href={`/blogs/${latest.slug}/`} target="_blank" className="ov-link">Xem trên website <Icon name="external" size={13} /></Link>
+          : <Link href="/admin/bai-viet/?new=1" className="ov-link">Viết bài <Icon name="arrow" size={13} /></Link>}
+      </div>
+    </section>
+  );
 
   return (
-    <div className="adm-overview">
-      <div className="adm-ov-top">
-        {/* Thẻ nổi bật: bài viết mới nhất + lưu lượng 30 ngày */}
-        <section className="adm-card adm-hero" style={latestImage ? { ['--hero-img' as string]: `url("${latestImage}")` } : undefined}>
-          <div className="adm-hero-top">
-            <span className="adm-chip">
-              <Icon name="file" size={14} />
-              {latest ? `Bài viết mới nhất · ${latest.date ? latest.date.split('-').reverse().join('/') : 'chưa đặt ngày'}` : 'Chưa có bài viết xuất bản'}
-            </span>
-            <span className="adm-chip">30 ngày</span>
-          </div>
-          <h2>{latest?.title || 'Website DANAVA Solutions'}</h2>
-          <div className="adm-hero-stats">
-            <div>
-              <strong>{fmt(totals.pageviews)}</strong>
-              <small>lượt xem trang</small>
+    <div className="ov-lower">
+      {reports ? (
+        <div className="ov-row ov-row--wide">
+          <section className="ov-card ov-traffic">
+            <div className="ov-card__head">
+              <div><h2>Lưu lượng truy cập</h2><p>30 ngày gần nhất</p></div>
+              <Link href="/admin/thong-ke/" className="ov-link">Mở báo cáo <Icon name="arrow" size={14} /></Link>
             </div>
-            <div>
-              <strong>{fmt(totals.visitors)}</strong>
-              <small>khách truy cập</small>
+            <div className="ov-tstats">
+              <div className="is-orange"><strong>{fmt(totals.pageviews)}</strong><small>Lượt xem trang</small></div>
+              <div className="is-blue"><strong>{fmt(totals.visitors)}</strong><small>Khách truy cập</small></div>
+              <div className="is-violet"><strong>{fmt(totals.sessions)}</strong><small>Phiên truy cập</small></div>
+              <div className="is-teal"><strong>{totals.sessions ? duration(totals.seconds / totals.sessions) : '—'}</strong><small>Thời gian / phiên</small></div>
             </div>
-            <div>
-              <strong>{fmt(totals.sessions)}</strong>
-              <small>phiên truy cập</small>
+            <div className="ov-chart">
+              <p className="ov-chart__peak"><b>{hasTraffic ? fmt(Math.max(...days.map(d => d.pageviews))) : 0}</b> lượt xem cao nhất trong một ngày</p>
+              <AreaChart values={days.map(d => d.pageviews)} labels={days.map(d => dayLabel(d.day))} />
+              {!hasTraffic && <p className="ov-chart__empty">Chưa có lượt truy cập được đo. Số liệu xuất hiện khi khách đồng ý đo lường trên website.</p>}
             </div>
-            <div>
-              <strong>{totals.sessions ? duration(totals.seconds / totals.sessions) : '—'}</strong>
-              <small>thời gian / phiên</small>
-            </div>
-          </div>
-          <div className="adm-hero-chart">
-            <p>
-              <b>{hasTraffic ? fmt(Math.max(...days.map(d => d.pageviews))) : 0}</b> lượt xem cao nhất trong một ngày
-            </p>
-            <AreaChart values={days.map(d => d.pageviews)} labels={days.map(d => dayLabel(d.day))} />
-            {!hasTraffic && <p className="adm-chart-empty">Chưa có lượt truy cập được đo. Số liệu xuất hiện khi khách đồng ý đo lường trên website.</p>}
-          </div>
-          <div className="adm-hero-foot">
-            <Link href="/admin/thong-ke/" className="adm-btn adm-btn-light">
-              Mở báo cáo truy cập <Icon name="arrow" size={16} />
-            </Link>
-            {latest && (
-              <Link href={`/blogs/${latest.slug}/`} target="_blank" className="adm-btn adm-btn-ghost">
-                Xem bài trên website <Icon name="external" size={14} />
-              </Link>
-            )}
-          </div>
-        </section>
+          </section>
 
-        {/* Thẻ trực tiếp */}
-        <section className="adm-card adm-live">
-          <div className="adm-card-head">
-            <div>
-              <h2>Đang xem website</h2>
-              <p>Trong 90 giây vừa qua</p>
-            </div>
-            <span className="adm-live-pill">
-              <i /> Trực tiếp
-            </span>
-          </div>
-          <p className="adm-live-number">
-            <strong>{fmt(analytics?.online?.n || 0)}</strong> người
-          </p>
-          <Bars values={days.map(d => d.visitors)} />
-          <div className="adm-axis">
-            <span>30 ngày trước</span>
-            <span>hôm nay</span>
-          </div>
-          <div className="adm-top-pages">
-            <p className="adm-mini-title">Trang xem nhiều</p>
-            {(analytics?.pages || []).slice(0, 4).map(p => (
-              <div key={p.path} className="adm-top-page">
-                <span>{p.path === '/' ? 'Trang chủ' : p.path}</span>
-                <b>{fmt(p.pageviews)}</b>
+          <div className="ov-stack">
+            <section className="ov-card ov-live">
+              <div className="ov-card__head">
+                <div><h2>Đang xem website</h2><p>Trong 90 giây vừa qua</p></div>
+                <span className="ov-livepill"><i /> Trực tiếp</span>
               </div>
-            ))}
-            {!(analytics?.pages || []).length && <p className="adm-empty-mini">Chưa có dữ liệu trang.</p>}
+              <p className="ov-live__num"><strong>{fmt(analytics?.online?.n || 0)}</strong> người</p>
+              <Bars values={days.map(d => d.visitors)} />
+              <div className="ov-live__pages">
+                <p className="ov-mini">Trang xem nhiều</p>
+                {(analytics?.pages || []).slice(0, 3).map(p => (
+                  <div key={p.path} className="ov-live__page"><span>{p.path === '/' ? 'Trang chủ' : p.path}</span><b>{fmt(p.pageviews)}</b></div>
+                ))}
+                {!(analytics?.pages || []).length && <p className="ov-muted">Chưa có dữ liệu trang.</p>}
+              </div>
+            </section>
+            {latestCard}
           </div>
-        </section>
-      </div>
+        </div>
+      ) : latestCard}
 
-      {/* Thẻ số liệu */}
-      <div className="adm-stats">
-        <Link href="/admin/khach-hang/" className="adm-card adm-stat tone-amber">
-          <span className="adm-stat-label">
-            <Icon name="inbox" size={16} /> Khách hàng liên hệ
-          </span>
-          <strong>{fmt(leads.length)}</strong>
-          <span className="adm-stat-foot">
-            <em className={leadsWeek ? 'up' : ''}>+{leadsWeek}</em> trong 7 ngày
-          </span>
-          <Spark values={leadDays} />
-        </Link>
-        <Link href="/admin/khach-hang/" className="adm-card adm-stat tone-rose">
-          <span className="adm-stat-label">
-            <Icon name="bell" size={16} /> Chờ phân công
-          </span>
-          <strong>{fmt(newLeads.length)}</strong>
-          <span className="adm-stat-foot">{newLeads.length ? 'Cần người phụ trách liên hệ lại' : 'Đã xử lý hết'}</span>
-        </Link>
-        <Link href="/admin/bai-viet/" className="adm-card adm-stat tone-teal">
-          <span className="adm-stat-label">
-            <Icon name="file" size={16} /> Bài viết xuất bản
-          </span>
-          <strong>{fmt(published.length)}</strong>
-          <span className="adm-stat-foot">{posts.length - published.length} bản nháp</span>
-        </Link>
-        <Link href="/admin/du-an/" className="adm-card adm-stat tone-blue">
-          <span className="adm-stat-label">
-            <Icon name="briefcase" size={16} /> Dự án công khai
-          </span>
-          <strong>{fmt(projects.filter(p => p.published).length)}</strong>
-          <span className="adm-stat-foot">trên {projects.length} hồ sơ dự án</span>
-        </Link>
-      </div>
-
-      <div className="adm-ov-bottom">
-        <section className="adm-card">
-          <div className="adm-card-head">
-            <div>
-              <h2>Khách hàng gần đây</h2>
-              <p>Yêu cầu tư vấn mới nhất từ website</p>
+      <div className="ov-row">
+        {sales && (
+          <section className="ov-card">
+            <div className="ov-card__head">
+              <div><h2>Khách hàng gần đây</h2><p>Yêu cầu tư vấn mới nhất từ website</p></div>
+              <Link href="/admin/khach-hang/" className="ov-link">Tất cả <Icon name="arrow" size={14} /></Link>
             </div>
-            <Link href="/admin/khach-hang/" className="adm-btn adm-btn-ghost">
-              Tất cả <Icon name="arrow" size={14} />
-            </Link>
-          </div>
-          <div className="adm-list">
-            {leads.slice(0, 5).map(l => {
-              const st = leadStatus[l.status || 'new'] || leadStatus.new;
-              return (
-                <Link key={l.id} href="/admin/khach-hang/" className="adm-list-row">
-                  <span className="adm-avatar sm">{initials(l.name)}</span>
-                  <span className="adm-list-main">
-                    <b>{l.name}</b>
-                    <small>{l.service || 'Tư vấn chung'}</small>
-                  </span>
-                  <span className={`adm-pill tone-${st.tone}`}>{st.label}</span>
-                  <small className="adm-list-time">{timeAgo(l.created_at)}</small>
-                </Link>
-              );
-            })}
-            {!leads.length && <p className="adm-empty-mini">Chưa có khách hàng gửi yêu cầu.</p>}
-          </div>
-        </section>
-
-        <section className="adm-card">
-          <div className="adm-card-head">
-            <div>
-              <h2>Sẵn sàng đưa lên website thật</h2>
-              <p>
-                {checklist.filter(c => c.done).length}/{checklist.length} mục đã hoàn thành
-              </p>
+            <div className="ov-leads">
+              {leads.slice(0, 5).map(l => {
+                const st = leadStatus[l.status || 'new'] || leadStatus.new;
+                return (
+                  <Link key={l.id} href="/admin/khach-hang/" className="ov-lead">
+                    <span className="ov-lead__av">{initials(l.name)}</span>
+                    <span className="ov-lead__main"><b>{l.name}</b><small>{l.service || 'Tư vấn chung'}</small></span>
+                    <span className={`ov-lead__st tone-${st.tone}`}>{st.label}</span>
+                    <small className="ov-lead__time">{timeAgo(l.created_at)}</small>
+                  </Link>
+                );
+              })}
+              {!leads.length && <p className="ov-muted">Chưa có khách hàng gửi yêu cầu.</p>}
             </div>
+          </section>
+        )}
+
+        <section className="ov-card ov-ready">
+          <div className="ov-card__head">
+            <div><h2>Sẵn sàng đưa lên website thật</h2><p>{doneCount}/{checklist.length} mục đã hoàn thành</p></div>
+            <span className="ov-ring" style={{ ['--p' as string]: `${pct}%` }}><b>{pct}%</b></span>
           </div>
-          <div className="adm-progress">
-            <span style={{ width: `${(checklist.filter(c => c.done).length / checklist.length) * 100}%` }} />
-          </div>
-          <ul className="adm-checklist">
+          <ul className="ov-check">
             {checklist.map(c => (
               <li key={c.label} className={c.done ? 'is-done' : ''}>
-                <span className="adm-check">{c.done && <Icon name="check" size={14} />}</span>
-                <span>{c.label}</span>
-                {!c.done && (
-                  <Link href={`/admin/${c.href}/`}>
-                    Xử lý <Icon name="arrow" size={14} />
-                  </Link>
-                )}
+                <span className="ov-check__box">{c.done && <Icon name="check" size={13} />}</span>
+                <span className="ov-check__text">{c.label}</span>
+                {!c.done && <Link href={`/admin/${c.href}/`} className="ov-link">Xử lý <Icon name="arrow" size={13} /></Link>}
               </li>
             ))}
           </ul>

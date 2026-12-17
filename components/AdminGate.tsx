@@ -4,6 +4,7 @@ import { ArrowLeft, Eye, EyeOff, Loader2, LockKeyhole, Moon, Send, Sun, UserRoun
 import { useSite } from './SiteStore';
 import { AdminSessionProvider, type AdminUser } from './admin/ui';
 import { AdminProviders } from './admin/kit';
+import AdminBoot from './admin/AdminBoot';
 import { isRole } from '@/lib/permissions';
 
 const OWNER: AdminUser = { id: 'owner', name: 'Chủ website', role: 'owner' };
@@ -44,16 +45,14 @@ function greeting(h: number) {
 /*
  * Phiên đã xác nhận trong tab này. Biến cấp module sống qua mọi lần chuyển mục /admin/… (kể cả khi cổng bị dựng lại),
  * nên không bao giờ hiện lại màn đăng nhập / "Đang kiểm tra phiên" giữa chừng; phiên vẫn được kiểm tra lại ngầm.
- * BOOT_KEY (sessionStorage): tải lại cả trang khi đã đăng nhập → hiện màn chờ gọn của admin thay cho màn đăng nhập.
+ * Khi chưa biết phiên (mở tab mới, tải lại trang): hiện màn chờ AdminBoot, không chớp màn đăng nhập.
  */
 let verified: AdminUser | null = null;
-const BOOT_KEY = 'danava-admin-ok';
-const boot = (on: boolean) => { try { if (on) sessionStorage.setItem(BOOT_KEY, '1'); else sessionStorage.removeItem(BOOT_KEY); } catch {} };
 
 export default function AdminGate({ children }: { children: React.ReactNode }) {
   const { refresh } = useSite();
   const [state, setState] = useState<'loading' | 'setup' | 'login' | 'ready'>(() => (verified ? 'ready' : 'loading')),
-    [resume, setResume] = useState(false),
+    [entering, setEntering] = useState(false),
     [error, setError] = useState(''),
     [shake, setShake] = useState(0),
     [busy, setBusy] = useState(false),
@@ -64,7 +63,7 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
     [user, setUser] = useState<AdminUser>(() => verified || OWNER);
 
   function enter(u: AdminUser) {
-    verified = u; boot(true);
+    verified = u;
     setUser(u);
     setState('ready');
   }
@@ -72,7 +71,6 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     try {
       if (localStorage.getItem('danava-login-theme') === 'dark') setDark(true);
-      if (!verified && sessionStorage.getItem(BOOT_KEY)) setResume(true);
     } catch {}
     setHello(greeting(new Date().getHours()));
     const known = !!verified; // đã vào admin trong tab này: nội dung đầy đủ đã có, chỉ kiểm tra phiên ngầm
@@ -83,7 +81,7 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
           if (!known) await refresh();
           enter(userOf(s));
         } else {
-          verified = null; boot(false);
+          verified = null;
           setState(s.configured ? 'login' : 'setup');
         }
       })
@@ -127,9 +125,11 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
       });
       const v = await r.json();
       if (!r.ok) throw Error(v.error);
+      setEntering(true); // đăng nhập đúng: chuyển sang màn chờ trong lúc tải dữ liệu
       await refresh();
       enter(userOf(v));
     } catch (e) {
+      setEntering(false);
       fail(e instanceof Error && e.message ? e.message : 'Đăng nhập thất bại. Kiểm tra lại mật khẩu.');
     }
     setBusy(false);
@@ -138,8 +138,9 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
   const capsCheck = (e: KeyboardEvent<HTMLInputElement>) => setCaps(e.getModifierState?.('CapsLock') ?? false);
 
   if (state === 'ready') return <AdminSessionProvider user={user}><AdminProviders>{children}</AdminProviders></AdminSessionProvider>;
-  // Tải lại trang khi đang đăng nhập: màn chờ gọn, không chớp màn đăng nhập
-  if (state === 'loading' && resume) return <div className="adm-boot" role="status"><Loader2 size={20} className="lg-spin" aria-hidden="true" /> Đang mở trang quản trị…</div>;
+  // Đang kiểm tra phiên / vừa đăng nhập xong: màn chờ riêng, không chớp màn đăng nhập
+  if (state === 'loading') return <AdminBoot />;
+  if (entering) return <AdminBoot label="Đang mở bảng điều khiển" />;
 
   return (
     <div className={`lg${dark ? ' is-dark' : ''}`}>
@@ -212,11 +213,7 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
             </div>
           )}
 
-          {state === 'loading' ? (
-            <p className="lg-note">
-              <Loader2 size={18} className="lg-spin" aria-hidden="true" /> Đang kiểm tra phiên làm việc…
-            </p>
-          ) : state === 'setup' ? (
+          {state === 'setup' ? (
             <p className="lg-note">
               Chạy <code>CHAY-WEB.bat</code> (hoặc <code>npm run local</code>) để đặt mật khẩu, hoặc xem hướng dẫn triển khai trong README.
               Chức năng sửa dữ liệu đang được khóa.
