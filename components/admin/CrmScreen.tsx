@@ -687,12 +687,8 @@ function CrmDetail({ id, all, onBack, onChanged }: { id: string; all: CrmCustome
         }} />}
       {mailing && <SendReminder customer={cur} onClose={() => setMailing(false)} onSent={(c, text) => { setCur(c); onChanged(c); setMsg({ text }); setMailing(false); }}
         onFailed={c => { if (c) { setCur(c); onChanged(c); } }} />}
-      {contract && <ContractForm value={contract} isNew={!cur.contracts.some(k => k.id === contract.id)} items={cur.items} onClose={() => setContract(null)}
-        onSave={(v, linkIds) => {
-          const exists = base.contracts.some(k => k.id === v.id);
-          const items = base.items.map(i => (linkIds.includes(i.id) ? { ...i, contractId: v.id } : i.contractId === v.id ? { ...i, contractId: '' } : i));
-          return saveFrom({ ...base, items, contracts: exists ? base.contracts.map(k => (k.id === v.id ? v : k)) : [...base.contracts, v] }, exists ? 'Đã lưu hợp đồng.' : 'Đã thêm hợp đồng.', () => setContract(null));
-        }} />}
+      {contract && <ContractForm value={contract} onClose={() => setContract(null)}
+        onSave={v => saveFrom({ ...base, contracts: base.contracts.map(k => (k.id === v.id ? v : k)) }, 'Đã lưu tài liệu hợp đồng.', () => setContract(null))} />}
     </div>
   );
 }
@@ -858,7 +854,7 @@ function ContractsCard({ customer: cur, canWrite, busy, onEdit, onSave: save }: 
                     <StatusBadge tone={st.tone}>{st.label}</StatusBadge>
                     {ended && <StatusBadge tone="neutral">Hết hiệu lực</StatusBadge>}
                     {canWrite && <ActionMenu label={`Thao tác với hợp đồng ${k.number || k.title}`} actions={[
-                      { label: 'Sửa', icon: <Pencil size={15} />, onSelect: () => onEdit(k) },
+                      { label: 'Thêm / gỡ tài liệu', icon: <Upload size={15} />, onSelect: () => onEdit(k) },
                       { label: 'Xoá', icon: <Trash2 size={15} />, danger: true, onSelect: () => { removeContract(k); } }
                     ]} />}
                   </div>
@@ -1028,83 +1024,66 @@ function CustomerForm({ title, value, owners, onClose, onSave }: { title: string
 
 function ItemForm({ value, isNew, contracts, products, onClose, onSave }: { value: CrmItem; isNew: boolean; contracts: CrmContract[]; products: string[]; onClose: () => void; onSave: (v: CrmItem) => Promise<void> }) {
   const [v, setV] = useState(value);
+  // Thời hạn đang chọn trên thanh: số tháng, 0 = không hạn, -1 = ngày tự chọn
+  const [months, setMonths] = useState(() => (!value.end ? 0 : isNew ? 12 : -1));
   const set = (p: Partial<CrmItem>) => setV(x => ({ ...x, ...p }));
-  const quick = (months: number) => set({ end: addMonths(v.start || today(), months) });
+  const term = (m: number) => { setMonths(m); set({ end: m ? addMonths(v.start || today(), m) : '', ...(m > 0 ? { cycle: cycleOf(m) } : {}) }); };
+  const picks = products.slice(0, 6);
   return (
     <FormModal title={isNew ? 'Thêm sản phẩm / dịch vụ' : `Sửa ${value.name}`} onClose={onClose} saveLabel={isNew ? 'Thêm sản phẩm' : 'Lưu'}
       onSave={() => { if (!v.name.trim()) throw Error('Nhập tên sản phẩm / dịch vụ.'); if (v.start && v.end && v.end < v.start) throw Error('Ngày hết hạn phải sau ngày bắt đầu.'); const link = (v.link || '').trim() ? normalizeUrl(v.link) : ''; if ((v.link || '').trim() && !link) throw Error('Link sản phẩm chưa đúng (ví dụ: abc.vn hoặc https://…).'); return onSave({ ...v, link }); }}>
       <Field label="Sản phẩm / dịch vụ *">
-        <input value={v.name} maxLength={120} list="crm-products" onChange={e => set({ name: e.target.value })} autoFocus placeholder="DANAVA Studio, Website, Tên miền…" />
+        <span className="crm-ifield"><Package size={16} aria-hidden /><input value={v.name} maxLength={120} list="crm-products" onChange={e => set({ name: e.target.value })} autoFocus={isNew} placeholder="Website, DANAVA Studio…" /></span>
         <datalist id="crm-products">{products.map(p => <option key={p} value={p} />)}</datalist>
       </Field>
-      <Field label="Gói / chi tiết" hint="Ví dụ: Gói Pro 3 chi nhánh, tên miền abc.vn"><input value={v.plan} maxLength={160} onChange={e => set({ plan: e.target.value })} /></Field>
-      <Field label="Link sản phẩm" hint="Website, app, Google Drive… (không bắt buộc)"><input type="url" inputMode="url" value={v.link} maxLength={500} placeholder="https://abc.vn" onChange={e => set({ link: e.target.value })} /></Field>
+      <Field label="Gói / chi tiết"><span className="crm-ifield"><Sparkles size={16} aria-hidden /><input value={v.plan} maxLength={160} placeholder="Gói Pro, tên miền abc.vn…" onChange={e => set({ plan: e.target.value })} /></span></Field>
+      {picks.length > 0 && (
+        <div className="crm-picks ldp-field--wide" role="group" aria-label="Chọn nhanh sản phẩm">
+          {picks.map(o => <button key={o} type="button" className={`crm-pick${v.name === o ? ' is-on' : ''}`} aria-pressed={v.name === o} onClick={() => set({ name: v.name === o ? '' : o })}>{o}</button>)}
+        </div>
+      )}
+      <Field label="Link sản phẩm" wide><span className="crm-ifield"><Link2 size={16} aria-hidden /><input type="url" inputMode="url" value={v.link} maxLength={500} placeholder="abc.vn, link app, Google Drive… (không bắt buộc)" onChange={e => set({ link: e.target.value })} /></span></Field>
+      <div className="ldp-field ldp-field--wide">
+        <span>Thời gian sử dụng</span>
+        <div className="crm-seg" role="group" aria-label="Thời hạn">
+          {TERMS.map(([m, label]) => <button key={m} type="button" className={months === m ? 'is-on' : ''} aria-pressed={months === m} onClick={() => term(m)}>{label}</button>)}
+        </div>
+        <div className="crm-span">
+          <label><small>Từ ngày</small><input type="date" value={v.start} onChange={e => set({ start: e.target.value, end: months > 0 ? addMonths(e.target.value, months) : v.end })} /></label>
+          <span className="crm-span__arrow" aria-hidden>→</span>
+          <label><small>Đến ngày</small><input type="date" value={v.end} min={v.start || undefined} onChange={e => { setMonths(e.target.value ? -1 : 0); set({ end: e.target.value }); }} /></label>
+          <p className="crm-span__sum"><CalendarDays size={14} aria-hidden />{v.end ? <>Hết hạn <b>{vnDate(v.end)}</b>{months > 0 && <> · {TERMS.find(t => t[0] === months)?.[1]}</>}</> : <b>Không thời hạn</b>}</p>
+        </div>
+      </div>
       <Field label="Cách tính tiền">
         <select value={v.cycle} onChange={e => set({ cycle: e.target.value as CrmCycle })}>
           {(Object.keys(CRM_CYCLE) as CrmCycle[]).map(c => <option key={c} value={c}>{CRM_CYCLE[c].label}</option>)}
         </select>
       </Field>
       <Field label={v.cycle === 'once' ? 'Giá' : `Giá ${CRM_CYCLE[v.cycle].short.replace('/', 'mỗi ')}`}><MoneyInput value={v.price} onChange={price => set({ price })} label="Giá" /></Field>
-      <Field label="Ngày bắt đầu"><input type="date" value={v.start} onChange={e => set({ start: e.target.value })} /></Field>
-      <Field label="Ngày hết hạn" hint="Để trống nếu không có thời hạn">
-        <input type="date" value={v.end} min={v.start || undefined} onChange={e => set({ end: e.target.value })} />
-        <span className="crm-quick">
-          {[[1, '+1 tháng'], [3, '+3 tháng'], [6, '+6 tháng'], [12, '+1 năm'], [24, '+2 năm']].map(([m, l]) => <button key={m} type="button" onClick={() => quick(m as number)}>{l}</button>)}
-          {v.end && <button type="button" onClick={() => set({ end: '' })}>Không thời hạn</button>}
-        </span>
-      </Field>
-      <Field label="Thuộc hợp đồng" wide>
-        <select value={v.contractId} onChange={e => set({ contractId: e.target.value })}>
-          <option value="">Chưa gắn hợp đồng</option>
-          {contracts.map(k => <option key={k.id} value={k.id}>{k.number ? `HĐ ${k.number}` : k.title}{k.number && k.title ? ` — ${k.title}` : ''}</option>)}
-        </select>
-      </Field>
-      <Field label="Ghi chú" wide><textarea rows={2} value={v.note} maxLength={1000} onChange={e => set({ note: e.target.value })} /></Field>
-      <label className="crm-check ldp-field--wide"><input type="checkbox" checked={v.stopped} onChange={e => set({ stopped: e.target.checked })} /> Khách đã ngừng dùng / không gia hạn</label>
+      {contracts.length > 0 && (
+        <Field label="Thuộc hợp đồng" wide>
+          <select value={v.contractId} onChange={e => set({ contractId: e.target.value })}>
+            <option value="">Chưa gắn hợp đồng</option>
+            {contracts.map(k => <option key={k.id} value={k.id}>{k.number ? `HĐ ${k.number}` : k.title}{k.number && k.title ? ` — ${k.title}` : ''}</option>)}
+          </select>
+        </Field>
+      )}
+      <Field label="Ghi chú" wide><textarea rows={2} value={v.note} maxLength={1000} placeholder="Không bắt buộc" onChange={e => set({ note: e.target.value })} /></Field>
+      <label className={`crm-switch ldp-field--wide${v.stopped ? ' is-on' : ''}`}>
+        <input type="checkbox" checked={v.stopped} onChange={e => set({ stopped: e.target.checked })} />
+        <span className="crm-switch__track" aria-hidden="true"><i /></span>
+        <span><b>Khách đã ngừng dùng</b><small>Không gia hạn nữa, không gửi email nhắc cho dịch vụ này</small></span>
+      </label>
     </FormModal>
   );
 }
-
-function ContractForm({ value, isNew, items, onClose, onSave }: { value: CrmContract; isNew: boolean; items: CrmItem[]; onClose: () => void; onSave: (v: CrmContract, linkIds: string[]) => Promise<void> }) {
-  const [v, setV] = useState(value);
-  const [links, setLinks] = useState(() => items.filter(i => i.contractId === value.id).map(i => i.id));
-  const set = (p: Partial<CrmContract>) => setV(x => ({ ...x, ...p }));
+/** Hợp đồng nhập theo cách cũ: chỉ còn chỗ thêm / gỡ tài liệu, không phải điền thông tin. */
+function ContractForm({ value, onClose, onSave }: { value: CrmContract; onClose: () => void; onSave: (v: CrmContract) => Promise<void> }) {
+  const [files, setFiles] = useState(value.files);
   return (
-    <FormModal title={isNew ? 'Thêm hợp đồng' : `Sửa hợp đồng ${value.number || value.title}`} size="lg" onClose={onClose} saveLabel={isNew ? 'Thêm hợp đồng' : 'Lưu'}
-      onSave={() => {
-        if (!v.number.trim() && !v.title.trim()) throw Error('Nhập số hợp đồng hoặc tên hợp đồng.');
-        if (v.start && v.end && v.end < v.start) throw Error('Ngày kết thúc phải sau ngày bắt đầu.');
-        return onSave(v, links);
-      }}>
-      <Field label="Số hợp đồng"><input value={v.number} maxLength={60} onChange={e => set({ number: e.target.value })} autoFocus placeholder="01/2026/HĐ-DANAVA" /></Field>
-      <Field label="Tên hợp đồng"><input value={v.title} maxLength={160} onChange={e => set({ title: e.target.value })} placeholder="Cung cấp phần mềm DANAVA Studio" /></Field>
-      <Field label="Trạng thái">
-        <select value={v.status} onChange={e => set({ status: e.target.value as CrmContractStatus })}>
-          {(Object.keys(CRM_CONTRACT_STATUS) as CrmContractStatus[]).map(s => <option key={s} value={s}>{CRM_CONTRACT_STATUS[s].label}</option>)}
-        </select>
-      </Field>
-      <Field label="Ngày ký"><input type="date" value={v.signed} onChange={e => set({ signed: e.target.value })} /></Field>
-      <Field label="Hiệu lực từ ngày"><input type="date" value={v.start} onChange={e => set({ start: e.target.value })} /></Field>
-      <Field label="Đến ngày" hint="Để trống nếu không có thời hạn">
-        <input type="date" value={v.end} min={v.start || undefined} onChange={e => set({ end: e.target.value })} />
-        <span className="crm-quick">{[[6, '+6 tháng'], [12, '+1 năm'], [24, '+2 năm'], [36, '+3 năm']].map(([m, l]) => <button key={m} type="button" onClick={() => set({ end: addMonths(v.start || today(), m as number) })}>{l}</button>)}</span>
-      </Field>
-      <Field label="Giá trị hợp đồng"><MoneyInput value={v.value} onChange={value => set({ value })} label="Giá trị hợp đồng" /></Field>
-      <Field label="Đã thu"><MoneyInput value={v.paid} onChange={paid => set({ paid })} label="Đã thu" /></Field>
-      {items.length > 0 && (
-        <fieldset className="ldp-field ldp-field--wide crm-links">
-          <legend>Sản phẩm trong hợp đồng</legend>
-          {items.map(i => (
-            <label key={i.id} className="crm-check">
-              <input type="checkbox" checked={links.includes(i.id)} onChange={e => setLinks(l => (e.target.checked ? [...l, i.id] : l.filter(x => x !== i.id)))} />
-              {i.name}{i.plan ? ` (${i.plan})` : ''}{i.end ? ` · hết hạn ${vnDate(i.end)}` : ''}
-            </label>
-          ))}
-        </fieldset>
-      )}
-      <Field label="Link hợp đồng (Google Drive…)" wide><input type="url" value={v.link} maxLength={500} placeholder="https://drive.google.com/…" onChange={e => set({ link: e.target.value })} /></Field>
-      <div className="ldp-field ldp-field--wide"><span>File hợp đồng (bản scan đã ký, phụ lục…)</span><FileDrop files={v.files} onChange={files => set({ files })} /></div>
-      <Field label="Ghi chú" wide><textarea rows={2} value={v.note} maxLength={1000} onChange={e => set({ note: e.target.value })} /></Field>
+    <FormModal title={`Tài liệu hợp đồng ${value.number || value.title}`} onClose={onClose} saveLabel="Lưu" onSave={() => onSave({ ...value, files })}>
+      <div className="ldp-field ldp-field--wide"><FileDrop files={files} onChange={setFiles} /></div>
     </FormModal>
   );
 }
@@ -1146,7 +1125,7 @@ function FileDrop({ files, onChange }: { files: CrmFile[]; onChange: (f: CrmFile
         onDragOver={e => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
         onDrop={e => { e.preventDefault(); setOver(false); add(e.dataTransfer.files); }}>
         <Upload size={20} aria-hidden="true" />
-        <b>{busy ? `Đang tải lên ${busy} file…` : 'Kéo thả file hợp đồng vào đây'}</b>
+        <b>{busy ? `Đang tải lên ${busy} file…` : 'Kéo thả tài liệu vào đây'}</b>
         <small>hoặc bấm để chọn · PDF, Word, Excel, ảnh, ZIP · tối đa 15 MB/file · chỉ người đăng nhập admin mở được</small>
         <input ref={ref} type="file" multiple accept={LADI_FILE_ACCEPT} hidden onChange={e => { add(e.target.files); e.target.value = ''; }} />
       </div>
