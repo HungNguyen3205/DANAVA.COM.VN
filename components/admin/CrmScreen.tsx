@@ -6,18 +6,18 @@
  *    hợp đồng (số, hiệu lực, giá trị, đã thu, file đính kèm riêng tư) và nhật ký chăm sóc.
  * Dữ liệu ở API /api/admin/crm/ (bảng crm_customers). Xem cần quyền leads.read, sửa cần leads.write.
  */
-import { ArrowLeft, BellRing, Inbox, Star, CalendarPlus, Download, ExternalLink, FileSignature, Mail, MapPin, Package, Pencil, Phone, Plus, RotateCcw, Send, Trash2, Upload, UserRound, X } from 'lucide-react';
+import { Activity, AlertTriangle, ArrowLeft, BellRing, CalendarDays, Inbox, Search, SlidersHorizontal, Sparkles, Star, UserPlus, Users, XCircle, CalendarPlus, Download, ExternalLink, FileSignature, Mail, MapPin, Package, Pencil, Phone, Plus, RotateCcw, Send, Trash2, Upload, UserRound, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  CRM_CONTRACT_STATUS, CRM_CYCLE, CRM_ITEM_STATE, CRM_KIND, CRM_PRODUCT_HINTS, CRM_SOON_DAYS, CRM_STATE, REMIND_DAYS, addMonths, currentStage, dueReminders, dueText, remindedText, emptyContract, emptyCustomer, emptyItem, formatVnd, itemState, newSubId, renewEnd, summarize, today,
+  CRM_CONTRACT_STATUS, CRM_CYCLE, CRM_ITEM_STATE, CRM_KIND, CRM_PRODUCT_HINTS, CRM_SOON_DAYS, CRM_STATE, REMIND_DAYS, addMonths, currentStage, daysTo, dueReminders, dueText, remindedText, emptyContract, emptyCustomer, emptyItem, formatVnd, itemState, newSubId, renewEnd, summarize, today,
   type CrmContract, type CrmContractStatus, type CrmCustomer, type CrmCycle, type CrmFile, type CrmInput, type CrmItem, type CrmKind, type CrmState
 } from '@/lib/crm';
 import { LADI_FILE_ACCEPT, LADI_FILE_MAX, LADI_FILES_PER_DOC } from '@/lib/ladi-sites';
 import { DEFAULT_BRAND, composeReminder } from '@/lib/crm-remind';
 import { GMAIL_HOST, brandOf, type Mailbox, type MailboxInput } from '@/lib/crm-mailbox';
 import { csrfToken, timeAgo } from '../adminData';
-import { ActionMenu, Button, Card, DataTable, Modal, PageHeader, StatusBadge, ask, type Column } from './kit';
-import { Empty, ErrorBox, Loading, SearchBar, matches, useAdminUser, useCan, usePaged, useQueryParam } from './ui';
+import { ActionMenu, Button, Card, Modal, PageHeader, StatusBadge, ask } from './kit';
+import { Empty, ErrorBox, Loading, matches, useAdminUser, useCan, usePaged, useQueryParam } from './ui';
 
 const API = '/api/admin/crm/';
 async function call<T>(method: string, body?: unknown, query = ''): Promise<T> {
@@ -68,116 +68,435 @@ export function CrmScreen() {
 }
 
 /* ================================================================ Trang 1: danh sách khách hàng */
-type Row = CrmCustomer & { sum: ReturnType<typeof summarize> };
+type Row = CrmCustomer & { sum: ReturnType<typeof summarize>; code: string; added: string };
 type Sort = 'due' | 'recent' | 'name';
+type DateRange = '' | 'today' | 'yesterday' | 'week' | 'lastWeek' | 'month' | 'lastMonth' | 'custom';
+type Kpi = '' | 'active' | 'soon' | 'expired' | 'new';
 
-function CrmList({ items, error, reload, onOpen, onChanged }: { items: CrmCustomer[] | null; error: string; reload: () => void; onOpen: (id: string) => void; onChanged: (c: CrmCustomer) => void }) {
+/** Mã khách ngắn để đọc / tìm (không phải mã nội bộ đầy đủ). */
+const codeOf = (id: string) => 'KH' + id.slice(4, 10).toUpperCase();
+const addDays = (date: string, n: number) => { const t = new Date(date + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+/** Khoảng ngày [từ, đến] theo giờ Việt Nam; tuần bắt đầu thứ Hai. */
+function rangeOf(r: DateRange, from: string, to: string): [string, string] | null {
+  const t = today();
+  const dow = (new Date(t + 'T00:00:00Z').getUTCDay() + 6) % 7;
+  const month = t.slice(0, 8) + '01';
+  switch (r) {
+    case 'today': return [t, t];
+    case 'yesterday': return [addDays(t, -1), addDays(t, -1)];
+    case 'week': return [addDays(t, -dow), t];
+    case 'lastWeek': return [addDays(t, -dow - 7), addDays(t, -dow - 1)];
+    case 'month': return [month, t];
+    case 'lastMonth': return [addMonths(month, -1), addDays(month, -1)];
+    case 'custom': return from || to ? [from || '0000-01-01', to || '9999-12-31'] : null;
+    default: return null;
+  }
+}
+const DATE_CHIPS: [DateRange, string][] = [['today', 'Hôm nay'], ['yesterday', 'Hôm qua'], ['week', 'Tuần này'], ['lastWeek', 'Tuần trước'], ['month', 'Tháng này'], ['lastMonth', 'Tháng trước']];
+const STATE_TEXT: Record<CrmState, string> = { active: 'Đang sử dụng', soon: 'Sắp hết hạn', expired: 'Đã hết hạn', none: 'Chưa có dịch vụ', stopped: 'Ngừng sử dụng' };
+
+function CrmList({ items, error, reload, onOpen, onChanged }: { items: CrmCustomer[] | null; error: string; reload: () => void; onOpen: (id: string) => void; onChanged: (c: CrmCustomer | null, removedId?: string) => void }) {
   const canWrite = useCan('leads.write');
   const [search, setSearch] = useState('');
   const [state, setState] = useState<'' | CrmState>('');
+  const [kpi, setKpi] = useState<Kpi>('');
+  const [service, setService] = useState('');
   const [owner, setOwner] = useState('');
-  const [product, setProduct] = useState('');
   const [sort, setSort] = useState<Sort>('due');
+  const [more, setMore] = useState(false);
+  const [range, setRange] = useState<DateRange>('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [picked, setPicked] = useState<string[]>([]);
   const [adding, setAdding] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [remind, setRemind] = useState(false);
+  const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null);
   const due = useMemo(() => dueReminders(items || []), [items]);
 
-  const rows: Row[] = useMemo(() => (items || []).map(c => ({ ...c, sum: summarize(c) })), [items]);
-  const counts = useMemo(() => rows.reduce((n, r) => ({ ...n, [r.sum.state]: (n[r.sum.state] || 0) + 1 }), {} as Record<string, number>), [rows]);
+  const rows: Row[] = useMemo(() => (items || []).map(c => ({ ...c, sum: summarize(c), code: codeOf(c.id), added: today(c.createdAt) })), [items]);
+  const month = today().slice(0, 7);
+  const count = useMemo(() => ({
+    all: rows.length,
+    active: rows.filter(r => r.sum.state === 'active' || r.sum.state === 'soon').length,
+    soon: rows.filter(r => r.sum.state === 'soon').length,
+    expired: rows.filter(r => r.sum.state === 'expired').length,
+    new: rows.filter(r => r.added.startsWith(month)).length
+  }), [rows, month]);
   const owners = useMemo(() => [...new Set(rows.map(r => r.owner).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi')), [rows]);
-  const products = useMemo(() => [...new Set(rows.flatMap(r => r.items.map(i => i.name)))].sort((a, b) => a.localeCompare(b, 'vi')), [rows]);
+  const services = useMemo(() => [...new Set(rows.flatMap(r => r.items.map(i => i.name)))].sort((a, b) => a.localeCompare(b, 'vi')), [rows]);
 
   const shown = useMemo(() => {
-    const list = rows.filter(r => (!state || r.sum.state === state) && (!owner || r.owner === owner) && (!product || r.items.some(i => i.name === product))
-      && matches(search, r.name, r.contact, r.phone, r.email, r.taxCode, r.owner, ...r.items.map(i => `${i.name} ${i.plan}`), ...r.contracts.map(k => `${k.number} ${k.title}`)));
-    const due = (r: Row) => r.sum.next?.end || '9999-12-31';
-    return list.sort(sort === 'name' ? (a, b) => a.name.localeCompare(b.name, 'vi') : sort === 'recent' ? (a, b) => b.updatedAt - a.updatedAt : (a, b) => due(a).localeCompare(due(b)) || b.updatedAt - a.updatedAt);
-  }, [rows, state, owner, product, search, sort]);
+    const span = rangeOf(range, from, to);
+    const list = rows.filter(r => {
+      if (kpi === 'active' && !(r.sum.state === 'active' || r.sum.state === 'soon')) return false;
+      if ((kpi === 'soon' || kpi === 'expired') && r.sum.state !== kpi) return false;
+      if (kpi === 'new' && !r.added.startsWith(month)) return false;
+      if (state && r.sum.state !== state) return false;
+      if (service && !r.items.some(i => i.name === service)) return false;
+      if (owner && r.owner !== owner) return false;
+      if (span && (r.added < span[0] || r.added > span[1])) return false;
+      return matches(search, r.name, r.code, r.contact, r.phone, r.email, r.taxCode, r.owner, ...r.items.map(i => `${i.name} ${i.plan}`), ...r.contracts.map(k => `${k.number} ${k.title}`));
+    });
+    const dueOf = (r: Row) => r.sum.next?.end || '9999-12-31';
+    return list.sort(sort === 'name' ? (a, b) => a.name.localeCompare(b.name, 'vi') : sort === 'recent' ? (a, b) => b.createdAt - a.createdAt : (a, b) => dueOf(a).localeCompare(dueOf(b)) || b.createdAt - a.createdAt);
+  }, [rows, kpi, state, service, owner, range, from, to, search, sort, month]);
   const { slice, pager, reset } = usePaged(shown, 25);
-  useEffect(reset, [search, state, owner, product, sort]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(reset, [search, kpi, state, service, owner, range, from, to, sort]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setPicked(p => p.filter(id => rows.some(r => r.id === id))); }, [rows]);
+  const filtered = !!(search || kpi || state || service || owner || range);
+  const clear = () => { setSearch(''); setKpi(''); setState(''); setService(''); setOwner(''); setRange(''); setFrom(''); setTo(''); };
+  const order = useMemo(() => new Map(shown.map((r, i) => [r.id, i + 1])), [shown]);
 
-  const columns: Column<Row>[] = [
-    {
-      key: 'name', header: 'Khách hàng', primary: true, cell: r => (
-        <div className="crm-who">
-          <button type="button" className="crm-link" onClick={() => onOpen(r.id)}>{r.name}</button>
-          <small>{[CRM_KIND[r.kind].label, r.contact, r.phone].filter(Boolean).join(' · ')}</small>
-        </div>
-      )
-    },
-    {
-      key: 'using', header: 'Đang sử dụng', cell: r => r.sum.using.length ? (
-        <span className="crm-chips">{r.sum.using.slice(0, 3).map(i => <span key={i.id} className="crm-chip" title={i.plan || i.name}>{i.name}</span>)}{r.sum.using.length > 3 && <span className="crm-chip crm-chip--more">+{r.sum.using.length - 3}</span>}</span>
-      ) : <span className="crm-muted">—</span>
-    },
-    {
-      key: 'due', header: 'Hạn gần nhất', cell: r => {
-        const n = r.sum.next;
-        if (!n) return <span className="crm-muted">{r.sum.using.length ? 'Không thời hạn' : '—'}</span>;
-        const s = itemState(n);
-        return <div className="crm-due"><b>{vnDate(n.end)}</b><StatusBadge tone={CRM_ITEM_STATE[s].tone}>{dueText(n.end)}</StatusBadge><small>{n.name}</small></div>;
-      }
-    },
-    {
-      key: 'contracts', header: 'Hợp đồng', hideOnMobile: true, cell: r => r.contracts.length ? (
-        <div className="crm-due"><b>{r.sum.signed} đã ký{r.contracts.length > r.sum.signed ? ` / ${r.contracts.length}` : ''}</b>{r.sum.contractValue > 0 && <small>{formatVnd(r.sum.contractValue)}</small>}{r.sum.owed > 0 && <small className="crm-owed">Còn thu {formatVnd(r.sum.owed)}</small>}</div>
-      ) : <span className="crm-muted">Chưa có</span>
-    },
-    { key: 'owner', header: 'Phụ trách', hideOnMobile: true, cell: r => r.owner || <span className="crm-muted">—</span> },
-    { key: 'state', header: 'Trạng thái', cell: r => <StatusBadge tone={CRM_STATE[r.sum.state].tone}>{CRM_STATE[r.sum.state].short}</StatusBadge> }
-  ];
+  const pageIds = slice.map(r => r.id);
+  const allPicked = pageIds.length > 0 && pageIds.every(id => picked.includes(id));
+  const togglePage = () => setPicked(p => (allPicked ? p.filter(id => !pageIds.includes(id)) : [...new Set([...p, ...pageIds])]));
+  const toggle = (id: string) => setPicked(p => (p.includes(id) ? p.filter(x => x !== id) : [...p, id]));
 
-  const stat = (key: '' | CrmState, label: string, n: number, mod = '') => (
-    <button type="button" className={`ldp-stat${mod ? ' ldp-stat--' + mod : ''}${state === key ? ' is-on' : ''}`} aria-pressed={state === key} onClick={() => setState(state === key && key ? '' : key)}>
-      <b>{n}</b>{label}
+  async function removePicked() {
+    const list = rows.filter(r => picked.includes(r.id));
+    if (!(await ask(`Xoá ${list.length} khách hàng đã chọn?`, { body: 'Xoá cả sản phẩm, hợp đồng, file đính kèm và nhật ký chăm sóc của các khách này. Không khôi phục được.', confirmLabel: 'Xoá' }))) return;
+    let ok = 0;
+    for (const r of list) { try { await call('DELETE', undefined, `?id=${r.id}`); onChanged(null, r.id); ok++; } catch { /* báo tổng bên dưới */ } }
+    setPicked([]);
+    setMsg(ok === list.length ? { text: `Đã xoá ${ok} khách hàng.` } : { text: `Đã xoá ${ok}/${list.length} khách; một số khách chưa xoá được.`, bad: true });
+  }
+
+  const kpiCard = (key: Kpi, icon: ReactNode, label: string, n: number, tone: string) => (
+    <button type="button" className={`crm-stat crm-stat--${tone}${kpi === key && key ? ' is-on' : ''}`} aria-pressed={kpi === key} onClick={() => setKpi(kpi === key ? '' : key)}>
+      <span className="crm-stat__label">{icon}<span>{label}</span></span><b>{n.toLocaleString('vi-VN')}</b>
     </button>
   );
 
   return (
     <div className="crm">
-      {/* Tên mục và mô tả đã có ở đầu trang quản trị (adminNav) → ở đây chỉ còn lọc nhanh + nút thêm */}
+      <div className="crm-bar">
+        <div className="crm-bar__actions">
+          <Button onClick={() => exportCsv(shown, 'danh-sach')} disabled={!shown.length}><Download size={16} /> Xuất Excel</Button>
+          {canWrite && <Button onClick={() => setImporting(true)}><Upload size={16} /> Nhập CSV</Button>}
+          <Button onClick={() => setRemind(true)}><BellRing size={16} /> Nhắc gia hạn{due.length > 0 && <span className="crm-count">{due.length}</span>}</Button>
+          {canWrite && <Button variant="primary" onClick={() => setAdding(true)}><UserPlus size={16} /> Thêm khách hàng</Button>}
+        </div>
+      </div>
+      {msg && <p className={`crm-flash${msg.bad ? ' is-bad' : ''}`} role="status">{msg.text}<button type="button" aria-label="Đóng thông báo" onClick={() => setMsg(null)}><X size={14} /></button></p>}
+
       {error ? <ErrorBox retry={reload}>{error}</ErrorBox> : !items ? <Loading /> : (
         <>
-          <div className="ldp-top">
-          <div className="ldp-stats" role="group" aria-label="Lọc nhanh theo trạng thái">
-            {stat('', 'khách hàng', rows.length)}
-            {stat('active', 'đang sử dụng', counts.active || 0, 'green')}
-            {stat('soon', `sắp hết hạn (≤ ${CRM_SOON_DAYS} ngày)`, counts.soon || 0, 'amber')}
-            {stat('expired', 'có sản phẩm hết hạn', counts.expired || 0, counts.expired ? 'red' : '')}
-            {stat('none', 'chưa có sản phẩm', counts.none || 0)}
-            {(counts.stopped || 0) > 0 && stat('stopped', 'ngừng sử dụng', counts.stopped || 0)}
+          <div className="crm-kpis2" role="group" aria-label="Lọc nhanh">
+            {kpiCard('', <Users size={17} aria-hidden="true" />, 'Tổng khách hàng', count.all, 'navy')}
+            {kpiCard('active', <Activity size={17} aria-hidden="true" />, 'Đang sử dụng', count.active, 'green')}
+            {kpiCard('soon', <AlertTriangle size={17} aria-hidden="true" />, `Sắp hết hạn (${CRM_SOON_DAYS} ngày)`, count.soon, 'amber')}
+            {kpiCard('expired', <XCircle size={17} aria-hidden="true" />, 'Đã hết hạn', count.expired, 'red')}
+            {kpiCard('new', <Sparkles size={17} aria-hidden="true" />, 'Khách mới tháng này', count.new, 'blue')}
           </div>
-          <div className="ldp-top__actions">
-            <Button onClick={() => setRemind(true)}><BellRing size={16} /> Nhắc gia hạn{due.length > 0 && <span className="crm-count">{due.length}</span>}</Button>
-            {canWrite && <Button variant="primary" onClick={() => setAdding(true)}><Plus size={16} /> Thêm khách hàng</Button>}
+
+          <div className="crm-filters">
+            <label className="crm-search"><Search size={17} aria-hidden="true" />
+              <input type="search" value={search} placeholder="Tìm theo tên, SĐT, email, mã khách, sản phẩm…" aria-label="Tìm khách hàng" onChange={e => setSearch(e.target.value)} />
+            </label>
+            <select aria-label="Trạng thái" value={state} onChange={e => setState(e.target.value as '' | CrmState)}>
+              <option value="">Tất cả trạng thái</option>
+              {(Object.keys(STATE_TEXT) as CrmState[]).map(s => <option key={s} value={s}>{STATE_TEXT[s]}</option>)}
+            </select>
+            <select aria-label="Dịch vụ" value={service} onChange={e => setService(e.target.value)}>
+              <option value="">Tất cả dịch vụ</option>
+              {services.map(p => <option key={p} value={p}>{p}</option>)}
+            </select>
+            <Button onClick={() => setMore(m => !m)} aria-expanded={more}><SlidersHorizontal size={16} /> Lọc thêm</Button>
           </div>
+          {more && (
+            <div className="crm-filters crm-filters--more">
+              <select aria-label="Người phụ trách" value={owner} onChange={e => setOwner(e.target.value)}>
+                <option value="">Mọi người phụ trách</option>
+                {owners.map(o => <option key={o} value={o}>{o}</option>)}
+              </select>
+              <select aria-label="Sắp xếp" value={sort} onChange={e => setSort(e.target.value as Sort)}>
+                <option value="due">Hạn gần nhất trước</option>
+                <option value="recent">Mới thêm trước</option>
+                <option value="name">Tên A → Z</option>
+              </select>
+            </div>
+          )}
+          <div className="crm-dates" role="group" aria-label="Lọc theo ngày thêm">
+            <span className="crm-dates__label">Ngày thêm:</span>
+            <span className={`crm-chip2 crm-chip2--range${range === 'custom' ? ' is-on' : ''}`}>
+              <CalendarDays size={15} aria-hidden="true" />
+              <input type="date" aria-label="Từ ngày" value={from} max={to || undefined} onChange={e => { setFrom(e.target.value); setRange('custom'); }} />
+              <span aria-hidden="true">–</span>
+              <input type="date" aria-label="Đến ngày" value={to} min={from || undefined} onChange={e => { setTo(e.target.value); setRange('custom'); }} />
+            </span>
+            {DATE_CHIPS.map(([k, label]) => (
+              <button key={k} type="button" className={`crm-chip2${range === k ? ' is-on' : ''}`} aria-pressed={range === k} onClick={() => { setRange(range === k ? '' : k); setFrom(''); setTo(''); }}>{label}</button>
+            ))}
           </div>
-          <SearchBar value={search} onChange={setSearch} placeholder="Tìm tên, số điện thoại, email, mã số thuế, sản phẩm, số hợp đồng…">
-            <select aria-label="Người phụ trách" value={owner} onChange={e => setOwner(e.target.value)}>
-              <option value="">Mọi người phụ trách</option>
-              {owners.map(o => <option key={o} value={o}>{o}</option>)}
-            </select>
-            <select aria-label="Sản phẩm" value={product} onChange={e => setProduct(e.target.value)}>
-              <option value="">Mọi sản phẩm</option>
-              {products.map(p => <option key={p} value={p}>{p}</option>)}
-            </select>
-            <select aria-label="Sắp xếp" value={sort} onChange={e => setSort(e.target.value as Sort)}>
-              <option value="due">Hạn gần nhất trước</option>
-              <option value="recent">Mới cập nhật</option>
-              <option value="name">Tên A → Z</option>
-            </select>
-          </SearchBar>
-          <DataTable rows={slice} columns={columns} rowKey={r => r.id} onRowClick={r => onOpen(r.id)} caption="Danh sách khách hàng"
-            empty={rows.length
-              ? <Empty title="Không có khách phù hợp">Thử bỏ bớt bộ lọc hoặc tìm bằng từ khác.</Empty>
-              : <Empty title="Chưa có khách hàng nào" action={canWrite && <Button variant="primary" onClick={() => setAdding(true)}><Plus size={16} /> Thêm khách hàng đầu tiên</Button>}>Thêm khách, rồi ghi sản phẩm khách mua, hợp đồng và ngày hết hạn.</Empty>} />
+
+          <div className="crm-found">
+            <span>Tìm thấy <b>{shown.length.toLocaleString('vi-VN')}</b> khách hàng{filtered && <> · <button type="button" className="crm-link" onClick={clear}>Bỏ lọc</button></>}</span>
+            {picked.length > 0 && (
+              <span className="crm-found__sel">Đã chọn <b>{picked.length}</b>
+                <Button size="sm" onClick={() => exportCsv(rows.filter(r => picked.includes(r.id)), 'da-chon')}><Download size={14} /> Xuất Excel</Button>
+                {canWrite && <Button size="sm" variant="danger" onClick={removePicked}><Trash2 size={14} /> Xoá</Button>}
+                <Button size="sm" variant="ghost" onClick={() => setPicked([])}>Bỏ chọn</Button>
+              </span>
+            )}
+          </div>
+
+          {!shown.length ? (rows.length
+            ? <Empty title="Không có khách phù hợp">Thử bỏ bớt bộ lọc hoặc tìm bằng từ khác.</Empty>
+            : <Empty title="Chưa có khách hàng nào" action={canWrite && <Button variant="primary" onClick={() => setAdding(true)}><UserPlus size={16} /> Thêm khách hàng đầu tiên</Button>}>Thêm khách: tên, số điện thoại, dịch vụ và thời gian sử dụng.</Empty>
+          ) : (
+            <div className="crm-tbl-wrap">
+              <table className="crm-tbl" aria-label="Danh sách khách hàng">
+                <thead>
+                  <tr>
+                    <th className="crm-tbl__check"><input type="checkbox" checked={allPicked} onChange={togglePage} aria-label="Chọn tất cả trên trang này" /></th>
+                    <th className="crm-tbl__no">#</th>
+                    <th>Khách hàng</th>
+                    <th>SĐT / Email</th>
+                    <th>Dịch vụ &amp; hết hạn</th>
+                    <th>Trạng thái</th>
+                    <th>Ngày thêm</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {slice.map(r => {
+                    const n = r.sum.next || r.sum.using[0];
+                    const d = n?.end ? daysTo(n.end) : null;
+                    const extra = r.items.filter(x => !x.stopped).length - 1;
+                    return (
+                      <tr key={r.id} className={picked.includes(r.id) ? 'is-picked' : ''} onClick={e => { if (!(e.target as HTMLElement).closest('input,button,a,label')) onOpen(r.id); }}>
+                        <td className="crm-tbl__check"><input type="checkbox" checked={picked.includes(r.id)} onChange={() => toggle(r.id)} aria-label={`Chọn ${r.name}`} /></td>
+                        <td className="crm-tbl__no">{order.get(r.id)}</td>
+                        <td className="crm-tbl__who">
+                          <button type="button" className="crm-link" onClick={() => onOpen(r.id)}>{r.name}</button>
+                          <small>{r.code}{r.contact ? ` · ${r.contact}` : ''}</small>
+                        </td>
+                        <td className="crm-tbl__phone">{r.phone ? <a href={`tel:${r.phone.replace(/[^\d+]/g, '')}`}>{r.phone}</a> : <span className="crm-muted">—</span>}{r.email && <small>{r.email}</small>}</td>
+                        <td className="crm-tbl__plan">
+                          {n ? <>
+                            <b>{n.name}{n.plan ? <span> · {n.plan}</span> : null}{extra > 0 && <span className="crm-chip crm-chip--more">+{extra}</span>}</b>
+                            <small className={d === null ? '' : d < 0 ? 'is-red' : d <= CRM_SOON_DAYS ? 'is-amber' : ''}>{n.end ? `Đến hạn ${vnDate(n.end)} (${d !== null && d < 0 ? `quá ${-d} ngày` : `còn ${d} ngày`})` : 'Không thời hạn'}</small>
+                          </> : <span className="crm-muted">Chưa có dịch vụ</span>}
+                        </td>
+                        <td className={`crm-tbl__state is-${r.sum.state}`}>{STATE_TEXT[r.sum.state]}</td>
+                        <td className="crm-tbl__date">{vnDate(r.added)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
           {pager}
         </>
       )}
       {remind && <RemindPanel due={due} canWrite={canWrite} onClose={() => setRemind(false)} onOpen={id => { setRemind(false); onOpen(id); }} onDone={reload} />}
-      {adding && <CustomerForm title="Thêm khách hàng" value={emptyCustomer()} owners={owners} onClose={() => setAdding(false)}
-        onSave={async v => { const r = await call<{ item: CrmCustomer }>('POST', { item: v }); onChanged(r.item); setAdding(false); onOpen(r.item.id); }} />}
+      {adding && <QuickAddForm services={services} onClose={() => setAdding(false)}
+        onSaved={c => { onChanged(c); setAdding(false); setMsg({ text: `Đã thêm khách hàng ${c.name}.` }); }} />}
+      {importing && <ImportCsv existing={rows} onClose={() => setImporting(false)} onDone={(added, text) => { added.forEach(c => onChanged(c)); setImporting(false); setMsg({ text }); }} />}
     </div>
+  );
+}
+
+/* ---------------- Thêm nhanh: chỉ tên, số điện thoại, loại dịch vụ, sản phẩm, thời gian ---------------- */
+const TERMS: [number, string][] = [[1, '1 tháng'], [3, '3 tháng'], [6, '6 tháng'], [12, '1 năm'], [24, '2 năm'], [0, 'Không thời hạn']];
+const cycleOf = (months: number): CrmCycle => (months === 1 ? 'month' : months === 3 ? 'quarter' : months === 12 || months === 24 ? 'year' : 'once');
+
+/** Khách mới từ 5 thông tin cơ bản (thêm chi tiết sau trong trang khách). */
+function quickCustomer(v: { name: string; phone: string; email?: string; service: string; product: string; start: string; end: string; months: number }, owner: string): CrmInput {
+  const name = v.service.trim() || v.product.trim();
+  return {
+    ...emptyCustomer(), kind: 'person', name: v.name.trim(), phone: v.phone.trim(), email: (v.email || '').trim(), owner,
+    items: name ? [{ ...emptyItem(), name, plan: v.service.trim() ? v.product.trim() : '', start: v.start, end: v.end, cycle: cycleOf(v.months) }] : []
+  };
+}
+
+function QuickAddForm({ services, onClose, onSaved }: { services: string[]; onClose: () => void; onSaved: (c: CrmCustomer) => void }) {
+  const user = useAdminUser();
+  const [v, setV] = useState({ name: '', phone: '', service: '', product: '', start: today(), end: addMonths(today(), 12), months: 12 });
+  const set = (p: Partial<typeof v>) => setV(x => ({ ...x, ...p }));
+  const term = (months: number) => set({ months, end: months ? addMonths(v.start, months) : '' });
+  const hints = [...new Set([...CRM_PRODUCT_HINTS, ...services])];
+  return (
+    <FormModal title="Thêm khách hàng" saveLabel="Thêm khách hàng" onClose={onClose}
+      onSave={async () => {
+        if (!v.name.trim()) throw Error('Nhập tên khách hàng.');
+        if (v.end && v.start && v.end < v.start) throw Error('Ngày hết hạn phải sau ngày bắt đầu.');
+        const r = await call<{ item: CrmCustomer }>('POST', { item: quickCustomer(v, user.name) });
+        onSaved(r.item);
+      }}>
+      <Field label="Tên khách hàng *" wide><input value={v.name} maxLength={160} placeholder="Ví dụ: Kiến Gym Âu Cơ / Nguyễn Văn A" onChange={e => set({ name: e.target.value })} autoFocus /></Field>
+      <Field label="Số điện thoại" wide><input type="tel" inputMode="tel" value={v.phone} maxLength={40} placeholder="09xx xxx xxx" onChange={e => set({ phone: e.target.value })} /></Field>
+      <Field label="Loại dịch vụ">
+        <input value={v.service} maxLength={120} list="crm-services" placeholder="Chọn hoặc gõ: Website, DANAVA Studio…" onChange={e => set({ service: e.target.value })} />
+        <datalist id="crm-services">{hints.map(o => <option key={o} value={o} />)}</datalist>
+      </Field>
+      <Field label="Sản phẩm đã cung cấp"><input value={v.product} maxLength={160} placeholder="Ví dụ: Gói Premium, website abc.vn" onChange={e => set({ product: e.target.value })} /></Field>
+      <div className="ldp-field ldp-field--wide">
+        <span>Thời gian sử dụng</span>
+        <div className="crm-terms" role="group" aria-label="Thời hạn">
+          {TERMS.map(([m, label]) => <button key={m} type="button" className={`crm-chip2${v.months === m ? ' is-on' : ''}`} aria-pressed={v.months === m} onClick={() => term(m)}>{label}</button>)}
+        </div>
+        <div className="crm-dates2">
+          <label>Từ ngày<input type="date" value={v.start} onChange={e => set({ start: e.target.value, end: v.months > 0 ? addMonths(e.target.value, v.months) : v.end })} /></label>
+          <label>Đến ngày<input type="date" value={v.end} min={v.start || undefined} onChange={e => set({ end: e.target.value, months: e.target.value ? -1 : 0 })} /></label>
+        </div>
+      </div>
+      <p className="crm-hint ldp-field--wide">Email, địa chỉ, hợp đồng, giá… thêm sau trong trang chi tiết khách.</p>
+    </FormModal>
+  );
+}
+
+/* ---------------- Xuất Excel (CSV mở được bằng Excel) / Nhập CSV ---------------- */
+const CSV_HEAD = ['Mã KH', 'Tên khách hàng', 'Số điện thoại', 'Email', 'Loại dịch vụ', 'Sản phẩm', 'Từ ngày', 'Đến ngày', 'Trạng thái', 'Người phụ trách', 'Ngày thêm'];
+// Ô bắt đầu bằng = + - @ bị Excel hiểu là công thức → thêm dấu ' phía trước
+const csvCell = (v: string) => { const s = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v; return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+function download(name: string, rows: string[][]) {
+  const blob = new Blob(['﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function exportCsv(list: Row[], tag: string) {
+  const out: string[][] = [CSV_HEAD];
+  for (const r of list) {
+    const items = r.items.filter(i => !i.stopped);
+    for (const it of items.length ? items : [null]) {
+      out.push([r.code, r.name, r.phone, r.email, it?.name || '', it?.plan || '', it ? vnDate(it.start) : '', it ? vnDate(it.end) : '', STATE_TEXT[r.sum.state], r.owner, vnDate(r.added)]);
+    }
+  }
+  download(`khach-hang-${tag}-${today()}.csv`, out);
+}
+
+/** Đọc CSV (dấu phẩy hoặc chấm phẩy, có ngoặc kép). */
+function parseCsv(text: string): string[][] {
+  const src = text.replace(/^﻿/, '');
+  const first = src.split('\n')[0];
+  const sep = (first.match(/;/g) || []).length > (first.match(/,/g) || []).length ? ';' : ',';
+  const rows: string[][] = [];
+  let row: string[] = [], cell = '', quoted = false;
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (quoted) {
+      if (ch === '"' && src[i + 1] === '"') { cell += '"'; i++; }
+      else if (ch === '"') quoted = false;
+      else cell += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === sep) { row.push(cell); cell = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && src[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += ch;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(c => c.trim()));
+}
+const plain = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]/g, '');
+/** dd/mm/yyyy, d/m/yyyy hoặc yyyy-mm-dd → yyyy-mm-dd ('' nếu trống, null nếu sai). */
+function csvDate(s: string): string | null {
+  const v = s.trim();
+  if (!v) return '';
+  let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(v);
+  const ymd = m ? [m[1], m[2], m[3]] : (m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(v)) ? [m[3], m[2], m[1]] : null;
+  if (!ymd) return null;
+  const out = `${ymd[0]}-${ymd[1].padStart(2, '0')}-${ymd[2].padStart(2, '0')}`;
+  const t = new Date(out + 'T00:00:00Z');
+  return Number.isNaN(t.getTime()) || t.toISOString().slice(0, 10) !== out ? null : out;
+}
+type CsvRow = { line: number; name: string; phone: string; email: string; service: string; product: string; start: string; end: string; error: string; dup: boolean };
+function readImport(text: string, existing: Row[]): CsvRow[] {
+  const [head = [], ...body] = parseCsv(text);
+  const col = (...names: string[]) => head.findIndex(h => names.includes(plain(h)));
+  const at = {
+    name: col('tenkhachhang', 'ten', 'hoten', 'khachhang', 'name'), phone: col('sodienthoai', 'sdt', 'dienthoai', 'phone'), email: col('email'),
+    service: col('loaidichvu', 'dichvu', 'service'), product: col('sanpham', 'sanphamdacungcap', 'goi', 'product'),
+    start: col('tungay', 'ngaybatdau', 'batdau', 'start'), end: col('denngay', 'ngayhethan', 'hethan', 'end')
+  };
+  const norm = (p: string) => p.replace(/\D/g, '').replace(/^84/, '0');
+  const phones = new Set(existing.map(r => norm(r.phone)).filter(Boolean));
+  const get = (r: string[], i: number) => (i >= 0 ? (r[i] || '').trim() : '');
+  return body.slice(0, 2000).map((r, i) => {
+    const start = csvDate(get(r, at.start)), end = csvDate(get(r, at.end));
+    const phone = get(r, at.phone);
+    const key = norm(phone);
+    const out: CsvRow = { line: i + 2, name: get(r, at.name), phone, email: get(r, at.email), service: get(r, at.service), product: get(r, at.product), start: start || '', end: end || '', error: '', dup: !!key && phones.has(key) };
+    if (at.name < 0) out.error = 'File thiếu cột "Tên khách hàng".';
+    else if (!out.name) out.error = 'Thiếu tên khách hàng.';
+    else if (start === null || end === null) out.error = 'Ngày không đúng (dùng dd/mm/yyyy).';
+    else if (out.start && out.end && out.end < out.start) out.error = 'Ngày hết hạn trước ngày bắt đầu.';
+    if (key) phones.add(key);
+    return out;
+  });
+}
+
+function ImportCsv({ existing, onClose, onDone }: { existing: Row[]; onClose: () => void; onDone: (added: CrmCustomer[], text: string) => void }) {
+  const user = useAdminUser();
+  const [rows, setRows] = useState<CsvRow[] | null>(null);
+  const [fileName, setFileName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [err, setErr] = useState('');
+  const ok = (rows || []).filter(r => !r.error && !r.dup);
+  async function pick(f: File | undefined) {
+    setErr(''); setRows(null);
+    if (!f) return;
+    if (f.size > 2_000_000) { setErr('File quá lớn (tối đa 2 MB).'); return; }
+    setFileName(f.name);
+    const list = readImport(await f.text(), existing);
+    if (!list.length) setErr('File không có dòng dữ liệu nào.');
+    setRows(list);
+  }
+  async function run() {
+    setBusy(true); setErr('');
+    const added: CrmCustomer[] = [];
+    const errors: string[] = [];
+    for (const [i, r] of ok.entries()) {
+      try {
+        const res = await call<{ item: CrmCustomer }>('POST', { item: { ...quickCustomer({ ...r, months: 0 }, user.name), source: 'Nhập CSV' } });
+        added.push(res.item);
+      } catch (e) { errors.push(`dòng ${r.line}: ${(e as Error).message}`); }
+      setProgress(i + 1);
+    }
+    setBusy(false);
+    const skipped = (rows || []).length - ok.length;
+    onDone(added, `Đã nhập ${added.length} khách hàng${skipped ? `, bỏ qua ${skipped} dòng (trùng số điện thoại hoặc thiếu thông tin)` : ''}${errors.length ? `, lỗi ${errors.length} dòng (${errors.slice(0, 2).join('; ')})` : ''}.`);
+  }
+  const sample = () => download('mau-nhap-khach-hang.csv', [
+    ['Tên khách hàng', 'Số điện thoại', 'Email', 'Loại dịch vụ', 'Sản phẩm', 'Từ ngày', 'Đến ngày'],
+    ['Nguyễn Văn A', '0905 123 456', '', 'Website', 'Website abc.vn', '01/01/2026', '01/01/2027'],
+    ['Công ty B', '0914 000 000', '', 'DANAVA Studio', 'Gói Premium', '15/03/2026', '15/03/2027']
+  ]);
+  return (
+    <Modal open onOpenChange={o => { if (!o && !busy) onClose(); }} title="Nhập khách hàng từ file CSV" size="lg"
+      description="Mỗi dòng một khách. Cột: Tên khách hàng (bắt buộc), Số điện thoại, Email, Loại dịch vụ, Sản phẩm, Từ ngày, Đến ngày (dd/mm/yyyy). Từ Excel: Lưu thành → CSV UTF-8."
+      footer={<>{err && <span className="crm-form-err" role="alert">{err}</span>}<Button onClick={onClose} disabled={busy}>Huỷ</Button>
+        <Button variant="primary" onClick={run} loading={busy} disabled={!ok.length || busy}><Upload size={15} /> {busy ? `Đang nhập ${progress}/${ok.length}…` : `Nhập ${ok.length} khách`}</Button></>}>
+      <div className="crm-remind">
+        <div className="crm-import__pick">
+          <label className="crm-import__file"><Upload size={15} /> Chọn file CSV<input type="file" accept=".csv,text/csv" onChange={e => pick(e.target.files?.[0])} disabled={busy} /></label>
+          {fileName && <span>{fileName}</span>}
+          <button type="button" className="crm-link" onClick={sample}>Tải file mẫu</button>
+        </div>
+        {rows && rows.length > 0 && <>
+          <p className="crm-hint">{ok.length} dòng sẽ được nhập{rows.length - ok.length ? ` · ${rows.length - ok.length} dòng bỏ qua` : ''}.</p>
+          <div className="crm-tbl-wrap crm-import__list">
+            <table className="crm-tbl crm-tbl--plain">
+              <thead><tr><th>Dòng</th><th>Tên</th><th>SĐT</th><th>Dịch vụ</th><th>Thời gian</th><th>Ghi chú</th></tr></thead>
+              <tbody>
+                {rows.slice(0, 200).map(r => (
+                  <tr key={r.line} className={r.error || r.dup ? 'is-skip' : ''}>
+                    <td>{r.line}</td><td>{r.name || '—'}</td><td>{r.phone || '—'}</td>
+                    <td>{[r.service, r.product].filter(Boolean).join(' · ') || '—'}</td>
+                    <td>{r.start || r.end ? `${vnDate(r.start) || '…'} → ${vnDate(r.end) || 'không hạn'}` : '—'}</td>
+                    <td>{r.error || (r.dup ? 'Trùng số điện thoại đã có' : 'Nhập')}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>}
+      </div>
+    </Modal>
   );
 }
 
