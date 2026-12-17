@@ -4,7 +4,7 @@
  *  - Mỗi nhóm 1 hàng (thẻ co cho vừa nhóm đông nhất); chỉ người đang được rê chuột (hoặc Tab tới) mới mở, rời chuột thì thu lại.
  *  - Người bên cạnh bị đẩy ra ngoài màn hình; mở người gần cuối hàng thì cả hàng trượt sang trái để ô thông tin không bị khuất.
  *  - Thẻ mở rộng sang phải để lộ dần ô thông tin (ảnh và chữ có bề rộng cố định nên không bị xếp lại, không giật)
- *    và ĐẨY người bên cạnh sang phải, không che ai. Thuần CSS (:hover / :focus-within).
+ *    và ĐẨY người bên cạnh sang phải, không che ai. Mở bằng lớp .is-open (chờ chuột dừng lại một chút, xem intend()).
  *  - Bấm ảnh → trang hồ sơ năng lực /doi-ngu/<mã>/.
  *  - Màn hình cảm ứng: lưới 2 cột, chạm ảnh → mở thẳng trang danh thiếp của người đó.
  */
@@ -26,15 +26,45 @@ const initials = (name: string) => getStaffInitials(name.replace(/^(dr|mr|ms|mrs
 const touchOnly = () => matchMedia('(hover: none), (max-width: 900px)').matches;
 
 /** Mở thẻ gần cuối hàng → trượt cả hàng sang trái vừa đủ để thẻ đã mở nằm trọn trong hàng */
-function reveal(card: HTMLElement) {
+function shiftFor(card: HTMLElement) {
   const row = card.parentElement;
-  if (!row || touchOnly()) return;
+  if (!row) return;
   const css = getComputedStyle(card);
   const open = card.offsetWidth + (parseFloat(css.getPropertyValue('--info')) || 0);
   const over = card.offsetLeft + open - row.clientWidth;
   row.style.setProperty('--shift', `${-Math.max(0, Math.ceil(over))}px`);
 }
-const unshift = (row: HTMLElement) => row.style.setProperty('--shift', '0px');
+
+/*
+ * "Hover intent": chuột phải DỪNG trên một người một chút thì thẻ mới mở, nên lướt ngang qua hàng
+ * không làm các thẻ bật mở / đóng liên tục. Thẻ đang mở giữ nguyên cho tới khi chuột dừng hẳn ở người khác
+ * hoặc rời khỏi hàng. Bàn phím (Tab) mở ngay.
+ */
+const OPEN_DELAY = 240, SWITCH_DELAY = 320, CLOSE_DELAY = 260;
+const timers = new WeakMap<HTMLElement, number>();
+function later(row: HTMLElement, fn: () => void, ms: number) {
+  clearTimeout(timers.get(row));
+  timers.set(row, window.setTimeout(fn, ms));
+}
+function openCard(card: HTMLElement) {
+  const row = card.parentElement;
+  if (!row) return;
+  row.querySelectorAll('.tx-acc.is-open').forEach(c => { if (c !== card) c.classList.remove('is-open'); });
+  shiftFor(card);
+  card.classList.add('is-open');
+  row.classList.add('has-open');
+}
+function closeRow(row: HTMLElement) {
+  row.querySelectorAll('.tx-acc.is-open').forEach(c => c.classList.remove('is-open'));
+  row.classList.remove('has-open');
+  row.style.setProperty('--shift', '0px');
+}
+function intend(card: HTMLElement) {
+  const row = card.parentElement;
+  if (!row || touchOnly()) return;
+  if (card.classList.contains('is-open')) { clearTimeout(timers.get(row)); return; }
+  later(row, () => openCard(card), row.classList.contains('has-open') ? SWITCH_DELAY : OPEN_DELAY);
+}
 
 export type ExplorerGroup = { id: TeamGroup; label: string; head: ReactNode; people: Person[] };
 
@@ -68,11 +98,12 @@ export default function TeamExplorer({ data, groups, numberOf }: {
           {g.people.length > 0 && (() => {
             const row = g.people;
             return (
-              <div className="tx-row" onMouseLeave={e => unshift(e.currentTarget)} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) unshift(e.currentTarget); }}>
+              <div className="tx-row" onMouseLeave={e => { const r = e.currentTarget; later(r, () => closeRow(r), CLOSE_DELAY); }}
+                onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) closeRow(e.currentTarget); }}>
                 {row.map(p => {
                   const ph = personPhoto(p);
                   return (
-                    <article key={p.id} className="tx-acc" onMouseEnter={e => reveal(e.currentTarget)} onFocus={e => reveal(e.currentTarget)}>
+                    <article key={p.id} className="tx-acc" onMouseEnter={e => intend(e.currentTarget)} onFocus={e => { if (!touchOnly()) openCard(e.currentTarget); }}>
                       <Link className="tx-acc__photo" href={`/doi-ngu/${p.id}/`} aria-label={`Hồ sơ năng lực ${p.name}`}>
                         {ph ? <img src={ph} alt={`Ảnh ${p.name}`} loading="lazy" style={cropStyle(p.crop)} /> : <span className="tx-card__ph">{initials(p.name)}</span>}
                         <span className="tx-acc__no">{numberOf.get(p.id)}</span>

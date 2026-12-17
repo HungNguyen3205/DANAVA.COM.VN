@@ -164,6 +164,9 @@ function Shell({
       <div className="ax-main">
         <header className="ax-top">
           <button type="button" className="ax-icon-btn ax-menu-btn" aria-label="Mở menu" onClick={() => setDrawer(true)}><Menu size={20} /></button>
+          {(() => { const GI = GROUP_ICONS[info.group] || LayoutGrid; return (
+            <span className="ax-top__badge" style={{ '--g': GROUP_COLOR[info.group] || '#a9b6cf' } as React.CSSProperties} aria-hidden><GI size={18} /></span>
+          ); })()}
           <div className="ax-top__title">
             <ol className="ax-crumbs" aria-label="Vị trí">
               <li><Link href="/admin/tong-quan/" onClick={e => { e.preventDefault(); go('/admin/tong-quan/'); }}>DANAVA</Link></li>

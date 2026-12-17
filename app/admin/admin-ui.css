@@ -2203,3 +2203,77 @@ a.ax-kpi:hover { border-color: var(--ax-border-strong); box-shadow: var(--ax-sha
 @media (prefers-reduced-motion: reduce) {
   .ax-scope .ax-side__ico, .ax-scope .ax-side__group-btn .ax-side__label, .ax-scope .ax-side__link, .ax-scope .ax-side__brand img { transition: none; }
 }
+
+/* ---------------------------------------------------------------- Thanh trên cùng — bản sáng, đồng bộ menu mới */
+.ax-scope .ax-top {
+  gap: 14px; border-bottom: 0;
+  background:
+    radial-gradient(420px 120px at 0% 0%, color-mix(in srgb, var(--ax-accent) 9%, transparent), transparent 70%),
+    radial-gradient(520px 140px at 100% 0%, #4f7cff14, transparent 70%),
+    rgba(255, 255, 255, .78);
+  backdrop-filter: saturate(1.6) blur(14px); -webkit-backdrop-filter: saturate(1.6) blur(14px);
+  box-shadow: 0 10px 30px -24px #13244f55;
+}
+/* Đường sáng dưới đáy: cam → xanh → mờ dần */
+.ax-scope .ax-top::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, var(--ax-accent) 0%, #ffb36b 18%, #7c9bff 48%, #e3e8f2 78%, transparent);
+  opacity: .85;
+}
+/* Ô biểu tượng của nhóm đang xem — cùng màu với menu */
+.ax-scope .ax-top__badge {
+  position: relative; display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--g) 26%, #fff), color-mix(in srgb, var(--g) 10%, #fff));
+  color: color-mix(in srgb, var(--g) 70%, #13244f);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--g) 38%, transparent), 0 8px 18px -10px color-mix(in srgb, var(--g) 90%, transparent);
+}
+.ax-scope .ax-top__badge::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(180deg, #ffffff80, transparent 55%); pointer-events: none; }
+.ax-scope .ax-crumbs { gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.ax-scope .ax-crumbs li + li::before { content: ""; display: inline-block; width: 4px; height: 4px; margin: 0 6px 2px 0; border-radius: 50%; background: var(--ax-accent); vertical-align: middle; }
+.ax-scope .ax-crumbs a { color: var(--ax-accent-text); }
+.ax-scope .ax-top h1 { font-size: 18px; font-weight: 800; letter-spacing: -.01em; color: #13244f; }
+
+/* Ô tìm nhanh dạng viên thuốc */
+.ax-scope .ax-searchbtn {
+  width: 260px; height: 40px; padding: 0 8px 0 14px; border-radius: 999px; border-color: #e3e8f2;
+  background: #ffffffc0; box-shadow: inset 0 1px 2px #13244f0d;
+  transition: border-color .25s, box-shadow .25s, background .25s, width .35s cubic-bezier(.16, 1, .3, 1);
+}
+.ax-scope .ax-searchbtn svg { color: var(--ax-accent); }
+.ax-scope .ax-searchbtn:hover { width: 280px; border-color: color-mix(in srgb, var(--ax-accent) 45%, #e3e8f2); background: #fff; box-shadow: 0 0 0 4px color-mix(in srgb, var(--ax-accent) 12%, transparent); }
+.ax-scope .ax-searchbtn kbd { padding: 2px 8px; border: 0; border-radius: 999px; background: #13244f; color: #fff; font-size: 10.5px; font-weight: 700; letter-spacing: .02em; }
+
+/* Nút biểu tượng: tròn, nổi nhẹ khi rê chuột */
+.ax-scope .ax-top .ax-icon-btn { width: 40px; height: 40px; border-radius: 12px; border: 1px solid #e3e8f2; background: #ffffffb0; transition: background .2s, color .2s, border-color .2s, transform .2s, box-shadow .2s; }
+.ax-scope .ax-top .ax-icon-btn:hover { border-color: #d3dbea; background: #fff; color: #13244f; transform: translateY(-1px); box-shadow: 0 8px 18px -12px #13244f66; }
+.ax-scope .ax-top .ax-top__create { border-color: transparent; background: linear-gradient(135deg, #ffa25a, var(--ax-accent)); color: #fff; box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--ax-accent) 85%, transparent); }
+.ax-scope .ax-top .ax-top__create:hover { background: linear-gradient(135deg, #ffb06e, var(--ax-accent)); color: #fff; box-shadow: 0 10px 22px -10px var(--ax-accent); }
+.ax-scope .ax-top .ax-top__create svg { transition: transform .35s cubic-bezier(.16, 1, .3, 1); }
+.ax-scope .ax-top .ax-top__create:hover svg, .ax-scope .ax-top .ax-top__create[data-state="open"] svg { transform: rotate(90deg); }
+.ax-scope .ax-bell__dot { top: 7px; right: 7px; width: 9px; height: 9px; box-shadow: 0 0 0 0 var(--ax-accent); animation: ax-ping 2.2s ease-out infinite; }
+@keyframes ax-ping { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ax-accent) 55%, transparent); } 70%, 100% { box-shadow: 0 0 0 8px transparent; } }
+
+/* Trạng thái lưu + nút trong một khay */
+.ax-scope .ax-top__save { padding: 3px 3px 3px 6px; border: 1px solid #e3e8f2; border-radius: 14px; background: #ffffffa0; }
+.ax-scope .ax-save-state { height: 28px; }
+.ax-scope .ax-save-state.is-dirty::before { animation: ax-blink 1.4s ease-in-out infinite; }
+@keyframes ax-blink { 50% { opacity: .3; } }
+
+/* Tài khoản: viên có viền, ảnh đại diện có vòng sáng */
+.ax-scope .ax-account { height: 44px; padding: 0 12px 0 4px; border: 1px solid #e3e8f2; border-radius: 999px; background: #ffffffb0; transition: border-color .2s, box-shadow .2s, background .2s; }
+.ax-scope .ax-account:hover { border-color: #d3dbea; background: #fff; box-shadow: 0 8px 18px -12px #13244f66; }
+.ax-scope .ax-top .ax-avatar { width: 34px; height: 34px; border-radius: 50%; box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px color-mix(in srgb, var(--ax-accent) 55%, transparent); }
+
+@media (max-width: 1100px) {
+  .ax-scope .ax-searchbtn, .ax-scope .ax-searchbtn:hover { width: 40px; padding: 0; justify-content: center; box-shadow: none; }
+  .ax-scope .ax-account { padding: 0 4px; }
+}
+@media (max-width: 640px) {
+  .ax-scope .ax-top { gap: 8px; }
+  .ax-scope .ax-top__badge { width: 34px; height: 34px; border-radius: 10px; }
+  .ax-scope .ax-top h1 { font-size: 16px; }
+  .ax-scope .ax-account { border: 0; background: none; padding: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ax-scope .ax-bell__dot, .ax-scope .ax-save-state.is-dirty::before { animation: none; }
+}
