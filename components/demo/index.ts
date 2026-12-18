@@ -36,9 +36,21 @@ import { KidsSongNguDemo } from './lp/KidsSongNgu';
 import { KidsRungXanhDemo } from './lp/KidsRungXanh';
 import { KidsSteamDemo } from './lp/KidsSteam';
 
-/** slug (lib/web-templates.ts) → component demo */
+// Kho mẫu website nhiều trang + quản trị (components/demo/web/*, app/demo/web/*.css; danh sách trang: SITE_PAGES)
+import { WebNhaHangDemo } from './web/WebNhaHang';
+import { WebKhachSanDemo } from './web/WebKhachSan';
+import { WebPhongKhamDemo } from './web/WebPhongKham';
+import { WebGymSpaDemo } from './web/WebGymSpa';
+import { WebGiaoDucDemo } from './web/WebGiaoDuc';
+import { WebBatDongSanDemo } from './web/WebBatDongSan';
+import { WebThoiTrangDemo } from './web/WebThoiTrang';
+import { WebNoiThatDemo } from './web/WebNoiThat';
+import { WebDuLichDemo } from './web/WebDuLich';
+import { WebDoanhNghiepDemo } from './web/WebDoanhNghiep';
+
+/** slug (lib/web-templates.ts) → component demo. page = đường dẫn con sau /demo/<slug>/ ('' = trang chủ; chỉ mẫu có SITE_PAGES mới dùng). */
 /** Component máy chủ (có thể async — mẫu SaaS đọc bảng giá) */
-export const DEMOS: Record<string, () => ReactNode | Promise<ReactNode>> = {
+export const DEMOS: Record<string, (p: { page: string }) => ReactNode | Promise<ReactNode>> = {
   'son-tra-residences': SonTraDemo,
   'ember-gym': EmberDemo,
   'lotus-spa': LotusDemo,
@@ -74,5 +86,16 @@ export const DEMOS: Record<string, () => ReactNode | Promise<ReactNode>> = {
   'kids-but-sap': KidsButSapDemo,
   'kids-song-ngu': KidsSongNguDemo,
   'kids-rung-xanh': KidsRungXanhDemo,
-  'kids-steam': KidsSteamDemo
+  'kids-steam': KidsSteamDemo,
+  // Website nhiều trang + quản trị
+  'web-nha-hang': WebNhaHangDemo,
+  'web-khach-san': WebKhachSanDemo,
+  'web-phong-kham': WebPhongKhamDemo,
+  'web-gym-spa': WebGymSpaDemo,
+  'web-giao-duc': WebGiaoDucDemo,
+  'web-bat-dong-san': WebBatDongSanDemo,
+  'web-thoi-trang': WebThoiTrangDemo,
+  'web-noi-that': WebNoiThatDemo,
+  'web-du-lich': WebDuLichDemo,
+  'web-doanh-nghiep': WebDoanhNghiepDemo
 };

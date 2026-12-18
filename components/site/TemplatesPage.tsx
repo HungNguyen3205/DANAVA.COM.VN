@@ -14,7 +14,7 @@ import { TemplateGallery } from './TemplateGallery';
 const COPY: Record<TemplateType, { prefix: string; title1: string; title2: string; lead: string; steps: { t: string; d: string }[]; stepsKicker: string; more: { href: string; label: string }; ctaTitle: string; ctaLead: string }> = {
   website: {
     prefix: 'mau', title1: 'Mẫu website', title2: 'có hồn theo ngành',
-    lead: 'Mỗi mẫu là một hướng nghệ thuật riêng: bảng màu, cặp chữ, bố cục và chuyển động được thiết kế cho từng ngành. Xem demo chạy thật, rồi để DANAVA may đo theo thương hiệu của bạn.',
+    lead: 'Mỗi mẫu là một hướng nghệ thuật riêng cho từng ngành — website nhiều trang kèm trọn bộ màn hình quản trị: tổng quan, đơn hàng, khách hàng, nội dung, cài đặt. Xem chạy thật, rồi để DANAVA may đo theo thương hiệu của bạn.',
     stepsKicker: 'Từ mẫu tới website của bạn',
     steps: [
       { t: 'Chọn một mẫu', d: 'Xem demo chạy thật trên máy tính và điện thoại, chọn phong cách gần với thương hiệu của bạn.' },

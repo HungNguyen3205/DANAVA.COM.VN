@@ -12,7 +12,7 @@ export const SERVICE_MENU: ServiceMenuGroup[] = [
     id: 'landing', label: 'Báo giá website & landing page', icon: 'landing',
     items: [
       { id: 'pricing', label: 'Bảng giá thiết kế website', short: 'Bảng giá web', icon: 'quote', badge: '9–30 triệu', desc: 'Ba gói Khởi đầu, Kinh doanh, Thương hiệu — phạm vi và chi phí rõ ràng', href: '/bao-gia-web/' },
-      { id: 'portfolio', label: 'Kho mẫu website', short: 'Mẫu website', icon: 'portfolio', desc: 'Mẫu website theo ngành — xem trực tiếp trên máy tính và điện thoại', href: '/mau-website/' },
+      { id: 'portfolio', label: 'Kho mẫu website', short: 'Mẫu website', icon: 'portfolio', desc: 'Website nhiều trang theo ngành, kèm trọn bộ giao diện quản trị', href: '/mau-website/' },
       { id: 'quote', label: 'Báo giá landing page', short: 'Báo giá nhanh', icon: 'quote', badge: 'Chat 3 phút', desc: 'Trả lời vài câu hỏi, nhận khoảng giá tham khảo ngay', href: '/bao-gia-web/tro-chuyen/' },
       { id: 'portfolio-lp', label: 'Kho mẫu landing page', short: 'Mẫu landing', icon: 'web', desc: 'Gym, spa, pilates, hồ bơi, mầm non… — hơn 30 trang chốt đơn chạy thật', href: '/mau-landing-page/' }
     ]
