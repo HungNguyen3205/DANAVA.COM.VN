@@ -6,7 +6,7 @@
  *  - CareCard: trong hồ sơ khách — thanh 3 giai đoạn, chọn bước, việc chăm sóc gợi ý (đánh dấu đã làm), nút tải báo giá.
  * Lưu bằng PUT /api/admin/crm/ như các thao tác khác của hồ sơ khách (lib/crm.ts: stage, stageAt, care).
  */
-import { ArrowRight, Check, ChevronRight, FileText, Flag, Phone, Wrench, Search, Trophy, Upload, UserRound } from 'lucide-react';
+import { ArrowRight, Check, FileText, Phone, Search, Upload, UserRound } from 'lucide-react';
 import { useMemo, useState, type DragEvent } from 'react';
 import { CRM_CARE, CRM_FLOW, CRM_PHASE, CRM_STAGE, billing, formatVnd, newSubId, stageOf, type CrmCustomer, type CrmInput, type CrmPhase, type CrmStage } from '@/lib/crm';
 import { csrfToken } from '../adminData';
@@ -17,7 +17,6 @@ const input = (c: CrmCustomer): CrmInput => {
 };
 const QUOTE = /b[aá]o[\s_-]*gi[aá]|quotation|quote/i;
 const hasQuote = (c: CrmCustomer) => c.docs.some(f => QUOTE.test(f.name));
-const initialOf = (name: string) => (name.trim().split(/[\s.]+/).filter(Boolean).pop() || '?').charAt(0).toUpperCase();
 const daysIn = (c: CrmCustomer) => Math.max(0, Math.floor((Date.now() - (c.stageAt || c.createdAt)) / 86400_000));
 
 /** Chuyển bước: ghi luôn một dòng nhật ký để biết ai chuyển, lúc nào (máy chủ đóng dấu người viết + thời gian). */
@@ -36,7 +35,6 @@ async function put(c: CrmCustomer, item: CrmInput): Promise<CrmCustomer> {
 }
 
 const PHASES = Object.keys(CRM_PHASE) as CrmPhase[];
-const PHASE_ICON: Record<CrmPhase, typeof Flag> = { truoc: Flag, trong: Wrench, sau: Trophy };
 
 /* ================================================================ Kanban */
 export function PipelineBoard({ items, canWrite, onOpen, onChanged }: { items: CrmCustomer[]; canWrite: boolean; onOpen: (id: string) => void; onChanged: (c: CrmCustomer) => void }) {
@@ -73,68 +71,76 @@ export function PipelineBoard({ items, canWrite, onOpen, onChanged }: { items: C
     setDrag('');
     if (c) move(c, stage);
   };
-  const next = (s: CrmStage): CrmStage | null => { const i = CRM_FLOW.indexOf(s); return i >= 0 && i < CRM_FLOW.length - 1 ? CRM_FLOW[i + 1] : null; };
 
-  const column = (s: CrmStage) => (
-    <section key={s} className={`pl-col${over === s ? ' is-over' : ''}`} aria-label={CRM_STAGE[s].label}
-      onDragOver={e => { if (canWrite) { e.preventDefault(); setOver(s); } }} onDragLeave={() => setOver(o => (o === s ? '' : o))} onDrop={drop(s)}>
-      <header className="pl-col__head"><b>{CRM_STAGE[s].label}</b><em>{by[s].length}</em></header>
-      <div className="pl-col__body">
-        {by[s].map(c => {
-          const care = CRM_CARE[s], done = care.filter(([k]) => c.care.includes(`${s}:${k}`)).length;
-          const bill = billing(c);
-          const nx = next(s);
-          return (
-            <article key={c.id} className={`pl-card${busy === c.id ? ' is-busy' : ''}${drag === c.id ? ' is-drag' : ''}`} draggable={canWrite}
-              onDragStart={e => { e.dataTransfer.setData('text/plain', c.id); e.dataTransfer.effectAllowed = 'move'; setDrag(c.id); }} onDragEnd={() => { setDrag(''); setOver(''); }}>
-              <button type="button" className="pl-card__open" onClick={() => onOpen(c.id)}>
-                <span className="pl-card__ava" aria-hidden="true">{initialOf(c.name)}</span>
-                <span className="pl-card__who"><b>{c.name}</b><small>{c.phone ? <><Phone size={11} aria-hidden="true" /> {c.phone}</> : 'Chưa có SĐT'}</small></span>
-              </button>
-              <div className="pl-card__tags">
-                {c.owner && <span><UserRound size={11} aria-hidden="true" /> {c.owner}</span>}
-                {hasQuote(c) && <span className="is-quote"><FileText size={11} aria-hidden="true" /> Có báo giá</span>}
-                {bill.total > 0 && <span className="is-money">{formatVnd(bill.total)}</span>}
-              </div>
-              <div className="pl-card__foot">
-                <span className="pl-care" title={`Đã làm ${done}/${care.length} việc chăm sóc ở bước này`}><i style={{ width: `${care.length ? (done / care.length) * 100 : 0}%` }} /></span>
-                <small>{daysIn(c) ? `${daysIn(c)} ngày` : 'hôm nay'}</small>
-                {canWrite && nx && <button type="button" className="pl-next" onClick={() => move(c, nx)} disabled={!!busy} title={`Chuyển sang: ${CRM_STAGE[nx].label}`} aria-label={`Chuyển ${c.name} sang ${CRM_STAGE[nx].label}`}><ArrowRight size={14} /></button>}
-              </div>
-            </article>
-          );
-        })}
-        {!by[s].length && <p className="pl-col__empty">{canWrite ? 'Kéo khách vào đây' : 'Trống'}</p>}
-      </div>
-    </section>
-  );
+  const initials = (name: string) => {
+    const w = name.trim().split(/[\s.]+/).filter(Boolean);
+    return ((w.length > 1 ? w[w.length - 2].charAt(0) : '') + (w.pop() || '?').charAt(0)).toUpperCase();
+  };
+  const stages = [...CRM_FLOW, 'that-bai' as CrmStage];
+
+  const column = (s: CrmStage) => {
+    const phase = s === 'that-bai' ? 'lost' : CRM_STAGE[s].phase;
+    const sum = by[s].reduce((t, c) => t + billing(c).total, 0);
+    return (
+      <section key={s} className={`pl-col is-${phase}${over === s ? ' is-over' : ''}`} aria-label={CRM_STAGE[s].label}
+        onDragOver={e => { if (canWrite) { e.preventDefault(); setOver(s); } }} onDragLeave={() => setOver(o => (o === s ? '' : o))} onDrop={drop(s)}>
+        <header className="pl-col__head">
+          <span className="pl-col__name">{CRM_STAGE[s].label}</span><em>{by[s].length}</em>
+          {sum > 0 && <strong>{formatVnd(sum)}</strong>}
+        </header>
+        <div className="pl-col__body">
+          {by[s].map(c => {
+            const total = billing(c).total;
+            return (
+              <article key={c.id} className={`pl-card${busy === c.id ? ' is-busy' : ''}${drag === c.id ? ' is-drag' : ''}`} draggable={canWrite}
+                onDragStart={e => { e.dataTransfer.setData('text/plain', c.id); e.dataTransfer.effectAllowed = 'move'; setDrag(c.id); }} onDragEnd={() => { setDrag(''); setOver(''); }}>
+                <button type="button" className="pl-card__open" onClick={() => onOpen(c.id)} title="Mở hồ sơ khách">
+                  <span className="pl-card__ava" aria-hidden="true">{initials(c.name)}</span>
+                  <span className="pl-card__who"><b>{c.name}</b>{c.contact && <small>{c.contact}</small>}</span>
+                </button>
+                {(total > 0 || hasQuote(c)) && (
+                  <div className="pl-card__tags">
+                    {total > 0 && <span className="is-money">{formatVnd(total)}</span>}
+                    {hasQuote(c) && <span className="is-quote"><FileText size={11} aria-hidden="true" /> Báo giá</span>}
+                  </div>
+                )}
+                {c.phone && <a className="pl-card__phone" href={`tel:${c.phone.replace(/[^\d+]/g, '')}`}><Phone size={13} aria-hidden="true" />{c.phone}</a>}
+                {c.note && <p className="pl-card__note">{c.note}</p>}
+                <div className="pl-card__foot">
+                  {c.owner ? <span className="pl-card__owner"><UserRound size={12} aria-hidden="true" />{c.owner}</span> : <span />}
+                  <small>{daysIn(c) ? `${daysIn(c)} ngày` : 'hôm nay'}</small>
+                </div>
+                {canWrite && (
+                  <select className="pl-card__stage" value={s} disabled={!!busy} aria-label={`Bước của ${c.name}`} onChange={e => move(c, e.target.value as CrmStage)}>
+                    {stages.map(x => <option key={x} value={x}>{CRM_STAGE[x].label}</option>)}
+                  </select>
+                )}
+              </article>
+            );
+          })}
+          {!by[s].length && <p className="pl-col__empty">{canWrite ? 'Kéo khách vào đây' : 'Trống'}</p>}
+        </div>
+      </section>
+    );
+  };
 
   return (
     <div className="pl">
-      <div className="pl-sum">
-        {PHASES.map(p => {
-          const I = PHASE_ICON[p];
-          return <div key={p} className={`pl-sum__it is-${p}`}><span aria-hidden="true"><I size={18} /></span><div><b>{phaseCount(p)}</b><small>{CRM_PHASE[p].label} · {CRM_PHASE[p].long}</small></div></div>;
-        })}
-        <div className="pl-sum__it is-rate"><span aria-hidden="true"><Check size={18} /></span><div><b>{rate === null ? '—' : `${rate}%`}</b><small>Tỉ lệ chốt deal{lostN ? ` · ${lostN} chưa thành` : ''}</small></div></div>
-      </div>
       <div className="pl-tools">
         <label className="pl-search"><Search size={16} aria-hidden="true" /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Tìm tên, SĐT, người phụ trách…" aria-label="Tìm khách trong quy trình" /></label>
-        <p className="pl-tip">{canWrite ? 'Kéo thẻ sang cột khác (hoặc bấm →) để chuyển bước. Bấm tên để mở hồ sơ, đánh dấu việc chăm sóc và tải báo giá.' : 'Bấm tên để mở hồ sơ khách.'}</p>
+        <p className="pl-stat">
+          {PHASES.map(p => <span key={p} className={`is-${p}`}><i aria-hidden="true" />{CRM_PHASE[p].long} <b>{phaseCount(p)}</b></span>)}
+          <span className="is-rate">Tỉ lệ chốt <b>{rate === null ? '—' : `${rate}%`}</b></span>
+        </p>
       </div>
       {err && <p className="crm-form-err" role="alert">{err}</p>}
       <div className="pl-board">
-        {PHASES.map(p => (
-          <div key={p} className={`pl-phase is-${p}`}>
-            <header className="pl-phase__head"><b>{CRM_PHASE[p].label}</b><span>{CRM_PHASE[p].long}</span><small>{CRM_PHASE[p].hint}</small></header>
-            <div className="pl-phase__cols">{CRM_FLOW.filter(s => CRM_STAGE[s].phase === p).map(column)}</div>
-          </div>
-        ))}
-        <div className={`pl-phase is-lost${lost ? '' : ' is-folded'}`}>
-          <header className="pl-phase__head"><button type="button" onClick={() => setLost(v => !v)} aria-expanded={lost}><b>Chưa thành công</b><em>{by['that-bai'].length}</em><ChevronRight size={14} aria-hidden="true" /></button></header>
-          {lost ? <div className="pl-phase__cols">{column('that-bai')}</div>
-            : <div className="pl-phase__drop" onDragOver={e => { if (canWrite) e.preventDefault(); }} onDrop={drop('that-bai')}>Thả vào đây nếu khách chưa chốt</div>}
-        </div>
+        {CRM_FLOW.map(column)}
+        {lost || by['that-bai'].length ? column('that-bai') : (
+          <button type="button" className="pl-lost" onClick={() => setLost(true)} onDragOver={e => { if (canWrite) e.preventDefault(); }} onDrop={drop('that-bai')}>
+            Chưa thành công<small>Thả vào đây nếu khách không chốt</small>
+          </button>
+        )}
       </div>
     </div>
   );
