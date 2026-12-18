@@ -3,6 +3,7 @@
  * Hiệu ứng dùng chung của các mẫu demo:
  *  - <DemoFx />: phần tử có [data-rv] hiện dần khi cuộn tới (thêm .is-in); [data-count] đếm số từ 0.
  *  - <Countdown to="2026-12-31T19:00:00+07:00" />: đếm ngược ngày / giờ / phút / giây.
+ *    <Countdown days={3} />: ưu đãi "cuốn chiếu" — hết hạn lúc nửa đêm sau N ngày tính từ hôm nay, không bao giờ về 0.
  * Người dùng bật "giảm chuyển động": hiện ngay, không đếm.
  */
 import { useEffect, useState } from 'react';
@@ -42,15 +43,16 @@ export function DemoFx() {
   return null;
 }
 
-export function Countdown({ to, labels = ['Ngày', 'Giờ', 'Phút', 'Giây'], className }: { to: string; labels?: string[]; className?: string }) {
+export function Countdown({ to, days, labels = ['Ngày', 'Giờ', 'Phút', 'Giây'], className }: { to?: string; days?: number; labels?: string[]; className?: string }) {
   const [left, setLeft] = useState<number | null>(null);
   useEffect(() => {
-    const end = new Date(to).getTime();
+    const midnight = new Date(); midnight.setHours(24, 0, 0, 0);
+    const end = to ? new Date(to).getTime() : midnight.getTime() + Math.max(0, (days ?? 1) - 1) * 86400000;
     const tick = () => setLeft(Math.max(0, end - Date.now()));
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, [to]);
+  }, [to, days]);
   const s = Math.floor((left ?? 0) / 1000);
   const parts = [Math.floor(s / 86400), Math.floor(s / 3600) % 24, Math.floor(s / 60) % 60, s % 60];
   return (

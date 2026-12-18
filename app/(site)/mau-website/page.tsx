@@ -13,10 +13,10 @@ export default async function Page() {
     <>
       <JsonLd value={breadcrumbLD([{ label: 'Trang chủ', href: '/' }, { label: 'Thiết kế website', href: '/giai-phap/thiet-ke-website/' }, { label: 'Kho mẫu website', href: '/mau-website/' }])} />
       <JsonLd value={{
-        '@context': 'https://schema.org', '@type': 'ItemList', name: 'Kho mẫu website & landing page DANAVA',
-        itemListElement: publishedTemplates(data).map((t, i) => { const h = templateHref(t); return { '@type': 'ListItem', position: i + 1, name: t.name, url: h.startsWith('/') ? siteURL + h : h }; })
+        '@context': 'https://schema.org', '@type': 'ItemList', name: 'Kho mẫu website DANAVA',
+        itemListElement: publishedTemplates(data, 'website').map((t, i) => { const h = templateHref(t); return { '@type': 'ListItem', position: i + 1, name: t.name, url: h.startsWith('/') ? siteURL + h : h }; })
       }} />
-      <TemplatesPage data={data} />
+      <TemplatesPage data={data} type="website" />
     </>
   );
 }

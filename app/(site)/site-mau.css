@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Kho mẫu website (/mau-website/, components/site/TemplatesPage.tsx, TemplateGallery.tsx, TemplatePreview.tsx)
+   Kho mẫu website (/mau-website/) & landing page (/mau-landing-page/) — components/site/TemplatesPage.tsx, TemplateGallery.tsx, TemplatePreview.tsx)
    Sáng, tối giản theo nhận diện DANAVA: navy #13244f + cam #f26b1d, tiêu đề Playfair chữ đứng.
    ========================================================================== */
 .mau { --mn: #13244f; --mo: #f26b1d; --ml: #e7eaf2; --mm: #5d6782; }
@@ -29,6 +29,13 @@
 
 /* Bộ lọc */
 .mau-list { padding-top: 10px !important; }
+/* Chuyển giữa hai kho: Mẫu website | Mẫu landing page */
+.mau-libs { display: inline-flex; gap: 4px; padding: 5px; margin-bottom: 22px; border-radius: 16px; background: #f1f3f8; }
+.mau-libs a { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 20px; border-radius: 12px; color: var(--mm); font-size: 15.5px; font-weight: 700; text-decoration: none; transition: background-color .2s, color .2s; }
+.mau-libs a:hover { color: var(--mn); }
+.mau-libs a[aria-current='page'] { background: #fff; color: var(--mn); box-shadow: 0 6px 16px -8px rgba(19, 36, 79, .35); }
+.mau-libs small { padding: 1px 8px; border-radius: 999px; background: rgba(19, 36, 79, .08); font-size: 12px; }
+.mau-libs a[aria-current='page'] small { background: var(--mo); color: #fff; }
 .mau-filter { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 30px; }
 .s-app .mau-filter button { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 16px; border: 1px solid var(--ml); border-radius: 999px !important; background: #fff !important; color: var(--mn) !important; font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; box-shadow: none !important; transition: border-color .2s, background-color .2s; }
 .s-app .mau-filter button small { padding: 1px 8px; border-radius: 999px; background: #f1f3f8; color: var(--mm); font-size: 12px; font-weight: 700; }

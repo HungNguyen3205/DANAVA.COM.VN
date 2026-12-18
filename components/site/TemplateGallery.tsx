@@ -1,6 +1,6 @@
 'use client';
 /**
- * Kho mẫu website (/mau-website/): lọc theo ngành, thẻ có ảnh chụp toàn trang tự cuộn khi rê chuột / chạm,
+ * Kho mẫu website (/mau-website/) và landing page (/mau-landing-page/): lọc theo ngành, thẻ có ảnh chụp toàn trang tự cuộn khi rê chuột / chạm,
  * bảng màu + cặp chữ, nút "Xem demo" (trang xem trước) và "Dùng mẫu này" (báo giá, ghi sẵn tên mẫu).
  * Dữ liệu: SiteData.webTemplates (Quản trị → Giải pháp → Kho mẫu website; lib/web-templates.ts).
  * Chữ của từng mẫu: khóa rec.webTemplates.<id>.<trường> (sửa tại chỗ, dịch EN/JA); chữ giao diện: mau.*.
@@ -8,7 +8,7 @@
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import { ArrowRight, ArrowUpRight, Eye } from 'lucide-react';
-import { TEMPLATE_INDUSTRIES, publishedTemplates, templateHref, type WebTemplate } from '@/lib/web-templates';
+import { TEMPLATE_INDUSTRIES, publishedTemplates, templateHref, type TemplateType, type WebTemplate } from '@/lib/web-templates';
 import { useSite } from '../SiteStore';
 import { cmsText, ct } from './cms';
 
@@ -55,9 +55,9 @@ export function TemplateCard({ t }: { t: WebTemplate }) {
   );
 }
 
-export function TemplateGallery() {
+export function TemplateGallery({ type }: { type?: TemplateType }) {
   const { data } = useSite();
-  const list = publishedTemplates(data);
+  const list = publishedTemplates(data, type);
   const [ind, setInd] = useState<string>('');
   const shown = ind ? list.filter(t => t.industryId === ind) : list;
   const all = ct(data, 'mau.filter.all', 'Tất cả', 'Bộ lọc mẫu: tất cả', { scope: 'global' });

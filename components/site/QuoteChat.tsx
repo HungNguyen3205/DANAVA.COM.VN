@@ -14,7 +14,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowUp, Bot, Check, MessageCircle, Send } from 'lucide-react';
 import { ADVICE, QUICK_SECTIONS, QUICK_STEPS, SCALE_TO_TIER, buildBrief, type Answers, type Step } from '@/lib/landing-brief';
 import { EVENT_QUICK_SECTIONS, EVENT_QUICK_STEPS, eventEstimate } from '@/lib/event-brief';
-import { templateById, type WebTemplate } from '@/lib/web-templates';
+import { templateById, templateHref, type WebTemplate } from '@/lib/web-templates';
 import { useSite } from '../SiteStore';
 import { ADDONS, estimate, rangeText } from '@/lib/web-quote';
 import { isValidPhoneNumber } from '@/lib/contact-services';
@@ -63,7 +63,7 @@ export function QuoteChat({ flow = 'landing' }: { flow?: FlowId }) {
   const [status, setStatus] = useState<'idle' | 'sending' | 'error'>('idle');
   const thread = useRef<HTMLDivElement>(null);
   const router = useRouter();
-  // Khách bấm "Dùng mẫu này" ở kho mẫu (/mau-website/) → /bao-gia-web/tro-chuyen/?mau=<slug>: ghi tên mẫu vào phiếu và nhắc trong khung chat
+  // Khách bấm "Dùng mẫu này" ở kho mẫu (/mau-website/, /mau-landing-page/) → /bao-gia-web/tro-chuyen/?mau=<slug>: ghi tên mẫu vào phiếu và nhắc trong khung chat
   const [tpl, setTpl] = useState<WebTemplate | null>(null);
   const siteData = useSite().data;
   useEffect(() => {
@@ -139,7 +139,7 @@ export function QuoteChat({ flow = 'landing' }: { flow?: FlowId }) {
   };
 
   const price = cfg.estimate(answers);
-  const brief = (tpl ? `Mẫu đã chọn: ${tpl.name} — ${tpl.brand} (/mau-website/${tpl.id}/)
+  const brief = (tpl ? `Mẫu đã chọn: ${tpl.name} — ${tpl.brand} (${templateHref(tpl)})
 ` : '') + buildBrief(answers, steps, cfg.sections, cfg.title);
 
   /** Khách xác nhận: gửi vào admin rồi sang trang cảm ơn */

@@ -4,7 +4,7 @@ import './demo.css';
 import { CmsOverlay } from '@/components/site/CmsOverlay';
 import { CmsStyles } from '@/components/site/CmsStyles';
 
-/** Demo chạy thật của kho mẫu (/mau-website/): trang độc lập, không header/footer DANAVA, không lập chỉ mục. */
+/** Demo chạy thật của kho mẫu (/mau-website/, /mau-landing-page/): trang độc lập, không header/footer DANAVA, không lập chỉ mục. */
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default function DemoLayout({ children }: { children: React.ReactNode }) {

@@ -1,6 +1,6 @@
 'use client';
 /**
- * Giải pháp → Kho mẫu website (SiteData.webTemplates, lib/web-templates.ts) — trang /mau-website/.
+ * Giải pháp → Kho mẫu website (SiteData.webTemplates, lib/web-templates.ts) — hai trang /mau-website/ và /mau-landing-page/ (trường Kho).
  *  - Mẫu demo (có sẵn trong mã): sửa tên, mô tả, ngành, phong cách, nhãn, các khối, bảng màu, ảnh thẻ, thứ tự; ẩn/hiện.
  *    Chữ BÊN TRONG trang demo sửa trong "Chỉnh sửa website" (mở trang /demo/<mã>/), cùng dịch EN/JA như mọi trang.
  *  - Dự án thật: thêm / xoá; link trang của khách và trang dự án trên website.
@@ -8,7 +8,7 @@
 import { ArrowDown, ArrowUp, ExternalLink, LayoutTemplate, Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { SiteData } from '@/lib/content';
-import { TEMPLATE_INDUSTRIES, TEMPLATE_SEEDS, webTemplatesOf, type TemplateIndustry, type WebTemplate } from '@/lib/web-templates';
+import { TEMPLATE_INDUSTRIES, TEMPLATE_LIBS, TEMPLATE_SEEDS, templateType, webTemplatesOf, type TemplateIndustry, type TemplateType, type WebTemplate } from '@/lib/web-templates';
 import { LibraryButton, uploadMedia } from '../MediaPicker';
 import { PF, Switch } from '../AdminContentEditors';
 import { matches } from './ui';
@@ -23,13 +23,14 @@ function TemplateCard({ x, set, remove, move, first, last }: { x: WebTemplate; s
     setBusy(false);
   };
   const seed = TEMPLATE_SEEDS.find(s => s.id === x.id);
+  const lib = TEMPLATE_LIBS[templateType(x)];
   return (
     <details className="adm-card adm-entity">
       <summary>
         <span className="adm-entity__logo" style={{ background: x.thumb ? undefined : x.palette[0], color: '#fff' }}>{x.thumb ? <img src={x.thumb} alt="" width={40} height={40} loading="lazy" style={{ objectFit: 'cover', objectPosition: 'top' }} /> : <LayoutTemplate size={18} />}</span>
         <span className="adm-entity__main">
           <b>{x.name || 'Chưa đặt tên'}</b>
-          <small>{demo ? 'Mẫu demo' : 'Dự án thật'} · {TEMPLATE_INDUSTRIES.find(i => i.id === x.industryId)?.label}{x.brand ? ` · ${x.brand}` : ''}</small>
+          <small>{templateType(x) === 'landing' ? 'Landing page' : 'Website'} · {demo ? 'Mẫu demo' : 'Dự án thật'} · {TEMPLATE_INDUSTRIES.find(i => i.id === x.industryId)?.label}{x.brand ? ` · ${x.brand}` : ''}</small>
         </span>
         {x.badge && <span className="adm-pill adm-pill--blue">{x.badge}</span>}
         <span className={`adm-pill ${x.published ? 'adm-pill--green' : 'adm-pill--muted'}`}>{x.published ? 'Đang hiện' : 'Ẩn'}</span>
@@ -38,6 +39,12 @@ function TemplateCard({ x, set, remove, move, first, last }: { x: WebTemplate; s
         <div className="pf-grid">
           <PF label="Tên mẫu" value={x.name} max={120} placeholder="vd. Mẫu phòng gym & fitness" onChange={name => set({ name })} />
           <PF label={demo ? 'Thương hiệu minh hoạ' : 'Khách hàng'} value={x.brand} max={80} onChange={brand => set({ brand })} />
+          <label className="pf-field">
+            <span>Kho mẫu</span>
+            <select value={templateType(x)} onChange={e => set({ type: e.target.value as TemplateType })}>
+              {(Object.keys(TEMPLATE_LIBS) as TemplateType[]).map(k => <option key={k} value={k}>{TEMPLATE_LIBS[k].label} ({TEMPLATE_LIBS[k].path})</option>)}
+            </select>
+          </label>
           <label className="pf-field">
             <span>Ngành (bộ lọc)</span>
             <select value={x.industryId} onChange={e => set({ industryId: e.target.value as TemplateIndustry })}>
@@ -84,7 +91,7 @@ function TemplateCard({ x, set, remove, move, first, last }: { x: WebTemplate; s
         </div>
         {err && <p className="mb-err" role="alert">{err}</p>}
         <div className="pf-switches">
-          <Switch on={x.published} title="Hiện trên website" sub={demo ? 'Thẻ ở /mau-website/, trang xem trước và demo' : 'Thẻ ở /mau-website/'} onChange={published => set({ published })} />
+          <Switch on={x.published} title="Hiện trên website" sub={demo ? `Thẻ ở ${lib.path}, trang xem trước và demo` : `Thẻ ở ${lib.path}`} onChange={published => set({ published })} />
         </div>
         <div className="pf-foot" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           <button type="button" className="ps-libbtn" disabled={first} onClick={() => move(-1)}><ArrowUp size={14} /> Lên</button>
@@ -104,18 +111,18 @@ export function WebTemplatesScreen({ draft, setDraft }: { draft: SiteData; setDr
   const setList = (next: WebTemplate[]) => setDraft({ ...draft, webTemplates: next });
   const shown = list.filter(x => matches(q, x.name, x.brand, x.desc));
   const add = () => setList([...list, {
-    id: 'du-an-' + Math.random().toString(36).slice(2, 8), kind: 'live', name: '', brand: '', industryId: 'other', style: 'Dự án thật đã bàn giao', badge: 'Dự án thật',
+    id: 'du-an-' + Math.random().toString(36).slice(2, 8), kind: 'live', type: 'website', name: '', brand: '', industryId: 'other', style: 'Dự án thật đã bàn giao', badge: 'Dự án thật',
     desc: '', sections: [], palette: ['#13244f', '#f26b1d'], fonts: '', fit: '', thumb: '', live: '', caseHref: '', published: false
   }]);
   return (
     <div className="pf-page">
       <section className="admin-panel">
         <div className="panel-heading">
-          <h2>Kho mẫu website</h2>
+          <h2>Kho mẫu website & landing page</h2>
           <button type="button" className="admin-secondary" onClick={add}><Plus size={15} /> Thêm dự án thật</button>
         </div>
         <p className="adm-home-count" role="status"><b>{list.filter(x => x.published).length}</b>/{list.length} mẫu đang hiện</p>
-        <p className="field-note">Thẻ mẫu ở trang <a href="/mau-website/" target="_blank" rel="noopener">/mau-website/</a>: tên, mô tả, ngành, nhãn, bảng màu, ảnh và thứ tự. <b>Mẫu demo</b> có sẵn trong mã (chỉ ẩn, không xoá); <b>dự án thật</b> thêm/xoá tự do. Bấm <b>Xuất bản</b> để áp dụng.</p>
+        <p className="field-note">Thẻ mẫu ở hai trang <a href="/mau-website/" target="_blank" rel="noopener">/mau-website/</a> và <a href="/mau-landing-page/" target="_blank" rel="noopener">/mau-landing-page/</a> (chọn ở ô <b>Kho mẫu</b>): tên, mô tả, ngành, nhãn, bảng màu, ảnh và thứ tự. <b>Mẫu demo</b> có sẵn trong mã (chỉ ẩn, không xoá); <b>dự án thật</b> thêm/xoá tự do. Bấm <b>Xuất bản</b> để áp dụng.</p>
         <p className="field-note">Chữ bên trong từng trang demo (tiêu đề, giá, lịch, form…) sửa ở <b>Chỉnh sửa website</b> → chọn trang demo (nút “Sửa chữ trong demo”). Bản dịch EN/JA sửa ngay trong trình biên tập (đổi ngôn ngữ trên thanh công cụ), như các trang khác.</p>
         <div className="adm-listbar">
           <input type="search" className="adm-listbar__search" placeholder="Tìm mẫu…" value={q} onChange={e => setQ(e.target.value)} aria-label="Tìm mẫu" />

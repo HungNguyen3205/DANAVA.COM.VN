@@ -1,12 +1,12 @@
 'use client';
 /**
- * Xem trước trực tiếp một mẫu (/mau-website/<slug>/): demo thật (/demo/<slug>/) chạy trong khung,
+ * Xem trước trực tiếp một mẫu (/mau-website/<slug>/, /mau-landing-page/<slug>/): demo thật (/demo/<slug>/) chạy trong khung,
  * đổi khổ Máy tính / Máy tính bảng / Điện thoại, mở toàn màn hình ở tab mới.
  */
 import Link from 'next/link';
 import { useState } from 'react';
 import { ArrowLeft, ArrowUpRight, Monitor, Smartphone, Tablet } from 'lucide-react';
-import type { WebTemplate } from '@/lib/web-templates';
+import { TEMPLATE_LIBS, templateType, type WebTemplate } from '@/lib/web-templates';
 import { useSite } from '../SiteStore';
 import { ct } from './cms';
 import { localePath } from '@/lib/i18n';
@@ -28,7 +28,7 @@ export function TemplatePreview({ t }: { t: WebTemplate }) {
   return (
     <div className="mau-pv">
       <div className="mau-pv__bar">
-        <Link className="mau-pv__back" href="/mau-website/"><ArrowLeft aria-hidden="true" />{T('pv.back', 'Kho mẫu', 'Xem trước: nút quay lại')}</Link>
+        <Link className="mau-pv__back" href={TEMPLATE_LIBS[templateType(t)].path}><ArrowLeft aria-hidden="true" />{T('pv.back', 'Kho mẫu', 'Xem trước: nút quay lại')}</Link>
         <div className="mau-pv__dev" role="group" aria-label="Khổ màn hình">
           {DEVICES.map(d => { const x = ct(data, `mau.pv.dev.${d.id}`, d.label, 'Xem trước: khổ màn hình', { scope: 'global' }); return (
             <button key={d.id} type="button" aria-pressed={dev === d.id} onClick={() => setDev(d.id)} title={x.v}><d.icon aria-hidden="true" /><span {...x.a}>{x.v}</span></button>

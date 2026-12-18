@@ -3,7 +3,7 @@ import { localePath } from '@/lib/i18n';
 import { getSiteContent } from '@/lib/database';
 import { siteURL, indexable } from '@/lib/seo';
 import { DICH_VU } from '@/lib/dich-vu';
-import { publishedTemplates } from '@/lib/web-templates';
+import { publishedTemplates, templateHref } from '@/lib/web-templates';
 import { showcaseCaseStudies, publishedProjects, publishedSubServices, subServiceHref, topicHasPage, topicHref, postsForTopic } from '@/lib/site-queries';
 
 export const dynamic = 'force-dynamic';
@@ -48,7 +48,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     entry('/bao-gia-web/'),
     entry('/bao-gia-web/tro-chuyen/'),
     entry('/mau-website/'),
-    ...publishedTemplates(data).filter(t => t.kind === 'demo').map(t => entry(`/mau-website/${t.id}/`)),
+    entry('/mau-landing-page/'),
+    ...publishedTemplates(data).filter(t => t.kind === 'demo').map(t => entry(templateHref(t))),
     entry('/bao-gia-su-kien/'),
     entry('/du-an/', latest(...projects.map(p => p.updated))),
     ...projects.map(p => entry(`/du-an/${p.slug}/`, p.updated)),
