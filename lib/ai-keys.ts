@@ -88,8 +88,10 @@ export function aiKeyError(name: AiKeyName, value: string): string {
   if (!value) return '';
   if (/\s/.test(value)) return 'Khóa không được chứa khoảng trắng.';
   if (value.length < 20 || value.length > 300) return 'Khóa không đúng độ dài.';
-  if (name === 'GEMINI_API_KEY' && !/^AIza[0-9A-Za-z_-]{20,}$/.test(value)) return 'Khóa Gemini bắt đầu bằng “AIza…” (lấy ở Google AI Studio → Get API key).';
-  if (name === 'ANTHROPIC_API_KEY' && !/^sk-ant-[0-9A-Za-z_-]{10,}$/.test(value)) return 'Khóa Anthropic bắt đầu bằng “sk-ant-…”.';
+  // Không bắt buộc tiền tố: Google có nhiều dạng khóa (AIza…, AQ.…). Nhập nhầm khóa của nhà cung cấp kia thì báo.
+  if (!/^[\x21-\x7e]+$/.test(value)) return 'Khóa chỉ gồm chữ, số và ký hiệu (không dấu tiếng Việt).';
+  if (name === 'GEMINI_API_KEY' && value.startsWith('sk-ant-')) return 'Đây là khóa Anthropic, hãy dán vào ô Anthropic Claude.';
+  if (name === 'ANTHROPIC_API_KEY' && !value.startsWith('sk-ant-')) return 'Khóa Anthropic bắt đầu bằng “sk-ant-…”.';
   return '';
 }
 

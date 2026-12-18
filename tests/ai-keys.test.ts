@@ -16,7 +16,8 @@ const { db } = await import('../lib/database.ts');
 test('kiểm tra định dạng khóa', () => {
   assert.equal(aiKeyError('GEMINI_API_KEY', ''), '');
   assert.equal(aiKeyError('GEMINI_API_KEY', 'AIzaSyA1234567890abcdefghijklmnopqrstu'), '');
-  assert.match(aiKeyError('GEMINI_API_KEY', 'sk-ant-abcdefghijklmnopqrstuvwxyz'), /AIza/);
+  assert.equal(aiKeyError('GEMINI_API_KEY', 'AQ.Ab8RN6Kx1234567890abcdefghijklmnopqrstuv'), '');
+  assert.match(aiKeyError('GEMINI_API_KEY', 'sk-ant-abcdefghijklmnopqrstuvwxyz'), /Anthropic/);
   assert.match(aiKeyError('ANTHROPIC_API_KEY', 'AIzaSyA1234567890abcdefghijklmnopqrstu'), /sk-ant/);
   assert.match(aiKeyError('GEMINI_API_KEY', 'AIza 1234567890abcdefghijklmnop'), /khoảng trắng/);
 });

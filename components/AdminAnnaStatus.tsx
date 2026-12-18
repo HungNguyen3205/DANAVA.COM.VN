@@ -16,7 +16,7 @@ type KeyStatus = { name: 'GEMINI_API_KEY' | 'ANTHROPIC_API_KEY'; source: 'admin'
 type Msg = { ok: boolean; text: string } | null;
 
 const INFO: Record<KeyStatus['name'], { title: string; use: string; get: string; href: string; placeholder: string }> = {
-  GEMINI_API_KEY: { title: 'Google Gemini', use: 'Ưu tiên dùng cho ANNA, dịch tự động EN/JA, tìm kiếm theo nghĩa, soạn bài kho tri thức, trợ lý báo giá phòng gym.', get: 'Google AI Studio → Get API key', href: 'https://aistudio.google.com/apikey', placeholder: 'AIza…' },
+  GEMINI_API_KEY: { title: 'Google Gemini', use: 'Ưu tiên dùng cho ANNA, dịch tự động EN/JA, tìm kiếm theo nghĩa, soạn bài kho tri thức, trợ lý báo giá phòng gym.', get: 'Google AI Studio → Get API key', href: 'https://aistudio.google.com/apikey', placeholder: 'AQ.… hoặc AIza…' },
   ANTHROPIC_API_KEY: { title: 'Anthropic Claude', use: 'Dự phòng cho ANNA khi không có khóa Gemini.', get: 'Anthropic Console → API keys', href: 'https://console.anthropic.com/settings/keys', placeholder: 'sk-ant-…' }
 };
 
