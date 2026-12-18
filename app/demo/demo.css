@@ -9,6 +9,31 @@
 @import './nexa-ai.css';
 @import './moc-sen.css';
 @import './cuoi-xinh.css';
+@import './lp/gym-iron-forge.css';
+@import './lp/gym-neon-pulse.css';
+@import './lp/gym-her-studio.css';
+@import './lp/gym-fight-club.css';
+@import './lp/gym-pt-12tuan.css';
+@import './lp/spa-onsen.css';
+@import './lp/spa-bali.css';
+@import './lp/spa-gold-deco.css';
+@import './lp/spa-skin-lab.css';
+@import './lp/spa-la-thuoc.css';
+@import './lp/pilates-reformer.css';
+@import './lp/pilates-bauhaus.css';
+@import './lp/pilates-me-bau.css';
+@import './lp/pilates-wall-28.css';
+@import './lp/pilates-phuc-hoi.css';
+@import './lp/pool-hoc-boi.css';
+@import './lp/pool-rooftop.css';
+@import './lp/pool-aqua-fit.css';
+@import './lp/pool-xay-ho.css';
+@import './lp/pool-water-park.css';
+@import './lp/kids-montessori.css';
+@import './lp/kids-but-sap.css';
+@import './lp/kids-song-ngu.css';
+@import './lp/kids-rung-xanh.css';
+@import './lp/kids-steam.css';
 
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }

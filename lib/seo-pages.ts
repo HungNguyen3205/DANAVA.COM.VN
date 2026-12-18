@@ -119,7 +119,7 @@ export const STATIC_SEO: StaticSeo[] = [
   {
     path: '/mau-landing-page/', name: 'Kho mẫu landing page', image: '/assets/mau/bep-lua.webp',
     title: 'Kho mẫu landing page chốt đơn theo ngành',
-    description: 'Mẫu landing page DANAVA cho nhà hàng, khoá học, mỹ phẩm, nha khoa và bất động sản: ưu đãi đếm ngược, đánh giá, form ngắn. Xem chạy thật trên máy tính và điện thoại, lên sóng trong 3–5 ngày.'
+    description: 'Hơn 30 mẫu landing page DANAVA cho gym, spa, pilates, hồ bơi, trường mầm non, nhà hàng, khoá học, mỹ phẩm, nha khoa: ưu đãi đếm ngược, đánh giá, form ngắn. Xem chạy thật trên máy tính và điện thoại.'
   },
   {
     path: '/bao-gia-web/', name: 'Bảng giá website',

@@ -9,6 +9,32 @@ import { BepLuaDemo } from './BepLua';
 import { NexaDemo } from './Nexa';
 import { MocSenDemo } from './MocSen';
 import { CuoiXinhDemo } from './CuoiXinh';
+// Kho mẫu landing page theo chủ đề (components/demo/lp/*, app/demo/lp/*.css)
+import { GymIronForgeDemo } from './lp/GymIronForge';
+import { GymNeonPulseDemo } from './lp/GymNeonPulse';
+import { GymHerStudioDemo } from './lp/GymHerStudio';
+import { GymFightClubDemo } from './lp/GymFightClub';
+import { GymPt12tuanDemo } from './lp/GymPt12tuan';
+import { SpaOnsenDemo } from './lp/SpaOnsen';
+import { SpaBaliDemo } from './lp/SpaBali';
+import { SpaGoldDecoDemo } from './lp/SpaGoldDeco';
+import { SpaSkinLabDemo } from './lp/SpaSkinLab';
+import { SpaLaThuocDemo } from './lp/SpaLaThuoc';
+import { PilatesReformerDemo } from './lp/PilatesReformer';
+import { PilatesBauhausDemo } from './lp/PilatesBauhaus';
+import { PilatesMeBauDemo } from './lp/PilatesMeBau';
+import { PilatesWall28Demo } from './lp/PilatesWall28';
+import { PilatesPhucHoiDemo } from './lp/PilatesPhucHoi';
+import { PoolHocBoiDemo } from './lp/PoolHocBoi';
+import { PoolRooftopDemo } from './lp/PoolRooftop';
+import { PoolAquaFitDemo } from './lp/PoolAquaFit';
+import { PoolXayHoDemo } from './lp/PoolXayHo';
+import { PoolWaterParkDemo } from './lp/PoolWaterPark';
+import { KidsMontessoriDemo } from './lp/KidsMontessori';
+import { KidsButSapDemo } from './lp/KidsButSap';
+import { KidsSongNguDemo } from './lp/KidsSongNgu';
+import { KidsRungXanhDemo } from './lp/KidsRungXanh';
+import { KidsSteamDemo } from './lp/KidsSteam';
 
 /** slug (lib/web-templates.ts) → component demo */
 /** Component máy chủ (có thể async — mẫu SaaS đọc bảng giá) */
@@ -23,5 +49,30 @@ export const DEMOS: Record<string, () => ReactNode | Promise<ReactNode>> = {
   'bep-lua': BepLuaDemo,
   'nexa-ai': NexaDemo,
   'moc-sen': MocSenDemo,
-  'cuoi-xinh': CuoiXinhDemo
+  'cuoi-xinh': CuoiXinhDemo,
+  'gym-iron-forge': GymIronForgeDemo,
+  'gym-neon-pulse': GymNeonPulseDemo,
+  'gym-her-studio': GymHerStudioDemo,
+  'gym-fight-club': GymFightClubDemo,
+  'gym-pt-12tuan': GymPt12tuanDemo,
+  'spa-onsen': SpaOnsenDemo,
+  'spa-bali': SpaBaliDemo,
+  'spa-gold-deco': SpaGoldDecoDemo,
+  'spa-skin-lab': SpaSkinLabDemo,
+  'spa-la-thuoc': SpaLaThuocDemo,
+  'pilates-reformer': PilatesReformerDemo,
+  'pilates-bauhaus': PilatesBauhausDemo,
+  'pilates-me-bau': PilatesMeBauDemo,
+  'pilates-wall-28': PilatesWall28Demo,
+  'pilates-phuc-hoi': PilatesPhucHoiDemo,
+  'pool-hoc-boi': PoolHocBoiDemo,
+  'pool-rooftop': PoolRooftopDemo,
+  'pool-aqua-fit': PoolAquaFitDemo,
+  'pool-xay-ho': PoolXayHoDemo,
+  'pool-water-park': PoolWaterParkDemo,
+  'kids-montessori': KidsMontessoriDemo,
+  'kids-but-sap': KidsButSapDemo,
+  'kids-song-ngu': KidsSongNguDemo,
+  'kids-rung-xanh': KidsRungXanhDemo,
+  'kids-steam': KidsSteamDemo
 };
