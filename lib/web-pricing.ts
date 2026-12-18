@@ -124,7 +124,7 @@ export const PLANS: Plan[] = [
       'Bảo hành lỗi kỹ thuật do DANAVA triển khai trong 12 tháng kể từ nghiệm thu.'
     ],
     timeline: `12–18 ngày làm việc, ${TIMELINE_NOTE}.`,
-    maintenance: 3_500_000,
+    maintenance: 5_000_000,
     maintenanceNote: 'Chưa gồm gia hạn tên miền.',
     cta: 'Chọn gói Kinh doanh',
     upgrades: 'Ngôn ngữ thứ hai, landing page, tài khoản khách hàng, AI chatbot, module bán hàng/đặt lịch và kết nối API ngoài phạm vi.',
@@ -178,7 +178,7 @@ export const PLANS: Plan[] = [
       'Bảo hành lỗi kỹ thuật do DANAVA triển khai trong 12 tháng kể từ nghiệm thu.'
     ],
     timeline: `20–30 ngày làm việc, ${TIMELINE_NOTE}.`,
-    maintenance: 5_000_000,
+    maintenance: 10_000_000,
     maintenanceNote: 'Chưa gồm gia hạn tên miền và các bản quyền/dịch vụ bên ngoài đã thông báo.',
     cta: 'Tư vấn gói Thương hiệu',
     upgrades: 'Ngôn ngữ và nội dung vượt số lượng, AI chatbot, thêm module hoặc kết nối, CRM, booking theo thời gian thực và nghiệp vụ riêng.',
@@ -304,7 +304,7 @@ export const TERMS: { title: string; text: string }[] = [
 export const FAQS: { q: string; a: string }[] = [
   { q: 'Gói nào phù hợp với doanh nghiệp của tôi?', a: 'Gói Khởi đầu (9 triệu) phù hợp khi bạn cần website giới thiệu cơ bản theo mẫu. Gói Kinh doanh (15 triệu) dành cho doanh nghiệp cần giới thiệu dịch vụ thuyết phục, tiếp nhận và đo lường lượt liên hệ. Gói Thương hiệu (30 triệu) dành cho doanh nghiệp cần hình ảnh riêng, landing page chiến dịch và một chức năng bán hàng hoặc đặt lịch. Nếu chưa chắc, hãy để lại thông tin để DANAVA tư vấn.' },
   { q: 'Giá thiết kế đã bao gồm tên miền và hosting chưa?', a: 'Đã bao gồm hosting trong 12 tháng đầu (dung lượng lưu trữ 3GB / 5GB / 10GB theo gói) và tặng tên miền năm đầu trong ngân sách của gói: .com tối đa 450.000đ với gói Khởi đầu và Kinh doanh; .com hoặc .vn tối đa 800.000đ với gói Thương hiệu. Tên miền có phí cao hơn, bạn thanh toán phần chênh lệch.' },
-  { q: 'Từ năm thứ hai cần thanh toán những khoản nào?', a: 'Phí hosting và bảo trì cơ bản mỗi năm: 2.500.000đ (Khởi đầu), 3.500.000đ (Kinh doanh), 5.000.000đ (Thương hiệu). Phí gia hạn tên miền tính riêng theo tên miền thực tế; các bản quyền, thuê bao ngoài gói theo báo giá đã thông báo.' },
+  { q: 'Từ năm thứ hai cần thanh toán những khoản nào?', a: 'Phí hosting và bảo trì cơ bản mỗi năm: 2.500.000đ (Khởi đầu), 5.000.000đ (Kinh doanh), 10.000.000đ (Thương hiệu). Phí gia hạn tên miền tính riêng theo tên miền thực tế; các bản quyền, thuê bao ngoài gói theo báo giá đã thông báo.' },
   { q: 'Tôi có tự cập nhật bài viết, dịch vụ và hình ảnh được không?', a: 'Có. Cả ba gói đều có trang quản trị để cập nhật trang, bài viết, dịch vụ và hình ảnh. DANAVA hướng dẫn sử dụng trong buổi bàn giao theo gói.' },
   { q: 'Số mẫu bố cục trang khác gì số bài viết hoặc sản phẩm?', a: 'Mẫu bố cục là một kiểu trình bày (ví dụ trang chủ, trang danh sách, trang chi tiết). Bạn có thể tạo thêm nhiều bài viết, dịch vụ, sản phẩm dùng chung mẫu đã bàn giao, trong giới hạn hệ thống và dung lượng. Vì vậy số mẫu bố cục không phải số bài viết hay số URL.' },
   { q: 'Khách cần chuẩn bị những tài liệu và hình ảnh gì?', a: 'Logo, thông tin doanh nghiệp và liên hệ, nội dung giới thiệu dịch vụ/sản phẩm, hình ảnh thuộc quyền sử dụng của bạn, tài khoản hoặc quyền truy cập Google Analytics và Search Console, và bản dịch nếu làm website hai ngôn ngữ. DANAVA sẽ gửi danh sách cụ thể sau buổi chốt nhu cầu.' },

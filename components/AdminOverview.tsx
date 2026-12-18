@@ -7,6 +7,7 @@ import { fillDays, leadStatus, timeAgo, useAdminAnalytics, type AdminLead } from
 import { initials } from './AdminShell';
 import { postPhotos } from '@/lib/media';
 import type { SiteData } from '@/lib/content';
+import OverviewBusiness from './admin/OverviewBusiness';
 
 const fmt = (n: number) => new Intl.NumberFormat('vi-VN').format(Math.round(n || 0));
 const duration = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}` : `${Math.round(s)} giây`);
@@ -108,6 +109,7 @@ export default function AdminOverview({ data, leads, reports = true, sales = tru
 
   return (
     <div className="ov-lower">
+      {sales && <OverviewBusiness />}
       {reports ? (
         <div className="ov-row ov-row--wide">
           <section className="ov-card ov-traffic">

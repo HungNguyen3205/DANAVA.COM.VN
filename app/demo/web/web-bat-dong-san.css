@@ -299,7 +299,8 @@
 
 /* --- Chân trang --- */
 .ws06-foot { position: relative; color: #fff; background: var(--night); overflow: hidden; isolation: isolate; }
-.ws06-foot__sky { height: 300px; margin-bottom: -60px; position: relative; }
+.ws06-foot__sky { height: 300px; position: relative; }
+.ws06-foot__in, .ws06-foot__bot { position: relative; z-index: 1; }
 .ws06-foot__sky svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ws06-foot__in { width: min(1240px, calc(100% - 36px)); margin: 0 auto; padding: 50px 0 30px; display: grid; grid-template-columns: 1.4fr 1fr 1fr 1.3fr; gap: 30px; }
 .ws06-foot__brand p { opacity: .65; margin: 16px 0; line-height: 1.7; font-size: 14px; max-width: 320px; }
@@ -667,3 +668,6 @@
   .ws06a-media { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ws06a-page { padding-bottom: 170px; }
 }
+/* Trang đã có khối "Nhận bảng giá" (dải toà nhà) ngay trên chân trang: bỏ dải toà nhà thứ hai, tránh lặp */
+.ws06:has(.ws06-cta) .ws06-foot__sky { display: none; }
+.ws06:has(.ws06-cta) .ws06-foot__in { padding-top: 64px; }

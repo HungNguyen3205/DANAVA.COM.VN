@@ -2482,3 +2482,43 @@ a.ax-kpi:hover { border-color: var(--ax-border-strong); box-shadow: var(--ax-sha
 }
 .ax-scope .ov-post__body h3 { max-height: 2.7em; }
 .ax-scope .ov-post__body { align-content: start; }
+
+/* Tổng quan → Doanh thu & Khách hàng (components/admin/OverviewBusiness.tsx) */
+.ax-scope .obz-skel { min-height: 340px; background: linear-gradient(90deg, #f4f6fb, #fbfcfe, #f4f6fb); background-size: 200% 100%; animation: obz-sk 1.4s linear infinite; }
+@keyframes obz-sk { to { background-position: -200% 0; } }
+.ax-scope .obz-kpi { display: flex; flex-wrap: wrap; gap: 10px 26px; margin: -4px 0 10px; }
+.ax-scope .obz-kpi div { display: grid; }
+.ax-scope .obz-kpi strong { font-size: 22px; font-weight: 800; color: #13244f; font-variant-numeric: tabular-nums; }
+.ax-scope .obz-kpi small { color: var(--ax-muted); font-size: 12.5px; }
+.ax-scope .obz-kpi em { display: block; font-style: normal; font-weight: 700; }
+.ax-scope .obz-kpi em.is-up { color: #127a50; }
+.ax-scope .obz-kpi em.is-down { color: #b42318; }
+.ax-scope .obz-plot { position: relative; }
+.ax-scope .obz-plot svg { display: block; width: 100%; height: auto; overflow: visible; }
+.ax-scope .obz-axis line { stroke: #eef1f6; stroke-width: 1; }
+.ax-scope .obz-axis text, .ax-scope .obz-x { fill: #8a94ab; font-size: 11px; font-variant-numeric: tabular-nums; }
+.ax-scope .obz-base { stroke: #d5dbe6; stroke-width: 1; }
+.ax-scope .obz-bar path { fill: #3a58c4; transition: opacity .15s, fill .15s; }
+.ax-scope .obz-bar.is-on path { fill: #2c4a9a; }
+.ax-scope .obz-bar.is-dim path { opacity: .45; }
+.ax-scope .obz-bar rect:focus { outline: none; }
+.ax-scope .obz-line { fill: none; stroke: #f26b1d; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.ax-scope .obz-dot { fill: #f26b1d; stroke: #fff; stroke-width: 2; }
+.ax-scope .obz-cross { stroke: #c9d1df; stroke-width: 1; stroke-dasharray: 3 3; }
+.ax-scope .obz-end { fill: #3a4664; font-size: 11.5px; font-weight: 700; }
+.ax-scope .obz-tip { position: absolute; top: 0; z-index: 2; transform: translateX(var(--tx, -50%)); white-space: nowrap; display: grid; gap: 2px; min-width: 170px; padding: 10px 12px; border-radius: 12px; background: #13244f; color: #fff; font-size: 12.5px; box-shadow: 0 12px 30px -10px rgba(19, 36, 79, .5); pointer-events: none; }
+.ax-scope .obz-tip b { font-size: 13px; margin-bottom: 2px; }
+.ax-scope .obz-tip span { display: flex; align-items: center; gap: 6px; color: rgba(255, 255, 255, .8); }
+.ax-scope .obz-tip strong { margin-left: auto; color: #fff; font-variant-numeric: tabular-nums; }
+.ax-scope .obz-tip i { width: 8px; height: 8px; border-radius: 2px; }
+.ax-scope .obz-tip i.is-rev { background: #8fa6ff; }
+.ax-scope .obz-tip i.is-mem { background: #f26b1d; border-radius: 50%; }
+.ax-scope .obz-tip small { color: rgba(255, 255, 255, .6); }
+.ax-scope .obz-table { margin: -6px 0 18px; }
+.ax-scope .obz-table summary { cursor: pointer; color: #c2410c; font-size: 13px; font-weight: 700; }
+.ax-scope .obz-table table { width: 100%; margin-top: 10px; border-collapse: collapse; background: #fff; border: 1px solid var(--ax-border); border-radius: 12px; font-size: 13px; overflow: hidden; }
+.ax-scope .obz-table th, .ax-scope .obz-table td { padding: 8px 12px; text-align: right; border-bottom: 1px solid #eef1f6; font-variant-numeric: tabular-nums; }
+.ax-scope .obz-table th:first-child, .ax-scope .obz-table td:first-child { text-align: left; }
+.ax-scope .obz-table th { background: #f8f9fc; color: var(--ax-muted); font-size: 12px; }
+@media (max-width: 900px) { .ax-scope .obz { grid-template-columns: minmax(0, 1fr); } }
+.ax-scope .ov-row.obz { align-items: stretch; }

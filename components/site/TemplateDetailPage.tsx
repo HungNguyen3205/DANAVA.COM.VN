@@ -40,7 +40,6 @@ export async function TemplateDetailPage({ type, slug }: { type: TemplateType; s
           <Crumbs data={data} items={[{ href: '/', label: 'Trang chủ' }, { href: lib.path, label: type === 'landing' ? 'Kho mẫu landing page' : 'Kho mẫu' }, { label: t.name }]} />
           <div className="mau-one__title">
             <h1>{R('name', t.name, 'Tên mẫu')} <small>{t.brand}</small></h1>
-            <p>{R('desc', t.desc, 'Mô tả mẫu')}</p>
           </div>
         </div>
       </section>
