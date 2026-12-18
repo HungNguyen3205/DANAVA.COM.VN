@@ -6,10 +6,10 @@
  *  - Hoá đơn: Tổng phải thu / Đã thanh toán / Còn nợ + từng hoá đơn (ghi nhận đã thu, in).
  * Dữ liệu tính từ hồ sơ khách (lib/crm.ts → billing), không có bảng riêng.
  */
-import { AlertCircle, CalendarClock, CheckCircle2, Eye, FileDown, FileSignature, Printer, Receipt, ScrollText, Store, UserRound, Wallet } from 'lucide-react';
+import { AlertCircle, CalendarClock, CheckCircle2, Eye, FileDown, FileSignature, Pencil, Plus, Printer, Receipt, ScrollText, Store, Trash2, UserRound, Wallet } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { billing, daysTo, docCode, formatVnd, itemState, termText, type CrmBill, type CrmContract, type CrmCustomer, type CrmInput, type CrmItem, type CrmItemState } from '@/lib/crm';
-import { Button, Modal } from './kit';
+import { billing, daysTo, docCode, formatVnd, itemState, newSubId, termText, today, type CrmBill, type CrmInvoice, type CrmContract, type CrmCustomer, type CrmInput, type CrmItem, type CrmItemState } from '@/lib/crm';
+import { Button, Modal, ask } from './kit';
 
 type SaveFn = (next: CrmInput, done: string) => Promise<true | string>;
 
@@ -227,7 +227,7 @@ function invoiceHtml(c: CrmCustomer, b: CrmBill) {
 <h1>HOÁ ĐƠN THANH TOÁN</h1><p class="sub">${esc(b.title)}${b.plan ? ` · ${esc(b.plan)}` : ''}</p>
 <div class="parties">${partyA}${partyB(c)}</div>
 <table><thead><tr><th>Nội dung</th><th>Loại</th><th>Thời hạn</th><th>Số tiền</th></tr></thead><tbody>
-<tr><td><b>${esc(b.title)}</b>${b.plan ? `<br><small>${esc(b.plan)}</small>` : ''}</td><td>${b.kind === 'item' ? 'Gói dịch vụ' : 'Hợp đồng'}</td><td>${esc(b.period)}</td><td>${money(b.amount)}</td></tr>
+<tr><td><b>${esc(b.title)}</b>${b.plan ? `<br><small>${esc(b.plan)}</small>` : ''}</td><td>${b.kind === 'item' ? 'Gói dịch vụ' : b.kind === 'invoice' ? 'Hoá đơn' : 'Hợp đồng'}</td><td>${esc(b.period)}</td><td>${money(b.amount)}</td></tr>
 <tr class="sum"><td colspan="3">Tổng cộng</td><td class="big">${money(b.amount)}</td></tr></tbody></table>
 <p class="words">Bằng chữ: ${readVnd(b.amount)}.</p>
 <div class="tiles"><div><small>Phải thu</small><b>${money(b.amount)}</b></div><div><small>Đã thanh toán</small><b>${money(b.paid)}</b></div><div><small>Còn nợ</small><b>${money(b.owed)}</b></div></div>
@@ -239,27 +239,98 @@ function invoiceHtml(c: CrmCustomer, b: CrmBill) {
 
 type Filter = 'all' | 'owe' | 'paid';
 
+const blankInvoice = (): CrmInvoice => ({ id: newSubId('hn'), title: '', plan: '', date: today(), amount: 0, paid: 0, note: '', itemId: '' });
+const digits = (s: string) => Number(s.replace(/\D/g, '').slice(0, 13)) || 0;
+const group = (n: number) => (n ? new Intl.NumberFormat('vi-VN').format(n) : '');
+
+function InvoiceForm({ value, items, isNew, onClose, onSave }: { value: CrmInvoice; items: CrmItem[]; isNew: boolean; onClose: () => void; onSave: (v: CrmInvoice) => Promise<true | string> }) {
+  const [v, setV] = useState(value);
+  const [err, setErr] = useState('');
+  const [saving, setSaving] = useState(false);
+  const set = (p: Partial<CrmInvoice>) => setV(x => ({ ...x, ...p }));
+  const fromItem = (id: string) => {
+    const it = items.find(i => i.id === id);
+    if (!it) return set({ itemId: '' });
+    set({ itemId: id, title: it.name, plan: [it.plan, termText(it)].filter(Boolean).join(' · '), amount: it.price || v.amount, paid: 0 });
+  };
+  async function submit() {
+    if (!v.title.trim()) return setErr('Nhập nội dung thu.');
+    if (v.amount <= 0) return setErr('Nhập số tiền.');
+    setSaving(true); setErr('');
+    const r = await onSave({ ...v, title: v.title.trim(), paid: Math.min(v.paid, v.amount) });
+    setSaving(false);
+    if (r !== true) setErr(r);
+  }
+  const owe = Math.max(0, v.amount - v.paid);
+  return (
+    <Modal open onOpenChange={o => { if (!o) onClose(); }} title={isNew ? 'Tạo hoá đơn' : 'Sửa hoá đơn'} description="Hoá đơn nội bộ để theo dõi tiền thu của khách. In ra được, không thay thế hoá đơn GTGT."
+      footer={<><Button variant="ghost" onClick={onClose}>Huỷ</Button><Button variant="primary" onClick={submit} disabled={saving}>{saving ? 'Đang lưu…' : isNew ? 'Tạo hoá đơn' : 'Lưu'}</Button></>}>
+      <div className="cb-form">
+        {items.length > 0 && (
+          <label className="is-wide"><span>Lập từ dịch vụ</span>
+            <select value={v.itemId} onChange={e => fromItem(e.target.value)}>
+              <option value="">Không gắn dịch vụ</option>
+              {items.map(i => <option key={i.id} value={i.id}>{i.name}{i.plan ? ` — ${i.plan}` : ''}{i.price ? ` · ${formatVnd(i.price)}` : ''}</option>)}
+            </select>
+            {v.itemId && <small>Dịch vụ này sẽ thôi tự sinh hoá đơn; mỗi lần thu sau lập hoá đơn mới.</small>}
+          </label>
+        )}
+        <label className="is-wide"><span>Nội dung thu *</span><input value={v.title} maxLength={160} placeholder="Thiết kế website, gia hạn hosting, đặt cọc đợt 1…" onChange={e => set({ title: e.target.value })} autoFocus /></label>
+        <label><span>Kỳ / ghi chú ngắn</span><input value={v.plan} maxLength={120} placeholder="1 năm, Đợt 1 – 50%…" onChange={e => set({ plan: e.target.value })} /></label>
+        <label><span>Ngày lập</span><input type="date" value={v.date} onChange={e => set({ date: e.target.value })} /></label>
+        <label><span>Số tiền *</span><span className="cb-money"><input inputMode="numeric" value={group(v.amount)} placeholder="0" onChange={e => { const amount = digits(e.target.value); set({ amount, paid: Math.min(v.paid, amount) }); }} /><em>đ</em></span></label>
+        <label><span>Đã thu</span><span className="cb-money"><input inputMode="numeric" value={group(v.paid)} placeholder="0" onChange={e => set({ paid: Math.min(digits(e.target.value), v.amount) })} /><em>đ</em></span>
+          <span className="cb-quick"><button type="button" onClick={() => set({ paid: v.amount })}>Thu đủ</button><button type="button" onClick={() => set({ paid: 0 })}>Chưa thu</button></span>
+        </label>
+        <label className="is-wide"><span>Ghi chú</span><textarea rows={2} value={v.note} maxLength={500} placeholder="Chuyển khoản ngày…, số tài khoản…" onChange={e => set({ note: e.target.value })} /></label>
+        {v.amount > 0 && <p className="cb-form__sum is-wide">{owe > 0 ? <>Còn nợ <b>{formatVnd(owe)}</b></> : <>Đã thu đủ <b>{formatVnd(v.amount)}</b></>} · {readVnd(v.amount)}</p>}
+        {err && <p className="crm-form-err is-wide" role="alert">{err}</p>}
+      </div>
+    </Modal>
+  );
+}
+
 export function InvoicesBoard({ customer: cur, canWrite, busy, onSave: save }: { customer: CrmCustomer; canWrite: boolean; busy: boolean; onSave: SaveFn }) {
   const bill = useMemo(() => billing(cur), [cur]);
   const [filter, setFilter] = useState<Filter>('all');
   const list = bill.bills.filter(b => (filter === 'owe' ? b.owed > 0 : filter === 'paid' ? b.owed === 0 : true));
   const ratio = bill.total ? Math.round((bill.paid / bill.total) * 100) : 0;
 
+  const [form, setForm] = useState<CrmInvoice | null>(null);
+  const manual = (id: string) => (cur.invoices || []).find(v => v.id === id);
+
   function setPaid(b: CrmBill, paid: boolean) {
     const base = input(cur);
     const next = b.kind === 'item'
       ? { ...base, items: base.items.map(i => (i.id === b.id ? { ...i, owed: paid ? 0 : i.price } : i)) }
-      : { ...base, contracts: base.contracts.map(k => (k.id === b.id ? { ...k, paid: paid ? k.value : 0 } : k)) };
+      : b.kind === 'invoice'
+        ? { ...base, invoices: base.invoices.map(v => (v.id === b.id ? { ...v, paid: paid ? v.amount : 0 } : v)) }
+        : { ...base, contracts: base.contracts.map(k => (k.id === b.id ? { ...k, paid: paid ? k.value : 0 } : k)) };
     return save(next, paid ? `${b.code}: đã ghi nhận thu đủ ${formatVnd(b.amount)}.` : `${b.code}: chuyển về chưa thu.`);
+  }
+
+  async function remove(b: CrmBill) {
+    if (!(await ask(`Xoá hoá đơn ${b.code}?`, { body: `${b.title} · ${formatVnd(b.amount)}. Không khôi phục được.`, confirmLabel: 'Xoá hoá đơn' }))) return;
+    const base = input(cur);
+    await save({ ...base, invoices: base.invoices.filter(v => v.id !== b.id) }, `Đã xoá hoá đơn ${b.code}.`);
+  }
+  async function submit(v: CrmInvoice) {
+    const base = input(cur);
+    const exists = base.invoices.some(x => x.id === v.id);
+    const r = await save({ ...base, invoices: exists ? base.invoices.map(x => (x.id === v.id ? v : x)) : [...base.invoices, v] }, exists ? `Đã lưu hoá đơn ${v.title}.` : `Đã tạo hoá đơn ${v.title} · ${formatVnd(v.amount)}.`);
+    if (r === true) setForm(null);
+    return r;
   }
 
   return (
     <section className="cb" aria-label="Hoá đơn">
+      {form && <InvoiceForm value={form} items={cur.items} isNew={!manual(form.id)} onClose={() => setForm(null)} onSave={submit} />}
       <header className="cb-head">
         <div className="cb-head__title">
           <span className="cb-head__icon is-money" aria-hidden="true"><Receipt size={20} /></span>
-          <div><h3>Hoá đơn</h3><p>Mỗi gói dịch vụ có giá là một hoá đơn của kỳ hiện tại. Sửa số “Khách còn nợ” trong dịch vụ, hoặc bấm “Đã thu” ngay tại đây.</p></div>
+          <div><h3>Hoá đơn</h3><p>Bấm “Tạo hoá đơn” cho mỗi lần thu (gia hạn, đặt cọc, phát sinh…). Dịch vụ có ghi giá mà chưa lập hoá đơn thì tự hiện là hoá đơn kỳ hiện tại.</p></div>
         </div>
+        {canWrite && <Button variant="primary" onClick={() => setForm(blankInvoice())} disabled={busy}><Plus size={15} /> Tạo hoá đơn</Button>}
       </header>
       <div className="cb-tiles">
         <div className="cb-tile is-total"><span className="cb-tile__ic" aria-hidden="true"><Wallet size={18} /></span><small>Tổng phải thu</small><b>{money(bill.total)}</b><em>{bill.bills.length} hoá đơn</em></div>
@@ -276,14 +347,20 @@ export function InvoicesBoard({ customer: cur, canWrite, busy, onSave: save }: {
           ))}
         </div>
       )}
-      {!bill.bills.length ? <p className="cb-empty"><Receipt size={22} aria-hidden="true" /> Chưa có hoá đơn. Dịch vụ có ghi giá sẽ tự thành hoá đơn.</p>
+      {!bill.bills.length ? (
+        <div className="cb-empty cb-empty--cta">
+          <Receipt size={26} aria-hidden="true" />
+          <p><b>Chưa có hoá đơn nào</b><span>Lập hoá đơn cho lần thu đầu tiên, hoặc ghi giá vào dịch vụ của khách.</span></p>
+          {canWrite && <Button variant="primary" onClick={() => setForm(blankInvoice())} disabled={busy}><Plus size={15} /> Tạo hoá đơn đầu tiên</Button>}
+        </div>
+      )
         : !list.length ? <p className="cb-empty">Không có hoá đơn nào ở mục này.</p> : (
           <ul className="cb-bills">
             {list.map(b => (
               <li key={b.id} className={`cb-bill${b.owed > 0 ? ' is-owe' : ' is-paid'}`}>
                 <span className="cb-bill__ic" aria-hidden="true">{b.owed > 0 ? <CalendarClock size={18} /> : <CheckCircle2 size={18} />}</span>
                 <div className="cb-bill__main">
-                  <p><span className={`cb-pill ${b.kind === 'item' ? 'is-pack' : 'is-src'}`}>{b.kind === 'item' ? 'Gói dịch vụ' : 'Hợp đồng'}</span><b>{b.title}</b><span className="cb-bill__term">{b.period}</span></p>
+                  <p><span className={`cb-pill ${b.kind === 'contract' ? 'is-src' : 'is-pack'}`}>{b.kind === 'item' ? 'Gói dịch vụ' : b.kind === 'invoice' ? 'Hoá đơn' : 'Hợp đồng'}</span><b>{b.title}</b><span className="cb-bill__term">{b.period}</span></p>
                   <small><code>{b.code}</code> · {vnDate(b.date) || 'chưa ghi ngày'}{b.plan && ` · ${b.plan}`}</small>
                 </div>
                 <div className="cb-bill__amt">
@@ -295,6 +372,10 @@ export function InvoicesBoard({ customer: cur, canWrite, busy, onSave: save }: {
                     ? <Button size="sm" variant="primary" onClick={() => setPaid(b, true)} disabled={busy}><CheckCircle2 size={15} /> Đã thu</Button>
                     : <Button size="sm" variant="ghost" onClick={() => setPaid(b, false)} disabled={busy} title="Chuyển hoá đơn về chưa thu">Hoàn tác</Button>)}
                   <Button size="sm" onClick={() => printHtml(invoiceHtml(cur, b))}><Printer size={15} /> In</Button>
+                  {canWrite && b.kind === 'invoice' && manual(b.id) && <>
+                    <button type="button" className="cb-icon" onClick={() => setForm(manual(b.id)!)} disabled={busy} aria-label={`Sửa ${b.code}`} title="Sửa"><Pencil size={15} /></button>
+                    <button type="button" className="cb-icon is-del" onClick={() => remove(b)} disabled={busy} aria-label={`Xoá ${b.code}`} title="Xoá"><Trash2 size={15} /></button>
+                  </>}
                 </div>
               </li>
             ))}

@@ -91,3 +91,33 @@
   .ax-scope .cb-bill__acts { grid-column: 1 / -1; flex-wrap: wrap; }
 }
 .ax-scope .cb-deal__by svg { vertical-align: -2px; margin-right: 4px; }
+
+/* Tạo / sửa hoá đơn */
+.ax-scope .cb-head > .ax-btn, .ax-scope .cb-head > button { flex: none; }
+.ax-scope .cb-empty--cta { display: grid; justify-items: center; gap: 10px; padding: 30px 20px; }
+.ax-scope .cb-empty--cta > svg { color: #f26b1d; }
+.ax-scope .cb-empty--cta p { display: grid; gap: 2px; margin: 0; }
+.ax-scope .cb-empty--cta b { color: var(--ax-navy); font-size: 15px; }
+.ax-scope .cb-empty--cta span { font-size: 13px; }
+.ax-scope .cb-icon { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid transparent; border-radius: 9px; background: none; color: var(--ax-text-2); cursor: pointer; }
+.ax-scope .cb-icon:hover { background: var(--ax-surface-2); border-color: var(--ax-border); }
+.ax-scope .cb-icon.is-del:hover { background: #fdecec; color: #c62828; border-color: #f8c9c9; }
+.ax-scope .cb-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.ax-scope .cb-form > label { display: grid; gap: 6px; align-content: start; }
+.ax-scope .cb-form .is-wide { grid-column: 1 / -1; }
+.ax-scope .cb-form > label > span:first-child { font-size: 13px; font-weight: 700; color: var(--ax-text); }
+.ax-scope .cb-form input, .ax-scope .cb-form select, .ax-scope .cb-form textarea { width: 100%; min-height: 42px; padding: 9px 12px; border: 1px solid var(--ax-border); border-radius: 11px; background: #fff; font: inherit; font-size: 14px; color: inherit; }
+.ax-scope .cb-form textarea { resize: vertical; }
+.ax-scope .cb-form input:focus, .ax-scope .cb-form select:focus, .ax-scope .cb-form textarea:focus { outline: none; border-color: var(--ax-accent); box-shadow: var(--ax-focus); }
+.ax-scope .cb-form small { font-size: 12px; color: var(--ax-muted); }
+.ax-scope .cb-money { position: relative; display: block; }
+.ax-scope .cb-money input { padding-right: 30px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.ax-scope .cb-money em { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-style: normal; color: var(--ax-muted); }
+.ax-scope .cb-quick { display: flex; gap: 6px; }
+.ax-scope .cb-quick button { padding: 4px 10px; border: 1px solid var(--ax-border); border-radius: 999px; background: var(--ax-surface-2); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.ax-scope .cb-quick button:hover { border-color: var(--ax-accent); color: var(--ax-accent-text, #b84c0d); }
+.ax-scope .cb-form__sum { margin: 0; padding: 10px 14px; border-radius: 11px; background: #fff7f1; border-left: 3px solid #f26b1d; font-size: 13px; color: var(--ax-text-2); }
+.ax-scope .cb-form__sum b { color: var(--ax-navy); }
+@media (max-width: 640px) { .ax-scope .cb-form { grid-template-columns: minmax(0, 1fr); } }
+.ax-scope .cb-form input, .ax-scope .cb-form select, .ax-scope .cb-form textarea { box-sizing: border-box; max-width: 100%; height: auto; min-height: 42px; margin: 0; }
+.ax-scope .cb-form > label { min-width: 0; }

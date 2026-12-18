@@ -225,3 +225,17 @@ test('quy trình chăm sóc: giữ bước hợp lệ, lọc việc chăm sóc; 
   assert.equal(emptyCustomer().stage, 'moi');
   for (const s of CRM_FLOW) assert.ok(CRM_STAGE[s] && CRM_CARE[s].length > 0);
 });
+
+test('hoá đơn lập tay: cần nội dung + số tiền; đã thu không vượt số tiền; dịch vụ đã lập hoá đơn thôi tự sinh', async () => {
+  const { billing } = await import('../lib/crm.ts');
+  assert.equal(cleanCustomer({ name: 'A', invoices: [{ title: '', amount: 5 }] }), 'Hoá đơn cần nội dung thu.');
+  assert.equal(cleanCustomer({ name: 'A', invoices: [{ title: 'Cọc', amount: 0 }] }), 'Hoá đơn “Cọc”: nhập số tiền.');
+  const it = { ...emptyItem(), name: 'Website', price: 10_000_000 };
+  const c = cleanCustomer({ name: 'A', items: [it], invoices: [{ title: 'Đợt 1', amount: 4_000_000, paid: 9_000_000, date: '2026-12-01', itemId: it.id }] }) as CrmInput;
+  assert.equal(c.invoices[0].paid, 4_000_000);
+  assert.equal(c.invoices[0].itemId, c.items[0].id);
+  const b = billing(c);
+  assert.equal(b.bills.length, 1);
+  assert.equal(b.total, 4_000_000);
+  assert.equal(billing({ ...c, invoices: [] }).total, 10_000_000);
+});

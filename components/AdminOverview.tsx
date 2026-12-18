@@ -92,6 +92,29 @@ export default function AdminOverview({ data, leads, reports = true, sales = tru
   const doneCount = checklist.filter(c => c.done).length;
   const pct = Math.round((doneCount / checklist.length) * 100);
 
+  const leadsCard = (
+          <section className="ov-card">
+            <div className="ov-card__head">
+              <div><h2>Yêu cầu tư vấn mới</h2><p>Khách gửi từ website · {newLeads.length} chưa phân công</p></div>
+              <Link href="/admin/khach-hang/" className="ov-link">Tất cả <Icon name="arrow" size={14} /></Link>
+            </div>
+            <div className="ov-leads">
+              {leads.slice(0, 5).map(l => {
+                const st = leadStatus[l.status || 'new'] || leadStatus.new;
+                return (
+                  <Link key={l.id} href="/admin/khach-hang/" className="ov-lead">
+                    <span className="ov-lead__av">{initials(l.name)}</span>
+                    <span className="ov-lead__main"><b>{l.name}</b><small>{l.service || 'Tư vấn chung'}</small></span>
+                    <span className={`ov-lead__st tone-${st.tone}`}>{st.label}</span>
+                    <small className="ov-lead__time">{timeAgo(l.created_at)}</small>
+                  </Link>
+                );
+              })}
+              {!leads.length && <p className="ov-muted">Chưa có khách hàng gửi yêu cầu.</p>}
+            </div>
+          </section>
+  );
+
   const latestCard = (
     <section className="ov-card ov-post">
       <div className="ov-post__img" style={latestImage ? { backgroundImage: `url("${latestImage}")` } : undefined}>
@@ -109,7 +132,11 @@ export default function AdminOverview({ data, leads, reports = true, sales = tru
 
   return (
     <div className="ov-lower">
-      {sales && <OverviewBusiness />}
+      {sales && <>
+        <h2 className="ov-sec"><span>Kinh doanh</span><small>Doanh thu, khách hàng và quy trình chăm sóc</small></h2>
+        <OverviewBusiness aside={leadsCard} />
+      </>}
+      <h2 className="ov-sec"><span>Website</span><small>Lượt truy cập, người đang xem và nội dung mới</small></h2>
       {reports ? (
         <div className="ov-row ov-row--wide">
           <section className="ov-card ov-traffic">
@@ -151,30 +178,7 @@ export default function AdminOverview({ data, leads, reports = true, sales = tru
         </div>
       ) : latestCard}
 
-      <div className="ov-row">
-        {sales && (
-          <section className="ov-card">
-            <div className="ov-card__head">
-              <div><h2>Khách hàng gần đây</h2><p>Yêu cầu tư vấn mới nhất từ website</p></div>
-              <Link href="/admin/khach-hang/" className="ov-link">Tất cả <Icon name="arrow" size={14} /></Link>
-            </div>
-            <div className="ov-leads">
-              {leads.slice(0, 5).map(l => {
-                const st = leadStatus[l.status || 'new'] || leadStatus.new;
-                return (
-                  <Link key={l.id} href="/admin/khach-hang/" className="ov-lead">
-                    <span className="ov-lead__av">{initials(l.name)}</span>
-                    <span className="ov-lead__main"><b>{l.name}</b><small>{l.service || 'Tư vấn chung'}</small></span>
-                    <span className={`ov-lead__st tone-${st.tone}`}>{st.label}</span>
-                    <small className="ov-lead__time">{timeAgo(l.created_at)}</small>
-                  </Link>
-                );
-              })}
-              {!leads.length && <p className="ov-muted">Chưa có khách hàng gửi yêu cầu.</p>}
-            </div>
-          </section>
-        )}
-
+      {pct < 100 && <div className="ov-row ov-row--one">
         <section className="ov-card ov-ready">
           <div className="ov-card__head">
             <div><h2>Sẵn sàng đưa lên website thật</h2><p>{doneCount}/{checklist.length} mục đã hoàn thành</p></div>
@@ -190,7 +194,7 @@ export default function AdminOverview({ data, leads, reports = true, sales = tru
             ))}
           </ul>
         </section>
-      </div>
+      </div>}
     </div>
   );
 }

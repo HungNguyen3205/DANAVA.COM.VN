@@ -2522,3 +2522,37 @@ a.ax-kpi:hover { border-color: var(--ax-border-strong); box-shadow: var(--ax-sha
 .ax-scope .obz-table th { background: #f8f9fc; color: var(--ax-muted); font-size: 12px; }
 @media (max-width: 900px) { .ax-scope .obz { grid-template-columns: minmax(0, 1fr); } }
 .ax-scope .ov-row.obz { align-items: stretch; }
+
+/* Tổng quan: tiêu đề nhóm, doanh thu trống, quy trình chăm sóc */
+.ax-scope .ov-sec { display: flex; align-items: baseline; gap: 12px; margin: 26px 2px 12px; font-size: 13px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #13244f; }
+.ax-scope .ov-sec span { display: inline-flex; align-items: center; gap: 8px; }
+.ax-scope .ov-sec span::before { content: ''; width: 18px; height: 3px; border-radius: 3px; background: #f26b1d; }
+.ax-scope .ov-sec small { font-size: 12.5px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--ax-muted); }
+.ax-scope .ov-lower > .ov-sec:first-child { margin-top: 8px; }
+.ax-scope .ov-row--one { grid-template-columns: minmax(0, 1fr); }
+.ax-scope .obz-card { display: flex; flex-direction: column; }
+.ax-scope .obz-card .obz-plot { margin-top: auto; }
+.ax-scope .obz-kpi .is-owe strong { color: #b42318; }
+.ax-scope .obz-card .obz-table { margin: 12px 0 0; }
+.ax-scope .obz-empty { display: grid; justify-items: center; gap: 12px; margin-top: auto; padding: 22px 16px; border: 1.5px dashed #dfe5ef; border-radius: 14px; text-align: center; background: linear-gradient(180deg, #fbfcff, #fff); }
+.ax-scope .obz-empty > span { display: flex; align-items: flex-end; gap: 8px; height: 64px; }
+.ax-scope .obz-empty > span i { width: 16px; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, #d9e1f7, #eef2fb); }
+.ax-scope .obz-empty p { display: grid; gap: 4px; max-width: 380px; margin: 0; font-size: 13px; color: var(--ax-muted); line-height: 1.55; }
+.ax-scope .obz-empty b { color: #13244f; font-size: 14.5px; }
+.ax-scope .obz-empty em { font-style: normal; font-weight: 700; color: #3a4664; }
+.ax-scope .obz-flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ax-scope .obz-flow__it { --c: #2b6cd8; --cb: #eef4ff; position: relative; display: grid; gap: 2px; padding: 14px 14px 12px; border-radius: 14px; background: var(--cb); color: inherit; text-decoration: none; transition: transform .15s, box-shadow .15s; }
+.ax-scope .obz-flow__it:hover { transform: translateY(-2px); box-shadow: 0 10px 22px -14px rgba(19, 36, 79, .5); }
+.ax-scope .obz-flow__it.is-trong { --c: #13244f; --cb: #eef0f7; }
+.ax-scope .obz-flow__it.is-sau { --c: #16a36a; --cb: #eaf7f0; }
+.ax-scope .obz-flow__it:not(:last-child)::after { content: '›'; position: absolute; right: -9px; top: 50%; z-index: 1; display: grid; place-items: center; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%; background: #fff; color: var(--ax-muted); font-size: 14px; line-height: 1; box-shadow: 0 1px 3px rgba(19, 36, 79, .15); }
+.ax-scope .obz-flow__it small { font-size: 11.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--c); }
+.ax-scope .obz-flow__it b { font-size: 28px; font-weight: 800; line-height: 1.1; color: #13244f; font-variant-numeric: tabular-nums; }
+.ax-scope .obz-flow__it span { font-size: 12.5px; color: var(--ax-text-2); }
+.ax-scope .obz-rate { display: grid; gap: 6px; margin-top: 14px; }
+.ax-scope .obz-rate__bar { height: 8px; border-radius: 999px; background: #eef1f6; overflow: hidden; }
+.ax-scope .obz-rate__bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #f26b1d, #f7a23b); }
+.ax-scope .obz-rate small { font-size: 12.5px; color: var(--ax-muted); }
+.ax-scope .obz-rate b { color: #13244f; }
+@media (max-width: 640px) { .ax-scope .obz-flow { grid-template-columns: minmax(0, 1fr); } .ax-scope .obz-flow__it::after { display: none; } .ax-scope .ov-sec { flex-wrap: wrap; } }
+.ax-scope .obz-empty p { display: block; } .ax-scope .obz-empty p b { display: block; margin-bottom: 4px; }

@@ -6,8 +6,8 @@
  * Hai thước đo khác đơn vị → hai biểu đồ riêng (không dùng hai trục). Có tooltip khi rê chuột và bảng số liệu.
  */
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
-import { billing, summarize, type CrmCustomer } from '@/lib/crm';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { CRM_PHASE, CRM_STAGE, billing, stageOf, summarize, type CrmCustomer, type CrmPhase } from '@/lib/crm';
 import { Icon } from '../AdminIcons';
 
 const vnd = (n: number) => new Intl.NumberFormat('vi-VN').format(Math.round(n)) + ' đ';
@@ -61,8 +61,7 @@ const tipShift = (i: number, n: number) => (i < 2 ? '-12%' : i > n - 3 ? '-88%' 
 const W = 560, H = 220, L = 52, R = 12, T = 14, B = 28;
 const PW = W - L - R, PH = H - T - B;
 
-function Axis({ max, fmt }: { max: number; fmt: (n: number) => string }) {
-  const tk = ticks(max);
+function Axis({ tk, fmt }: { tk: number[]; fmt: (n: number) => string }) {
   const top = tk[tk.length - 1];
   return <g className="obz-axis">{tk.map(v => { const y = T + PH - (v / top) * PH; return <g key={v}><line x1={L} x2={W - R} y1={y} y2={y} /><text x={L - 8} y={y + 4} textAnchor="end">{fmt(v)}</text></g>; })}</g>;
 }
@@ -76,7 +75,7 @@ function RevenueChart({ data }: { data: Month[] }) {
   return (
     <div className="obz-plot" onMouseLeave={() => setHover(null)}>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Doanh thu 12 tháng: ${data.map(d => `${d.long} ${vnd(d.revenue)}`).join('; ')}`}>
-        <Axis max={top} fmt={short} />
+        <Axis tk={tk} fmt={short} />
         {data.map((d, i) => {
           const x = L + i * slot + (slot - bw) / 2, bh = top ? (d.revenue / top) * PH : 0, y = T + PH - bh;
           const r = Math.min(4, bh / 2, bw / 2);
@@ -105,7 +104,7 @@ function RevenueChart({ data }: { data: Month[] }) {
 
 function MembersChart({ data }: { data: Month[] }) {
   const [hover, setHover] = useState<number | null>(null);
-  const tk = ticks(Math.max(...data.map(d => d.total), 4));
+  const tk = ticks(Math.max(...data.map(d => d.total), 4)).map(Math.round).filter((v, i, a) => a.indexOf(v) === i);
   const top = tk[tk.length - 1];
   const slot = PW / data.length;
   const pts = data.map((d, i) => [L + i * slot + slot / 2, T + PH - (d.total / top) * PH] as const);
@@ -116,7 +115,7 @@ function MembersChart({ data }: { data: Month[] }) {
     <div className="obz-plot" onMouseLeave={() => setHover(null)}>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Số khách hàng 12 tháng: ${data.map(d => `${d.long} ${d.total}`).join('; ')}`}>
         <defs><linearGradient id="obz-mem" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#f26b1d" stopOpacity=".22" /><stop offset="1" stopColor="#f26b1d" stopOpacity="0" /></linearGradient></defs>
-        <Axis max={top} fmt={v => String(Math.round(v))} />
+        <Axis tk={tk} fmt={v => String(Math.round(v))} />
         <path d={area} fill="url(#obz-mem)" />
         <path d={line} className="obz-line" />
         {hover !== null && <line className="obz-cross" x1={pts[hover][0]} x2={pts[hover][0]} y1={T} y2={T + PH} />}
@@ -153,37 +152,51 @@ function DataTable({ data }: { data: Month[] }) {
 }
 
 /* ---------------------------------------------------------------- Khối trên Tổng quan */
-export default function OverviewBusiness() {
+/** Mục "Kinh doanh" của Tổng quan: doanh thu, khách hàng, quy trình chăm sóc và (aside) yêu cầu tư vấn mới. */
+export default function OverviewBusiness({ aside }: { aside?: ReactNode }) {
   const [list, setList] = useState<CrmCustomer[] | null>(null);
   const [error, setError] = useState(false);
   useEffect(() => {
     fetch('/api/admin/crm/', { cache: 'no-store' }).then(r => (r.ok ? r.json() : Promise.reject())).then(v => setList(v.items || [])).catch(() => setError(true));
   }, []);
   const data = useMemo(() => (list ? months(list) : null), [list]);
-  if (error) return null;
+  if (error) return aside ? <div className="ov-row">{aside}</div> : null;
   if (!data || !list) return <div className="ov-row obz"><section className="ov-card obz-skel" /><section className="ov-card obz-skel" /></div>;
 
   const cur = data[data.length - 1], prev = data[data.length - 2];
   const year = data.reduce((n, d) => n + d.revenue, 0);
+  const owed = data.reduce((n, d) => n + d.owed, 0);
   const change = prev.revenue ? Math.round(((cur.revenue - prev.revenue) / prev.revenue) * 100) : null;
   const active = list.filter(c => summarize(c).using.length > 0).length;
   const added = data.slice(-3).reduce((n, d) => n + d.added, 0);
+  const phase = (p: CrmPhase) => list.filter(c => stageOf(c) !== 'that-bai' && CRM_STAGE[stageOf(c)].phase === p);
+  const quoted = list.filter(c => stageOf(c) === 'bao-gia' || stageOf(c) === 'dam-phan').length;
+  const won = list.filter(c => CRM_STAGE[stageOf(c)].phase !== 'truoc').length, lost = list.filter(c => stageOf(c) === 'that-bai').length;
+  const rate = won + lost ? Math.round((won / (won + lost)) * 100) : null;
 
   return (
     <>
       <div className="ov-row obz">
-        <section className="ov-card">
+        <section className="ov-card obz-card">
           <div className="ov-card__head">
             <div><h2>Doanh thu</h2><p>12 tháng gần nhất · theo hoá đơn trong hồ sơ khách hàng</p></div>
             <Link href="/admin/crm/" className="ov-link">Hồ sơ khách hàng <Icon name="arrow" size={14} /></Link>
           </div>
           <div className="obz-kpi">
             <div><strong>{vnd(cur.revenue)}</strong><small>Tháng này{change !== null && <em className={change >= 0 ? 'is-up' : 'is-down'}>{change >= 0 ? '▲' : '▼'} {Math.abs(change)}% so với tháng trước</em>}</small></div>
-            <div><strong>{short(year)}</strong><small>Cộng 12 tháng</small></div>
+            <div><strong>{year ? short(year) : '0 đ'}</strong><small>Cộng 12 tháng</small></div>
+            {owed > 0 && <div className="is-owe"><strong>{short(owed)}</strong><small>Còn phải thu</small></div>}
           </div>
-          <RevenueChart data={data} />
+          {year > 0 ? <RevenueChart data={data} /> : (
+            <div className="obz-empty">
+              <span aria-hidden="true">{[38, 62, 46, 80, 58, 92].map((h, i) => <i key={i} style={{ height: `${h}%` }} />)}</span>
+              <p><b>Chưa có doanh thu được ghi</b>Mở hồ sơ khách → tab <em>Hoá đơn</em> → <em>Tạo hoá đơn</em>, hoặc ghi giá vào dịch vụ. Biểu đồ tự cập nhật.</p>
+              <Link href="/admin/crm/" className="ax-btn ax-btn--secondary">Mở hồ sơ khách hàng</Link>
+            </div>
+          )}
+          {year > 0 && <DataTable data={data} />}
         </section>
-        <section className="ov-card">
+        <section className="ov-card obz-card">
           <div className="ov-card__head">
             <div><h2>Khách hàng · hội viên</h2><p>Tổng số khách theo tháng tạo hồ sơ</p></div>
             <Link href="/admin/crm/" className="ov-link">Danh sách <Icon name="arrow" size={14} /></Link>
@@ -196,7 +209,26 @@ export default function OverviewBusiness() {
           <MembersChart data={data} />
         </section>
       </div>
-      <DataTable data={data} />
+      <div className="ov-row obz">
+        <section className="ov-card obz-card">
+          <div className="ov-card__head">
+            <div><h2>Quy trình chăm sóc</h2><p>Trước → Trong → Sau · {quoted} khách đang chờ chốt báo giá</p></div>
+            <Link href="/admin/crm/?xem=quy-trinh" className="ov-link">Mở kanban <Icon name="arrow" size={14} /></Link>
+          </div>
+          <div className="obz-flow">
+            {(Object.keys(CRM_PHASE) as CrmPhase[]).map((p, i) => (
+              <Link key={p} href="/admin/crm/?xem=quy-trinh" className={`obz-flow__it is-${p}`}>
+                <small>{i + 1}. {CRM_PHASE[p].label}</small><b>{phase(p).length}</b><span>{CRM_PHASE[p].long}</span>
+              </Link>
+            ))}
+          </div>
+          <div className="obz-rate">
+            <span className="obz-rate__bar" role="img" aria-label={`Tỉ lệ chốt ${rate ?? 0}%`}><i style={{ width: `${rate ?? 0}%` }} /></span>
+            <small>{rate === null ? 'Chưa có khách chốt hoặc chưa thành công' : <>Tỉ lệ chốt deal <b>{rate}%</b> · {won} đã chốt · {lost} chưa thành công</>}</small>
+          </div>
+        </section>
+        {aside}
+      </div>
     </>
   );
 }
