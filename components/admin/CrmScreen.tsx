@@ -6,16 +6,17 @@
  *    hợp đồng (số, hiệu lực, giá trị, đã thu, file đính kèm riêng tư) và nhật ký chăm sóc.
  * Dữ liệu ở API /api/admin/crm/ (bảng crm_customers). Xem cần quyền leads.read, sửa cần leads.write.
  */
-import { Activity, AlertTriangle, ArrowLeft, Building2, Hash, IdCard, NotebookPen, BellRing, CalendarDays, FolderOpen, Inbox, Link2, Search, SlidersHorizontal, Sparkles, Star, UserPlus, Users, XCircle, CalendarPlus, Download, ExternalLink, FileSignature, Mail, MapPin, Package, Pencil, Phone, Plus, RotateCcw, Send, Trash2, Upload, UserRound, X } from 'lucide-react';
+import { Activity, AlertTriangle, ArrowLeft, Building2, Hash, IdCard, NotebookPen, BellRing, CalendarDays, FolderOpen, Inbox, Link2, Search, SlidersHorizontal, Sparkles, Star, UserPlus, Users, XCircle, CalendarPlus, Download, ExternalLink, FileSignature, Receipt, Mail, MapPin, Package, Pencil, Phone, Plus, RotateCcw, Send, Trash2, Upload, UserRound, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
-  CRM_CONTRACT_STATUS, CRM_CYCLE, CRM_ITEM_STATE, CRM_KIND, CRM_LIMITS, CRM_PRODUCT_HINTS, CRM_SOON_DAYS, CRM_STATE, REMIND_DAYS, addMonths, currentStage, daysTo, dueReminders, dueText, remindedText, emptyCustomer, emptyItem, formatVnd, itemState, newSubId, renewEnd, summarize, today,
+  CRM_CONTRACT_STATUS, CRM_CYCLE, CRM_ITEM_STATE, CRM_KIND, CRM_LIMITS, CRM_PRODUCT_HINTS, CRM_SOON_DAYS, CRM_STATE, REMIND_DAYS, addMonths, currentStage, daysTo, dueReminders, dueText, remindedText, emptyCustomer, emptyItem, formatVnd, itemState, newSubId, renewEnd, summarize, billing, today,
   type CrmContract, type CrmContractStatus, type CrmCustomer, type CrmCycle, type CrmFile, type CrmInput, type CrmItem, type CrmKind, type CrmState
 } from '@/lib/crm';
 import { LADI_FILE_ACCEPT, LADI_FILE_MAX, LADI_FILES_PER_DOC, normalizeUrl } from '@/lib/ladi-sites';
 import { DEFAULT_BRAND, composeReminder } from '@/lib/crm-remind';
 import { GMAIL_HOST, brandOf, type Mailbox, type MailboxInput } from '@/lib/crm-mailbox';
 import { csrfToken, timeAgo } from '../adminData';
+import { ContractsBoard, InvoicesBoard } from './CrmBilling';
 import { ActionMenu, Button, Card, Modal, StatusBadge, ask } from './kit';
 import { Empty, ErrorBox, Loading, matches, useAdminUser, useCan, usePaged, useQueryParam } from './ui';
 
@@ -529,7 +530,7 @@ function ImportCsv({ existing, onClose, onDone }: { existing: Row[]; onClose: ()
 }
 
 /* ================================================================ Trang 2: chi tiết một khách hàng */
-type Tab = 'overview' | 'services' | 'docs' | 'notes' | 'info';
+type Tab = 'overview' | 'services' | 'docs' | 'invoices' | 'notes' | 'info';
 
 function CrmDetail({ id, all, startEdit = false, onBack, onChanged }: { id: string; all: CrmCustomer[]; startEdit?: boolean; onBack: () => void; onChanged: (c: CrmCustomer | null, removedId?: string) => void }) {
   const canWrite = useCan('leads.write');
@@ -582,6 +583,7 @@ function CrmDetail({ id, all, startEdit = false, onBack, onChanged }: { id: stri
   if (!cur) return <div className="crm"><BackButton onBack={onBack} /><Loading /></div>;
 
   const sum = summarize(cur);
+  const bill = billing(cur);
   const base = input(cur);
   const canMail = cur.items.some(i => i.end && !i.stopped);
   const initial = initialOf(cur.name);
@@ -598,7 +600,8 @@ function CrmDetail({ id, all, startEdit = false, onBack, onChanged }: { id: stri
   const TABS: [Tab, ReactNode, string, number?][] = [
     ['overview', <UserRound key="i" size={16} aria-hidden="true" />, 'Tổng quan'],
     ['services', <Package key="i" size={16} aria-hidden="true" />, 'Dịch vụ', cur.items.length],
-    ['docs', <FolderOpen key="i" size={16} aria-hidden="true" />, 'Hồ sơ & tài liệu', cur.docs.length + cur.contracts.length],
+    ['docs', <FileSignature key="i" size={16} aria-hidden="true" />, 'Hợp đồng', cur.contracts.length + cur.items.filter(i => !cur.contracts.some(k => k.id === i.contractId)).length],
+    ['invoices', <Receipt key="i" size={16} aria-hidden="true" />, 'Hoá đơn', bill.bills.filter(b => b.owed > 0).length],
     ['notes', <NotebookPen key="i" size={16} aria-hidden="true" />, 'Nhật ký chăm sóc', cur.notes.length],
     ['info', <IdCard key="i" size={16} aria-hidden="true" />, 'Thông tin']
   ];
@@ -637,7 +640,7 @@ function CrmDetail({ id, all, startEdit = false, onBack, onChanged }: { id: stri
             <div><span>Đang dùng</span><b>{sum.using.length}</b></div>
             <div><span>Dịch vụ</span><b>{cur.items.length}</b></div>
             <div><span>Tài liệu</span><b>{cur.docs.length + cur.contracts.reduce((n, k) => n + k.files.length, 0)}</b></div>
-            {sum.owed > 0 ? <div className="is-owed"><span>Còn phải thu</span><b>{formatVnd(sum.owed)}</b></div>
+            {bill.owed > 0 ? <div className="is-owed"><span>Còn phải thu</span><b>{formatVnd(bill.owed)}</b></div>
               : <div><span>Ghi chú</span><b>{cur.notes.length}</b></div>}
           </div>
         </div>
@@ -672,9 +675,11 @@ function CrmDetail({ id, all, startEdit = false, onBack, onChanged }: { id: stri
           {tab === 'overview' && <>{services}{info}</>}
           {tab === 'services' && services}
           {tab === 'docs' && <>
+            <ContractsBoard customer={cur} />
             <DocsCard customer={cur} canWrite={canWrite} busy={busy} onSave={save} picker={docPicker} />
             {cur.contracts.length > 0 && <ContractsCard customer={cur} canWrite={canWrite} busy={busy} onEdit={setContract} onSave={save} />}
           </>}
+          {tab === 'invoices' && <InvoicesBoard customer={cur} canWrite={canWrite} busy={busy} onSave={save} />}
           {tab === 'notes' && <NotesCard customer={cur} canWrite={canWrite} busy={busy} onSave={save} box={noteBox} />}
           {tab === 'info' && info}
         </div>
@@ -792,7 +797,7 @@ function DocsCard({ customer: cur, canWrite, busy, onSave: save, picker }: { cus
     await save({ ...base, docs: base.docs.filter(d => d.id !== f.id) }, `Đã xoá “${f.name}”.`);
   }
   return (
-    <Card title={<span className="crm-card-title"><FolderOpen size={17} aria-hidden="true" /> Hồ sơ &amp; tài liệu</span>} description="Hợp đồng, báo giá, hồ sơ… Thả file vào là lưu, không cần điền gì."
+    <Card title={<span className="crm-card-title"><FolderOpen size={17} aria-hidden="true" /> File hợp đồng &amp; tài liệu</span>} description="Bản hợp đồng đã ký, báo giá, hồ sơ… Thả file vào là lưu, không cần điền gì."
       actions={canWrite && docs.length > 0 && <Button size="sm" variant="primary" onClick={() => picker.current?.click()} disabled={busy || uploading > 0}><Upload size={15} /> Tải lên</Button>}>
       {canWrite && (
         <div className={`crm-drop${over ? ' is-over' : ''}${uploading ? ' is-busy' : ''}${docs.length ? ' is-compact' : ''}`} role="button" tabIndex={0} aria-label="Chọn file tải lên hồ sơ khách"
@@ -838,7 +843,7 @@ function ContractsCard({ customer: cur, canWrite, busy, onEdit, onSave: save }: 
     await save({ ...base, contracts: base.contracts.filter(c => c.id !== k.id), items: base.items.map(i => (i.contractId === k.id ? { ...i, contractId: '' } : i)) }, 'Đã xoá hợp đồng.');
   }
   return (
-    <Card title={<span className="crm-card-title"><FileSignature size={17} aria-hidden="true" /> Hợp đồng đã nhập trước đây</span>} description="Thông tin hợp đồng nhập theo cách cũ. Tài liệu mới chỉ cần thả vào khung Hồ sơ & tài liệu ở trên.">
+    <Card title={<span className="crm-card-title"><FileSignature size={17} aria-hidden="true" /> Hợp đồng đã nhập trước đây</span>} description="Thông tin hợp đồng nhập theo cách cũ. Tài liệu mới chỉ cần thả vào khung File hợp đồng & tài liệu ở trên.">
       {!cur.contracts.length ? <p className="crm-empty"><FileSignature size={18} aria-hidden="true" /> Chưa có hợp đồng.</p> : (
         <ul className="crm-contracts">
           {cur.contracts.map(k => {
@@ -1062,7 +1067,8 @@ function ItemForm({ value, isNew, contracts, products, onClose, onSave }: { valu
           {(Object.keys(CRM_CYCLE) as CrmCycle[]).map(c => <option key={c} value={c}>{CRM_CYCLE[c].label}</option>)}
         </select>
       </Field>
-      <Field label={v.cycle === 'once' ? 'Giá' : `Giá ${CRM_CYCLE[v.cycle].short.replace('/', 'mỗi ')}`}><MoneyInput value={v.price} onChange={price => set({ price })} label="Giá" /></Field>
+      <Field label={v.cycle === 'once' ? 'Giá' : `Giá ${CRM_CYCLE[v.cycle].short.replace('/', 'mỗi ')}`}><MoneyInput value={v.price} onChange={price => set({ price, owed: Math.min(v.owed || 0, price) })} label="Giá" /></Field>
+      {v.price > 0 && <Field label="Khách còn nợ (kỳ này)"><MoneyInput value={v.owed || 0} onChange={owed => set({ owed: Math.min(owed, v.price) })} label="Còn nợ" /></Field>}
       {contracts.length > 0 && (
         <Field label="Thuộc hợp đồng" wide>
           <select value={v.contractId} onChange={e => set({ contractId: e.target.value })}>

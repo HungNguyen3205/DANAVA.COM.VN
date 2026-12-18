@@ -78,6 +78,8 @@ export type CrmItem = {
   end: string;
   /** Khách đã ngừng dùng / không gia hạn */
   stopped: boolean;
+  /** Số tiền khách còn nợ của kỳ hiện tại (VNĐ), 0 = đã thu đủ */
+  owed: number;
   note: string;
   /** Mốc nhắc gia hạn đã gửi email: "<ngày hết hạn>|<số ngày>" ('' = chưa nhắc). Đổi ngày hết hạn (gia hạn) → tính lại từ đầu. */
   reminded: string;
@@ -141,7 +143,7 @@ const LIMITS = { name: 160, contact: 120, phone: 40, email: 160, address: 300, t
 
 export const newSubId = (prefix: 'it' | 'hd' | 'nt') => `${prefix}_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36).slice(-4)}`;
 export const emptyCustomer = (): CrmInput => ({ kind: 'company', name: '', contact: '', phone: '', email: '', address: '', taxCode: '', owner: '', source: '', note: '', noRemind: false, mailbox: '', items: [], contracts: [], docs: [], notes: [] });
-export const emptyItem = (): CrmItem => ({ id: newSubId('it'), name: '', plan: '', link: '', contractId: '', price: 0, cycle: 'year', start: today(), end: '', stopped: false, note: '', reminded: '' });
+export const emptyItem = (): CrmItem => ({ id: newSubId('it'), name: '', plan: '', link: '', contractId: '', price: 0, cycle: 'year', start: today(), end: '', stopped: false, owed: 0, note: '', reminded: '' });
 export const emptyContract = (): CrmContract => ({ id: newSubId('hd'), number: '', title: '', status: 'signed', signed: today(), start: today(), end: '', value: 0, paid: 0, link: '', files: [], note: '' });
 
 /** Hôm nay theo giờ Việt Nam (YYYY-MM-DD). */
@@ -213,6 +215,42 @@ export function summarize(c: Pick<CrmInput, 'items' | 'contracts'>, now = Date.n
   const using = states.filter(v => v.s === 'active' || v.s === 'soon' || v.s === 'forever').map(v => v.x);
   const state: CrmState = expired ? 'expired' : soon ? 'soon' : using.length ? 'active' : c.items.length ? 'stopped' : 'none';
   return { state, using, soon, expired, next: dated[0]?.x || null, contractValue, paid, owed: Math.max(0, contractValue - paid), signed: counted.length };
+}
+
+/** Một dòng hoá đơn: mỗi dịch vụ có giá (kỳ hiện tại) và mỗi hợp đồng nhập theo cách cũ. */
+export type CrmBill = { id: string; kind: 'item' | 'contract'; code: string; title: string; plan: string; period: string; date: string; amount: number; paid: number; owed: number };
+/** Tổng phải thu / đã thu / còn nợ của một khách. */
+export type CrmBilling = { bills: CrmBill[]; total: number; paid: number; owed: number };
+
+/** "2026-12-17" + "it_ab12cd34…" → "261217-CD34" (mã ngắn, ổn định theo dữ liệu) */
+export const docCode = (date: string, id: string) => `${(DATE.test(date) ? date : today()).slice(2).replace(/-/g, '')}-${id.replace(/[^a-z0-9]/gi, '').slice(-4).toUpperCase()}`;
+
+/** Thời hạn dạng ngắn: "1 Tháng", "3 Tháng", "1 Năm", "Trả một lần" */
+export function termText(x: Pick<CrmItem, 'start' | 'end' | 'cycle'>): string {
+  if (x.start && x.end) {
+    const [a, b] = [x.start, x.end].map(d => d.split('-').map(Number));
+    const m = Math.max(1, Math.round((b[0] - a[0]) * 12 + (b[1] - a[1]) + (b[2] - a[2]) / 30));
+    return m % 12 === 0 ? `${m / 12} Năm` : `${m} Tháng`;
+  }
+  return { month: '1 Tháng', quarter: '1 Quý', year: '1 Năm', once: 'Trả một lần' }[x.cycle];
+}
+
+export function billing(c: Pick<CrmInput, 'items' | 'contracts'>): CrmBilling {
+  const bills: CrmBill[] = [];
+  const valued = new Set(c.contracts.filter(k => k.value > 0).map(k => k.id));
+  for (const x of c.items) {
+    if (x.price <= 0 || valued.has(x.contractId)) continue;
+    const owed = Math.min(x.owed || 0, x.price);
+    bills.push({ id: x.id, kind: 'item', code: 'HDN-' + docCode(x.start, x.id), title: x.name, plan: x.plan, period: termText(x), date: x.start, amount: x.price, paid: x.price - owed, owed });
+  }
+  for (const k of c.contracts) {
+    if (k.value <= 0 || (k.status !== 'signed' && k.status !== 'ended')) continue;
+    const paid = Math.min(k.paid, k.value);
+    bills.push({ id: k.id, kind: 'contract', code: 'HDN-' + docCode(k.signed || k.start, k.id), title: k.number ? `HĐ ${k.number}` : k.title, plan: k.number ? k.title : '', period: k.start && k.end ? termText({ start: k.start, end: k.end, cycle: 'once' }) : 'Theo hợp đồng', date: k.signed || k.start, amount: k.value, paid, owed: k.value - paid });
+  }
+  bills.sort((a, b) => b.date.localeCompare(a.date));
+  const total = bills.reduce((n, b) => n + b.amount, 0), paid = bills.reduce((n, b) => n + b.paid, 0);
+  return { bills, total, paid, owed: total - paid };
 }
 
 /** Mọi file đính kèm của một khách (để xoá file không còn dùng). */
@@ -292,9 +330,10 @@ export function cleanCustomer(v: unknown): CrmInput | string {
       id: uniqueId(x.id, seen, 'it'), name: text(x.name, 120), plan: text(x.plan, 160), link: itemLink,
       contractId: typeof x.contractId === 'string' && contractIds.has(x.contractId) ? x.contractId : '',
       price: money(x.price), cycle: typeof x.cycle === 'string' && x.cycle in CRM_CYCLE ? (x.cycle as CrmCycle) : 'year',
-      start: day(x.start), end: day(x.end), stopped: x.stopped === true, note: text(x.note, 1000),
+      start: day(x.start), end: day(x.end), stopped: x.stopped === true, owed: 0, note: text(x.note, 1000),
       reminded: typeof x.reminded === 'string' && REMINDED.test(x.reminded) ? x.reminded : ''
     };
+    it.owed = Math.min(money(x.owed), it.price);
     if (!it.name) return 'Nhập tên sản phẩm / dịch vụ.';
     if (itemLinkRaw && !itemLink) return `${it.name}: link sản phẩm chưa đúng.`;
     if (it.start && it.end && it.end < it.start) return `${it.name}: ngày hết hạn trước ngày bắt đầu.`;
