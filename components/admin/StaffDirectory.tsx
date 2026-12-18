@@ -218,22 +218,36 @@ export function StaffDirectory({ draft, setDraft, onEdit }: { draft: SiteData; s
 
       {/* Số liệu nhanh */}
       <div className="nsd-stats">
-        <div className="nsd-stat"><b>{rows.length}</b><span>Nhân sự</span><small>{LEVELS.filter(l => rows.some(r => r.level === l)).map(l => `${rows.filter(r => r.level === l).length} ${HR_LEVELS[l].replace(/ \(CTV\)/, '').toLowerCase()}`).join(' · ')}</small></div>
-        <div className="nsd-stat"><b>{working}</b><span>Đang làm việc</span><small>{draft.staff.filter(p => p.visible).length} người công khai trên website</small></div>
-        <div className="nsd-stat nsd-stat--ring"><Ring value={avg / 100} size={58}><b>{avg}%</b></Ring><div><span>Hồ sơ hoàn thiện</span><small>{full}/{rows.length} người đủ hồ sơ</small></div></div>
-        <div className="nsd-stat nsd-stat--warm"><b>{loading ? '…' : thisMonth}</b><span>Sinh nhật tháng {now.getMonth() + 1}</span><small>{upcoming[0] ? (upcoming[0].d === 0 ? `Hôm nay: ${upcoming[0].r.p.name} 🎉` : `Gần nhất: ${upcoming[0].r.p.name} · còn ${upcoming[0].d} ngày`) : 'Chưa nhập ngày sinh'}</small></div>
+        <div className="nsd-stat is-navy">
+          <span className="nsd-stat__ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2" /><path d="M3.5 19c.8-3 3-4.6 5.5-4.6s4.7 1.6 5.5 4.6M16 5.2a3 3 0 0 1 0 5.6M17.5 14.6c1.6.5 2.7 2 3 4.4" /></svg></span>
+          <div><b>{rows.length}</b><span>Nhân sự</span><small>{LEVELS.filter(l => rows.some(r => r.level === l)).map(l => `${rows.filter(r => r.level === l).length} ${HR_LEVELS[l].replace(/ \(CTV\)/, '').toLowerCase()}`).join(' · ')}</small></div>
+        </div>
+        <div className="nsd-stat is-green">
+          <span className="nsd-stat__ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="7" width="17" height="12" rx="2.5" /><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3.5 12.5h17" /></svg></span>
+          <div><b>{working}</b><span>Đang làm việc</span><small>{draft.staff.filter(p => p.visible).length} người công khai trên website</small></div>
+        </div>
+        <div className="nsd-stat is-ring">
+          <Ring value={avg / 100} size={52}><svg viewBox="0 0 24 24" className="nsd-stat__tick" aria-hidden="true"><path d="m6 12.5 4 4 8-9" /></svg></Ring>
+          <div><b>{avg}%</b><span>Hồ sơ hoàn thiện</span><small>{full}/{rows.length} người đủ hồ sơ</small></div>
+        </div>
+        <div className="nsd-stat is-warm">
+          <span className="nsd-stat__ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20h16M5 20v-6.5A1.5 1.5 0 0 1 6.5 12h11a1.5 1.5 0 0 1 1.5 1.5V20M5 16c1.2 1 2.4 1 3.5 0s2.4-1 3.5 0 2.4 1 3.5 0 2.3-1 3.5 0M12 12V9M12 6.5c-.9-.8-.9-1.9 0-3 .9 1.1.9 2.2 0 3Z" /></svg></span>
+          <div><b>{loading ? '…' : thisMonth}</b><span>Sinh nhật tháng {now.getMonth() + 1}</span><small>{upcoming[0] ? (upcoming[0].d === 0 ? `Hôm nay: ${upcoming[0].r.p.name} 🎉` : `Gần nhất: ${upcoming[0].r.p.name} · còn ${upcoming[0].d} ngày`) : 'Chưa nhập ngày sinh'}</small></div>
+        </div>
       </div>
 
       {/* Sinh nhật sắp tới */}
       {upcoming.length > 0 && (
         <div className="nsd-bday">
-          <span className="nsd-bday__t">🎂 Sắp tới</span>
+          <span className="nsd-bday__t">🎂 Sinh nhật sắp tới</span>
+          <div className="nsd-bday__list">
           {upcoming.map(({ r, d }) => (
             <button type="button" key={r.p.id} className={`nsd-bday__it${d === 0 ? ' is-today' : ''}`} onClick={() => setOpen(r.p.id)}>
               <span className={`nsd-ava nsd-ava--sm ${LEVEL_CLS[r.level]}`}>{r.photo ? <img src={r.photo} alt="" style={cropStyle(r.p.crop)} /> : initials(r.p.name)}</span>
               <span><b>{r.p.name}</b><small>{r.birthday} · {d === 0 ? 'hôm nay' : d === 1 ? 'ngày mai' : `còn ${d} ngày`}</small></span>
             </button>
           ))}
+          </div>
         </div>
       )}
       {loadError && <p className="nsd-note nsd-note--warn">Chưa tải được hồ sơ nội bộ ({loadError}). Liên hệ và sinh nhật đang lấy tạm từ trang Đội ngũ.</p>}
@@ -264,38 +278,42 @@ export function StaffDirectory({ draft, setDraft, onEdit }: { draft: SiteData; s
           <button type="button" className={view === 'cards' ? 'is-on' : ''} onClick={() => setView('cards')} aria-pressed={view === 'cards'}>▦ Thẻ</button>
         </div>
       </div>
-      <p className="nsd-count">{list.length === rows.length ? `${rows.length} nhân sự` : `${list.length}/${rows.length} nhân sự khớp bộ lọc`}{filtered && <button type="button" onClick={reset}>Xoá lọc</button>}</p>
+      <p className="nsd-count">{list.length === rows.length ? `${rows.length} nhân sự` : `${list.length}/${rows.length} nhân sự khớp bộ lọc`}{filtered && <button type="button" onClick={reset}>Xoá lọc</button>}
+        <span className="nsd-legend"><i className="nsd-flag is-pub" aria-hidden="true" /> Công khai trên website <i className="nsd-flag is-int" aria-hidden="true" /> Chỉ nội bộ</span></p>
 
       {list.length === 0 ? (
         <div className="nsd-empty"><b>Không có ai khớp bộ lọc.</b><button type="button" onClick={reset}>Xoá lọc</button></div>
       ) : view === 'table' ? (
         <div className="nsd-table-wrap">
           <table className="nsd-table">
-            <thead><tr><th>#</th><th>Nhân sự</th><th>Cấp bậc</th><th>Phòng ban</th><th>Liên hệ</th><th>Sinh nhật</th><th>Trạng thái</th><th aria-label="Thao tác" /></tr></thead>
+            <thead><tr><th>#</th><th>Nhân sự</th><th>Cấp bậc · Phòng ban</th><th>Liên hệ</th><th>Sinh nhật</th><th>Trạng thái</th><th aria-label="Thao tác" /></tr></thead>
             <tbody>
               {list.map(r => (
                 <tr key={r.p.id} className={r.status === 'nghi-viec' ? 'is-hidden' : ''}>
                   <td className="nsd-no">{r.i + 1}</td>
                   <td>
                     <button type="button" className="nsd-who" onClick={() => setOpen(r.p.id)}>
-                      <Avatar row={r} />
-                      <span>
-                        <b>{r.p.name}{r.internal ? <i className="nsd-int">Nội bộ</i> : r.p.visible && <i className="nsd-pub">Công khai</i>}</b>
+                      <span className="nsd-who__ava">
+                        <Avatar row={r} />
+                        {r.internal ? <i className="nsd-flag is-int" title="Nội bộ: không hiện trên website"><span className="ax-sr">Nội bộ</span></i>
+                          : r.p.visible && <i className="nsd-flag is-pub" title="Công khai trên website"><span className="ax-sr">Công khai</span></i>}
+                      </span>
+                      <span className="nsd-who__txt">
+                        <b>{r.p.name}</b>
                         <small>{[r.code, r.p.role].filter(Boolean).join(' · ') || '—'}</small>
                       </span>
                     </button>
                   </td>
-                  <td><span className={`nsd-pill ${LEVEL_CLS[r.level]}`}>{HR_LEVELS[r.level]}</span></td>
-                  <td className="nsd-dept">{r.dept || <span className="nsd-dim">—</span>}</td>
+                  <td><div className="nsd-pos"><span className={`nsd-pill ${LEVEL_CLS[r.level]}`}>{HR_LEVELS[r.level]}</span><span className="nsd-dept">{r.dept || <span className="nsd-dim">Chưa có phòng ban</span>}</span></div></td>
                   <td><div className="nsd-contact">
                     {r.phone ? <a href={tel(r.phone)}>{r.phone}</a> : <span className="nsd-dim">Chưa có SĐT</span>}
                     {r.email ? <a href={`mailto:${r.email}`} title={r.email}>{r.email}</a> : <span className="nsd-dim">Chưa có email</span>}
                   </div></td>
                   <td>{r.birthday ? <span className={`nsd-bd${+r.birthday.slice(3) === now.getMonth() + 1 ? ' is-month' : ''}`}>{r.birthday}</span> : <span className="nsd-dim">—</span>}</td>
-                  <td>
+                  <td><div className="nsd-st">
                     <span className={`nsd-state is-${r.status}`}>{HR_STATUS[r.status]}</span>
                     {r.missing.length ? <span className="nsd-miss" title={`Còn thiếu: ${r.missing.map(m => m.label).join(', ')}`}>Thiếu {r.missing.length} mục</span> : <span className="nsd-ok">Đủ hồ sơ</span>}
-                  </td>
+                  </div></td>
                   <td className="nsd-acts">
                     {!r.internal && (
                       <a href={`/admin/ho-so-nang-luc/?id=${encodeURIComponent(r.p.id)}`} title="Danh thiếp / hồ sơ năng lực" aria-label={`Danh thiếp của ${r.p.name}`}>

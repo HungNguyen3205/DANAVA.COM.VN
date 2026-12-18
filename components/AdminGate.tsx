@@ -60,7 +60,35 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
     [caps, setCaps] = useState(false),
     [dark, setDark] = useState(false),
     [hello, setHello] = useState('Xin chào'),
-    [user, setUser] = useState<AdminUser>(() => verified || OWNER);
+    [user, setUser] = useState<AdminUser>(() => verified || OWNER),
+    [expired, setExpired] = useState(false);
+
+  /*
+   * Phiên hết hạn giữa chừng (tab mở lâu quá 8 giờ…): API trả 401 → kiểm tra lại phiên; hết thật thì hiện hộp đăng nhập
+   * NỔI trên màn hình đang làm (không mất nội dung đang soạn), thay vì mỗi mục tự báo "Không tải được dữ liệu".
+   */
+  useEffect(() => {
+    if (state !== 'ready') return;
+    let checking = false;
+    const recheck = () => {
+      if (checking) return;
+      checking = true;
+      fetch('/api/admin/session/', { cache: 'no-store' }).then(r => r.json())
+        .then(s => { if (s && s.authenticated === false && s.configured) setExpired(true); })
+        .catch(() => {}).finally(() => { checking = false; });
+    };
+    const orig = window.fetch;
+    const wrapped: typeof fetch = async (input, init) => {
+      const res = await orig(input, init);
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (res.status === 401 && url.includes('/api/admin/') && !url.includes('/api/admin/session/')) recheck();
+      return res;
+    };
+    window.fetch = wrapped;
+    const onVisible = () => { if (document.visibilityState === 'visible') recheck(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { if (window.fetch === wrapped) window.fetch = orig; document.removeEventListener('visibilitychange', onVisible); };
+  }, [state]);
 
   function enter(u: AdminUser) {
     verified = u;
@@ -125,6 +153,12 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
       });
       const v = await r.json();
       if (!r.ok) throw Error(v.error);
+      if (expired) { // đăng nhập lại giữa chừng: giữ nguyên màn hình và nội dung đang soạn
+        setExpired(false);
+        enter(userOf(v));
+        setBusy(false);
+        return;
+      }
       setEntering(true); // đăng nhập đúng: chuyển sang màn chờ trong lúc tải dữ liệu
       await refresh();
       enter(userOf(v));
@@ -137,7 +171,25 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
 
   const capsCheck = (e: KeyboardEvent<HTMLInputElement>) => setCaps(e.getModifierState?.('CapsLock') ?? false);
 
-  if (state === 'ready') return <AdminSessionProvider user={user}><AdminProviders>{children}</AdminProviders></AdminSessionProvider>;
+  if (state === 'ready') return (
+    <AdminSessionProvider user={user}>
+      <AdminProviders>{children}</AdminProviders>
+      {expired && (
+        <div className="lg-relog" role="dialog" aria-modal="true" aria-labelledby="lg-relog-t">
+          <form className="lg-relog__box" onSubmit={login} key={shake}>
+            <span className="lg-relog__ic" aria-hidden="true"><LockKeyhole size={22} /></span>
+            <h2 id="lg-relog-t">Phiên đăng nhập đã hết hạn</h2>
+            <p>Đăng nhập lại để tiếp tục. Nội dung đang soạn trên màn hình vẫn được giữ nguyên.</p>
+            {user.id !== OWNER.id && <input name="username" placeholder="Tên đăng nhập" autoCapitalize="none" spellCheck={false} autoComplete="username" aria-label="Tên đăng nhập" />}
+            <input name="password" type="password" placeholder="Mật khẩu" autoComplete="current-password" aria-label="Mật khẩu" autoFocus />
+            {error && <p className="lg-relog__err" role="alert">{error}</p>}
+            <button type="submit" disabled={busy}>{busy ? 'Đang đăng nhập…' : 'Đăng nhập lại'}</button>
+            <small>Sau khi đăng nhập, bấm “Thử lại” ở mục vừa báo lỗi.</small>
+          </form>
+        </div>
+      )}
+    </AdminSessionProvider>
+  );
   // Đang kiểm tra phiên / vừa đăng nhập xong: màn chờ riêng, không chớp màn đăng nhập
   if (state === 'loading') return <AdminBoot />;
   if (entering) return <AdminBoot label="Đang mở bảng điều khiển" />;
