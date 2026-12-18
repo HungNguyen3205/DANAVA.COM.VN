@@ -212,3 +212,16 @@ test('hồ sơ & tài liệu: lưu file tải lên, chặn file lạ, khách cũ
   // xoá khách / gỡ file → dọn cả file trong hồ sơ
   assert.deepEqual(crmFileIds({ contracts: [], docs: [f] }), [f.id]);
 });
+
+test('quy trình chăm sóc: giữ bước hợp lệ, lọc việc chăm sóc; hồ sơ cũ suy ra bước từ dịch vụ', async () => {
+  const { stageOf, CRM_FLOW, CRM_CARE, CRM_STAGE } = await import('../lib/crm.ts');
+  const ok = cleanCustomer({ name: 'A', stage: 'bao-gia', stageAt: 123, care: ['bao-gia:gui-bg', 'bao-gia:gui-bg', '<x>', 5] }) as CrmInput;
+  assert.equal(ok.stage, 'bao-gia');
+  assert.equal(ok.stageAt, 123);
+  assert.deepEqual(ok.care, ['bao-gia:gui-bg']);
+  assert.equal((cleanCustomer({ name: 'A', stage: 'hack' }) as CrmInput).stage, '');
+  assert.equal(stageOf({ stage: '', items: [] }), 'moi');
+  assert.equal(stageOf({ stage: '', items: [emptyItem()] }), 'than-thiet');
+  assert.equal(emptyCustomer().stage, 'moi');
+  for (const s of CRM_FLOW) assert.ok(CRM_STAGE[s] && CRM_CARE[s].length > 0);
+});

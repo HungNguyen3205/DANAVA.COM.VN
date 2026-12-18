@@ -7,6 +7,7 @@ import '../profile-canvas.css';
 import './admin-profile.css';
 import './admin-staff.css';
 import './admin-crm-billing.css';
+import './admin-crm-flow.css';
 import AdminGate from '@/components/AdminGate';
 
 /**
