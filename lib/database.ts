@@ -282,6 +282,13 @@ const MIGRATIONS: Migration[] = [
     name: 'crm-hop-thu-gui',
     mysql: ['CREATE TABLE IF NOT EXISTS crm_mailboxes (id VARCHAR(40) PRIMARY KEY, json TEXT NOT NULL, updated_at BIGINT NOT NULL, updated_by VARCHAR(150) NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'],
     sqlite: ['CREATE TABLE IF NOT EXISTS crm_mailboxes (id TEXT PRIMARY KEY, json TEXT NOT NULL, updated_at INTEGER NOT NULL, updated_by TEXT)']
+  },
+  {
+    // Hồ sơ nhân sự nội bộ: cấp bậc, phòng ban, SĐT, email, trạng thái (lib/staff-hr.ts — giữ câu lệnh giống HR_TABLE ở đó)
+    version: 13,
+    name: 'ho-so-nhan-su-noi-bo',
+    mysql: ['CREATE TABLE IF NOT EXISTS staff_hr (staff_id VARCHAR(100) PRIMARY KEY, json TEXT NOT NULL, updated_at BIGINT NOT NULL, updated_by VARCHAR(150) NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'],
+    sqlite: ['CREATE TABLE IF NOT EXISTS staff_hr (staff_id TEXT PRIMARY KEY, json TEXT NOT NULL, updated_at INTEGER NOT NULL, updated_by TEXT)']
   }
 ];
 

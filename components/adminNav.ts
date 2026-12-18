@@ -51,8 +51,8 @@ export const adminNav: { group: string; items: AdminItem[] }[] = [
     items: [
       { slug: 'thuong-hieu', label: 'Đội ngũ & nhân sự', perm: 'content.read', desc: 'Thêm, sửa, ẩn/hiện từng người, ảnh (tách nền, độ nhô), hàng hiển thị; hồ sơ nhân sự và số liệu công bố. Thông tin công ty và kênh liên hệ ở Hệ thống → Cài đặt website.',
         tabs: [
-          { id: 'doi-ngu', label: 'Danh sách nhân sự' },
-          { id: 'ho-so-nhan-su', label: 'Hồ sơ nhân sự' }, { id: 'so-lieu', label: 'Số liệu công bố' },
+          { id: 'nhan-su', label: 'Hồ sơ nhân sự' }, { id: 'doi-ngu', label: 'Danh sách nhân sự' },
+          { id: 'ho-so-nhan-su', label: 'Nội dung hồ sơ' }, { id: 'so-lieu', label: 'Số liệu công bố' },
         ] },
       { slug: 'ho-so-nang-luc', label: 'Hồ sơ năng lực', perm: 'profile.self', desc: 'Trang hồ sơ riêng của từng thành viên để gửi khách: tự ghép từ 7 khung mẫu, chia khung, căn lề, nhập HTML/CSS, mã QR và lưu PDF.' },
       { slug: 'doi-tac', label: 'Đối tác', perm: 'content.read', desc: 'Khách hàng & đối tác đã hợp tác. Mục đã xác minh hiện ở khối logo trang chủ và được cộng vào con số “thương hiệu đã đồng hành”.' },

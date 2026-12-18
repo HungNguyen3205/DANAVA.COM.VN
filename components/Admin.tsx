@@ -30,6 +30,7 @@ import { block, blockDefaults, savedBlock, withBlock, type BlockKey } from '@/li
 import { can } from '@/lib/permissions';
 import { TEAM_GROUPS, cutoutOf, groupOf, uniqueStaffId } from '@/lib/team-seed';
 import { StaffDetail } from './admin/StaffDetail';
+import { StaffDirectory } from './admin/StaffDirectory';
 import { cropStyle } from '@/lib/image-crop';
 import { ContactBook, FormsReport, SourcesReport } from './admin/CustomerReports';
 import { EDITOR_LAST_KEY, EDITOR_SLUG, editorPages, legacyEditorTarget, recordOf } from './admin/websiteEditorData';
@@ -403,6 +404,12 @@ function AdminWorkspace({ section }: { section: string }) {
     </section>
   );
 
+  // Hồ sơ nhân sự: danh bạ nội bộ (số liệu, sinh nhật, lọc, bảng/thẻ); "Sửa" mở người đó ở tab Danh sách nhân sự
+  const staffDirectory = (
+    <StaffDirectory draft={draft} setDraft={setDraft}
+      onEdit={(id) => { setOpenStaff(id); router.push('/admin/thuong-hieu/?tab=doi-ngu'); }} />
+  );
+
   const contactSettings = (
     <section className="admin-panel">
       <h2>Thông tin liên hệ</h2>
@@ -483,12 +490,13 @@ function AdminWorkspace({ section }: { section: string }) {
         : <ProjectManager projects={draft.projects || []} services={draft.services} onChange={(projects) => setDraft({ ...draft, projects })} />;
       case 'thuong-hieu':
         switch (tab) {
+          case 'nhan-su': return staffDirectory;
           case 'doi-ngu': return staffEditor;
           case 'ho-so-nhan-su': return blockPanel('staff');
           case 'doi-tac': return <ProofEditor draft={draft} setDraft={setDraft} part="clients" />; // liên kết cũ thuong-hieu/?tab=doi-tac
           case 'so-lieu': return metricsEditor;
           case 'cong-ty': return blockPanel('company'); // liên kết cũ
-          default: return staffEditor;
+          default: return staffDirectory;
         }
       case 'crm': return <CrmScreen />;
       case 'khach-hang': return <LeadsManager />;
