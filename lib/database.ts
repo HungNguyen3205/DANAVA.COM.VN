@@ -289,6 +289,13 @@ const MIGRATIONS: Migration[] = [
     name: 'ho-so-nhan-su-noi-bo',
     mysql: ['CREATE TABLE IF NOT EXISTS staff_hr (staff_id VARCHAR(100) PRIMARY KEY, json TEXT NOT NULL, updated_at BIGINT NOT NULL, updated_by VARCHAR(150) NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'],
     sqlite: ['CREATE TABLE IF NOT EXISTS staff_hr (staff_id TEXT PRIMARY KEY, json TEXT NOT NULL, updated_at INTEGER NOT NULL, updated_by TEXT)']
+  },
+  {
+    // Khóa API AI nhập trong quản trị, mã hoá (lib/ai-keys.ts — giữ câu lệnh giống SECRETS_TABLE ở đó)
+    version: 14,
+    name: 'khoa-api-ai',
+    mysql: ['CREATE TABLE IF NOT EXISTS app_secrets (name VARCHAR(64) PRIMARY KEY, value TEXT NOT NULL, updated_at BIGINT NOT NULL, updated_by VARCHAR(150) NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'],
+    sqlite: ['CREATE TABLE IF NOT EXISTS app_secrets (name TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL, updated_by TEXT)']
   }
 ];
 
