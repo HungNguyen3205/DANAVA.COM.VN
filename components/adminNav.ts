@@ -94,11 +94,10 @@ export const adminNav: { group: string; items: AdminItem[] }[] = [
   {
     group: 'Hệ thống',
     items: [
-      { slug: 'cai-dat', label: 'Cài đặt website', perm: 'content.read', desc: 'Thông tin công ty, liên hệ, mạng xã hội, mã theo dõi và SEO: áp dụng cho toàn bộ website.',
+      { slug: 'cai-dat', label: 'Cài đặt website', perm: 'content.read', desc: 'Thông tin công ty, kênh liên hệ, SEO và mã theo dõi: áp dụng cho toàn bộ website. Bấm Xuất bản để áp dụng.',
         tabs: [
-          { id: 'nhan-dien', label: 'Nhận diện' }, { id: 'lien-he', label: 'Liên hệ', perm: 'system.manage' }, { id: 'mang-xa-hoi', label: 'Mạng xã hội' },
-          { id: 'theo-doi', label: 'Theo dõi', perm: 'system.manage' }, { id: 'seo', label: 'SEO từng trang' }, { id: 'chuyen-huong', label: 'Chuyển hướng' },
-          { id: 'kiem-tra', label: 'Kiểm tra SEO' }, { id: 'tich-hop', label: 'Tích hợp', perm: 'integrations.read' },
+          { id: 'nhan-dien', label: 'Công ty & liên hệ' }, { id: 'mang-xa-hoi', label: 'Kênh liên hệ & mạng xã hội' },
+          { id: 'seo', label: 'SEO & chuyển hướng' }, { id: 'theo-doi', label: 'Theo dõi & tích hợp', perm: 'system.manage' },
         ] },
       { slug: 'doi-mat-khau', label: 'Đổi mật khẩu', desc: 'Đổi mật khẩu đăng nhập của chính bạn.' },
       { slug: 'tai-khoan', label: 'Tài khoản & quyền', perm: 'users.manage', desc: 'Tài khoản đăng nhập admin và vai trò. Tách biệt với hồ sơ nhân sự hiển thị trên website.' },
@@ -130,7 +129,7 @@ export const LEGACY_SECTIONS: Record<string, string> = {
   'cong-ty': 'cai-dat/?tab=nhan-dien',
   'kenh-lien-he': 'cai-dat/?tab=mang-xa-hoi',
   'seo': 'cai-dat/?tab=seo',
-  'tich-hop': 'cai-dat/?tab=tich-hop',
+  'tich-hop': 'cai-dat/?tab=theo-doi',
   'so-lieu': 'thuong-hieu/?tab=so-lieu',
 };
 

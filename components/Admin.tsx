@@ -47,6 +47,7 @@ import { PageSettings } from './admin/PageSettings';
 import { ContentPerformance, Redirects, SeoCheck } from './admin/SeoScreens';
 import { PageSeoEditor } from './admin/PageSeoEditor';
 import { TrackingEditor } from './admin/TrackingEditor';
+import { CompanySettings, LEGACY_SETTING_TABS, SeoHub } from './admin/SiteSettings';
 import { SiteTree } from './admin/SiteTree';
 import { EquipmentScreen } from './admin/EquipmentScreen';
 import { WebTemplatesScreen } from './admin/WebTemplatesScreen';
@@ -126,6 +127,12 @@ function AdminWorkspace({ section }: { section: string }) {
   useEffect(() => {
     setDraft(data);
   }, [data, ready]);
+  // Cài đặt website: tab cũ (lien-he, kiem-tra, chuyen-huong, tich-hop) đã gộp → chuyển sang tab mới
+  useEffect(() => {
+    if (section !== 'cai-dat') return;
+    const old = new URLSearchParams(window.location.search).get('tab') || '';
+    if (LEGACY_SETTING_TABS[old]) router.replace(`/admin/cai-dat/?${LEGACY_SETTING_TABS[old]}`);
+  }, [section, router]);
   // Tài khoản Nhân viên chỉ dùng Hồ sơ năng lực: đăng nhập xong vào thẳng hồ sơ của mình
   useEffect(() => {
     if (user.role === 'staff' && section === 'tong-quan') router.replace('/admin/ho-so-nang-luc/');
@@ -513,14 +520,10 @@ function AdminWorkspace({ section }: { section: string }) {
       case 'hieu-qua': return <ContentPerformance draft={draft} />;
       case 'cai-dat':
         switch (tab) {
-          case 'lien-he': return contactSettings;
           case 'mang-xa-hoi': return <ChannelsEditor draft={draft} setDraft={setDraft} />;
-          case 'theo-doi': return <TrackingEditor draft={draft} setDraft={setDraft} />;
-          case 'seo': return <PageSeoEditor draft={draft} setDraft={setDraft} />;
-          case 'chuyen-huong': return <Redirects draft={draft} setDraft={setDraft} />;
-          case 'kiem-tra': return <SeoCheck draft={draft} />;
-          case 'tich-hop': return <AnnaStatus />;
-          default: return blockPanel('company');
+          case 'seo': return <SeoHub pages={<PageSeoEditor draft={draft} setDraft={setDraft} />} check={<SeoCheck draft={draft} />} redirects={<Redirects draft={draft} setDraft={setDraft} />} />;
+          case 'theo-doi': return <div className="st-stack"><TrackingEditor draft={draft} setDraft={setDraft} /><AnnaStatus /></div>;
+          default: return <CompanySettings draft={draft} setDraft={setDraft} />;
         }
       case 'tai-khoan': return <UsersScreen />;
       case 'ho-so-nang-luc': return <ProfileBuilder />;
