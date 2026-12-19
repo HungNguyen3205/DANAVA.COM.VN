@@ -30,8 +30,18 @@ jobs:
 
       - run: npm ci
 
+      # Hỏng thì chép tên kiểm thử và lý do ra chú thích của lượt chạy, khỏi phải dò cả nhật ký
       - name: Test
-        run: npm test
+        run: |
+          set +e
+          npm test > "$RUNNER_TEMP/test.log" 2>&1
+          code=$?
+          cat "$RUNNER_TEMP/test.log"
+          if [ $code -ne 0 ]; then
+            why=$(grep -E -A 16 '^ *not ok|^✖' "$RUNNER_TEMP/test.log" | head -60 | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Kiểm thử hỏng::$why"
+          fi
+          exit $code
 
   build:
     runs-on: ubuntu-latest
