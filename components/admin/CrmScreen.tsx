@@ -7,7 +7,7 @@
  * Dữ liệu ở API /api/admin/crm/ (bảng crm_customers). Xem cần quyền leads.read, sửa cần leads.write.
  */
 import Link from 'next/link';
-import { Activity, AlertTriangle, ArrowLeft, Building2, Hash, IdCard, NotebookPen, BellRing, CalendarDays, FolderOpen, Inbox, Link2, Search, SlidersHorizontal, Sparkles, Star, UserPlus, Users, XCircle, CalendarPlus, Download, ExternalLink, FileSignature, Receipt, Mail, MapPin, Package, Pencil, Phone, Plus, RotateCcw, Send, Trash2, Upload, UserRound, X } from 'lucide-react';
+import { Activity, AlertTriangle, ArrowLeft, Building2, Hash, IdCard, NotebookPen, BellRing, CalendarDays, FolderOpen, Inbox, Link2, Search, ChevronDown, FileSpreadsheet, Sparkles, Star, UserPlus, Users, XCircle, CalendarPlus, Download, ExternalLink, FileSignature, Receipt, Mail, MapPin, Package, Pencil, Phone, Plus, RotateCcw, Send, Trash2, Upload, UserRound, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
   CRM_CONTRACT_STATUS, CRM_CYCLE, CRM_ITEM_STATE, CRM_KIND, CRM_LIMITS, CRM_PRODUCT_HINTS, CRM_SOON_DAYS, CRM_STATE, REMIND_DAYS, addMonths, currentStage, daysTo, dueReminders, dueText, remindedText, emptyCustomer, emptyItem, formatVnd, itemState, newSubId, renewEnd, summarize, billing, today, CRM_STAGE, isCustomer, stageOf,
@@ -19,6 +19,7 @@ import { GMAIL_HOST, brandOf, type Mailbox, type MailboxInput } from '@/lib/crm-
 import { csrfToken, timeAgo } from '../adminData';
 import { ContractsBoard, InvoicesBoard } from './CrmBilling';
 import { CareCard } from './CrmPipeline';
+import { FilterDate, FilterSelect } from './FilterMenu';
 import { ActionMenu, Button, Card, Modal, StatusBadge, ask } from './kit';
 import { Empty, ErrorBox, Loading, matches, useAdminUser, useCan, usePaged, useQueryParam } from './ui';
 
@@ -103,7 +104,8 @@ function rangeOf(r: DateRange, from: string, to: string): [string, string] | nul
     default: return null;
   }
 }
-const DATE_CHIPS: [DateRange, string][] = [['today', 'Hôm nay'], ['yesterday', 'Hôm qua'], ['week', 'Tuần này'], ['lastWeek', 'Tuần trước'], ['month', 'Tháng này'], ['lastMonth', 'Tháng trước']];
+const DATE_CHIPS: [Exclude<DateRange, '' | 'custom'>, string][] = [['today', 'Hôm nay'], ['yesterday', 'Hôm qua'], ['week', 'Tuần này'], ['lastWeek', 'Tuần trước'], ['month', 'Tháng này'], ['lastMonth', 'Tháng trước']];
+const STATE_TONE: Record<CrmState, 'green' | 'amber' | 'red' | 'gray' | 'blue'> = { active: 'green', soon: 'amber', expired: 'red', none: 'blue', stopped: 'gray' };
 const STATE_TEXT: Record<CrmState, string> = { active: 'Đang sử dụng', soon: 'Sắp hết hạn', expired: 'Đã hết hạn', none: 'Chưa có dịch vụ', stopped: 'Ngừng sử dụng' };
 
 function CrmList({ items, error, reload, onOpen, onChanged }: { items: CrmCustomer[] | null; error: string; reload: () => void; onOpen: (id: string, edit?: boolean) => void; onChanged: (c: CrmCustomer | null, removedId?: string) => void }) {
@@ -114,7 +116,6 @@ function CrmList({ items, error, reload, onOpen, onChanged }: { items: CrmCustom
   const [service, setService] = useState('');
   const [owner, setOwner] = useState('');
   const [sort, setSort] = useState<Sort>('due');
-  const [more, setMore] = useState(false);
   const [range, setRange] = useState<DateRange>('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
@@ -173,9 +174,10 @@ function CrmList({ items, error, reload, onOpen, onChanged }: { items: CrmCustom
     setMsg(ok === list.length ? { text: `Đã xoá ${ok} khách hàng.` } : { text: `Đã xoá ${ok}/${list.length} khách; một số khách chưa xoá được.`, bad: true });
   }
 
-  const kpiCard = (key: Kpi, icon: ReactNode, label: string, n: number, tone: string) => (
+  const kpiCard = (key: Kpi, icon: ReactNode, label: string, n: number, tone: string, hint?: string) => (
     <button type="button" className={`crm-stat crm-stat--${tone}${kpi === key && key ? ' is-on' : ''}`} aria-pressed={kpi === key} onClick={() => setKpi(kpi === key ? '' : key)}>
-      <span className="crm-stat__label">{icon}<span>{label}</span></span><b>{n.toLocaleString('vi-VN')}</b>
+      <span className="crm-stat__icon">{icon}</span>
+      <span className="crm-stat__body"><b>{n.toLocaleString('vi-VN')}</b><span>{label}</span>{hint && <small>{hint}</small>}</span>
     </button>
   );
 
@@ -183,8 +185,10 @@ function CrmList({ items, error, reload, onOpen, onChanged }: { items: CrmCustom
     <div className="crm">
       <div className="crm-bar">
         <div className="crm-bar__actions">
-          <Button onClick={() => exportCsv(shown, 'danh-sach')} disabled={!shown.length}><Download size={16} /> Xuất Excel</Button>
-          {canWrite && <Button onClick={() => setImporting(true)}><Upload size={16} /> Nhập CSV</Button>}
+          <ActionMenu trigger={<Button><FileSpreadsheet size={16} /> Excel <ChevronDown size={15} /></Button>} actions={[
+            { label: `Xuất ${shown.length} khách đang hiện`, icon: <Download size={16} />, onSelect: () => exportCsv(shown, 'danh-sach'), disabled: !shown.length },
+            { label: 'Nhập từ file CSV', icon: <Upload size={16} />, onSelect: () => setImporting(true), hidden: !canWrite }
+          ]} />
           <Button onClick={() => setRemind(true)}><BellRing size={16} /> Nhắc gia hạn{due.length > 0 && <span className="crm-count">{due.length}</span>}</Button>
           {canWrite && <Button variant="primary" onClick={() => setAdding(true)}><UserPlus size={16} /> Thêm khách hàng</Button>}
         </div>
@@ -194,55 +198,39 @@ function CrmList({ items, error, reload, onOpen, onChanged }: { items: CrmCustom
       {error ? <ErrorBox retry={reload}>{error}</ErrorBox> : !items ? <Loading /> : (
         <>
           <div className="crm-kpis2" role="group" aria-label="Lọc nhanh">
-            {kpiCard('', <Users size={17} aria-hidden="true" />, 'Tổng khách hàng', count.all, 'navy')}
-            {kpiCard('active', <Activity size={17} aria-hidden="true" />, 'Đang sử dụng', count.active, 'green')}
-            {kpiCard('soon', <AlertTriangle size={17} aria-hidden="true" />, `Sắp hết hạn (${CRM_SOON_DAYS} ngày)`, count.soon, 'amber')}
-            {kpiCard('expired', <XCircle size={17} aria-hidden="true" />, 'Đã hết hạn', count.expired, 'red')}
-            {kpiCard('new', <Sparkles size={17} aria-hidden="true" />, 'Khách mới tháng này', count.new, 'blue')}
+            {kpiCard('', <Users size={20} aria-hidden="true" />, 'Tổng khách hàng', count.all, 'navy')}
+            {kpiCard('active', <Activity size={20} aria-hidden="true" />, 'Đang sử dụng', count.active, 'green')}
+            {kpiCard('soon', <AlertTriangle size={20} aria-hidden="true" />, 'Sắp hết hạn', count.soon, 'amber', `trong ${CRM_SOON_DAYS} ngày`)}
+            {kpiCard('expired', <XCircle size={20} aria-hidden="true" />, 'Đã hết hạn', count.expired, 'red')}
+            {kpiCard('new', <Sparkles size={20} aria-hidden="true" />, 'Mới tháng này', count.new, 'blue')}
           </div>
 
           <div className="crm-filters">
             <label className="crm-search"><Search size={17} aria-hidden="true" />
-              <input type="search" value={search} placeholder="Tìm theo tên, SĐT, email, mã khách, sản phẩm…" aria-label="Tìm khách hàng" onChange={e => setSearch(e.target.value)} />
+              <input type="search" value={search} placeholder="Tìm tên, SĐT, email, mã khách…" aria-label="Tìm khách hàng" onChange={e => setSearch(e.target.value)} />
             </label>
-            <select aria-label="Trạng thái" value={state} onChange={e => setState(e.target.value as '' | CrmState)}>
-              <option value="">Tất cả trạng thái</option>
-              {(Object.keys(STATE_TEXT) as CrmState[]).map(s => <option key={s} value={s}>{STATE_TEXT[s]}</option>)}
-            </select>
-            <select aria-label="Dịch vụ" value={service} onChange={e => setService(e.target.value)}>
-              <option value="">Tất cả dịch vụ</option>
-              {services.map(p => <option key={p} value={p}>{p}</option>)}
-            </select>
-            <Button onClick={() => setMore(m => !m)} aria-expanded={more}><SlidersHorizontal size={16} /> Lọc thêm</Button>
-          </div>
-          {more && (
-            <div className="crm-filters crm-filters--more">
-              <select aria-label="Người phụ trách" value={owner} onChange={e => setOwner(e.target.value)}>
-                <option value="">Mọi người phụ trách</option>
-                {owners.map(o => <option key={o} value={o}>{o}</option>)}
-              </select>
-              <select aria-label="Sắp xếp" value={sort} onChange={e => setSort(e.target.value as Sort)}>
-                <option value="due">Hạn gần nhất trước</option>
-                <option value="recent">Mới thêm trước</option>
-                <option value="name">Tên A → Z</option>
-              </select>
-            </div>
-          )}
-          <div className="crm-dates" role="group" aria-label="Lọc theo ngày thêm">
-            <span className="crm-dates__label">Ngày thêm:</span>
-            <span className={`crm-chip2 crm-chip2--range${range === 'custom' ? ' is-on' : ''}`}>
-              <CalendarDays size={15} aria-hidden="true" />
-              <input type="date" aria-label="Từ ngày" value={from} max={to || undefined} onChange={e => { setFrom(e.target.value); setRange('custom'); }} />
-              <span aria-hidden="true">–</span>
-              <input type="date" aria-label="Đến ngày" value={to} min={from || undefined} onChange={e => { setTo(e.target.value); setRange('custom'); }} />
-            </span>
-            {DATE_CHIPS.map(([k, label]) => (
-              <button key={k} type="button" className={`crm-chip2${range === k ? ' is-on' : ''}`} aria-pressed={range === k} onClick={() => { setRange(range === k ? '' : k); setFrom(''); setTo(''); }}>{label}</button>
-            ))}
+            <FilterSelect label="Trạng thái" icon={<Activity size={17} aria-hidden="true" />} value={state} onChange={setState} options={[
+              { value: '', label: 'Tất cả', count: rows.length },
+              ...(Object.keys(STATE_TEXT) as CrmState[]).map(k => ({ value: k, label: STATE_TEXT[k], tone: STATE_TONE[k], count: rows.filter(r => r.sum.state === k).length }))
+            ]} />
+            <FilterSelect label="Dịch vụ" icon={<Package size={17} aria-hidden="true" />} value={service} onChange={setService} options={[
+              { value: '', label: 'Tất cả', count: rows.length },
+              ...services.map(p => ({ value: p, label: p, count: rows.filter(r => r.items.some(i => i.name === p)).length }))
+            ]} />
+            {owners.length > 0 && <FilterSelect label="Phụ trách" icon={<UserRound size={17} aria-hidden="true" />} value={owner} onChange={setOwner} options={[
+              { value: '', label: 'Mọi người', count: rows.length },
+              ...owners.map(o => ({ value: o, label: o, count: rows.filter(r => r.owner === o).length }))
+            ]} />}
+            <FilterDate label="Ngày thêm" presets={DATE_CHIPS} value={range} from={from} to={to}
+              onPreset={v => { setRange(v); setFrom(''); setTo(''); }}
+              onRange={(a, b) => { setFrom(a); setTo(b); setRange(a || b ? 'custom' : ''); }} />
           </div>
 
           <div className="crm-found">
-            <span>Tìm thấy <b>{shown.length.toLocaleString('vi-VN')}</b> khách hàng{filtered && <> · <button type="button" className="crm-link" onClick={clear}>Bỏ lọc</button></>}</span>
+            <span><b>{shown.length.toLocaleString('vi-VN')}</b>{filtered ? ` / ${rows.length.toLocaleString('vi-VN')}` : ''} khách hàng{filtered && <button type="button" className="crm-clear" onClick={clear}><X size={14} aria-hidden="true" /> Xoá bộ lọc</button>}</span>
+            {!picked.length && <FilterSelect label="Sắp xếp" align="end" value={sort} defaultValue="due" onChange={setSort} options={[
+              { value: 'due', label: 'Hạn gần nhất' }, { value: 'recent', label: 'Mới thêm trước' }, { value: 'name', label: 'Tên A → Z' }
+            ]} />}
             {picked.length > 0 && (
               <span className="crm-found__sel">Đã chọn <b>{picked.length}</b>
                 <Button size="sm" onClick={() => exportCsv(rows.filter(r => picked.includes(r.id)), 'da-chon')}><Download size={14} /> Xuất Excel</Button>
