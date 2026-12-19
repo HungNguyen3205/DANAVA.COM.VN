@@ -40,6 +40,7 @@ import { AccountScreen, AuditScreen, RevisionsScreen, UsersScreen } from './admi
 import ProfileBuilder from './admin/ProfileBuilder';
 import { GroupsScreen, ProductsScreen } from './admin/ProductsScreen';
 import { CrmScreen } from './admin/CrmScreen';
+import { CrmNewCustomers } from './admin/CrmNewCustomers';
 import { PostsScreen } from './admin/PostsScreen';
 import { BlockLibraryScreen, LandingsScreen } from './admin/LandingsScreen';
 import { LiveEditor, type EditorPanel } from './admin/LiveEditor';
@@ -506,6 +507,7 @@ function AdminWorkspace({ section }: { section: string }) {
           default: return staffDirectory;
         }
       case 'crm': return <CrmScreen />;
+      case 'khach-hang-moi': return <CrmNewCustomers />;
       case 'khach-hang': return <LeadsManager />;
       case 'danh-ba': return <ContactBook />;
       case 'bieu-mau': return <FormsReport />;

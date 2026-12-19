@@ -57,30 +57,32 @@ export const CRM_STATE = {
 export type CrmState = keyof typeof CRM_STATE;
 
 /**
- * Quy trình chăm sóc khách hàng theo 3 giai đoạn:
- *  TRƯỚC (khách hàng tiềm năng, chăm sóc theo kanban) → TRONG (đã chốt, đang thực hiện) → SAU (hậu mãi, khách thân thiết).
- * Mỗi bước có việc cần làm gợi ý (CRM_CARE); bước đã làm lưu ở `care`.
+ * Bước chăm sóc khách. Khách mới đi qua các cột CRM_BOARD; khách đã dùng dịch vụ ở bước "Khách thân thiết".
+ * Mỗi bước có việc cần làm gợi ý (CRM_CARE); việc đã làm lưu ở `care`.
  */
-export const CRM_PHASE = {
-  truoc: { label: 'Trước', long: 'Khách hàng tiềm năng', hint: 'Tiếp cận, tư vấn, báo giá, chốt deal' },
-  trong: { label: 'Trong', long: 'Đang thực hiện', hint: 'Triển khai, cập nhật tiến độ, bàn giao' },
-  sau: { label: 'Sau', long: 'Hậu mãi · khách thân thiết', hint: 'Chăm sóc định kỳ, gia hạn, giới thiệu' }
-} as const;
-export type CrmPhase = keyof typeof CRM_PHASE;
-
 export const CRM_STAGE = {
-  moi: { label: 'Mới tiếp nhận', phase: 'truoc', tone: 'info' },
-  'tu-van': { label: 'Đang tư vấn', phase: 'truoc', tone: 'info' },
+  moi: { label: 'Mới', phase: 'truoc', tone: 'info' },
+  'tu-van': { label: 'Đã liên hệ', phase: 'truoc', tone: 'info' },
+  'hen-demo': { label: 'Hẹn demo', phase: 'truoc', tone: 'info' },
+  'dung-thu': { label: 'Dùng thử', phase: 'truoc', tone: 'warning' },
+  chot: { label: 'Đã chốt', phase: 'trong', tone: 'success' },
+  // Bước của quy trình cũ: giữ để đọc hồ sơ đã lưu
   'bao-gia': { label: 'Đã gửi báo giá', phase: 'truoc', tone: 'warning' },
   'dam-phan': { label: 'Đàm phán · chờ chốt', phase: 'truoc', tone: 'warning' },
   'thuc-hien': { label: 'Đang thực hiện', phase: 'trong', tone: 'navy' },
   'ban-giao': { label: 'Nghiệm thu · bàn giao', phase: 'trong', tone: 'navy' },
   'than-thiet': { label: 'Khách thân thiết', phase: 'sau', tone: 'success' },
-  'that-bai': { label: 'Chưa thành công', phase: 'truoc', tone: 'neutral' }
+  'that-bai': { label: 'Không thành', phase: 'truoc', tone: 'neutral' }
 } as const;
 export type CrmStage = keyof typeof CRM_STAGE;
-/** Thứ tự các bước trên kanban (không gồm "Chưa thành công": cột riêng, thu gọn). */
-export const CRM_FLOW: CrmStage[] = ['moi', 'tu-van', 'bao-gia', 'dam-phan', 'thuc-hien', 'ban-giao', 'than-thiet'];
+/** Cột của bảng Khách hàng mới (components/admin/CrmNewCustomers.tsx). */
+export const CRM_BOARD: CrmStage[] = ['moi', 'tu-van', 'hen-demo', 'dung-thu', 'chot', 'that-bai'];
+/** Thứ tự bước kế tiếp: chốt và bàn giao xong thì rời bảng, thành khách thân thiết. */
+export const CRM_FLOW: CrmStage[] = ['moi', 'tu-van', 'hen-demo', 'dung-thu', 'chot', 'than-thiet'];
+
+/** Mức quan tâm của khách mới */
+export const CRM_HEAT = { nong: 'Nóng', am: 'Ấm', lanh: 'Lạnh' } as const;
+export type CrmHeat = keyof typeof CRM_HEAT;
 
 /** Việc chăm sóc gợi ý cho từng bước (mã ổn định để đánh dấu đã làm). */
 export const CRM_CARE: Record<CrmStage, [string, string][]> = {
@@ -88,6 +90,9 @@ export const CRM_CARE: Record<CrmStage, [string, string][]> = {
   'tu-van': [['hen-gap', 'Hẹn gặp / gọi video tư vấn'], ['de-xuat', 'Gửi đề xuất phương án'], ['mau', 'Gửi mẫu / dự án tương tự']],
   'bao-gia': [['gui-bg', 'Tải báo giá (PDF/Word) lên hồ sơ và gửi khách'], ['nhac-3d', 'Hỏi lại sau 3 ngày'], ['sua-bg', 'Cập nhật báo giá theo góp ý']],
   'dam-phan': [['dieu-khoan', 'Thống nhất phạm vi, tiến độ, thanh toán'], ['hop-dong', 'Soạn và gửi hợp đồng'], ['dat-coc', 'Nhận đặt cọc / ký hợp đồng']],
+  'hen-demo': [['xac-nhan', 'Xác nhận lịch demo với khách'], ['chuan-bi', 'Chuẩn bị nội dung theo nhu cầu'], ['sau-demo', 'Hỏi góp ý sau demo']],
+  'dung-thu': [['tai-khoan', 'Cấp tài khoản và hướng dẫn dùng thử'], ['gui-bg', 'Tải báo giá (PDF/Word) lên hồ sơ và gửi khách'], ['hoi-tham', 'Hỏi thăm sau 3 ngày dùng thử']],
+  chot: [['hop-dong', 'Ký hợp đồng / nhận đặt cọc'], ['dich-vu', 'Thêm dịch vụ và thời hạn vào hồ sơ'], ['huong-dan', 'Bàn giao, hướng dẫn sử dụng']],
   'thuc-hien': [['kick-off', 'Họp khởi động, thống nhất đầu mối'], ['tien-do', 'Báo tiến độ hằng tuần'], ['nghiem-thu-gd', 'Duyệt từng giai đoạn với khách']],
   'ban-giao': [['nghiem-thu', 'Nghiệm thu, ký biên bản'], ['huong-dan', 'Hướng dẫn sử dụng, bàn giao tài khoản'], ['thu-du', 'Thu đủ thanh toán']],
   'than-thiet': [['cs-7', 'Hỏi thăm sau 7 ngày'], ['cs-30', 'Chăm sóc sau 30 ngày, hỗ trợ phát sinh'], ['nhan-xet', 'Xin nhận xét / cho phép đăng dự án'], ['gioi-thieu', 'Mời giới thiệu khách mới'], ['gia-han', 'Nhắc gia hạn trước hạn 30 ngày']],
@@ -96,6 +101,13 @@ export const CRM_CARE: Record<CrmStage, [string, string][]> = {
 
 /** Bước hiện tại: hồ sơ cũ chưa có bước → có dịch vụ là khách thân thiết, chưa có là khách mới. */
 export const stageOf = (c: Pick<CrmInput, 'stage' | 'items'>): CrmStage => c.stage || (c.items.length ? 'than-thiet' : 'moi');
+
+/** Cột trên bảng Khách hàng mới; null = khách đang dùng dịch vụ, không còn trên bảng. Bước báo giá / đàm phán cũ nằm ở "Đã liên hệ". */
+export function boardOf(c: Pick<CrmInput, 'stage' | 'items'>): CrmStage | null {
+  const s = stageOf(c);
+  if (s === 'bao-gia' || s === 'dam-phan') return 'tu-van';
+  return CRM_BOARD.includes(s) ? s : null;
+}
 
 /** Gợi ý tên sản phẩm khi nhập (vẫn gõ tên khác được). */
 export const CRM_PRODUCT_HINTS = ['DANAVA Studio', 'DANAVA GO', 'Website', 'Landing page', 'Tên miền', 'Hosting', 'Email doanh nghiệp', 'Marketing & Truyền thông', 'Quảng cáo', 'Tổ chức sự kiện', 'Bảo trì website'];
@@ -196,6 +208,11 @@ export type CrmInput = {
   stageAt: number;
   /** Việc chăm sóc đã làm: "<bước>:<mã việc>" */
   care: string[];
+  /** Khách hàng mới: mức quan tâm, dịch vụ quan tâm, giá trị dự kiến (VNĐ), ngày liên hệ lại (YYYY-MM-DD) */
+  heat: CrmHeat | '';
+  interest: string;
+  expected: number;
+  followUp: string;
 };
 
 export type CrmCustomer = CrmInput & { id: string; createdAt: number; updatedAt: number; updatedBy: string };
@@ -207,7 +224,7 @@ const REMINDED = /^\d{4}-\d{2}-\d{2}\|\d{1,3}$/;
 const LIMITS = { name: 160, contact: 120, phone: 40, email: 160, address: 300, taxCode: 20, owner: 80, source: 80, note: 2000 } as const;
 
 export const newSubId = (prefix: 'it' | 'hd' | 'nt' | 'hn') => `${prefix}_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36).slice(-4)}`;
-export const emptyCustomer = (): CrmInput => ({ kind: 'company', name: '', contact: '', phone: '', email: '', address: '', taxCode: '', owner: '', source: '', note: '', noRemind: false, mailbox: '', items: [], contracts: [], docs: [], notes: [], invoices: [], stage: 'moi', stageAt: 0, care: [] });
+export const emptyCustomer = (): CrmInput => ({ kind: 'company', name: '', contact: '', phone: '', email: '', address: '', taxCode: '', owner: '', source: '', note: '', noRemind: false, mailbox: '', items: [], contracts: [], docs: [], notes: [], invoices: [], stage: 'moi', stageAt: 0, care: [], heat: '', interest: '', expected: 0, followUp: '' });
 export const emptyItem = (): CrmItem => ({ id: newSubId('it'), name: '', plan: '', link: '', contractId: '', price: 0, cycle: 'year', start: today(), end: '', stopped: false, owed: 0, note: '', reminded: '' });
 export const emptyContract = (): CrmContract => ({ id: newSubId('hd'), number: '', title: '', status: 'signed', signed: today(), start: today(), end: '', value: 0, paid: 0, link: '', files: [], note: '' });
 
@@ -361,7 +378,8 @@ export function cleanCustomer(v: unknown): CrmInput | string {
     name: s('name'), contact: s('contact'), phone: s('phone'), email: s('email').toLowerCase(), address: s('address'), taxCode: s('taxCode'),
     owner: s('owner'), source: s('source'), note: s('note'), noRemind: o.noRemind === true, mailbox: typeof o.mailbox === 'string' && /^mb_[a-z0-9]{8,24}$/.test(o.mailbox) ? o.mailbox : '', items: [], contracts: [], docs: [], notes: [], invoices: [],
     stage: typeof o.stage === 'string' && o.stage in CRM_STAGE ? (o.stage as CrmStage) : '', stageAt: money(o.stageAt),
-    care: Array.isArray(o.care) ? [...new Set(o.care.filter((k): k is string => typeof k === 'string' && /^[a-z-]{2,20}:[a-z0-9-]{2,20}$/.test(k)))].slice(0, 80) : []
+    care: Array.isArray(o.care) ? [...new Set(o.care.filter((k): k is string => typeof k === 'string' && /^[a-z-]{2,20}:[a-z0-9-]{2,20}$/.test(k)))].slice(0, 80) : [],
+    heat: typeof o.heat === 'string' && Object.hasOwn(CRM_HEAT, o.heat) ? (o.heat as CrmHeat) : '', interest: text(o.interest, 120), expected: money(o.expected), followUp: day(o.followUp)
   };
   if (!out.name) return 'Nhập tên khách hàng.';
   if (out.phone && !/^[+()\d\s.-]{8,20}$/.test(out.phone)) return 'Số điện thoại chưa đúng.';

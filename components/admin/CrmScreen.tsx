@@ -9,7 +9,7 @@
 import { Activity, AlertTriangle, ArrowLeft, Building2, Hash, IdCard, NotebookPen, BellRing, CalendarDays, FolderOpen, Inbox, Link2, Search, SlidersHorizontal, Sparkles, Star, UserPlus, Users, XCircle, CalendarPlus, Download, ExternalLink, FileSignature, Receipt, Mail, MapPin, Package, Pencil, Phone, Plus, RotateCcw, Send, Trash2, Upload, UserRound, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
-  CRM_CONTRACT_STATUS, CRM_CYCLE, CRM_ITEM_STATE, CRM_KIND, CRM_LIMITS, CRM_PRODUCT_HINTS, CRM_SOON_DAYS, CRM_STATE, REMIND_DAYS, addMonths, currentStage, daysTo, dueReminders, dueText, remindedText, emptyCustomer, emptyItem, formatVnd, itemState, newSubId, renewEnd, summarize, billing, today, CRM_PHASE, CRM_STAGE, stageOf,
+  CRM_CONTRACT_STATUS, CRM_CYCLE, CRM_ITEM_STATE, CRM_KIND, CRM_LIMITS, CRM_PRODUCT_HINTS, CRM_SOON_DAYS, CRM_STATE, REMIND_DAYS, addMonths, currentStage, daysTo, dueReminders, dueText, remindedText, emptyCustomer, emptyItem, formatVnd, itemState, newSubId, renewEnd, summarize, billing, today, CRM_STAGE, stageOf,
   type CrmContract, type CrmContractStatus, type CrmCustomer, type CrmCycle, type CrmFile, type CrmInput, type CrmItem, type CrmKind, type CrmState
 } from '@/lib/crm';
 import { LADI_FILE_ACCEPT, LADI_FILE_MAX, LADI_FILES_PER_DOC, normalizeUrl } from '@/lib/ladi-sites';
@@ -17,7 +17,7 @@ import { DEFAULT_BRAND, composeReminder } from '@/lib/crm-remind';
 import { GMAIL_HOST, brandOf, type Mailbox, type MailboxInput } from '@/lib/crm-mailbox';
 import { csrfToken, timeAgo } from '../adminData';
 import { ContractsBoard, InvoicesBoard } from './CrmBilling';
-import { CareCard, PipelineBoard } from './CrmPipeline';
+import { CareCard } from './CrmPipeline';
 import { ActionMenu, Button, Card, Modal, StatusBadge, ask } from './kit';
 import { Empty, ErrorBox, Loading, matches, useAdminUser, useCan, usePaged, useQueryParam } from './ui';
 
@@ -122,8 +122,6 @@ function CrmList({ items, error, reload, onOpen, onChanged }: { items: CrmCustom
   const [importing, setImporting] = useState(false);
   const [remind, setRemind] = useState(false);
   const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null);
-  const [viewParam, setViewParam] = useQueryParam('xem');
-  const view: 'list' | 'flow' = viewParam === 'quy-trinh' ? 'flow' : 'list';
   const due = useMemo(() => dueReminders(items || []), [items]);
 
   const rows: Row[] = useMemo(() => (items || []).map(c => ({ ...c, sum: summarize(c), code: codeOf(c.id), added: today(c.createdAt) })), [items]);
@@ -183,22 +181,16 @@ function CrmList({ items, error, reload, onOpen, onChanged }: { items: CrmCustom
   return (
     <div className="crm">
       <div className="crm-bar">
-        <div className="crm-view" role="tablist" aria-label="Kiểu xem">
-          <button type="button" role="tab" aria-selected={view === 'list'} className={view === 'list' ? 'is-on' : ''} onClick={() => setViewParam('')}><Users size={15} aria-hidden="true" /> Danh sách</button>
-          <button type="button" role="tab" aria-selected={view === 'flow'} className={view === 'flow' ? 'is-on' : ''} onClick={() => setViewParam('quy-trinh')}><Activity size={15} aria-hidden="true" /> Quy trình chăm sóc</button>
-        </div>
         <div className="crm-bar__actions">
           <Button onClick={() => exportCsv(shown, 'danh-sach')} disabled={!shown.length}><Download size={16} /> Xuất Excel</Button>
           {canWrite && <Button onClick={() => setImporting(true)}><Upload size={16} /> Nhập CSV</Button>}
           <Button onClick={() => setRemind(true)}><BellRing size={16} /> Nhắc gia hạn{due.length > 0 && <span className="crm-count">{due.length}</span>}</Button>
-          {canWrite && <Button variant="primary" onClick={() => setAdding(true)}><UserPlus size={16} /> {view === 'flow' ? 'Thêm khách tiềm năng' : 'Thêm khách hàng'}</Button>}
+          {canWrite && <Button variant="primary" onClick={() => setAdding(true)}><UserPlus size={16} /> Thêm khách hàng</Button>}
         </div>
       </div>
       {msg && <p className={`crm-flash${msg.bad ? ' is-bad' : ''}`} role="status">{msg.text}<button type="button" aria-label="Đóng thông báo" onClick={() => setMsg(null)}><X size={14} /></button></p>}
 
-      {error ? <ErrorBox retry={reload}>{error}</ErrorBox> : !items ? <Loading /> : view === 'flow' ? (
-        <PipelineBoard items={items} canWrite={canWrite} onOpen={id => onOpen(id)} onChanged={c => onChanged(c)} />
-      ) : (
+      {error ? <ErrorBox retry={reload}>{error}</ErrorBox> : !items ? <Loading /> : (
         <>
           <div className="crm-kpis2" role="group" aria-label="Lọc nhanh">
             {kpiCard('', <Users size={17} aria-hidden="true" />, 'Tổng khách hàng', count.all, 'navy')}
@@ -626,7 +618,7 @@ function CrmDetail({ id, all, startEdit = false, onBack, onChanged }: { id: stri
             <h2>{cur.phone && <span className="crm-hero__phone">{cur.phone}</span>}{cur.name}</h2>
             <div className="crm-hero__tags">
               <span className={`crm-hero__state is-${sum.state}`}>{STATE_TEXT[sum.state]}</span>
-              <span className={`crm-stage is-${CRM_STAGE[stageOf(cur)].phase}`}>{CRM_PHASE[CRM_STAGE[stageOf(cur)].phase].label} · {CRM_STAGE[stageOf(cur)].label}</span>
+              <span className={`crm-stage is-${CRM_STAGE[stageOf(cur)].phase}`}>{CRM_STAGE[stageOf(cur)].label}</span>
               <span className="crm-tag">{CRM_KIND[cur.kind].label}</span>
               {cur.owner && <span className="crm-tag"><UserRound size={12} aria-hidden="true" /> {cur.owner}</span>}
               {cur.source && <span className="crm-tag">Nguồn: {cur.source}</span>}
@@ -981,10 +973,10 @@ function NotesCard({ customer, canWrite, busy, onSave, box }: { customer: CrmCus
 }
 
 /* ================================================================ Hộp thoại */
-function Field({ label, children, wide, hint }: { label: string; children: ReactNode; wide?: boolean; hint?: string }) {
+export function Field({ label, children, wide, hint }: { label: string; children: ReactNode; wide?: boolean; hint?: string }) {
   return <label className={`ldp-field${wide ? ' ldp-field--wide' : ''}`}><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>;
 }
-function MoneyInput({ value, onChange, label }: { value: number; onChange: (n: number) => void; label?: string }) {
+export function MoneyInput({ value, onChange, label }: { value: number; onChange: (n: number) => void; label?: string }) {
   return (
     <span className="ldp-money">
       <input inputMode="numeric" aria-label={label} value={value ? value.toLocaleString('vi-VN') : ''} placeholder="0"
@@ -995,7 +987,7 @@ function MoneyInput({ value, onChange, label }: { value: number; onChange: (n: n
 }
 
 /** Khung hộp thoại có nút Lưu: hiện lỗi máy chủ ngay trong hộp thoại, giữ nguyên dữ liệu đang nhập. */
-function FormModal({ title, onClose, onSave, children, saveLabel = 'Lưu', size = 'md' }: { title: string; onClose: () => void; onSave: () => Promise<void>; children: ReactNode; saveLabel?: string; size?: 'md' | 'lg' }) {
+export function FormModal({ title, onClose, onSave, children, saveLabel = 'Lưu', size = 'md' }: { title: string; onClose: () => void; onSave: () => Promise<void>; children: ReactNode; saveLabel?: string; size?: 'md' | 'lg' }) {
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
   async function submit() {

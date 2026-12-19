@@ -7,7 +7,7 @@
  */
 import Link from 'next/link';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { CRM_PHASE, CRM_STAGE, billing, stageOf, summarize, type CrmCustomer, type CrmPhase } from '@/lib/crm';
+import { CRM_BOARD, CRM_STAGE, billing, boardOf, summarize, type CrmCustomer, type CrmStage } from '@/lib/crm';
 import { Icon } from '../AdminIcons';
 
 const vnd = (n: number) => new Intl.NumberFormat('vi-VN').format(Math.round(n)) + ' đ';
@@ -169,9 +169,9 @@ export default function OverviewBusiness({ aside }: { aside?: ReactNode }) {
   const change = prev.revenue ? Math.round(((cur.revenue - prev.revenue) / prev.revenue) * 100) : null;
   const active = list.filter(c => summarize(c).using.length > 0).length;
   const added = data.slice(-3).reduce((n, d) => n + d.added, 0);
-  const phase = (p: CrmPhase) => list.filter(c => stageOf(c) !== 'that-bai' && CRM_STAGE[stageOf(c)].phase === p);
-  const quoted = list.filter(c => stageOf(c) === 'bao-gia' || stageOf(c) === 'dam-phan').length;
-  const won = list.filter(c => CRM_STAGE[stageOf(c)].phase !== 'truoc').length, lost = list.filter(c => stageOf(c) === 'that-bai').length;
+  const inColumn = (s: CrmStage) => list.filter(c => boardOf(c) === s).length;
+  const open = CRM_BOARD.reduce((n, s) => n + (s === 'chot' || s === 'that-bai' ? 0 : inColumn(s)), 0);
+  const won = inColumn('chot'), lost = inColumn('that-bai');
   const rate = won + lost ? Math.round((won / (won + lost)) * 100) : null;
 
   return (
@@ -212,19 +212,19 @@ export default function OverviewBusiness({ aside }: { aside?: ReactNode }) {
       <div className="ov-row obz">
         <section className="ov-card obz-card">
           <div className="ov-card__head">
-            <div><h2>Quy trình chăm sóc</h2><p>Trước → Trong → Sau · {quoted} khách đang chờ chốt báo giá</p></div>
-            <Link href="/admin/crm/?xem=quy-trinh" className="ov-link">Mở kanban <Icon name="arrow" size={14} /></Link>
+            <div><h2>Khách hàng mới</h2><p>{open} khách đang chăm sóc</p></div>
+            <Link href="/admin/khach-hang-moi/" className="ov-link">Mở bảng <Icon name="arrow" size={14} /></Link>
           </div>
           <div className="obz-flow">
-            {(Object.keys(CRM_PHASE) as CrmPhase[]).map((p, i) => (
-              <Link key={p} href="/admin/crm/?xem=quy-trinh" className={`obz-flow__it is-${p}`}>
-                <small>{i + 1}. {CRM_PHASE[p].label}</small><b>{phase(p).length}</b><span>{CRM_PHASE[p].long}</span>
+            {CRM_BOARD.map(s => (
+              <Link key={s} href="/admin/khach-hang-moi/" className={`obz-flow__it is-${s}`}>
+                <b>{inColumn(s)}</b><span>{CRM_STAGE[s].label}</span>
               </Link>
             ))}
           </div>
           <div className="obz-rate">
             <span className="obz-rate__bar" role="img" aria-label={`Tỉ lệ chốt ${rate ?? 0}%`}><i style={{ width: `${rate ?? 0}%` }} /></span>
-            <small>{rate === null ? 'Chưa có khách chốt hoặc chưa thành công' : <>Tỉ lệ chốt deal <b>{rate}%</b> · {won} đã chốt · {lost} chưa thành công</>}</small>
+            <small>{rate === null ? 'Chưa có khách chốt hoặc không thành' : <>Tỉ lệ chốt deal <b>{rate}%</b> · {won} đã chốt · {lost} không thành</>}</small>
           </div>
         </section>
         {aside}

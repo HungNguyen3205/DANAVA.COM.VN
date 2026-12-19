@@ -90,7 +90,7 @@ export async function upsertFromLead(lead: { name: string; phone: string; email?
       const all = await listCustomers();
       const hit = all.find(c => (phone.length >= 9 && phoneKey(c.phone) === phone) || (email && c.email === email));
       if (!hit) {
-        const draft = cleanCustomer({ ...emptyCustomer(), kind: 'person', name: lead.name, phone: lead.phone, email, source: 'Website' });
+        const draft = cleanCustomer({ ...emptyCustomer(), kind: 'person', name: lead.name, phone: lead.phone, email, source: 'Website', interest: lead.service || '' });
         // SĐT / email lạ định dạng (đã được /api/lead chấp nhận) → vẫn tạo khách, chỉ giữ tên + nhật ký
         const x = typeof draft === 'string' ? { ...emptyCustomer(), kind: 'person' as const, name: lead.name.trim().slice(0, 160), phone: lead.phone.trim().slice(0, 40), source: 'Website' } : draft;
         const added = await addCustomer({ ...x, notes: [note] }, WEBSITE_AUTHOR);

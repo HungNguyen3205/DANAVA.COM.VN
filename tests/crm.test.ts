@@ -224,6 +224,7 @@ test('quy trình chăm sóc: giữ bước hợp lệ, lọc việc chăm sóc; 
   assert.equal(stageOf({ stage: '', items: [emptyItem()] }), 'than-thiet');
   assert.equal(emptyCustomer().stage, 'moi');
   for (const s of CRM_FLOW) assert.ok(CRM_STAGE[s] && CRM_CARE[s].length > 0);
+  for (const list of Object.values(CRM_CARE)) for (const [k] of list) assert.match(k, /^[a-z0-9-]{2,20}$/);
 });
 
 test('hoá đơn lập tay: cần nội dung + số tiền; đã thu không vượt số tiền; dịch vụ đã lập hoá đơn thôi tự sinh', async () => {
@@ -238,4 +239,19 @@ test('hoá đơn lập tay: cần nội dung + số tiền; đã thu không vư�
   assert.equal(b.bills.length, 1);
   assert.equal(b.total, 4_000_000);
   assert.equal(billing({ ...c, invoices: [] }).total, 10_000_000);
+});
+
+test('bảng Khách hàng mới: cột của khách và trường mới', async () => {
+  const { boardOf, CRM_BOARD, CRM_STAGE } = await import('../lib/crm.ts');
+  const at = (stage: string, items: unknown[] = []) => boardOf({ stage, items } as never);
+  for (const s of CRM_BOARD) assert.equal(at(s), s);
+  assert.equal(at('bao-gia'), 'tu-van', 'bước cũ vẫn thấy trên bảng');
+  assert.equal(at('dam-phan'), 'tu-van');
+  for (const s of ['than-thiet', 'thuc-hien', 'ban-giao']) assert.equal(at(s), null, 'khách đang dùng dịch vụ không lẫn vào khách mới');
+  assert.equal(at('', [emptyItem()]), null);
+  for (const s of Object.keys(CRM_STAGE)) assert.equal((cleanCustomer({ name: 'A', stage: s }) as CrmInput).stage, s);
+  const x = cleanCustomer({ name: 'A', heat: 'nong', interest: ' Website ', expected: 10_000_000, followUp: '2026-12-20' }) as CrmInput;
+  assert.deepEqual([x.heat, x.interest, x.expected, x.followUp], ['nong', 'Website', 10_000_000, '2026-12-20']);
+  const bad = cleanCustomer({ name: 'A', heat: 'toString', expected: -5, followUp: 'mai' }) as CrmInput;
+  assert.deepEqual([bad.heat, bad.interest, bad.expected, bad.followUp], ['', '', 0, '']);
 });

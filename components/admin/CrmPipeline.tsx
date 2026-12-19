@@ -1,159 +1,40 @@
 'use client';
 /**
- * Quy trình chăm sóc khách hàng (Hồ sơ khách hàng → chế độ xem "Quy trình"):
- *  TRƯỚC (khách hàng tiềm năng, kanban) → TRONG (đang thực hiện) → SAU (hậu mãi, khách thân thiết).
- *  - PipelineBoard: kanban kéo thả giữa các bước (hoặc bấm "→" để sang bước kế); mở thẻ = mở hồ sơ khách.
- *  - CareCard: trong hồ sơ khách — thanh 3 giai đoạn, chọn bước, việc chăm sóc gợi ý (đánh dấu đã làm), nút tải báo giá.
- * Lưu bằng PUT /api/admin/crm/ như các thao tác khác của hồ sơ khách (lib/crm.ts: stage, stageAt, care).
+ * Chăm sóc khách trong hồ sơ: chọn bước (khách còn trên bảng Khách hàng mới) và việc gợi ý của bước hiện tại.
+ * Kèm hàm lưu / chuyển bước dùng chung với components/admin/CrmNewCustomers.tsx.
  */
-import { ArrowRight, Check, FileText, Phone, Search, Upload, UserRound } from 'lucide-react';
-import { useMemo, useState, type DragEvent } from 'react';
-import { CRM_CARE, CRM_FLOW, CRM_PHASE, CRM_STAGE, billing, formatVnd, newSubId, stageOf, type CrmCustomer, type CrmInput, type CrmPhase, type CrmStage } from '@/lib/crm';
+import { ArrowRight, Check, Upload } from 'lucide-react';
+import { CRM_BOARD, CRM_CARE, CRM_FLOW, CRM_STAGE, boardOf, newSubId, stageOf, type CrmCustomer, type CrmInput, type CrmStage } from '@/lib/crm';
 import { csrfToken } from '../adminData';
 
-const input = (c: CrmCustomer): CrmInput => {
+export const customerInput = (c: CrmCustomer): CrmInput => {
   const { id: _i, createdAt: _c, updatedAt: _u, updatedBy: _b, ...rest } = c;
   return rest;
 };
-const QUOTE = /b[aá]o[\s_-]*gi[aá]|quotation|quote/i;
-const hasQuote = (c: CrmCustomer) => c.docs.some(f => QUOTE.test(f.name));
-const daysIn = (c: CrmCustomer) => Math.max(0, Math.floor((Date.now() - (c.stageAt || c.createdAt)) / 86400_000));
 
 /** Chuyển bước: ghi luôn một dòng nhật ký để biết ai chuyển, lúc nào (máy chủ đóng dấu người viết + thời gian). */
 export function moveTo(c: CrmCustomer, stage: CrmStage): CrmInput {
-  const base = input(c);
+  const base = customerInput(c);
   const from = stageOf(c);
   const text = `Chuyển bước: ${CRM_STAGE[from].label} → ${CRM_STAGE[stage].label}`;
   return { ...base, stage, stageAt: Date.now(), notes: [...base.notes, { id: newSubId('nt'), at: 0, by: '', text }] };
 }
 
-async function put(c: CrmCustomer, item: CrmInput): Promise<CrmCustomer> {
+export async function putCustomer(c: CrmCustomer, item: CrmInput): Promise<CrmCustomer> {
   const r = await fetch('/api/admin/crm/', { method: 'PUT', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'x-csrf-token': await csrfToken() }, body: JSON.stringify({ id: c.id, item, base: c.updatedAt }) });
   const v = await r.json().catch(() => ({}));
   if (!r.ok) throw Error(v.error || (r.status === 409 ? 'Hồ sơ vừa được người khác sửa. Tải lại trang rồi thử lại.' : 'Không lưu được.'));
   return v.item as CrmCustomer;
 }
 
-const PHASES = Object.keys(CRM_PHASE) as CrmPhase[];
-
-/* ================================================================ Kanban */
-export function PipelineBoard({ items, canWrite, onOpen, onChanged }: { items: CrmCustomer[]; canWrite: boolean; onOpen: (id: string) => void; onChanged: (c: CrmCustomer) => void }) {
-  const [q, setQ] = useState('');
-  const [drag, setDrag] = useState('');
-  const [over, setOver] = useState<CrmStage | ''>('');
-  const [busy, setBusy] = useState('');
-  const [err, setErr] = useState('');
-  const [lost, setLost] = useState(false);
-
-  const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();
-  const list = useMemo(() => items.filter(c => !q || fold(`${c.name} ${c.phone} ${c.owner} ${c.contact}`).includes(fold(q))), [items, q]);
-  const by = useMemo(() => {
-    const m = Object.fromEntries((Object.keys(CRM_STAGE) as CrmStage[]).map(s => [s, [] as CrmCustomer[]])) as Record<CrmStage, CrmCustomer[]>;
-    for (const c of list) m[stageOf(c)].push(c);
-    for (const k of Object.keys(m) as CrmStage[]) m[k].sort((a, b) => (b.stageAt || b.createdAt) - (a.stageAt || a.createdAt));
-    return m;
-  }, [list]);
-  const phaseCount = (p: CrmPhase) => items.filter(c => CRM_STAGE[stageOf(c)].phase === p && stageOf(c) !== 'that-bai').length;
-  const won = items.filter(c => CRM_STAGE[stageOf(c)].phase !== 'truoc').length;
-  const lostN = items.filter(c => stageOf(c) === 'that-bai').length;
-  const rate = won + lostN ? Math.round((won / (won + lostN)) * 100) : null;
-
-  async function move(c: CrmCustomer, stage: CrmStage) {
-    if (!canWrite || stageOf(c) === stage || busy) return;
-    setBusy(c.id); setErr('');
-    try { onChanged(await put(c, moveTo(c, stage))); }
-    catch (e) { setErr(`${c.name}: ${(e as Error).message}`); }
-    finally { setBusy(''); }
-  }
-  const drop = (stage: CrmStage) => (e: DragEvent) => {
-    e.preventDefault(); setOver('');
-    const c = items.find(x => x.id === (e.dataTransfer.getData('text/plain') || drag));
-    setDrag('');
-    if (c) move(c, stage);
-  };
-
-  const initials = (name: string) => {
-    const w = name.trim().split(/[\s.]+/).filter(Boolean);
-    return ((w.length > 1 ? w[w.length - 2].charAt(0) : '') + (w.pop() || '?').charAt(0)).toUpperCase();
-  };
-  const stages = [...CRM_FLOW, 'that-bai' as CrmStage];
-
-  const column = (s: CrmStage) => {
-    const phase = s === 'that-bai' ? 'lost' : CRM_STAGE[s].phase;
-    const sum = by[s].reduce((t, c) => t + billing(c).total, 0);
-    return (
-      <section key={s} className={`pl-col is-${phase}${over === s ? ' is-over' : ''}`} aria-label={CRM_STAGE[s].label}
-        onDragOver={e => { if (canWrite) { e.preventDefault(); setOver(s); } }} onDragLeave={() => setOver(o => (o === s ? '' : o))} onDrop={drop(s)}>
-        <header className="pl-col__head">
-          <span className="pl-col__name">{CRM_STAGE[s].label}</span><em>{by[s].length}</em>
-          {sum > 0 && <strong>{formatVnd(sum)}</strong>}
-        </header>
-        <div className="pl-col__body">
-          {by[s].map(c => {
-            const total = billing(c).total;
-            return (
-              <article key={c.id} className={`pl-card${busy === c.id ? ' is-busy' : ''}${drag === c.id ? ' is-drag' : ''}`} draggable={canWrite}
-                onDragStart={e => { e.dataTransfer.setData('text/plain', c.id); e.dataTransfer.effectAllowed = 'move'; setDrag(c.id); }} onDragEnd={() => { setDrag(''); setOver(''); }}>
-                <button type="button" className="pl-card__open" onClick={() => onOpen(c.id)} title="Mở hồ sơ khách">
-                  <span className="pl-card__ava" aria-hidden="true">{initials(c.name)}</span>
-                  <span className="pl-card__who"><b>{c.name}</b>{c.contact && <small>{c.contact}</small>}</span>
-                </button>
-                {(total > 0 || hasQuote(c)) && (
-                  <div className="pl-card__tags">
-                    {total > 0 && <span className="is-money">{formatVnd(total)}</span>}
-                    {hasQuote(c) && <span className="is-quote"><FileText size={11} aria-hidden="true" /> Báo giá</span>}
-                  </div>
-                )}
-                {c.phone && <a className="pl-card__phone" href={`tel:${c.phone.replace(/[^\d+]/g, '')}`}><Phone size={13} aria-hidden="true" />{c.phone}</a>}
-                {c.note && <p className="pl-card__note">{c.note}</p>}
-                <div className="pl-card__foot">
-                  {c.owner ? <span className="pl-card__owner"><UserRound size={12} aria-hidden="true" />{c.owner}</span> : <span />}
-                  <small>{daysIn(c) ? `${daysIn(c)} ngày` : 'hôm nay'}</small>
-                </div>
-                {canWrite && (
-                  <select className="pl-card__stage" value={s} disabled={!!busy} aria-label={`Bước của ${c.name}`} onChange={e => move(c, e.target.value as CrmStage)}>
-                    {stages.map(x => <option key={x} value={x}>{CRM_STAGE[x].label}</option>)}
-                  </select>
-                )}
-              </article>
-            );
-          })}
-          {!by[s].length && <p className="pl-col__empty">{canWrite ? 'Kéo khách vào đây' : 'Trống'}</p>}
-        </div>
-      </section>
-    );
-  };
-
-  return (
-    <div className="pl">
-      <div className="pl-tools">
-        <label className="pl-search"><Search size={16} aria-hidden="true" /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Tìm tên, SĐT, người phụ trách…" aria-label="Tìm khách trong quy trình" /></label>
-        <p className="pl-stat">
-          {PHASES.map(p => <span key={p} className={`is-${p}`}><i aria-hidden="true" />{CRM_PHASE[p].long} <b>{phaseCount(p)}</b></span>)}
-          <span className="is-rate">Tỉ lệ chốt <b>{rate === null ? '—' : `${rate}%`}</b></span>
-        </p>
-      </div>
-      {err && <p className="crm-form-err" role="alert">{err}</p>}
-      <div className="pl-board">
-        {CRM_FLOW.map(column)}
-        {lost || by['that-bai'].length ? column('that-bai') : (
-          <button type="button" className="pl-lost" onClick={() => setLost(true)} onDragOver={e => { if (canWrite) e.preventDefault(); }} onDrop={drop('that-bai')}>
-            Chưa thành công<small>Thả vào đây nếu khách không chốt</small>
-          </button>
-        )}
-      </div>
-    </div>
-  );
-}
-
 /* ================================================================ Trong hồ sơ khách: bước + việc chăm sóc */
 export function CareCard({ customer: c, canWrite, busy, onSave, onUpload }: { customer: CrmCustomer; canWrite: boolean; busy: boolean; onSave: (next: CrmInput, done: string) => Promise<true | string>; onUpload: () => void }) {
   const stage = stageOf(c);
-  const phase = CRM_STAGE[stage].phase;
+  const column = boardOf(c);
   const care = CRM_CARE[stage];
   const done = care.filter(([k]) => c.care.includes(`${stage}:${k}`)).length;
   const toggle = (k: string) => {
-    const key = `${stage}:${k}`, base = input(c);
+    const key = `${stage}:${k}`, base = customerInput(c);
     const on = !c.care.includes(key);
     return onSave({ ...base, care: on ? [...base.care, key] : base.care.filter(x => x !== key) }, on ? 'Đã đánh dấu việc chăm sóc.' : 'Đã bỏ đánh dấu.');
   };
@@ -161,18 +42,10 @@ export function CareCard({ customer: c, canWrite, busy, onSave, onUpload }: { cu
   const idx = CRM_FLOW.indexOf(stage);
   const nx = idx >= 0 && idx < CRM_FLOW.length - 1 ? CRM_FLOW[idx + 1] : null;
   return (
-    <section className="pl-care-card" aria-label="Quy trình chăm sóc">
-      <ol className="pl-phases">
-        {PHASES.map(p => {
-          const i = PHASES.indexOf(p), cur = PHASES.indexOf(phase);
-          return <li key={p} className={`is-${p}${p === phase && stage !== 'that-bai' ? ' is-on' : ''}${i < cur && stage !== 'that-bai' ? ' is-done' : ''}`}><span>{i < cur && stage !== 'that-bai' ? <Check size={14} /> : i + 1}</span><b>{CRM_PHASE[p].label}</b><small>{CRM_PHASE[p].long}</small></li>;
-        })}
-      </ol>
-      <div className="pl-steps" role="group" aria-label="Bước hiện tại">
-        {[...CRM_FLOW, 'that-bai' as CrmStage].map(s => (
-          <button key={s} type="button" className={`${s === stage ? 'is-on' : ''} is-${CRM_STAGE[s].phase}${s === 'that-bai' ? ' is-lost' : ''}`} aria-pressed={s === stage} disabled={!canWrite || busy} onClick={() => go(s)}>{CRM_STAGE[s].label}</button>
-        ))}
-      </div>
+    <section className="pl-care-card" aria-label="Chăm sóc khách">
+      {column && <div className="pl-steps" role="group" aria-label="Bước hiện tại">
+        {CRM_BOARD.map(s => <button key={s} type="button" className={`is-${s}${s === column ? ' is-on' : ''}`} aria-pressed={s === column} disabled={!canWrite || busy} onClick={() => { if (s !== column) go(s); }}>{CRM_STAGE[s].label}</button>)}
+      </div>}
       <div className="pl-todo">
         <div className="pl-todo__head">
           <b>Việc cần làm · {CRM_STAGE[stage].label}</b>
