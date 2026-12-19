@@ -7,9 +7,10 @@
  * Dùng chung bảng crm_customers và API /api/admin/crm/ với Hồ sơ khách hàng. Cột của khách: lib/crm.ts → boardOf().
  */
 import Link from 'next/link';
-import { CalendarClock, Flame, Globe, Hand, Package, Phone, Plus, Search, Snowflake, Sun, Trash2, UserPlus, UserRound } from 'lucide-react';
+import { CalendarClock, Check, ChevronDown, Ellipsis, Flame, Globe, Hand, Package, Pencil, Phone, Plus, Search, Snowflake, Sun, Trash2, UserPlus, UserRound } from 'lucide-react';
+import { DropdownMenu } from 'radix-ui';
 import { useCallback, useEffect, useMemo, useState, type DragEvent } from 'react';
-import { CRM_BOARD, CRM_HEAT, CRM_PRODUCT_HINTS, CRM_STAGE, WEBSITE_AUTHOR, boardOf, emptyCustomer, formatVnd, today, type CrmCustomer, type CrmHeat, type CrmInput, type CrmStage } from '@/lib/crm';
+import { CRM_BOARD, CRM_HEAT, CRM_PRODUCT_HINTS, CRM_STAGE, WEBSITE_AUTHOR, boardOf, daysTo, emptyCustomer, formatVnd, today, type CrmCustomer, type CrmHeat, type CrmInput, type CrmStage } from '@/lib/crm';
 import { csrfToken } from '../adminData';
 import { customerInput, moveTo, putCustomer } from './CrmPipeline';
 import { Field, FormModal, MoneyInput } from './CrmScreen';
@@ -37,6 +38,13 @@ const initials = (name: string) => {
 /** Mỗi khách một màu ảnh đại diện cố định theo tên */
 const hue = (s: string) => [...s].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) % 6000, 7) % 6;
 const vnDate = (d: string) => d.split('-').reverse().join('/');
+/** Ngày liên hệ lại viết gọn cho thẻ: "Hôm nay", "Ngày mai", "Trễ 2 ngày" hoặc ngày/tháng */
+function followText(d: string) {
+  const n = daysTo(d);
+  if (n === null) return vnDate(d);
+  if (n < 0) return `Trễ ${-n} ngày`;
+  return n === 0 ? 'Hôm nay' : n === 1 ? 'Ngày mai' : d.slice(0, 4) === today().slice(0, 4) ? vnDate(d).slice(0, 5) : vnDate(d);
+}
 /** Ghi chú của nhân viên; chưa có thì lấy lời nhắn gần nhất khách gửi từ website */
 const summary = (c: CrmCustomer) => c.note || [...c.notes].filter(n => n.by === WEBSITE_AUTHOR).sort((a, b) => b.at - a.at)[0]?.text.split('\n').slice(1).join(' ').trim() || '';
 
@@ -101,34 +109,57 @@ export function CrmNewCustomers() {
 
   const card = (c: CrmCustomer, s: CrmStage) => {
     const H = c.heat ? HEAT_ICON[c.heat] : null;
-    const late = !!c.followUp && s !== 'chot' && s !== 'that-bai' && c.followUp < today();
+    const open = s !== 'chot' && s !== 'that-bai';
+    const due = !!c.followUp && open ? (c.followUp < today() ? 'is-late' : c.followUp === today() ? 'is-today' : '') : '';
     const text = summary(c);
     return (
       <article key={c.id} className={`nk-card${busy === c.id ? ' is-busy' : ''}${drag === c.id ? ' is-drag' : ''}`} draggable={canWrite}
         onDragStart={e => { e.dataTransfer.setData('text/plain', c.id); e.dataTransfer.effectAllowed = 'move'; setDrag(c.id); }} onDragEnd={() => { setDrag(''); setOver(''); }}>
-        <button type="button" className="nk-card__open" onClick={() => setForm({ stage: s, customer: c })} title="Xem và sửa nhanh">
-          <span className={`nk-ava nk-ava--${hue(c.name)}`} aria-hidden="true">{initials(c.name)}</span>
-          <span className="nk-card__who"><b>{c.name}</b>{c.contact && <small>{c.contact}</small>}</span>
-        </button>
+        <div className="nk-card__top">
+          <button type="button" className="nk-card__open" onClick={() => setForm({ stage: s, customer: c })} title="Xem và sửa nhanh">
+            <span className={`nk-ava nk-ava--${hue(c.name)}`} aria-hidden="true">{initials(c.name)}</span>
+            <span className="nk-card__who"><b title={c.name}>{c.name}</b>{c.contact && <small>{c.contact}</small>}</span>
+          </button>
+          {canWrite && <DropdownMenu.Root modal={false}>
+            <DropdownMenu.Trigger className="nk-more" disabled={!!busy} aria-label={`Thao tác với ${c.name}`}><Ellipsis size={17} aria-hidden="true" /></DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content className="ax-menu fm-menu nk-menu" align="end" sideOffset={4} collisionPadding={12}>
+                <DropdownMenu.Item className="fm-item" onSelect={() => setForm({ stage: s, customer: c })}><Pencil size={15} aria-hidden="true" /><span>Sửa thông tin</span></DropdownMenu.Item>
+                <DropdownMenu.Item className="fm-item is-danger" onSelect={() => remove(c)}><Trash2 size={15} aria-hidden="true" /><span>Xoá khách</span></DropdownMenu.Item>
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>}
+        </div>
         {(H || c.expected > 0 || c.interest || c.source === 'Website') && <div className="nk-tags">
           {H && <span className={`nk-heat is-${c.heat}`}><H size={12} aria-hidden="true" />{CRM_HEAT[c.heat as CrmHeat]}</span>}
           {c.expected > 0 && <span className="is-money">{formatVnd(c.expected)}</span>}
           {c.interest && <span className="is-item">{c.interest}</span>}
           {c.source === 'Website' && <span className="is-web"><Globe size={11} aria-hidden="true" />Từ website</span>}
         </div>}
-        {c.phone && <a className="nk-phone" href={`tel:${c.phone.replace(/[^\d+]/g, '')}`}><Phone size={13} aria-hidden="true" />{c.phone}</a>}
         {text && <p className="nk-note">{text}</p>}
+        {c.phone && <a className="nk-phone" href={`tel:${c.phone.replace(/[^\d+]/g, '')}`} draggable={false} title="Bấm để gọi"><i aria-hidden="true"><Phone size={13} /></i>{c.phone}</a>}
         {(c.owner || c.followUp) && <div className="nk-meta">
-          {c.owner && <span><UserRound size={12} aria-hidden="true" />{c.owner}</span>}
-          {c.followUp && <span className={late ? 'is-late' : ''}><CalendarClock size={12} aria-hidden="true" />{vnDate(c.followUp)}{late && ' (quá hạn)'}</span>}
+          {c.owner && <span className="nk-owner" title={`Phụ trách: ${c.owner}`}><UserRound size={13} aria-hidden="true" /><span>{c.owner}</span></span>}
+          {c.followUp && <span className={`nk-due ${due}`} title={`Liên hệ lại ngày ${vnDate(c.followUp)}`}><CalendarClock size={13} aria-hidden="true" />{open ? followText(c.followUp) : vnDate(c.followUp)}</span>}
         </div>}
         {canWrite && !c.owner && <button type="button" className="nk-take" disabled={!!busy} onClick={() => save(c, { ...customerInput(c), owner: user.name })}><Hand size={14} aria-hidden="true" /> Nhận chăm sóc</button>}
-        {canWrite && <div className="nk-act">
-          <select className="nk-stage" value={s} disabled={!!busy} aria-label={`Bước của ${c.name}`} onChange={e => move(c, e.target.value as CrmStage)}>
-            {CRM_BOARD.map(x => <option key={x} value={x}>{CRM_STAGE[x].label}</option>)}
-          </select>
-          <button type="button" className="nk-del" disabled={!!busy} aria-label={`Xoá ${c.name}`} title="Xoá khách" onClick={() => remove(c)}><Trash2 size={14} /></button>
-        </div>}
+        {canWrite && <DropdownMenu.Root modal={false}>
+          <DropdownMenu.Trigger className="nk-stage" disabled={!!busy} aria-label={`Bước của ${c.name}: ${CRM_STAGE[s].label}. Bấm để chuyển bước`}>
+            <i aria-hidden="true" /><span>{CRM_STAGE[s].label}</span><ChevronDown size={15} aria-hidden="true" />
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Portal>
+            <DropdownMenu.Content className="ax-menu fm-menu nk-menu" align="start" sideOffset={6} collisionPadding={12}>
+              <DropdownMenu.RadioGroup value={s} onValueChange={v => move(c, v as CrmStage)} aria-label="Chuyển bước">
+                {CRM_BOARD.map(x => (
+                  <DropdownMenu.RadioItem key={x} value={x} textValue={CRM_STAGE[x].label} className="fm-item">
+                    <i className={`nk-dot is-${x}`} aria-hidden="true" /><span>{CRM_STAGE[x].label}</span>
+                    <DropdownMenu.ItemIndicator className="fm-item__check"><Check size={16} aria-hidden="true" /></DropdownMenu.ItemIndicator>
+                  </DropdownMenu.RadioItem>
+                ))}
+              </DropdownMenu.RadioGroup>
+            </DropdownMenu.Content>
+          </DropdownMenu.Portal>
+        </DropdownMenu.Root>}
       </article>
     );
   };

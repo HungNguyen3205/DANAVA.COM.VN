@@ -39,39 +39,60 @@
 .ax-scope .nk-col__body { display: grid; gap: 10px; min-width: 0; }
 .ax-scope .nk-empty { margin: 0; padding: 24px 8px; border: 1.5px dashed color-mix(in srgb, var(--cl) 50%, transparent); border-radius: 12px; color: var(--c); font-size: 12.5px; text-align: center; }
 
-.ax-scope .nk-card { display: grid; gap: 8px; min-width: 0; padding: 12px; border: 1px solid color-mix(in srgb, var(--cl) 24%, #e7ebf3); border-radius: 14px; background: #fff; box-shadow: 0 1px 3px rgba(19, 36, 79, .06); cursor: grab; transition: box-shadow .15s, opacity .15s; }
+.ax-scope .nk-card { display: grid; gap: 10px; min-width: 0; padding: 14px; border: 1px solid color-mix(in srgb, var(--cl) 24%, #e7ebf3); border-radius: 14px; background: #fff; box-shadow: 0 1px 3px rgba(19, 36, 79, .06); cursor: grab; transition: box-shadow .15s, opacity .15s; }
 .ax-scope .nk-card:hover { box-shadow: 0 8px 20px -10px rgba(19, 36, 79, .35); }
 .ax-scope .nk-card.is-drag { opacity: .45; }
 .ax-scope .nk-card.is-busy { opacity: .6; pointer-events: none; }
-.ax-scope .nk-card__open { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ax-scope .nk-card__top { display: flex; align-items: flex-start; gap: 4px; }
+.ax-scope .nk-card__open { display: flex; flex: 1; min-height: 38px; align-items: center; gap: 10px; min-width: 0; padding: 0; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .ax-scope .nk-card__open:hover b { color: var(--c); }
-.ax-scope .nk-ava { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: #e4eeff; color: #1f5fd0; font-size: 12.5px; font-weight: 700; }
+.ax-scope .nk-ava { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 12px; background: #e4eeff; color: #1f5fd0; font-size: 12.5px; font-weight: 700; }
 .ax-scope .nk-ava--1 { background: #ffe9dc; color: #b84c0d; }
 .ax-scope .nk-ava--2 { background: #dff6ea; color: #12734b; }
 .ax-scope .nk-ava--3 { background: #eee7ff; color: #6b3fd4; }
 .ax-scope .nk-ava--4 { background: #fde5f0; color: #ad2a68; }
 .ax-scope .nk-ava--5 { background: #dcf5f8; color: #0b7285; }
 .ax-scope .nk-card__who { display: grid; min-width: 0; }
-.ax-scope .nk-card__who b { color: var(--ax-text); font-size: 14px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.ax-scope .nk-card__who b { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 3; -webkit-box-orient: vertical; color: var(--ax-text); font-size: 14.5px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
 .ax-scope .nk-card__who small { overflow: hidden; color: var(--ax-muted); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
 .ax-scope .nk-tags { display: flex; flex-wrap: wrap; gap: 5px; }
 .ax-scope .nk-tags span { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 2px 9px; border-radius: 999px; background: var(--cb); color: var(--c); font-size: 12px; font-weight: 700; overflow-wrap: anywhere; }
 .ax-scope .nk-tags .is-money { background: #fff1e7; color: #b84c0d; }
 .ax-scope .nk-tags .is-item { background: #eef1f7; color: #3c4a6b; font-weight: 600; }
 .ax-scope .nk-tags .is-web { background: #e6f7f1; color: #0f6f50; font-weight: 600; }
-.ax-scope .nk-phone { display: inline-flex; align-items: center; gap: 6px; width: fit-content; color: #2b55c8; font-size: 13px; font-weight: 600; text-decoration: none; }
-.ax-scope .nk-phone:hover { text-decoration: underline; }
+.ax-scope .nk-phone { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 5px; border-radius: 10px; background: #f4f7fd; color: #234bb5; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; text-decoration: none; transition: background .15s; }
+.ax-scope .nk-phone i { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 8px; background: #fff; box-shadow: 0 1px 2px rgba(19, 36, 79, .12); }
+.ax-scope .nk-phone:hover { background: #e4ecfd; }
+.ax-scope .nk-phone:focus-visible { outline: none; box-shadow: var(--ax-focus); }
 .ax-scope .nk-note { display: -webkit-box; overflow: hidden; margin: 0; color: var(--ax-text-2); font-size: 12.5px; line-height: 1.5; overflow-wrap: anywhere; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.ax-scope .nk-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; padding-top: 8px; border-top: 1px solid #eef1f6; color: var(--ax-text-2); font-size: 12.5px; }
-.ax-scope .nk-meta span { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
-.ax-scope .nk-meta .is-late { color: #c22f3f; font-weight: 600; }
+.ax-scope .nk-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; color: var(--ax-text-2); font-size: 12.5px; }
+.ax-scope .nk-owner { display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; }
+.ax-scope .nk-owner > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ax-scope .nk-meta svg { flex: none; }
+.ax-scope .nk-due { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; background: #eef1f7; color: #3c4a6b; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.ax-scope .nk-due.is-today { background: #fff0d9; color: #8f4e00; }
+.ax-scope .nk-due.is-late { background: #fde8eb; color: #b02a3a; }
 .ax-scope .nk-take { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 34px; border: 0; border-radius: 10px; background: #2b55c8; color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .ax-scope .nk-take:hover { background: #2347ab; }
-.ax-scope .nk-act { display: flex; gap: 6px; }
-/* Quy tắc chung `.ax .ax-content :is(input…, select)` có độ ưu tiên cao (0,6,1) → nhắc lại class để thắng */
-.ax .ax-content .nk .nk-card select.nk-stage.nk-stage.nk-stage { flex: 1; width: 0; min-width: 0; height: 34px; min-height: 34px; margin: 0; padding: 0 8px; border: 1px solid var(--ax-border); border-radius: 10px; background-color: #fff; color: var(--ax-text); font: inherit; font-size: 13px; cursor: pointer; }
-.ax-scope .nk-del { display: grid; place-items: center; flex: none; width: 34px; height: 34px; padding: 0; border: 1px solid var(--ax-border); border-radius: 10px; background: #fff; color: var(--ax-muted); cursor: pointer; }
-.ax-scope .nk-del:hover { border-color: #f1b8c0; background: #fde8eb; color: #b03a4a; }
+.ax-scope .nk-stage { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 0 10px 0 12px; border: 1px solid transparent; border-radius: 10px; background: var(--cb); color: var(--c); font: inherit; font-size: 13px; font-weight: 700; text-align: left; cursor: pointer; transition: border-color .15s; }
+.ax-scope .nk-stage > i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--cl); }
+.ax-scope .nk-stage > span { flex: 1; min-width: 0; }
+.ax-scope .nk-stage > svg { flex: none; transition: transform .15s; }
+.ax-scope .nk-stage:hover, .ax-scope .nk-stage[data-state=open] { border-color: var(--cl); }
+.ax-scope .nk-stage[data-state=open] > svg { transform: rotate(180deg); }
+.ax-scope .nk-more { display: grid; place-items: center; flex: none; width: 30px; height: 30px; margin: -4px -6px 0 0; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--ax-muted); cursor: pointer; }
+.ax-scope .nk-more:hover, .ax-scope .nk-more[data-state=open] { background: #eef1f7; color: var(--ax-text); }
+/* Menu nằm trong portal, ngoài .ax-scope */
+.nk-menu { min-width: max(190px, var(--radix-dropdown-menu-trigger-width, 0px)); }
+.nk-menu .fm-item > svg { flex: none; color: #667089; }
+.nk-menu .fm-item.is-danger, .nk-menu .fm-item.is-danger > svg { color: #b03a4a; }
+.nk-menu .fm-item.is-danger[data-highlighted] { background: #fde8eb; }
+.fm-item > i.nk-dot.is-moi { background: #f5b301; }
+.fm-item > i.nk-dot.is-tu-van { background: #3b82f6; }
+.fm-item > i.nk-dot.is-hen-demo { background: #8b5cf6; }
+.fm-item > i.nk-dot.is-dung-thu { background: #15aabf; }
+.fm-item > i.nk-dot.is-chot { background: #22b573; }
+.fm-item > i.nk-dot.is-that-bai { background: #e5677a; }
 @media (max-width: 720px) {
   .ax-scope .nk-board { grid-template-columns: repeat(6, 82vw); scroll-snap-type: x mandatory; }
   .ax-scope .nk-col { scroll-snap-align: start; }
