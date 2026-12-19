@@ -1,8 +1,11 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { requirePermission, actorOf } from '@/lib/auth';
 import { logAction } from '@/lib/database';
 import { cleanArticle, KB_LIMITS } from '@/lib/anna-kb';
-import { getArticle, saveDraft } from '@/lib/anna-kb-db';
+import { approveArticle, getArticle, saveDraft } from '@/lib/anna-kb-db';
+import { enrichArticle } from '@/lib/anna-enrich';
+import { warmVectors } from '@/lib/anna-retrieve';
+import { can } from '@/lib/permissions';
 import { faqId } from '@/lib/anna-gaps';
 import { GAP_KEY, deleteGap, getGap, listGaps, openGapCount, setGapStatus } from '@/lib/anna-gaps-db';
 
@@ -10,7 +13,7 @@ import { GAP_KEY, deleteGap, getGap, listGaps, openGapCount, setGapStatus } from
  * Vòng học ANNA (Quản trị → Trợ lý ANNA → Kho tri thức → tab Câu hỏi chưa có bài).
  * GET                                        → { gaps }
  * GET ?count=1                               → { open } số câu đang chờ (số trên menu)
- * POST { key, action: 'write', article }     → tạo bài NHÁP mới trả lời câu hỏi (ANNA dùng sau khi được duyệt)
+ * POST { key, action: 'write', article, publish? } → tạo bài mới trả lời câu hỏi; publish = duyệt luôn (cần quyền xuất bản)
  * POST { key, action: 'attach', articleId }  → thêm câu hỏi vào "câu hỏi thường gặp" của bài có sẵn (bài cần duyệt lại)
  * PATCH { key, status: open|ignored }        → mở lại / bỏ qua
  * DELETE ?key=                               → xóa (quyền xuất bản)
@@ -31,24 +34,30 @@ export async function POST(req: Request) {
   if (Number(req.headers.get('content-length') || 0) > 60_000) return new Response(null, { status: 413 });
   const user = await requirePermission(req, 'content.draft', true);
   if (user instanceof Response) return user;
-  let v: { key?: unknown; action?: unknown; article?: unknown; articleId?: unknown };
+  let v: { key?: unknown; action?: unknown; article?: unknown; articleId?: unknown; publish?: unknown };
   try { v = await req.json(); } catch { return bad('Không đọc được dữ liệu gửi lên.'); }
   const gap = typeof v.key === 'string' && GAP_KEY.test(v.key) ? await getGap(v.key) : null;
   if (!gap) return bad('Không tìm thấy câu hỏi (có thể đã quá 90 ngày và tự xóa).', 404);
   const actor = actorOf(user);
 
   if (v.action === 'write') {
+    const publish = v.publish === true && can(user.role, 'content.publish');
     const input = (v.article && typeof v.article === 'object' ? v.article : {}) as Record<string, unknown>;
     const a = cleanArticle({
       ...input, id: faqId(), language: 'vi', questions: [gap.question, ...(Array.isArray(input.questions) ? input.questions : [])],
       sourceRef: typeof input.sourceRef === 'string' && input.sourceRef.trim() ? input.sourceRef : 'Câu hỏi của khách trên website'
     });
     if (typeof a === 'string') return bad(a);
-    const r = await saveDraft(a, actor.name);
+    const r = await saveDraft((await enrichArticle(a)) || a, actor.name);
     if (typeof r === 'string') return bad(r === 'full' ? 'Kho đã đủ số bài tối đa.' : 'Không lưu được bài, thử lại.', 409);
     await setGapStatus(gap.key, 'done', actor.name, a.id);
     await logAction(actor, 'anna-viet-bai-tu-cau-hoi', a.id, gap.question.slice(0, 120));
-    return NextResponse.json({ articleId: a.id }, { headers: noStore });
+    if (publish) {
+      const done = await approveArticle(a.id, actor.name);
+      await logAction(actor, 'anna-duyet-bai', a.id, `phiên bản ${done?.live?.version}`);
+      after(warmVectors);
+    }
+    return NextResponse.json({ articleId: a.id, published: publish }, { headers: noStore });
   }
 
   if (v.action === 'attach') {

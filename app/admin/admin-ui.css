@@ -1613,8 +1613,43 @@ a.ax-kpi:hover { border-color: var(--ax-border-strong); box-shadow: var(--ax-sha
 .ax .ax-content .ldp-quick__name:is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file])):focus { border-color: var(--ax-accent); box-shadow: var(--ax-focus); }
 
 /* Kho tri thức ANNA (components/admin/AnnaKbScreen.tsx) */
-.ax-scope .ax-kb-hits { margin: var(--s3) 0 0; padding-left: 20px; display: grid; gap: 6px; }
-.ax-scope .ax-kb-hits small { color: var(--ax-muted); margin-left: 6px; }
+.ax-scope .kb-list td b { font-size: 14px; }
+.ax-scope .kb-list td small { font-size: 12.5px; }
+.ax-scope .kb-snip { display: -webkit-box; overflow: hidden; max-width: 70ch; -webkit-line-clamp: 1; -webkit-box-orient: vertical; }
+.ax-scope .kb-edit { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+.ax-scope .kb-form { display: grid; gap: 18px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.ax .ax-content .kb-form.kb-form.kb-form.kb-form.kb-form .kb-body { min-height: 300px; line-height: 1.65; }
+.ax-scope .kb-form .ldp-field small { font-weight: 400; }
+.kb-check { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.kb-check input { flex: none; width: 18px; height: 18px; margin-top: 2px; }
+.kb-check small { display: block; color: var(--ax-muted); font-size: 12.5px; font-weight: 400; }
+.ax-scope .kb-more { padding: 14px 0 0; border-top: 1px solid var(--ax-border); }
+.ax-scope .kb-more summary { padding: 0; color: var(--ax-text-2); font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.ax-scope .kb-more summary::before { content: '+ '; }
+.ax-scope .kb-more[open] summary::before { content: '− '; }
+.ax-scope .kb-more > div { display: grid; gap: 14px; margin-top: 14px; }
+.ax-scope .kb-mem h4 { margin: 0 0 8px; color: var(--ax-text-2); font-size: 13px; font-weight: 600; }
+.ax-scope .kb-mem ul { display: grid; gap: 6px; margin: 0 0 18px; padding: 0; list-style: none; }
+.ax-scope .kb-mem li { padding: 8px 12px; border-radius: 10px; background: #f5f7fa; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.ax-scope .kb-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.ax-scope .kb-tags span { padding: 3px 10px; border: 1px solid var(--ax-border); border-radius: 999px; font-size: 12.5px; }
+.ax-scope .kb-live { margin: 0; white-space: pre-wrap; line-height: 1.6; }
+.ax-scope .kb-live b { display: block; margin-bottom: 4px; }
+.ax-scope .kb-ask { display: flex; gap: 10px; }
+.ax-scope .kb-ask input { flex: 1; min-width: 0; }
+.ax-scope .kb-chat { display: grid; gap: 10px; margin-top: 16px; }
+.ax-scope .kb-chat__q, .ax-scope .kb-chat__a { width: fit-content; max-width: min(100%, 68ch); margin: 0; padding: 10px 14px; border-radius: 14px; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.ax-scope .kb-chat__q { justify-self: end; background: var(--ax-navy); color: #fff; }
+.ax-scope .kb-chat__a { background: #f5f7fa; }
+.ax-scope .kb-chat__a :is(p, ul) { margin: 0 0 8px; }
+.ax-scope .kb-chat__a > :last-child { margin-bottom: 0; }
+.ax-scope .kb-chat__a .an-line { display: block; }
+.ax-scope .kb-chat__src { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ax-scope .kb-chat__src small { flex-basis: 100%; color: var(--ax-muted); font-size: 12.5px; }
+.ax-scope .kb-chat__src :is(span, button) { padding: 4px 10px; border: 1px solid var(--ax-border); border-radius: 999px; background: #fff; color: var(--ax-text-2); font: inherit; font-size: 12.5px; text-align: left; }
+.ax-scope .kb-chat__src button { cursor: pointer; }
+.ax-scope .kb-chat__src button:hover { border-color: var(--ax-accent); color: var(--ax-text); }
+@media (max-width: 1100px) { .ax-scope .kb-edit { grid-template-columns: minmax(0, 1fr); } }
 .ax .ax-content .adm-inline-msg.is-error { background: var(--ax-danger-bg); color: var(--ax-danger); }
 @media (max-width: 720px) { .ax-scope .ldp-form { grid-template-columns: minmax(0, 1fr); } }
 

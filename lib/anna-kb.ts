@@ -23,7 +23,7 @@ export type KbArticle = {
   ownerRole: string;
   /** Câu hỏi thường gặp (mỗi dòng một cách hỏi) — giúp tìm đúng bài */
   questions: string[];
-  /** Câu trả lời chuẩn */
+  /** Nội dung bài: kiến thức để ANNA đọc hiểu rồi trả lời bằng lời của mình */
   answer: string;
   /** Điều kiện áp dụng */
   conditions: string;
@@ -35,6 +35,8 @@ export type KbArticle = {
   effectiveFrom: string;
   expiresAt: string;
   tags: string[];
+  /** Phần câu hỏi / thẻ do AI tự tạo từ nội dung (lib/anna-enrich.ts). Sửa nội dung thì AI tạo lại phần này, phần người viết giữ nguyên. */
+  ai?: { questions: string[]; tags: string[] };
 };
 
 /** Thông tin duyệt gắn với bản đã duyệt. */
@@ -50,9 +52,9 @@ export type KbRecord = {
 
 export type KbStatus = 'draft' | 'approved' | 'changed';
 export const KB_STATUS: Record<KbStatus, { label: string; tone: string }> = {
-  draft: { label: 'Nháp chờ duyệt', tone: 'amber' },
-  approved: { label: 'Đã duyệt', tone: 'green' },
-  changed: { label: 'Đã duyệt · có sửa chờ duyệt', tone: 'blue' }
+  draft: { label: 'Nháp, ANNA chưa dùng', tone: 'amber' },
+  approved: { label: 'ANNA đang dùng', tone: 'green' },
+  changed: { label: 'Có bản sửa chờ duyệt', tone: 'blue' }
 };
 
 export const KB_LIMITS = { title: 200, field: 4000, answer: 6000, questions: 30, question: 300, tags: 20, tag: 40, items: 2000 };
@@ -73,7 +75,7 @@ export function cleanArticle(input: unknown): KbArticle | string {
   const title = text(x.title, KB_LIMITS.title);
   if (!title) return 'Thiếu tiêu đề bài.';
   const answer = text(x.answer, KB_LIMITS.answer);
-  if (!answer) return 'Thiếu câu trả lời chuẩn.';
+  if (!answer) return 'Thiếu nội dung bài.';
   const product = text(x.product, 60).toLowerCase();
   if (!SLUG.test(product)) return 'Mã sản phẩm chỉ gồm chữ thường không dấu, số và gạch ngang.';
   const ownerRole = text(x.ownerRole, 60).toLowerCase();
@@ -83,6 +85,7 @@ export function cleanArticle(input: unknown): KbArticle | string {
   if (effectiveFrom && !DATE.test(effectiveFrom)) return 'Ngày hiệu lực không đúng dạng YYYY-MM-DD.';
   if (expiresAt && !DATE.test(expiresAt)) return 'Ngày hết hạn không đúng dạng YYYY-MM-DD.';
   if (effectiveFrom && expiresAt && expiresAt < effectiveFrom) return 'Ngày hết hạn phải sau ngày hiệu lực.';
+  const ai = x.ai && typeof x.ai === 'object' ? x.ai as Record<string, unknown> : null;
   return {
     id, title, product,
     language: 'vi',
@@ -94,7 +97,8 @@ export function cleanArticle(input: unknown): KbArticle | string {
     handoff: text(x.handoff, KB_LIMITS.field),
     sourceRef: text(x.sourceRef, 500),
     effectiveFrom, expiresAt,
-    tags: lines(x.tags, KB_LIMITS.tags, KB_LIMITS.tag).map(t => t.toLowerCase())
+    tags: lines(x.tags, KB_LIMITS.tags, KB_LIMITS.tag).map(t => t.toLowerCase()),
+    ...(ai ? { ai: { questions: lines(ai.questions, KB_LIMITS.questions, KB_LIMITS.question), tags: lines(ai.tags, KB_LIMITS.tags, KB_LIMITS.tag) } } : {})
   };
 }
 
@@ -202,15 +206,18 @@ export function searchArticles<T extends KbArticle>(articles: T[], query: string
   return rankIndexed(articles.map(indexOf), query, limit, minScore).map(h => ({ article: articles[h.index], score: h.score }));
 }
 
-/** Phần tài liệu đưa cho AI cùng câu hỏi. Có mã + nguồn để ANNA dẫn nguồn. */
+/** Đường dẫn khách mở được nằm ở đầu ô nguồn (bỏ ghi chú nội bộ phía sau). */
+const sourceLink = (s: string) => /^(\/(?!\/)\S*|https?:\/\/\S+)/.exec(s)?.[0] || '';
+
+/** Phần tài liệu đưa cho AI cùng câu hỏi. */
 export function articlesForPrompt(list: KbArticle[]) {
   return list.map(a => [
     `### ${a.title} [${a.id}]`,
-    a.questions.length ? `Câu hỏi thường gặp: ${a.questions.join(' | ')}` : '',
-    `Câu trả lời chuẩn: ${a.answer}`,
+    a.questions.length ? `Khách hay hỏi: ${a.questions.join(' | ')}` : '',
+    `Nội dung: ${a.answer}`,
     a.conditions ? `Điều kiện áp dụng: ${a.conditions}` : '',
     a.handoff ? `Khi nào chuyển người phụ trách: ${a.handoff}` : '',
-    a.sourceRef ? `Nguồn: ${a.sourceRef}` : '',
+    sourceLink(a.sourceRef) ? `Trang xem thêm: ${sourceLink(a.sourceRef)}` : '',
     a.expiresAt ? `Hiệu lực đến: ${a.expiresAt}` : ''
   ].filter(Boolean).join('\n')).join('\n\n');
 }

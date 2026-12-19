@@ -1,15 +1,17 @@
 'use client';
 /**
  * Quản trị → Trợ lý ANNA → Kho tri thức.
- * Bài nháp chỉ ANNA thấy sau khi được duyệt; sửa bài đã duyệt tạo bản chờ duyệt, ANNA vẫn dùng bản cũ tới khi duyệt lại.
+ * Người dùng chỉ nhập tiêu đề + nội dung; mã bài, câu hỏi gợi nhớ và thẻ do máy chủ + Gemini tự tạo (lib/anna-enrich.ts).
+ * ANNA chỉ dùng bài sau khi "Lưu & dạy ANNA"; lưu nháp bài đang dùng không đổi câu trả lời của ANNA.
  * API: app/api/admin/anna-kb/route.ts. Dữ liệu và tìm kiếm: lib/anna-kb.ts.
  */
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Plus } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { Plus, Send, Sparkles } from 'lucide-react';
 import { can } from '@/lib/permissions';
-import { KB_AUDIENCES, KB_STATUS, inEffect, type KbArticle, type KbAudience, type KbRecord, type KbStatus } from '@/lib/anna-kb';
+import { KB_LIMITS, KB_STATUS, inEffect, type KbArticle, type KbAudience, type KbRecord, type KbStatus } from '@/lib/anna-kb';
 import { csrfToken, timeAgo } from '../adminData';
 import { Button, Card, DataTable, EmptyState, ErrorState, FilterBar, LoadingState, PageHeader, StatusBadge, ask, type Tone } from './kit';
+import { AnswerText } from '../site/anna/AnswerText';
 import { matches, useAdminUser, useQueryParam } from './ui';
 
 type Row = KbRecord & { status: KbStatus };
@@ -24,11 +26,6 @@ async function call<T>(url: string, init: RequestInit = {}): Promise<T> {
   if (!r.ok) throw Error(v.error || (r.status === 403 ? 'Bạn không có quyền thực hiện thao tác này.' : r.status === 401 ? 'Phiên đăng nhập đã hết hạn.' : 'Không kết nối được máy chủ.'));
   return v as T;
 }
-
-const blank = (): KbArticle => ({
-  id: '', title: '', product: '', language: 'vi', audience: 'public', ownerRole: '', questions: [], answer: '',
-  conditions: '', handoff: '', sourceRef: '', effectiveFrom: '', expiresAt: '', tags: []
-});
 
 export function AnnaKbScreen() {
   const user = useAdminUser();
@@ -57,24 +54,25 @@ export function AnnaKbScreen() {
   }
   const seed = () => run(async () => {
     const v = await call<{ added: number }>('/api/admin/anna-kb/', { method: 'POST', body: JSON.stringify({ action: 'seed' }) });
-    return v.added ? `Đã nhập ${v.added} bài mẫu ở trạng thái nháp. Kiểm tra nguồn, sửa nội dung rồi bấm Duyệt.` : 'Các bài mẫu đã có sẵn trong kho.';
+    return v.added ? `Đã nhập ${v.added} bài mẫu ở trạng thái nháp. Mở từng bài, sửa nội dung cho đúng rồi bấm Lưu & dạy ANNA.` : 'Các bài mẫu đã có sẵn trong kho.';
   });
+  const titleOf = (id: string) => `“${rows?.find(r => r.draft.id === id)?.draft.title || id}”`;
   const approve = (id: string) => run(async () => {
     await call('/api/admin/anna-kb/', { method: 'PATCH', body: JSON.stringify({ id, action: 'approve' }) });
-    return `Đã duyệt ${id}. ANNA dùng bài này trong vòng 30 giây.`;
+    return 'ANNA dùng bài này trong vòng 30 giây.';
   });
   const withdraw = async (id: string) => {
-    if (!(await ask(`Thu hồi ${id}?`, { body: 'ANNA sẽ ngừng dùng bài này. Bản đang soạn vẫn được giữ để duyệt lại sau.', confirmLabel: 'Thu hồi' }))) return;
-    run(async () => { await call('/api/admin/anna-kb/', { method: 'PATCH', body: JSON.stringify({ id, action: 'withdraw' }) }); return `Đã thu hồi ${id}.`; });
+    if (!(await ask(`Ngừng dùng ${titleOf(id)}?`, { body: 'ANNA thôi trả lời theo bài này. Bài vẫn còn trong kho để dùng lại sau.', confirmLabel: 'Ngừng dùng' }))) return;
+    run(async () => { await call('/api/admin/anna-kb/', { method: 'PATCH', body: JSON.stringify({ id, action: 'withdraw' }) }); return 'ANNA đã ngừng dùng bài này.'; });
   };
   const remove = async (id: string) => {
-    if (!(await ask(`Xóa hẳn ${id}?`, { body: 'Xóa cả bản đang soạn và bản đã duyệt. Không hoàn tác được.', confirmLabel: 'Xóa bài' }))) return;
-    run(async () => { await call(`/api/admin/anna-kb/?id=${encodeURIComponent(id)}`, { method: 'DELETE' }); if (open === id) setOpen(''); return `Đã xóa ${id}.`; });
+    if (!(await ask(`Xóa hẳn ${titleOf(id)}?`, { body: 'Bài bị xóa khỏi kho và ANNA thôi dùng. Không hoàn tác được.', confirmLabel: 'Xóa bài' }))) return;
+    run(async () => { await call(`/api/admin/anna-kb/?id=${encodeURIComponent(id)}`, { method: 'DELETE' }); if (open === id) setOpen(''); return 'Đã xóa bài.'; });
   };
 
   const shown = useMemo(() => (rows || []).filter(r =>
     (!status || r.status === status) && (!audience || r.draft.audience === audience) &&
-    matches(search, r.draft.id, r.draft.title, r.draft.product, r.draft.tags.join(' '), r.draft.questions.join(' '))
+    matches(search, r.draft.id, r.draft.title, r.draft.answer, r.draft.tags.join(' '), r.draft.questions.join(' '))
   ), [rows, status, audience, search]);
 
   if (open && rows) {
@@ -83,7 +81,7 @@ export function AnnaKbScreen() {
     return (
       <ArticleEditor key={`${open}:${record?.updatedAt || 0}`} record={record} canDraft={canDraft} canPublish={canPublish} busy={busy}
         onBack={() => { setOpen(''); setMsg(''); }}
-        onApprove={approve} onWithdraw={withdraw} onDelete={remove}
+        onWithdraw={withdraw} onDelete={remove} onOpen={show}
         onSaved={(r, note) => { setRows(list => [...(list || []).filter(x => x.draft.id !== r.draft.id && x.draft.id !== open), r]); setMsg(note); if (r.draft.id !== open) setOpen(r.draft.id); }}
         msg={msg} />
     );
@@ -93,156 +91,180 @@ export function AnnaKbScreen() {
   return (
     <div className="blk-stack">
       <PageHeader title="Kho tri thức ANNA"
-        description="Mỗi bài là một câu trả lời chuẩn. Sửa bài đã duyệt không ảnh hưởng ANNA cho tới khi duyệt lại."
+        description="Chỉ cần viết tiêu đề và nội dung. ANNA tự đọc, tự ghi nhớ và trả lời khách bằng lời của mình."
         actions={canDraft && <Button variant="primary" onClick={() => show(NEW)}><Plus size={16} /> Thêm bài</Button>} />
       {msg && <p className="adm-inline-msg" role="status">{msg}</p>}
       {error ? <ErrorState retry={load}>{error}</ErrorState> : !rows ? <LoadingState /> : (
         <>
-          <FilterBar search={search} onSearch={setSearch} placeholder="Tìm theo mã, tiêu đề, câu hỏi, thẻ…">
+          <FilterBar search={search} onSearch={setSearch} placeholder="Tìm theo tiêu đề, nội dung…">
             <select aria-label="Lọc theo trạng thái" value={status} onChange={e => setStatus(e.target.value as KbStatus | '')}>
               <option value="">Mọi trạng thái ({rows.length})</option>
               {(Object.keys(KB_STATUS) as KbStatus[]).map(s => <option key={s} value={s}>{KB_STATUS[s].label} ({counts[s] || 0})</option>)}
             </select>
             <select aria-label="Lọc theo phạm vi" value={audience} onChange={e => setAudience(e.target.value as KbAudience | '')}>
               <option value="">Mọi phạm vi</option>
-              {(Object.keys(KB_AUDIENCES) as KbAudience[]).map(a => <option key={a} value={a}>{a === 'public' ? 'Công khai' : 'Nội bộ'}</option>)}
+              <option value="public">Trả lời khách</option><option value="internal">Nội bộ</option>
             </select>
           </FilterBar>
-          <DataTable caption="Bài trong kho tri thức" rows={shown} rowKey={r => r.draft.id} onRowClick={r => show(r.draft.id)}
+          <div className="kb-list"><DataTable caption="Bài trong kho tri thức" rows={shown} rowKey={r => r.draft.id} onRowClick={r => show(r.draft.id)}
             empty={rows.length ? <EmptyState title="Không có bài khớp bộ lọc" /> : (
               <EmptyState title="Kho chưa có bài nào"
                 action={canDraft && <Button variant="primary" loading={busy} onClick={seed}>Nhập 8 bài mẫu</Button>}>
-                Nhập 8 bài mẫu theo tài liệu &ldquo;Kho tri thức DANAVA&rdquo; (ở trạng thái nháp), rồi sửa nguồn và duyệt từng bài.
+                Nhập 8 bài mẫu theo tài liệu &ldquo;Kho tri thức DANAVA&rdquo; (ở trạng thái nháp) để sửa dần, hoặc bấm Thêm bài để viết bài đầu tiên.
               </EmptyState>
             )}
             columns={[
-              { key: 'title', header: 'Bài', primary: true, cell: r => <><b>{r.draft.title || '(chưa có tiêu đề)'}</b><small>{r.draft.id}{r.draft.product ? ` · ${r.draft.product}` : ''}</small></> },
-              { key: 'aud', header: 'Phạm vi', cell: r => r.draft.audience === 'public' ? 'Công khai' : <StatusBadge tone="accent">Nội bộ</StatusBadge> },
-              { key: 'status', header: 'Trạng thái', cell: r => <StatusBadge tone={TONE[r.status]}>{KB_STATUS[r.status].label}</StatusBadge> },
-              { key: 'effect', header: 'Hiệu lực', hideOnMobile: true, cell: r => r.live ? (inEffect(r.live) ? (r.live.expiresAt ? `đến ${r.live.expiresAt}` : 'Đang hiệu lực') : <StatusBadge tone="danger">Ngoài hiệu lực</StatusBadge>) : '—' },
-              { key: 'ver', header: 'Phiên bản', hideOnMobile: true, cell: r => r.live ? `v${r.live.version} · ${r.live.reviewedBy}` : '—' },
+              { key: 'title', header: 'Bài', primary: true, cell: r => <><b>{r.draft.title || '(chưa có tiêu đề)'}</b><small className="kb-snip">{r.draft.answer}</small></> },
+              { key: 'status', header: 'Trạng thái', cell: r => <span className="ax-badges">
+                <StatusBadge tone={TONE[r.status]}>{KB_STATUS[r.status].label}</StatusBadge>
+                {r.draft.audience === 'internal' && <StatusBadge tone="accent">Nội bộ</StatusBadge>}
+                {r.live && !inEffect(r.live) && <StatusBadge tone="danger">Ngoài hiệu lực</StatusBadge>}
+              </span> },
               { key: 'upd', header: 'Sửa gần nhất', hideOnMobile: true, cell: r => <>{timeAgo(r.updatedAt)}<small>{r.updatedBy}</small></> }
             ]}
             actions={r => [
               { label: 'Mở bài', onSelect: () => show(r.draft.id) },
-              { label: r.status === 'changed' ? 'Duyệt bản sửa' : 'Duyệt', onSelect: () => approve(r.draft.id), hidden: !canPublish || r.status === 'approved' },
-              { label: 'Thu hồi', onSelect: () => withdraw(r.draft.id), hidden: !canPublish || !r.live },
+              { label: r.status === 'changed' ? 'Dùng bản sửa' : 'Cho ANNA dùng', onSelect: () => approve(r.draft.id), hidden: !canPublish || r.status === 'approved' },
+              { label: 'Ngừng dùng', onSelect: () => withdraw(r.draft.id), hidden: !canPublish || !r.live },
               { label: 'Xóa', danger: true, onSelect: () => remove(r.draft.id), hidden: !canPublish }
-            ]} />
+            ]} /></div>
           {rows.length > 0 && rows.length < 8 && canDraft && <p className="field-note">Thiếu bài mẫu? <Button variant="ghost" size="sm" disabled={busy} onClick={seed}>Nhập các bài mẫu còn thiếu</Button> (bài đã có mã sẽ được giữ nguyên).</p>}
-          <TryQuestion rows={rows} />
+          <TryQuestion onOpen={show} />
         </>
       )}
     </div>
   );
 }
 
-type TryResult = { mode: 'semantic' | 'keyword'; articles: { id: string; title: string; score: number }[]; passages: { doc: string; name: string; text: string; score: number }[]; site: { title: string; score: number }[] };
+type Source = { kind: 'article' | 'doc' | 'site'; id?: string; title: string };
+type TryResult = { answer: string; error?: string; mode: 'semantic' | 'keyword'; sources: Source[] };
+const SOURCE_KIND: Record<Source['kind'], string> = { article: 'Bài', doc: 'Tài liệu', site: 'Trang web' };
 
-/** Gõ thử câu hỏi của khách → xem ANNA sẽ đọc tài liệu nào (máy chủ tìm đúng như khi ANNA trả lời khách). */
-function TryQuestion({ rows }: { rows: Row[] }) {
+/** Hỏi thử như khách: câu trả lời thật của ANNA, kèm các bài ANNA đã đọc. */
+function TryQuestion({ onOpen }: { onOpen?: (id: string) => void }) {
   const [q, setQ] = useState('');
-  const [r, setR] = useState<TryResult | null>(null);
+  const [r, setR] = useState<(TryResult & { q: string }) | null>(null);
   const [loading, setLoading] = useState(false);
-  const approved = rows.filter(x => x.live).length;
-  useEffect(() => {
+  const [err, setErr] = useState('');
+  async function submit(e: FormEvent) {
+    e.preventDefault();
     const text = q.trim();
-    if (!text) { setR(null); return; }
-    const ctl = new AbortController();
-    const t = setTimeout(() => {
-      setLoading(true);
-      call<TryResult>(`/api/admin/anna-kb/try/?q=${encodeURIComponent(text)}`, { signal: ctl.signal })
-        .then(setR).catch(() => {}).finally(() => setLoading(false));
-    }, 450);
-    return () => { clearTimeout(t); ctl.abort(); };
-  }, [q, approved]);
-  const pct = (n: number) => `${Math.round(n * 100)}% gần nghĩa`;
+    if (!text || loading) return;
+    setLoading(true); setErr(''); setR(null);
+    try { setR({ ...await call<TryResult>('/api/admin/anna-kb/try/', { method: 'POST', body: JSON.stringify({ q: text }) }), q: text }); }
+    catch (x) { setErr((x as Error).message); }
+    setLoading(false);
+  }
   return (
-    <Card title="Thử câu hỏi của khách" description="Gõ câu hỏi như khách thật (không dấu, viết tắt, nói vòng đều được) để xem ANNA sẽ đọc bài và tài liệu nào trước khi trả lời. Chỉ bài công khai đã duyệt và tài liệu công khai đang bật được dùng.">
-      <label className="ax-search"><span className="ax-sr">Câu hỏi thử</span>
-        <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Ví dụ: phòng tập của em có 2 chi nhánh thì xài gói nào?" />
-      </label>
-      {q.trim() && (loading && !r ? <p className="field-note">Đang tìm…</p> : r && (
-        <>
-          <p className="field-note">{r.mode === 'semantic' ? 'Gemini tìm theo nghĩa của câu hỏi.' : 'Đang tìm theo chữ (máy chủ chưa có khóa Gemini hoặc Gemini tạm lỗi / hết lượt miễn phí).'}</p>
-          {r.articles.length + r.passages.length + r.site.length ? (
-            <ol className="ax-kb-hits">
-              {r.articles.map(h => <li key={h.id}><b>{h.title}</b> <small>Bài {h.id}{r.mode === 'semantic' && h.score > 0 ? ` · ${pct(h.score)}` : ''}</small></li>)}
-              {r.site.map((h, i) => <li key={`s-${i}`}><b>Trang website: {h.title}</b> <small>{r.mode === 'semantic' && h.score > 0 ? pct(h.score) : ''}</small></li>)}
-              {r.passages.map((h, i) => <li key={`${h.doc}-${i}`}><b>Tài liệu: {h.name}</b> <small>{r.mode === 'semantic' && h.score > 0 ? pct(h.score) : ''}</small><br /><small>{h.text}…</small></li>)}
-            </ol>
-          ) : <p className="field-note">Không có bài hay tài liệu nào liên quan: ANNA sẽ trả lời theo dữ liệu website và mời khách để lại thông tin. Nên viết thêm bài cho câu hỏi này.</p>}
-        </>
-      ))}
+    <Card title="Hỏi thử ANNA" description="Nhắn như khách thật: không dấu, viết tắt, nói vòng đều được. Đây là câu trả lời khách sẽ nhận.">
+      <form className="kb-ask" onSubmit={submit}>
+        <input aria-label="Câu hỏi thử" value={q} maxLength={500} onChange={e => setQ(e.target.value)} placeholder="Ví dụ: phòng tập của em có 2 chi nhánh thì xài gói nào?" />
+        <Button type="submit" variant="navy" loading={loading} disabled={!q.trim()}><Send size={15} /> Hỏi</Button>
+      </form>
+      <div aria-live="polite">
+        {err && <p className="adm-inline-msg is-error">{err}</p>}
+        {loading && <p className="field-note">ANNA đang trả lời…</p>}
+        {r && (
+          <div className="kb-chat">
+            <p className="kb-chat__q">{r.q}</p>
+            {r.answer && <div className="kb-chat__a"><AnswerText text={r.answer} /></div>}
+            {r.error && <p className="adm-inline-msg is-error">{r.error}</p>}
+            {r.sources.length > 0
+              ? <div className="kb-chat__src"><small>Nội dung liên quan ANNA đã đọc</small>{r.sources.map((s, i) => s.id && onOpen
+                ? <button key={i} type="button" onClick={() => onOpen(s.id!)}>{SOURCE_KIND[s.kind]}: {s.title}</button>
+                : <span key={i}>{SOURCE_KIND[s.kind]}: {s.title}</span>)}</div>
+              : <p className="field-note">Kho chưa có nội dung liên quan. Viết thêm một bài cho câu hỏi này để ANNA trả lời được.</p>}
+          </div>
+        )}
+      </div>
     </Card>
   );
 }
 
-function Field({ label, hint, wide, children }: { label: string; hint?: string; wide?: boolean; children: ReactNode }) {
-  return <label className={`ldp-field${wide ? ' ldp-field--wide' : ''}`}><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>;
+function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return <label className="ldp-field"><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>;
 }
 
-function ArticleEditor({ record, canDraft, canPublish, busy, msg, onBack, onSaved, onApprove, onWithdraw, onDelete }: {
+type Form = Pick<KbArticle, 'title' | 'answer' | 'audience' | 'conditions' | 'handoff' | 'sourceRef' | 'effectiveFrom' | 'expiresAt'>;
+const formOf = (a?: KbArticle): Form => ({
+  title: a?.title || '', answer: a?.answer || '', audience: a?.audience || 'public', conditions: a?.conditions || '',
+  handoff: a?.handoff || '', sourceRef: a?.sourceRef || '', effectiveFrom: a?.effectiveFrom || '', expiresAt: a?.expiresAt || ''
+});
+
+function ArticleEditor({ record, canDraft, canPublish, busy, msg, onBack, onSaved, onWithdraw, onDelete, onOpen }: {
   record: Row | null; canDraft: boolean; canPublish: boolean; busy: boolean; msg: string;
   onBack: () => void; onSaved: (r: Row, note: string) => void;
-  onApprove: (id: string) => void; onWithdraw: (id: string) => void; onDelete: (id: string) => void;
+  onWithdraw: (id: string) => void; onDelete: (id: string) => void; onOpen: (id: string) => void;
 }) {
-  const [a, setA] = useState<KbArticle>(() => record ? { ...record.draft } : blank());
-  const [questions, setQuestions] = useState(() => a.questions.join('\n'));
-  const [tags, setTags] = useState(() => a.tags.join(', '));
-  const [saving, setSaving] = useState(false);
+  const [first] = useState(() => formOf(record?.draft));
+  const [a, setA] = useState<Form>(first);
+  const [saving, setSaving] = useState<'' | 'draft' | 'publish'>('');
   const [err, setErr] = useState('');
-  const set = <K extends keyof KbArticle>(k: K, v: KbArticle[K]) => setA(x => ({ ...x, [k]: v }));
-  const full = { ...a, questions: questions.split('\n'), tags: tags.split(',') };
-  const dirty = !record || JSON.stringify({ ...record.draft }) !== JSON.stringify({ ...a, questions: questions.split('\n').map(s => s.trim()).filter(Boolean), tags: tags.split(',').map(s => s.trim()).filter(Boolean) });
-  const readOnly = !canDraft;
+  const set = <K extends keyof Form>(k: K, v: Form[K]) => setA(x => ({ ...x, [k]: v }));
+  const dirty = !record || JSON.stringify(first) !== JSON.stringify(a);
+  const filled = !!a.title.trim() && !!a.answer.trim();
+  const st = record?.status;
+  const internal = a.audience === 'internal';
+  const questions = record?.draft.questions || [], tags = record?.draft.tags || [];
 
-  async function save() {
-    setSaving(true); setErr('');
+  async function save(publish: boolean) {
+    setSaving(publish ? 'publish' : 'draft'); setErr('');
     try {
-      const v = await call<{ record: Row }>('/api/admin/anna-kb/', { method: 'POST', body: JSON.stringify({ article: { ...full, id: full.id.trim().toUpperCase() }, previousId: record?.draft.id }) });
-      onSaved(v.record, record?.live ? 'Đã lưu bản sửa. ANNA vẫn dùng bản đã duyệt cho tới khi bạn bấm Duyệt.' : 'Đã lưu bài (nháp). Bấm Duyệt để ANNA bắt đầu dùng bài này.');
+      const v = await call<{ record: Row; learned: boolean }>('/api/admin/anna-kb/', { method: 'POST', body: JSON.stringify({ article: a, id: record?.draft.id, publish }) });
+      const done = !publish ? 'Đã lưu nháp. ANNA chưa dùng nội dung này.'
+        : v.record.draft.audience === 'internal' ? 'Đã lưu bài nội bộ. ANNA không dùng bài này để trả lời khách.'
+          : 'Đã dạy ANNA. Bài có hiệu lực trong vòng 30 giây, bạn có thể hỏi thử bên dưới.';
+      onSaved(v.record, v.learned ? done : `${done} AI chưa ghi nhớ được từ khóa (Gemini bận hoặc chưa có khóa); bài vẫn được lưu, mở lại và lưu sau để AI ghi nhớ.`);
     } catch (e) { setErr((e as Error).message); }
-    setSaving(false);
+    setSaving('');
   }
 
-  const st = record?.status;
   return (
     <div className="blk-stack">
-      <PageHeader title={record ? record.draft.title || record.draft.id : 'Bài mới'}
+      <PageHeader title={record ? record.draft.title || record.draft.id : 'Dạy ANNA điều mới'}
         back={<Button variant="ghost" size="sm" onClick={onBack}>← Kho tri thức</Button>}
-        description={record ? <>{record.draft.id} · {st && <StatusBadge tone={TONE[st]}>{KB_STATUS[st].label}</StatusBadge>}{record.live && <> · đang dùng v{record.live.version}, duyệt bởi {record.live.reviewedBy} {timeAgo(record.live.reviewedAt)}</>}</> : 'Điền câu trả lời chuẩn rồi bấm Lưu bài; người có quyền xuất bản duyệt trước khi ANNA dùng.'}
+        description={record && st ? <><StatusBadge tone={TONE[st]}>{KB_STATUS[st].label}</StatusBadge> Sửa {timeAgo(record.updatedAt)} bởi {record.updatedBy}</> : undefined}
         actions={<>
-          {canDraft && <Button variant="primary" loading={saving} disabled={busy || !dirty} onClick={save}>Lưu bài</Button>}
-          {record && canPublish && st !== 'approved' && <Button variant="navy" disabled={busy || saving || dirty} title={dirty ? 'Lưu bài trước khi duyệt' : undefined} onClick={() => onApprove(record.draft.id)}>{st === 'changed' ? 'Duyệt bản sửa' : 'Duyệt'}</Button>}
-          {record?.live && canPublish && <Button disabled={busy} onClick={() => onWithdraw(record.draft.id)}>Thu hồi</Button>}
-          {record && canPublish && <Button variant="danger" disabled={busy} onClick={() => onDelete(record.draft.id)}>Xóa</Button>}
+          {record && canPublish && <Button variant="ghost" disabled={busy || !!saving} onClick={() => onDelete(record.draft.id)}>Xóa</Button>}
+          {record?.live && canPublish && <Button variant="ghost" disabled={busy || !!saving} onClick={() => onWithdraw(record.draft.id)}>Ngừng dùng</Button>}
+          {canDraft && <Button variant={canPublish ? 'secondary' : 'primary'} loading={saving === 'draft'} disabled={busy || !!saving || !dirty || !filled} onClick={() => save(false)}>Lưu nháp</Button>}
+          {canPublish && <Button variant="primary" loading={saving === 'publish'} disabled={busy || !!saving || !filled || (!dirty && st === 'approved')} onClick={() => save(true)}>{internal ? 'Lưu bài nội bộ' : <><Sparkles size={15} /> Lưu &amp; dạy ANNA</>}</Button>}
         </>} />
       {(err || msg) && <p className={`adm-inline-msg${err ? ' is-error' : ''}`} role={err ? 'alert' : 'status'}>{err || msg}</p>}
-      <Card>
-        <fieldset disabled={readOnly} className="ldp-form" style={{ border: 0, padding: 0, margin: 0 }}>
-          <Field label="Mã bài" hint="Chữ in hoa, số và gạch ngang, ví dụ STUDIO-003. Đổi mã sẽ cần duyệt lại."><input value={a.id} maxLength={40} onChange={e => set('id', e.target.value.toUpperCase())} placeholder="STUDIO-003" /></Field>
-          <Field label="Tiêu đề"><input value={a.title} maxLength={200} onChange={e => set('title', e.target.value)} /></Field>
-          <Field label="Phạm vi" hint="Bài nội bộ chỉ dành cho nhân viên đăng nhập, không bao giờ hiện cho khách.">
-            <select value={a.audience} onChange={e => set('audience', e.target.value as KbAudience)}>{(Object.keys(KB_AUDIENCES) as KbAudience[]).map(k => <option key={k} value={k}>{KB_AUDIENCES[k]}</option>)}</select>
-          </Field>
-          <Field label="Sản phẩm / dịch vụ" hint="Ví dụ danava-studio, website, su-kien, danava-go, cong-ty"><input value={a.product} maxLength={60} onChange={e => set('product', e.target.value.toLowerCase())} /></Field>
-          <Field label="Người phụ trách bài" hint="Vai trò chịu trách nhiệm nội dung, ví dụ chu-san-pham-studio"><input value={a.ownerRole} maxLength={60} onChange={e => set('ownerRole', e.target.value.toLowerCase())} /></Field>
-          <Field label="Thẻ" hint="Cách nhau bằng dấu phẩy"><input value={tags} onChange={e => setTags(e.target.value)} placeholder="pilates, đa cơ sở" /></Field>
-          <Field wide label="Câu hỏi thường gặp" hint="Mỗi dòng một cách khách hay hỏi. Càng nhiều cách hỏi, ANNA càng dễ tìm đúng bài."><textarea rows={4} value={questions} onChange={e => setQuestions(e.target.value)} /></Field>
-          <Field wide label="Câu trả lời chuẩn" hint="Viết đúng như muốn ANNA nói. Không ghi giá nếu chưa có nguồn công bố."><textarea rows={7} value={a.answer} maxLength={6000} onChange={e => set('answer', e.target.value)} /></Field>
-          <Field wide label="Điều kiện áp dụng"><textarea rows={2} value={a.conditions} onChange={e => set('conditions', e.target.value)} /></Field>
-          <Field wide label="Khi nào chuyển người phụ trách"><textarea rows={2} value={a.handoff} onChange={e => set('handoff', e.target.value)} /></Field>
-          <Field wide label="Nguồn" hint="Đường dẫn trên website (bắt đầu bằng /) để ANNA gắn link cho khách, hoặc tên tài liệu gốc kèm phiên bản."><input value={a.sourceRef} maxLength={500} onChange={e => set('sourceRef', e.target.value)} placeholder="/giai-phap/danava-studio/" /></Field>
-          <Field label="Hiệu lực từ" hint="Để trống: có hiệu lực ngay khi duyệt"><input type="date" value={a.effectiveFrom} onChange={e => set('effectiveFrom', e.target.value)} /></Field>
-          <Field label="Hết hiệu lực" hint="Để trống: không hết hạn. Nên đặt cho bài có giá hoặc ưu đãi."><input type="date" value={a.expiresAt} onChange={e => set('expiresAt', e.target.value)} /></Field>
-        </fieldset>
-      </Card>
+      <div className="kb-edit">
+        <Card>
+          <fieldset disabled={!canDraft || !!saving} className="kb-form">
+            <Field label="Tiêu đề"><input value={a.title} maxLength={KB_LIMITS.title} onChange={e => set('title', e.target.value)} placeholder="Ví dụ: App hội viên giúp khách làm gì?" /></Field>
+            <Field label="Nội dung" hint={`Viết như đang giải thích cho nhân viên mới, hoặc dán thông tin có sẵn. ${a.answer.length.toLocaleString('vi-VN')}/${KB_LIMITS.answer.toLocaleString('vi-VN')} ký tự`}>
+              <textarea className="kb-body" rows={13} value={a.answer} maxLength={KB_LIMITS.answer} onChange={e => set('answer', e.target.value)} placeholder="Những điều ANNA cần biết về chủ đề này…" />
+            </Field>
+            <label className="kb-check"><input type="checkbox" checked={internal} onChange={e => set('audience', e.target.checked ? 'internal' : 'public')} />
+              <span>Chỉ dành cho nội bộ<small>ANNA không dùng bài này để trả lời khách.</small></span></label>
+            <details className="kb-more">
+              <summary>Tùy chọn thêm</summary>
+              <div>
+                <Field label="Ngày hết hiệu lực" hint="Dành cho giá, ưu đãi. Để trống là không hết hạn."><input type="date" value={a.expiresAt} onChange={e => set('expiresAt', e.target.value)} /></Field>
+                {first.effectiveFrom && <Field label="Hiệu lực từ"><input type="date" value={a.effectiveFrom} onChange={e => set('effectiveFrom', e.target.value)} /></Field>}
+                {first.conditions && <Field label="Điều kiện áp dụng"><textarea rows={2} value={a.conditions} onChange={e => set('conditions', e.target.value)} /></Field>}
+                {first.handoff && <Field label="Khi nào chuyển nhân viên"><textarea rows={2} value={a.handoff} onChange={e => set('handoff', e.target.value)} /></Field>}
+                {first.sourceRef && <Field label="Nguồn"><input value={a.sourceRef} maxLength={500} onChange={e => set('sourceRef', e.target.value)} /></Field>}
+              </div>
+            </details>
+          </fieldset>
+        </Card>
+        <Card className="kb-mem" title="ANNA ghi nhớ" description="AI tự tạo khi lưu, bạn không cần nhập.">
+          {questions.length + tags.length ? <>
+            {questions.length > 0 && <><h4>Khách có thể hỏi</h4><ul>{questions.map(q => <li key={q}>{q}</li>)}</ul></>}
+            {tags.length > 0 && <><h4>Từ khóa</h4><p className="kb-tags">{tags.map(t => <span key={t}>{t}</span>)}</p></>}
+          </> : <p className="field-note">Sau khi lưu, các cách khách hay hỏi và từ khóa sẽ hiện ở đây.</p>}
+        </Card>
+      </div>
       {record?.live && st === 'changed' && (
-        <Card title={`Bản ANNA đang dùng (v${record.live.version})`} description="Sẽ được thay khi bạn duyệt bản sửa.">
-          <p style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{record.live.answer}</p>
+        <Card title="Bản ANNA đang dùng" description="Được thay khi bạn bấm Lưu & dạy ANNA.">
+          <p className="kb-live"><b>{record.live.title}</b>{record.live.answer}</p>
         </Card>
       )}
+      {record?.live && !internal && <TryQuestion onOpen={id => { if (id !== record.draft.id) onOpen(id); }} />}
     </div>
   );
 }

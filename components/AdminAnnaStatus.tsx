@@ -60,7 +60,7 @@ export function AnnaStatus() {
       </div>
       <p className="st-note">
         Tùy chọn trên cPanel: <code>DANAVA_AI_MODEL</code> (đổi model), <code>DANAVA_AI_DAILY_LIMIT</code> (mặc định 500 câu/ngày cho cả website).
-        Lời chào, câu hỏi gợi ý: <Link className="text-link" href="/admin/chinh-sua/?panel=site">Chỉnh sửa website → Widget ANNA</Link>. Câu trả lời chuẩn: <Link className="text-link" href="/admin/kho-tri-thuc/">Kho tri thức</Link>.
+        Lời chào, câu hỏi gợi ý: <Link className="text-link" href="/admin/chinh-sua/?panel=site">Chỉnh sửa website → Widget ANNA</Link>. Dạy ANNA kiến thức mới: <Link className="text-link" href="/admin/kho-tri-thuc/">Kho tri thức</Link>.
       </p>
     </StCard>
   );

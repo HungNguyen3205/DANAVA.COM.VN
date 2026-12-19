@@ -2,13 +2,13 @@
 /**
  * Quản trị → Trợ lý ANNA → Kho tri thức → tab Câu hỏi chưa có bài (vòng học của ANNA).
  * Câu khách hỏi mà ANNA chưa có thông tin (AI tự báo) hoặc khách bấm "Chưa đúng ý". Đã xóa số điện thoại, email; tự xóa sau 90 ngày.
- * Người phụ trách: viết bài mới (nháp) hoặc thêm câu hỏi vào bài có sẵn → duyệt ở tab Bài trả lời → ANNA dùng từ đó.
+ * Người phụ trách: viết tiêu đề + nội dung (người có quyền xuất bản dạy ANNA luôn) hoặc thêm câu hỏi vào bài có sẵn.
  * API: app/api/admin/anna-gaps/route.ts.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { can } from '@/lib/permissions';
 import { GAP_STATUS, type GapRecord, type GapStatus } from '@/lib/anna-gaps';
-import { KB_AUDIENCES, type KbAudience, type KbRecord } from '@/lib/anna-kb';
+import { type KbAudience, type KbRecord } from '@/lib/anna-kb';
 import { csrfToken, timeAgo } from '../adminData';
 import { Button, DataTable, EmptyState, ErrorState, FilterBar, LoadingState, Modal, PageHeader, StatusBadge, ask, type Tone } from './kit';
 import { matches, useAdminUser } from './ui';
@@ -68,8 +68,8 @@ export function AnnaGapsScreen() {
   return (
     <div className="blk-stack">
       <PageHeader title="Câu hỏi chưa có bài"
-        description="Câu khách hỏi mà ANNA chưa có thông tin để trả lời, hoặc khách bấm “Chưa đúng ý”. Viết bài trả lời rồi duyệt là ANNA trả lời được từ lần sau. Số điện thoại, email đã được xóa; câu hỏi tự xóa sau 90 ngày." />
-      {msg && <p className="adm-inline-msg" role="status">{msg.text} {msg.article && <Button size="sm" variant="ghost" onClick={() => openArticle(msg.article!)}>Mở bài để duyệt →</Button>}</p>}
+        description="Câu khách hỏi mà ANNA chưa có thông tin để trả lời, hoặc khách bấm “Chưa đúng ý”. Viết câu trả lời là ANNA trả lời được từ lần sau. Số điện thoại, email đã được xóa; câu hỏi tự xóa sau 90 ngày." />
+      {msg && <p className="adm-inline-msg" role="status">{msg.text} {msg.article && <Button size="sm" variant="ghost" onClick={() => openArticle(msg.article!)}>Mở bài →</Button>}</p>}
       {error ? <ErrorState retry={load}>{error}</ErrorState> : !gaps ? <LoadingState /> : (
         <>
           <FilterBar search={search} onSearch={setSearch} placeholder="Tìm trong câu hỏi…">
@@ -98,13 +98,13 @@ export function AnnaGapsScreen() {
             ]} />
         </>
       )}
-      {open && <AnswerDialog gap={open} canDraft={canDraft} onClose={() => setOpen(null)}
+      {open && <AnswerDialog gap={open} canDraft={canDraft} canPublish={canPublish} onClose={() => setOpen(null)}
         onDone={(text, article) => { setOpen(null); setMsg({ text, article }); load(); }} />}
     </div>
   );
 }
 
-function AnswerDialog({ gap, canDraft, onClose, onDone }: { gap: GapRecord; canDraft: boolean; onClose: () => void; onDone: (text: string, article?: string) => void }) {
+function AnswerDialog({ gap, canDraft, canPublish, onClose, onDone }: { gap: GapRecord; canDraft: boolean; canPublish: boolean; onClose: () => void; onDone: (text: string, article?: string) => void }) {
   const [mode, setMode] = useState<'write' | 'attach'>('write');
   const [title, setTitle] = useState(gap.question.slice(0, 200));
   const [answer, setAnswer] = useState('');
@@ -123,11 +123,11 @@ function AnswerDialog({ gap, canDraft, onClose, onDone }: { gap: GapRecord; canD
     setBusy(true); setErr('');
     try {
       if (mode === 'write') {
-        const v = await call<{ articleId: string }>('/api/admin/anna-gaps/', { method: 'POST', body: JSON.stringify({ key: gap.key, action: 'write', article: { title, answer, audience } }) });
-        onDone(`Đã tạo bài nháp ${v.articleId}. Duyệt bài để ANNA bắt đầu trả lời câu này.`, v.articleId);
+        const v = await call<{ articleId: string; published: boolean }>('/api/admin/anna-gaps/', { method: 'POST', body: JSON.stringify({ key: gap.key, action: 'write', publish: canPublish, article: { title, answer, audience } }) });
+        onDone(!v.published ? 'Đã lưu nháp. Người phụ trách duyệt xong thì ANNA bắt đầu trả lời câu này.' : audience === 'internal' ? 'Đã lưu bài nội bộ.' : 'Đã dạy ANNA. Lần sau khách hỏi, ANNA trả lời được câu này.', v.articleId);
       } else {
         const v = await call<{ articleId: string; needsApproval: boolean }>('/api/admin/anna-gaps/', { method: 'POST', body: JSON.stringify({ key: gap.key, action: 'attach', articleId: target }) });
-        onDone(`Đã thêm câu hỏi vào bài ${v.articleId}.${v.needsApproval ? ' Bài cần được duyệt lại để ANNA dùng cách hỏi mới.' : ' Duyệt bài để ANNA dùng.'}`, v.articleId);
+        onDone(`Đã thêm câu hỏi vào bài ${v.articleId}.${v.needsApproval ? ' Mở bài rồi bấm Lưu & dạy ANNA để dùng cách hỏi mới.' : ' Mở bài rồi bấm Lưu & dạy ANNA để ANNA dùng.'}`, v.articleId);
       }
     } catch (e) { setErr((e as Error).message); }
     setBusy(false);
@@ -138,7 +138,7 @@ function AnswerDialog({ gap, canDraft, onClose, onDone }: { gap: GapRecord; canD
       footer={canDraft && <>
         <Button onClick={onClose}>Đóng</Button>
         <Button variant="primary" loading={busy} disabled={mode === 'write' ? !title.trim() || !answer.trim() : !target} onClick={submit}>
-          {mode === 'write' ? 'Tạo bài nháp' : 'Thêm vào bài'}
+          {mode === 'attach' ? 'Thêm vào bài' : !canPublish ? 'Lưu nháp' : audience === 'internal' ? 'Lưu bài nội bộ' : 'Lưu & dạy ANNA'}
         </Button>
       </>}>
       <div className="ax-gap">
@@ -153,9 +153,10 @@ function AnswerDialog({ gap, canDraft, onClose, onDone }: { gap: GapRecord; canD
             </fieldset>
             {mode === 'write' ? (
               <div className="ldp-form">
-                <label className="ldp-field ldp-field--wide"><span>Tiêu đề bài</span><input value={title} maxLength={200} onChange={e => setTitle(e.target.value)} /></label>
-                <label className="ldp-field ldp-field--wide"><span>Câu trả lời chuẩn</span><textarea rows={6} value={answer} maxLength={6000} onChange={e => setAnswer(e.target.value)} placeholder="Viết đúng như muốn ANNA nói với khách. Không ghi giá nếu chưa có nguồn công bố." /><small>Câu hỏi của khách được thêm sẵn vào mục “Câu hỏi thường gặp” của bài.</small></label>
-                <label className="ldp-field"><span>Phạm vi</span><select value={audience} onChange={e => setAudience(e.target.value as KbAudience)}>{(Object.keys(KB_AUDIENCES) as KbAudience[]).map(k => <option key={k} value={k}>{KB_AUDIENCES[k]}</option>)}</select></label>
+                <label className="ldp-field ldp-field--wide"><span>Tiêu đề</span><input value={title} maxLength={200} onChange={e => setTitle(e.target.value)} /></label>
+                <label className="ldp-field ldp-field--wide"><span>Nội dung</span><textarea rows={6} value={answer} maxLength={6000} onChange={e => setAnswer(e.target.value)} placeholder="Những điều ANNA cần biết để trả lời câu này…" /><small>ANNA đọc hiểu rồi trả lời bằng lời của mình. Từ khóa do AI tự ghi nhớ.</small></label>
+                <label className="kb-check ldp-field--wide"><input type="checkbox" checked={audience === 'internal'} onChange={e => setAudience(e.target.checked ? 'internal' : 'public')} />
+                  <span>Chỉ dành cho nội bộ<small>ANNA không dùng bài này để trả lời khách.</small></span></label>
               </div>
             ) : (
               <label className="ldp-field"><span>Chọn bài</span>
@@ -163,7 +164,7 @@ function AnswerDialog({ gap, canDraft, onClose, onDone }: { gap: GapRecord; canD
                   <option value="">{articles ? '— Chọn bài —' : 'Đang tải…'}</option>
                   {(articles || []).map(r => <option key={r.draft.id} value={r.draft.id}>{r.draft.title} ({r.draft.id})</option>)}
                 </select>
-                <small>Câu hỏi này được thêm vào “Câu hỏi thường gặp” của bài để ANNA nhận ra cách hỏi mới.</small>
+                <small>ANNA ghi nhớ thêm cách hỏi này cho bài bạn chọn.</small>
               </label>
             )}
           </>

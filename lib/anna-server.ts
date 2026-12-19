@@ -40,7 +40,7 @@ function errorCode(error: unknown): AnnaErrorCode {
   return 'failed';
 }
 
-type Input = { data: SiteData; apiKey: string; message: string; history: SignedTurn[]; signal: AbortSignal };
+type Input = { data: SiteData; apiKey: string; message: string; history: SignedTurn[]; signal: AbortSignal; /** Câu hỏi thử trong trang quản trị: không ghi vào hộp câu hỏi chưa có bài */ test?: boolean };
 
 /**
  * Tài liệu liên quan tới câu hỏi, kèm câu hỏi trước đó để hiểu câu nối tiếp ("thế gói đó bao nhiêu?"):
@@ -71,8 +71,13 @@ function noteGap(question: string, previous: string | undefined, answer: string)
 /* ===== Nhánh Gemini (khi có GEMINI_API_KEY): gọi REST bằng fetch, không thêm thư viện ===== */
 const GEMINI_DEFAULT_MODEL = 'gemini-flash-latest';
 const GEMINI_FALLBACK_MODEL = 'gemini-flash-lite-latest';
+/** Model chính có lúc mất cả phút mới trả lời: quá mức này thì chuyển sang model nhẹ, và dùng model nhẹ trước trong 10 phút. */
+const FIRST_BYTE_MS = 8_000;
+const SLOW_FOR_MS = 10 * 60_000;
+let slowUntil = 0;
 
-async function* answerGemini({ data, apiKey, message, history, signal }: Input): AsyncGenerator<AnnaEvent> {
+async function* answerGemini({ data, apiKey, message, history, signal, test }: Input): AsyncGenerator<AnnaEvent> {
+  const note = test ? () => {} : noteGap;
   const key = signingKey(apiKey);
   const knowledge = buildKnowledge(data);
   const pricing = block(data, 'pricing');
@@ -82,7 +87,8 @@ async function* answerGemini({ data, apiKey, message, history, signal }: Input):
   const gap = new MarkerFilter(); // AI tự báo chưa có thông tin bằng mã ẩn ở cuối câu trả lời
   const handoff = new MarkerFilter(HANDOFF_MARK); // AI mời khách để lại liên hệ cho nhân viên
   const timeout = AbortSignal.timeout(TOTAL_TIMEOUT_MS);
-  const models = [process.env.DANAVA_GEMINI_MODEL?.trim() || GEMINI_DEFAULT_MODEL, GEMINI_FALLBACK_MODEL];
+  const main = process.env.DANAVA_GEMINI_MODEL?.trim() || GEMINI_DEFAULT_MODEL;
+  const models = [...new Set(Date.now() < slowUntil ? [GEMINI_FALLBACK_MODEL, main] : [main, GEMINI_FALLBACK_MODEL])];
 
   const contents: { role: 'user' | 'model'; parts: { text: string }[] }[] = [];
   for (const turn of turns) {
@@ -92,9 +98,11 @@ async function* answerGemini({ data, apiKey, message, history, signal }: Input):
 
   let res!: Response; // luôn được gán trong vòng lặp (models không rỗng)
   try {
-    // Model chính đang quá tải (503/429) thì thử model nhẹ hơn một lần
-    for (const model of models) {
-      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
+    // Model đầu quá tải (503/429) hoặc quá chậm thì thử model còn lại một lần
+    for (const [i, model] of models.entries()) {
+      const slow = new AbortController();
+      const timer = i < models.length - 1 ? setTimeout(() => slow.abort(), FIRST_BYTE_MS) : undefined;
+      const attempt = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         body: JSON.stringify({
@@ -102,8 +110,17 @@ async function* answerGemini({ data, apiKey, message, history, signal }: Input):
           contents,
           generationConfig: { maxOutputTokens: MAX_TOKENS, temperature: 0.4 }
         }),
-        signal: AbortSignal.any([signal, timeout])
-      });
+        signal: AbortSignal.any([signal, timeout, slow.signal])
+      }).catch(error => {
+        if (!slow.signal.aborted || signal.aborted || timeout.aborted) throw error;
+        return null;
+      }).finally(() => clearTimeout(timer));
+      if (!attempt) {
+        if (model === main) slowUntil = Date.now() + SLOW_FOR_MS;
+        console.warn('[anna] gemini slow, switching model');
+        continue;
+      }
+      res = attempt;
       if (res.status !== 503 && res.status !== 429) break;
     }
   } catch (error) {
@@ -144,7 +161,7 @@ async function* answerGemini({ data, apiKey, message, history, signal }: Input):
         if (safe === null) {
           await reader.cancel();
           console.warn('[anna] blocked an answer with an unverified number');
-          noteGap(message, turns.at(-1)?.q, '(Câu trả lời bị chặn vì có số liệu chưa xác minh)');
+          note(message, turns.at(-1)?.q, '(Câu trả lời bị chặn vì có số liệu chưa xác minh)');
           yield { type: 'replace', text: BLOCKED };
           yield { type: 'done' };
           return;
@@ -167,7 +184,7 @@ async function* answerGemini({ data, apiKey, message, history, signal }: Input):
   checked.text += gap.push(handoff.end()) + gap.end();
   const rest = checked.end();
   if (rest === null) {
-    noteGap(message, turns.at(-1)?.q, '(Câu trả lời bị chặn vì có số liệu chưa xác minh)');
+    note(message, turns.at(-1)?.q, '(Câu trả lời bị chặn vì có số liệu chưa xác minh)');
     yield { type: 'replace', text: BLOCKED };
     yield { type: 'done' };
     return;
@@ -177,7 +194,7 @@ async function* answerGemini({ data, apiKey, message, history, signal }: Input):
     return;
   }
   if (rest) yield { type: 'delta', text: rest };
-  if (gap.found) noteGap(message, turns.at(-1)?.q, checked.text);
+  if (gap.found) note(message, turns.at(-1)?.q, checked.text);
   if (finish === 'MAX_TOKENS') {
     yield { type: 'delta', text: CUT };
     yield { type: 'done', handoff: handoff.found || undefined };
@@ -190,6 +207,7 @@ export async function* answer(input: Input): AsyncGenerator<AnnaEvent> {
   // Có GEMINI_API_KEY thì ANNA dùng Gemini; không thì dùng Anthropic như cũ
   if (process.env.GEMINI_API_KEY?.trim()) { yield* answerGemini(input); return; }
   const { data, apiKey, message, history, signal } = input;
+  const note = input.test ? () => {} : noteGap;
   const key = signingKey(apiKey);
   const knowledge = buildKnowledge(data);
   const pricing = block(data, 'pricing');
@@ -222,7 +240,7 @@ export async function* answer(input: Input): AsyncGenerator<AnnaEvent> {
       if (safe === null) {
         stream.abort();
         console.warn('[anna] blocked an answer with an unverified number');
-        noteGap(message, turns.at(-1)?.q, '(Câu trả lời bị chặn vì có số liệu chưa xác minh)');
+        note(message, turns.at(-1)?.q, '(Câu trả lời bị chặn vì có số liệu chưa xác minh)');
         yield { type: 'replace', text: BLOCKED };
         yield { type: 'done' };
         return;
@@ -240,7 +258,7 @@ export async function* answer(input: Input): AsyncGenerator<AnnaEvent> {
     const rest = checked.end();
     if (rest === null) {
       console.warn('[anna] blocked an answer with an unverified number');
-      noteGap(message, turns.at(-1)?.q, '(Câu trả lời bị chặn vì có số liệu chưa xác minh)');
+      note(message, turns.at(-1)?.q, '(Câu trả lời bị chặn vì có số liệu chưa xác minh)');
       yield { type: 'replace', text: BLOCKED };
       yield { type: 'done' };
       return;
@@ -250,7 +268,7 @@ export async function* answer(input: Input): AsyncGenerator<AnnaEvent> {
       return;
     }
     if (rest) yield { type: 'delta', text: rest };
-    if (gap.found) noteGap(message, turns.at(-1)?.q, checked.text);
+    if (gap.found) note(message, turns.at(-1)?.q, checked.text);
     if (final.stop_reason !== 'end_turn' && final.stop_reason !== 'stop_sequence') {
       yield { type: 'delta', text: CUT };
       yield { type: 'done', handoff: handoff.found || undefined };

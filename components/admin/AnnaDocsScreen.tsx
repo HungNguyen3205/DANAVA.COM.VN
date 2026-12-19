@@ -110,7 +110,7 @@ export function AnnaDocsScreen() {
     }))) return;
     run(d.id, async () => {
       const v = await call<{ added: number }>('/api/admin/anna-docs/draft/', { method: 'POST', body: JSON.stringify({ id: d.id }) });
-      return { text: `AI đã soạn ${v.added} bài nháp từ "${d.name}". Kiểm tra, sửa nếu cần rồi bấm Duyệt ở tab Bài trả lời.`, drafted: true };
+      return { text: `AI đã soạn ${v.added} bài nháp từ "${d.name}". Kiểm tra, sửa nếu cần rồi bấm Lưu & dạy ANNA ở tab Bài trả lời.`, drafted: true };
     });
   }
   async function view(d: Doc) {
