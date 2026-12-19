@@ -6,10 +6,11 @@
  *    hợp đồng (số, hiệu lực, giá trị, đã thu, file đính kèm riêng tư) và nhật ký chăm sóc.
  * Dữ liệu ở API /api/admin/crm/ (bảng crm_customers). Xem cần quyền leads.read, sửa cần leads.write.
  */
+import Link from 'next/link';
 import { Activity, AlertTriangle, ArrowLeft, Building2, Hash, IdCard, NotebookPen, BellRing, CalendarDays, FolderOpen, Inbox, Link2, Search, SlidersHorizontal, Sparkles, Star, UserPlus, Users, XCircle, CalendarPlus, Download, ExternalLink, FileSignature, Receipt, Mail, MapPin, Package, Pencil, Phone, Plus, RotateCcw, Send, Trash2, Upload, UserRound, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
-  CRM_CONTRACT_STATUS, CRM_CYCLE, CRM_ITEM_STATE, CRM_KIND, CRM_LIMITS, CRM_PRODUCT_HINTS, CRM_SOON_DAYS, CRM_STATE, REMIND_DAYS, addMonths, currentStage, daysTo, dueReminders, dueText, remindedText, emptyCustomer, emptyItem, formatVnd, itemState, newSubId, renewEnd, summarize, billing, today, CRM_STAGE, stageOf,
+  CRM_CONTRACT_STATUS, CRM_CYCLE, CRM_ITEM_STATE, CRM_KIND, CRM_LIMITS, CRM_PRODUCT_HINTS, CRM_SOON_DAYS, CRM_STATE, REMIND_DAYS, addMonths, currentStage, daysTo, dueReminders, dueText, remindedText, emptyCustomer, emptyItem, formatVnd, itemState, newSubId, renewEnd, summarize, billing, today, CRM_STAGE, isCustomer, stageOf,
   type CrmContract, type CrmContractStatus, type CrmCustomer, type CrmCycle, type CrmFile, type CrmInput, type CrmItem, type CrmKind, type CrmState
 } from '@/lib/crm';
 import { LADI_FILE_ACCEPT, LADI_FILE_MAX, LADI_FILES_PER_DOC, normalizeUrl } from '@/lib/ladi-sites';
@@ -124,7 +125,7 @@ function CrmList({ items, error, reload, onOpen, onChanged }: { items: CrmCustom
   const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null);
   const due = useMemo(() => dueReminders(items || []), [items]);
 
-  const rows: Row[] = useMemo(() => (items || []).map(c => ({ ...c, sum: summarize(c), code: codeOf(c.id), added: today(c.createdAt) })), [items]);
+  const rows: Row[] = useMemo(() => (items || []).filter(isCustomer).map(c => ({ ...c, sum: summarize(c), code: codeOf(c.id), added: today(c.createdAt) })), [items]);
   const month = today().slice(0, 7);
   const count = useMemo(() => ({
     all: rows.length,
@@ -253,7 +254,7 @@ function CrmList({ items, error, reload, onOpen, onChanged }: { items: CrmCustom
 
           {!shown.length ? (rows.length
             ? <Empty title="Không có khách phù hợp">Thử bỏ bớt bộ lọc hoặc tìm bằng từ khác.</Empty>
-            : <Empty title="Chưa có khách hàng nào" action={canWrite && <Button variant="primary" onClick={() => setAdding(true)}><UserPlus size={16} /> Thêm khách hàng đầu tiên</Button>}>Thêm khách: tên, số điện thoại, dịch vụ và thời gian sử dụng.</Empty>
+            : <Empty title="Chưa có khách hàng nào" action={canWrite && <Button variant="primary" onClick={() => setAdding(true)}><UserPlus size={16} /> Thêm khách hàng đầu tiên</Button>}>Khách chốt ở bảng Khách hàng mới sẽ tự vào đây. Bạn cũng có thể thêm khách đang dùng dịch vụ.</Empty>
           ) : (
             <div className="crm-tbl-wrap">
               <table className="crm-tbl" aria-label="Danh sách khách hàng">
@@ -314,7 +315,7 @@ function CrmList({ items, error, reload, onOpen, onChanged }: { items: CrmCustom
       {remind && <RemindPanel due={due} canWrite={canWrite} onClose={() => setRemind(false)} onOpen={id => { setRemind(false); onOpen(id); }} onDone={reload} />}
       {adding && <QuickAddForm services={services} onClose={() => setAdding(false)}
         onSaved={c => { onChanged(c); setAdding(false); setMsg({ text: `Đã thêm khách hàng ${c.name}.` }); }} />}
-      {importing && <ImportCsv existing={rows} onClose={() => setImporting(false)} onDone={(added, text) => { added.forEach(c => onChanged(c)); setImporting(false); setMsg({ text }); }} />}
+      {importing && <ImportCsv existing={items || []} onClose={() => setImporting(false)} onDone={(added, text) => { added.forEach(c => onChanged(c)); setImporting(false); setMsg({ text }); }} />}
     </div>
   );
 }
@@ -328,7 +329,7 @@ function quickCustomer(v: { name: string; phone: string; email?: string; service
   const name = v.service.trim() || v.product.trim();
   return {
     ...emptyCustomer(), kind: 'person', name: v.name.trim(), phone: v.phone.trim(), email: (v.email || '').trim(), owner,
-    stage: name ? 'than-thiet' : 'moi', stageAt: Date.now(),
+    stage: 'than-thiet', stageAt: Date.now(),
     items: name ? [{ ...emptyItem(), name, plan: v.service.trim() ? v.product.trim() : '', link: normalizeUrl(v.link || ''), start: v.start, end: v.end, cycle: cycleOf(v.months) }] : []
   };
 }
@@ -435,7 +436,7 @@ function csvDate(s: string): string | null {
   return Number.isNaN(t.getTime()) || t.toISOString().slice(0, 10) !== out ? null : out;
 }
 type CsvRow = { line: number; name: string; phone: string; email: string; service: string; product: string; start: string; end: string; error: string; dup: boolean };
-function readImport(text: string, existing: Row[]): CsvRow[] {
+function readImport(text: string, existing: CrmCustomer[]): CsvRow[] {
   const [head = [], ...body] = parseCsv(text);
   const col = (...names: string[]) => head.findIndex(h => names.includes(plain(h)));
   const at = {
@@ -460,7 +461,7 @@ function readImport(text: string, existing: Row[]): CsvRow[] {
   });
 }
 
-function ImportCsv({ existing, onClose, onDone }: { existing: Row[]; onClose: () => void; onDone: (added: CrmCustomer[], text: string) => void }) {
+function ImportCsv({ existing, onClose, onDone }: { existing: CrmCustomer[]; onClose: () => void; onDone: (added: CrmCustomer[], text: string) => void }) {
   const user = useAdminUser();
   const [rows, setRows] = useState<CsvRow[] | null>(null);
   const [fileName, setFileName] = useState('');
@@ -610,7 +611,7 @@ function CrmDetail({ id, all, startEdit = false, onBack, onChanged }: { id: stri
 
   return (
     <div className="crm">
-      <BackButton onBack={onBack} />
+      {isCustomer(cur) ? <BackButton onBack={onBack} /> : <div className="crm-back"><Link className="crm-link" href="/admin/khach-hang-moi/"><ArrowLeft size={15} aria-hidden="true" /> Khách hàng mới</Link></div>}
       <section className="crm-hero" aria-label="Khách hàng">
         <div className="crm-hero__top">
           <span className={`crm-hero__avatar is-${sum.state}`} aria-hidden="true">{initial}</span>

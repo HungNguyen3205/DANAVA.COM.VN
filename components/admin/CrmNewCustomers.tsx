@@ -3,6 +3,7 @@
  * Khách hàng → Khách hàng mới: kanban 6 cột (Mới → Đã liên hệ → Hẹn demo → Dùng thử → Đã chốt / Không thành).
  *  - Khách gửi biểu mẫu trên website tự vào cột "Mới" (lib/crm-db.ts upsertFromLead); thêm tay bằng nút hoặc dấu + ở đầu cột.
  *  - Kéo thả hoặc chọn bước trên thẻ để chuyển cột; bấm thẻ để sửa nhanh; thẻ chưa ai phụ trách có nút "Nhận chăm sóc".
+ * Khách chỉ vào Hồ sơ khách hàng khi sang cột "Đã chốt" (lib/crm.ts → isCustomer()).
  * Dùng chung bảng crm_customers và API /api/admin/crm/ với Hồ sơ khách hàng. Cột của khách: lib/crm.ts → boardOf().
  */
 import Link from 'next/link';
@@ -45,6 +46,7 @@ export function CrmNewCustomers() {
   const [items, setItems] = useState<CrmCustomer[] | null>(null);
   const [error, setError] = useState('');
   const [err, setErr] = useState('');
+  const [won, setWon] = useState<CrmCustomer | null>(null);
   const [q, setQ] = useState('');
   const [heat, setHeat] = useState<'' | CrmHeat>('');
   const [mine, setMine] = useState(false);
@@ -75,8 +77,12 @@ export function CrmNewCustomers() {
 
   async function save(c: CrmCustomer, next: CrmInput) {
     if (!canWrite || busy) return;
-    setBusy(c.id); setErr('');
-    try { changed(await putCustomer(c, next)); } catch (e) { setErr(`${c.name}: ${(e as Error).message}`); }
+    setBusy(c.id); setErr(''); setWon(null);
+    try {
+      const saved = await putCustomer(c, next);
+      changed(saved);
+      if (boardOf(saved) === 'chot' && boardOf(c) !== 'chot') setWon(saved);
+    } catch (e) { setErr(`${c.name}: ${(e as Error).message}`); }
     setBusy('');
   }
   const move = (c: CrmCustomer, s: CrmStage) => { if (boardOf(c) !== s) save(c, moveTo(c, s)); };
@@ -140,6 +146,7 @@ export function CrmNewCustomers() {
         {canWrite && <Button variant="primary" className="nk-add" onClick={() => setForm({ stage: 'moi' })}><UserPlus size={16} /> Thêm khách mới</Button>}
       </div>
       {err && <p className="crm-form-err" role="alert">{err}</p>}
+      {won && <p className="crm-flash" role="status"><span>{won.name} đã chốt và được đưa vào Hồ sơ khách hàng. <Link className="crm-link" href={`/admin/crm/?id=${won.id}`}>Mở hồ sơ để thêm dịch vụ, hợp đồng</Link></span></p>}
       <div className="nk-board">
         {CRM_BOARD.map(s => {
           const list = by.get(s)!, sum = list.reduce((n, c) => n + c.expected, 0);

@@ -109,6 +109,15 @@ export function boardOf(c: Pick<CrmInput, 'stage' | 'items'>): CrmStage | null {
   return CRM_BOARD.includes(s) ? s : null;
 }
 
+/**
+ * Đã là khách hàng (hiện trong Hồ sơ khách hàng và số liệu Tổng quan): đã chốt, đã rời bảng Khách hàng mới, hoặc đã có dịch vụ trong hồ sơ.
+ * Khách mới chưa chốt chỉ nằm trên bảng Khách hàng mới.
+ */
+export function isCustomer(c: Pick<CrmInput, 'stage' | 'items'>): boolean {
+  const s = boardOf(c);
+  return s === null || s === 'chot' || c.items.length > 0;
+}
+
 /** Gợi ý tên sản phẩm khi nhập (vẫn gõ tên khác được). */
 export const CRM_PRODUCT_HINTS = ['DANAVA Studio', 'DANAVA GO', 'Website', 'Landing page', 'Tên miền', 'Hosting', 'Email doanh nghiệp', 'Marketing & Truyền thông', 'Quảng cáo', 'Tổ chức sự kiện', 'Bảo trì website'];
 

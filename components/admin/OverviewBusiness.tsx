@@ -7,7 +7,7 @@
  */
 import Link from 'next/link';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { CRM_BOARD, CRM_STAGE, billing, boardOf, summarize, type CrmCustomer, type CrmStage } from '@/lib/crm';
+import { CRM_BOARD, CRM_STAGE, billing, boardOf, isCustomer, summarize, type CrmCustomer, type CrmStage } from '@/lib/crm';
 import { Icon } from '../AdminIcons';
 
 const vnd = (n: number) => new Intl.NumberFormat('vi-VN').format(Math.round(n)) + ' đ';
@@ -154,14 +154,15 @@ function DataTable({ data }: { data: Month[] }) {
 /* ---------------------------------------------------------------- Khối trên Tổng quan */
 /** Mục "Kinh doanh" của Tổng quan: doanh thu, khách hàng, quy trình chăm sóc và (aside) yêu cầu tư vấn mới. */
 export default function OverviewBusiness({ aside }: { aside?: ReactNode }) {
-  const [list, setList] = useState<CrmCustomer[] | null>(null);
+  const [all, setAll] = useState<CrmCustomer[] | null>(null);
+  const list = useMemo(() => all?.filter(isCustomer) ?? null, [all]); // khách mới chưa chốt không tính là khách hàng
   const [error, setError] = useState(false);
   useEffect(() => {
-    fetch('/api/admin/crm/', { cache: 'no-store' }).then(r => (r.ok ? r.json() : Promise.reject())).then(v => setList(v.items || [])).catch(() => setError(true));
+    fetch('/api/admin/crm/', { cache: 'no-store' }).then(r => (r.ok ? r.json() : Promise.reject())).then(v => setAll(v.items || [])).catch(() => setError(true));
   }, []);
   const data = useMemo(() => (list ? months(list) : null), [list]);
   if (error) return aside ? <div className="ov-row">{aside}</div> : null;
-  if (!data || !list) return <div className="ov-row obz"><section className="ov-card obz-skel" /><section className="ov-card obz-skel" /></div>;
+  if (!data || !list || !all) return <div className="ov-row obz"><section className="ov-card obz-skel" /><section className="ov-card obz-skel" /></div>;
 
   const cur = data[data.length - 1], prev = data[data.length - 2];
   const year = data.reduce((n, d) => n + d.revenue, 0);
@@ -169,7 +170,7 @@ export default function OverviewBusiness({ aside }: { aside?: ReactNode }) {
   const change = prev.revenue ? Math.round(((cur.revenue - prev.revenue) / prev.revenue) * 100) : null;
   const active = list.filter(c => summarize(c).using.length > 0).length;
   const added = data.slice(-3).reduce((n, d) => n + d.added, 0);
-  const inColumn = (s: CrmStage) => list.filter(c => boardOf(c) === s).length;
+  const inColumn = (s: CrmStage) => all.filter(c => boardOf(c) === s).length;
   const open = CRM_BOARD.reduce((n, s) => n + (s === 'chot' || s === 'that-bai' ? 0 : inColumn(s)), 0);
   const won = inColumn('chot'), lost = inColumn('that-bai');
   const rate = won + lost ? Math.round((won / (won + lost)) * 100) : null;

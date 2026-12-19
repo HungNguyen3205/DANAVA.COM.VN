@@ -255,3 +255,11 @@ test('bảng Khách hàng mới: cột của khách và trường mới', async 
   const bad = cleanCustomer({ name: 'A', heat: 'toString', expected: -5, followUp: 'mai' }) as CrmInput;
   assert.deepEqual([bad.heat, bad.interest, bad.expected, bad.followUp], ['', '', 0, '']);
 });
+
+test('khách mới chỉ thành khách hàng khi đã chốt', async () => {
+  const { isCustomer } = await import('../lib/crm.ts');
+  const is = (stage: string, items: unknown[] = []) => isCustomer({ stage, items } as never);
+  for (const s of ['', 'moi', 'tu-van', 'bao-gia', 'dam-phan', 'hen-demo', 'dung-thu', 'that-bai']) assert.equal(is(s), false, s);
+  for (const s of ['chot', 'thuc-hien', 'ban-giao', 'than-thiet']) assert.equal(is(s), true, s);
+  assert.equal(is('that-bai', [emptyItem()]), true, 'đang có dịch vụ thì không biến mất khỏi hồ sơ');
+});
