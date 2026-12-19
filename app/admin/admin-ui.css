@@ -491,10 +491,18 @@ a.ax-kpi:hover { border-color: var(--ax-border-strong); box-shadow: var(--ax-sha
 }
 
 /* Kéo thả: menu, ảnh, cây khối */
-.ax-scope .ax-menucols { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); align-items: start; }
-.ax-scope .ax-menucol { display: grid; gap: var(--s3); padding: var(--s3); border: 1px solid var(--ax-border); border-radius: var(--ax-radius); background: var(--ax-surface-2); }
+.ax-scope .ax-menucols { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); align-items: start; }
+.ax-scope .ax-menucol { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: var(--s3); padding: var(--s3); border: 1px solid var(--ax-border); border-radius: var(--ax-radius); background: var(--ax-surface-2); }
 .ax-scope .ax-menucol__head { display: flex; align-items: center; gap: var(--s2); }
 .ax-scope .ax-menucol__head input { flex: 1; min-width: 0; font-weight: 700; }
+.ax-scope .ax-menucol .ax-btn--sm { flex: none; width: 32px; padding: 0; }
+.ax-scope .ax-menucol .ax-row { min-width: 0; }
+.ax-scope .ax-menucol .ax-row__line, .ax-scope .ax-menucol__head { gap: 2px; }
+.ax-scope .ax-menucol .ax-row__main { flex: 1; min-width: 0; margin-left: 4px; }
+.ax-scope .ax-menucol > .ax-btn--sm { width: auto; padding: 0 var(--s3); }
+.ax-scope .ax-menucol.is-hidden { border-style: dashed; }
+.ax-scope .ax-menucol.is-hidden .ax-row__main, .ax-scope .ax-menucol.is-hidden .ax-menucol__head input, .ax-scope .ax-menucol .ax-row.is-hidden .ax-row__main { opacity: .5; }
+.ax-scope .ax-menucol__note { margin: 0; color: var(--ax-muted); font-size: 12.5px; }
 .ax-scope .ax-row--stack { display: grid; gap: 0; padding: 6px var(--s2) 6px 6px; }
 .ax-scope .ax-row__line { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
 .ax-scope .ax-row__more { overflow: hidden; }

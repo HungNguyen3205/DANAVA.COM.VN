@@ -10,38 +10,46 @@ import { ChevronDown, Eye, EyeOff, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { Person, SiteData } from '@/lib/content';
-import { block, footerError, withBlock, type FooterColumn, type FooterItem } from '@/lib/blocks';
+import { block, footerError, withBlock, type FooterColumn, type FooterItem, type MenuColumn, type MenuEntry as MenuItem } from '@/lib/blocks';
 import { txt } from '@/lib/site-text';
 import { personPhoto } from '@/lib/media';
 import { Button, Card, DUR, EASE, SortableList, StatusBadge, ask, useListIds } from './kit';
 
 /* ================================================================ Menu điều hướng */
-type MenuItem = { label: string; desc: string; href: string; badge: string; image: string };
-type MenuColumn = { title: string; items: MenuItem[] };
+/** Ẩn: ghi hidden: true; hiện lại: bỏ khóa (dữ liệu gọn như menu chưa từng ẩn). */
+const toggleHidden = <T extends { hidden?: boolean }>({ hidden, ...x }: T) => (hidden ? x : { ...x, hidden: true }) as T;
 type Menu = { columns: MenuColumn[]; footText: string; footLabel: string; footHref: string };
+
+function HideButton({ hidden, what, onClick }: { hidden: boolean; what: string; onClick: () => void }) {
+  const label = `${hidden ? 'Hiện' : 'Ẩn'} ${what}`;
+  return <Button variant="ghost" size="sm" aria-label={label} title={label} onClick={onClick}>{hidden ? <EyeOff size={15} /> : <Eye size={15} />}</Button>;
+}
 
 function MenuColumnEditor({ col, onChange, onRemove, handle }: { col: MenuColumn; onChange: (c: MenuColumn) => void; onRemove: () => void; handle: React.ReactNode }) {
   const ids = useListIds(col.items.length);
   const [open, setOpen] = useState<string | null>(null);
   const setItem = (i: number, patch: Partial<MenuItem>) => onChange({ ...col, items: col.items.map((it, j) => (j === i ? { ...it, ...patch } : it)) });
   return (
-    <div className="ax-menucol">
+    <div className={`ax-menucol${col.hidden ? ' is-hidden' : ''}`}>
       <div className="ax-menucol__head">
         {handle}
         <input aria-label="Tên cột" value={col.title} maxLength={80} onChange={e => onChange({ ...col, title: e.target.value })} placeholder="Tên cột" />
+        <HideButton hidden={!!col.hidden} what={`cột ${col.title}`} onClick={() => onChange(toggleHidden(col))} />
         <Button variant="ghost" size="sm" onClick={onRemove} aria-label={`Xóa cột ${col.title}`}><Trash2 size={15} /></Button>
       </div>
+      {col.hidden && <p className="ax-menucol__note">Cả cột đang ẩn trên menu.</p>}
       <SortableList items={ids.pair(col.items)} getId={p => p.id} getLabel={p => p.value.label || 'mục'}
         onReorder={pairs => onChange({ ...col, items: ids.reorder(pairs) })}
         render={({ id, value: it }, h) => {
           const i = ids.ids.indexOf(id);
           const isOpen = open === id;
           return (
-            <div className="ax-row ax-row--stack">
+            <div className={`ax-row ax-row--stack${it.hidden ? ' is-hidden' : ''}`}>
               <div className="ax-row__line">
                 {h}
-                <span className="ax-row__main"><b>{it.label || '(chưa đặt tên)'}</b><small>{it.href || 'Chỉ hiển thị, không bấm được'}{it.badge ? ` · ${it.badge}` : ''}</small></span>
+                <span className="ax-row__main"><b>{it.label || '(chưa đặt tên)'}</b><small>{it.hidden ? 'Đang ẩn · ' : ''}{it.href || 'Chỉ hiển thị, không bấm được'}{it.badge ? ` · ${it.badge}` : ''}</small></span>
                 <Button variant="ghost" size="sm" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : id)} aria-label={`Sửa ${it.label}`}><ChevronDown size={15} style={{ transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }} /></Button>
+                <HideButton hidden={!!it.hidden} what={it.label} onClick={() => onChange({ ...col, items: col.items.map((x, j) => (j === i ? toggleHidden(x) : x)) })} />
                 <Button variant="ghost" size="sm" aria-label={`Xóa ${it.label}`} onClick={async () => {
                   if (!(await ask(`Xóa mục “${it.label}” khỏi menu?`, { confirmLabel: 'Xóa mục' }))) return;
                   ids.remove(i);
@@ -74,7 +82,7 @@ export function MenuEditor({ draft, setDraft }: { draft: SiteData; setDraft: (d:
   const set = (next: Menu) => setDraft(withBlock(draft, 'menu', next));
   return (
     <div className="blk-stack">
-      <Card title="Menu Giải pháp" description="Các cột trong menu “Giải pháp” trên đầu trang (máy tính) và menu điện thoại. Kéo tay nắm để đổi thứ tự cột và mục; bấm mũi tên để sửa chi tiết."
+      <Card title="Menu Giải pháp" description="Các cột trong menu “Giải pháp” trên đầu trang (máy tính) và menu điện thoại. Kéo tay nắm để đổi thứ tự cột và mục; bấm mũi tên để sửa chi tiết, bấm con mắt để ẩn/hiện."
         actions={<>
           <Button variant="secondary" size="sm" onClick={() => { cols.insert(menu.columns.length); set({ ...menu, columns: [...menu.columns, { title: 'Cột mới', items: [] }] }); }}><Plus size={15} /> Thêm cột</Button>
           <Button variant="ghost" size="sm" onClick={async () => { if (await ask('Khôi phục menu mặc định?', { body: 'Thay đổi áp dụng khi lưu.', confirmLabel: 'Khôi phục' })) setDraft(withBlock(draft, 'menu', undefined)); }}>Khôi phục mặc định</Button>

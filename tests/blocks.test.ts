@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initial, validateContent } from '../lib/content.ts';
-import { block, blockDefaults, pageCopy, staffBlockFor, validBlocks, BLOCK_KEYS } from '../lib/blocks.ts';
+import { visibleMenu, block, blockDefaults, pageCopy, staffBlockFor, validBlocks, BLOCK_KEYS } from '../lib/blocks.ts';
 import { CONTACT, SOCIAL } from '../lib/company.ts';
 
 test('khối nội dung: mặc định đúng bằng nội dung đang hiển thị', () => {
@@ -57,7 +57,7 @@ test('hồ sơ nhân sự: sửa trong CMS được dùng, người mới lấy 
 
 test('hồ sơ nhân sự: dựng từ dữ liệu khối cho kết quả giống hệt bản cũ (website không đổi)', async () => {
   const { getStaffDetail, getStaffProfile } = await import('../lib/staff.ts');
-  const { staffDetailFor, staffProfileFor } = await import('../lib/blocks.ts');
+  const { visibleMenu, staffDetailFor, staffProfileFor } = await import('../lib/blocks.ts');
   const d = structuredClone(initial);
   for (const p of d.staff) {
     assert.deepEqual(staffDetailFor(d, p), getStaffDetail(p), 'thẻ ' + p.id);
@@ -97,4 +97,19 @@ test('menu Giải pháp: 3 cột mặc định; chặn đường dẫn không an
   const ok = structuredClone(blockDefaults().menu);
   ok.columns[2].items.push({ label: 'Hệ sinh thái', desc: '', href: '/he-sinh-thai/', badge: 'Mới', image: '' });
   assert.equal(validBlocks({ menu: ok }), true);
+});
+
+test('menu Giải pháp: ẩn mục / cả cột, giữ vị trí gốc; cột hết mục hiện thì bỏ', () => {
+  const menu = structuredClone(blockDefaults().menu);
+  menu.columns[0].items[2].hidden = true; // RedWell
+  menu.columns[1].hidden = true;
+  assert.equal(validBlocks({ menu }), true);
+  assert.equal(validBlocks({ menu: { ...menu, columns: [{ ...menu.columns[0], hidden: 'x' }] } }), false);
+  const saved = block({ ...structuredClone(initial), blocks: { menu } }, 'menu');
+  assert.equal(saved.columns[0].items.filter(i => i.href === '/giai-phap/redwell/').length, 1, 'mục ẩn không bị chèn lại');
+  const shown = visibleMenu(saved);
+  assert.deepEqual(shown.map(c => c.ci), [0, 2]);
+  assert.deepEqual(shown[0].items.map(i => i.ii), [0, 1, 3, 4]);
+  menu.columns[2].items.forEach(i => { i.hidden = true; });
+  assert.deepEqual(visibleMenu(menu).map(c => c.ci), [0]);
 });

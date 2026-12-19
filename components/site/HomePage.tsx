@@ -93,7 +93,7 @@ export default function HomePage({ data }: { data: SiteData }) {
   // Giữ vị trí gốc trong menu để sửa đúng mục (block.menu.columns.0.items.<i>)
   const products = (block(data, 'menu').columns[0]?.items ?? []).map((it, at) => ({ ...it, at }))
     // RedWell chỉ là trang giới thiệu website bên ngoài, không phải sản phẩm DANAVA tự phát triển
-    .filter(it => it.href && !it.href.startsWith('/giai-phap/redwell'));
+    .filter(it => it.href && !it.hidden && !it.href.startsWith('/giai-phap/redwell'));
   // Đường hành trình 2018 → 2026: 2018 theo đăng ký doanh nghiệp & khởi đầu hành trình, 2021–2026 theo MILESTONES (trang Về chúng tôi)
   const journey = (() => {
     const steps = [

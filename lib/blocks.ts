@@ -100,7 +100,10 @@ const TRI_AN_MENU_ITEM = { label: 'Tri Ân Care', desc: 'Chăm sóc sức khỏe
 /** Mục RedWell ngay trên Tri Ân Care (trang /giai-phap/redwell/ giới thiệu website redwelltherapy.com) */
 const REDWELL_MENU_ITEM = { label: 'RedWell', desc: 'Liệu pháp ánh sáng đỏ cao cấp cho sức khỏe và làn da', href: '/giai-phap/redwell/', badge: '', image: '' };
 
-const MENU = {
+/** hidden chỉ được ghi khi đang ẩn (bỏ khóa khi hiện lại) → menu đã lưu trước đây không cần chuyển đổi. */
+export type MenuEntry = { label: string; desc: string; href: string; badge: string; image: string; hidden?: boolean };
+export type MenuColumn = { title: string; items: MenuEntry[]; hidden?: boolean };
+const MENU: { columns: MenuColumn[]; footText: string; footLabel: string; footHref: string } = {
   columns: [
     {
       title: 'Vận hành DANAVA',
@@ -133,6 +136,11 @@ const MENU = {
   footLabel: 'Khám phá tất cả giải pháp',
   footHref: '/giai-phap/'
 };
+
+/** Cột và mục đang hiện trên menu, kèm vị trí gốc (ci, ii) để sửa tại chỗ đúng mục. Cột không còn mục nào hiện thì bỏ. */
+export const visibleMenu = (menu: { columns: MenuColumn[] }) => menu.columns
+  .map((col, ci) => ({ ...col, ci, items: col.items.map((it, ii) => ({ ...it, ii })).filter(it => !it.hidden) }))
+  .filter(col => !col.hidden && col.items.length > 0);
 
 const ABOUT = {
   goals: GOALS.map(g => ({ ...g })),
@@ -403,6 +411,14 @@ function templates(): Partial<Record<BlockKey, Tpl>> {
   const d = blockDefaults() as Record<BlockKey, unknown>;
   TPL = {};
   for (const k of [...BLOCK_KEYS, ...EXTRA_KEYS]) TPL[k] = tplOf(k === 'staff' ? [STAFF_SAMPLE] : d[k])!;
+  // Menu: cột và mục có thêm cờ ẩn, không bắt buộc
+  const cols = TPL.menu?.kind === 'obj' ? TPL.menu.keys.columns : null;
+  const col = cols?.kind === 'arr' ? cols.item : null;
+  if (col?.kind === 'obj') {
+    col.keys.hidden = { kind: 'bool' };
+    const item = col.keys.items.kind === 'arr' ? col.keys.items.item : null;
+    if (item?.kind === 'obj') item.keys.hidden = { kind: 'bool' };
+  }
   TPL.careers = tplOf(CAREERS_SAMPLE)!;
   TPL.footer = tplOf(FOOTER_SAMPLE)!;
   const media = tplOf(MEDIA_SAMPLE)!;

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPoi
 import { Images, ChevronDown, Menu, Phone, Mail, MapPin, ArrowRight, ArrowUpRight, Home, LayoutGrid, MessageCircle, Briefcase, Newspaper, Info, FolderKanban, BriefcaseBusiness, Users, type LucideIcon } from 'lucide-react';
 import { useSite } from './SiteStore';
 import { sortServices, CONTACT, formatPhone } from './site/catalog';
-import { block, safeHref } from '@/lib/blocks';
+import { block, safeHref, visibleMenu } from '@/lib/blocks';
 import { HrefIcon, IconBox, type Tone } from './site/icons';
 import { SERVICE_MENU } from '@/lib/services-menu';
 import { LayoutTemplate, PartyPopper, Dumbbell } from 'lucide-react';
@@ -89,6 +89,7 @@ export function Header() {
   const megaRef = useRef<HTMLLIElement | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const menu = block(data, 'menu');
+  const menuCols = visibleMenu(menu);
 
   useEffect(() => {
     setOpen(false);
@@ -163,12 +164,12 @@ export function Header() {
                   <S data={data} k="nav.solutions" def="Giải pháp" label="Menu: Giải pháp" /> <ChevronDown aria-hidden="true" />
                 </button>
                 <div className="s-mega s-mega--cols" id="s-mega-solutions">
-                  <div className="s-mega__cols" style={menu.columns.length === 3 ? undefined : { gridTemplateColumns: `repeat(${menu.columns.length}, minmax(0, 1fr))` }}>
-                    {menu.columns.map((col, ci) => (
+                  <div className="s-mega__cols" style={menuCols.length === 3 ? undefined : { gridTemplateColumns: `repeat(${Math.max(1, menuCols.length)}, minmax(0, 1fr))` }}>
+                    {menuCols.map(({ ci, ...col }, n) => (
                       <div key={ci} className="s-mega__col">
-                        <p className="s-mega__head"><span className="s-mega__no">{String(ci + 1).padStart(2, '0')}</span><span><span {...cmsText(`block.menu.columns.${ci}.title`, 'Tên cột menu', { scope: 'global' })}>{col.title}</span>{COL_SUB[ci] && (() => { const x = ct(data, `shell.mega.sub.${ci}`, COL_SUB[ci], 'Dòng phụ cột menu', { scope: 'global' }); return <small {...x.a}>{x.v}</small>; })()}</span></p>
+                        <p className="s-mega__head"><span className="s-mega__no">{String(n + 1).padStart(2, '0')}</span><span><span {...cmsText(`block.menu.columns.${ci}.title`, 'Tên cột menu', { scope: 'global' })}>{col.title}</span>{COL_SUB[ci] && (() => { const x = ct(data, `shell.mega.sub.${ci}`, COL_SUB[ci], 'Dòng phụ cột menu', { scope: 'global' }); return <small {...x.a}>{x.v}</small>; })()}</span></p>
                         <ul>
-                          {col.items.map((it, ii) => <li key={ii}><MenuItem it={it} onPick={() => setMega(false)} cms={{ label: cmsText(`block.menu.columns.${ci}.items.${ii}.label`, 'Tên mục menu', { scope: 'global' }), desc: cmsText(`block.menu.columns.${ci}.items.${ii}.desc`, 'Mô tả mục menu', { scope: 'global' }) }} /></li>)}
+                          {col.items.map(({ ii, ...it }) => <li key={ii}><MenuItem it={it} onPick={() => setMega(false)} cms={{ label: cmsText(`block.menu.columns.${ci}.items.${ii}.label`, 'Tên mục menu', { scope: 'global' }), desc: cmsText(`block.menu.columns.${ci}.items.${ii}.desc`, 'Mô tả mục menu', { scope: 'global' }) }} /></li>)}
                         </ul>
                       </div>
                     ))}
