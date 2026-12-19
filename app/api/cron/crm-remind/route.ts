@@ -1,5 +1,5 @@
-import { timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
+import { cronAllowed } from '@/lib/cron-auth';
 import { anySender } from '@/lib/crm-mailbox-db';
 import { runReminders } from '@/lib/crm-remind-run';
 
@@ -12,16 +12,8 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 const noStore = { 'Cache-Control': 'no-store' };
 
-function allowed(req: Request) {
-  const secret = (process.env.DANAVA_CRON_SECRET || '').trim();
-  if (secret.length < 24) return false;
-  const got = Buffer.from(req.headers.get('x-cron-key') || '');
-  const want = Buffer.from(secret);
-  return got.length === want.length && timingSafeEqual(got, want);
-}
-
 async function handle(req: Request) {
-  if (!allowed(req)) return new Response(null, { status: 404 });
+  if (!cronAllowed(req)) return new Response(null, { status: 404 });
   if (!(await anySender())) return NextResponse.json({ error: 'Chưa cài hộp thư gửi email.' }, { status: 503, headers: noStore });
   const r = await runReminders();
   return NextResponse.json({ sent: r.sent.length, failed: r.failed.length, noEmail: r.noEmail.length }, { headers: noStore });

@@ -1,3 +1,4 @@
+import { plainBody } from '@/lib/article';
 import type { ReactNode } from 'react';
 /**
  * Khối nội dung dùng chung cho trang dịch vụ, dịch vụ con, dự án và bài viết.
@@ -234,7 +235,7 @@ export function PostTile({ post, data }: { post: Post; data: SiteData }) {
           {post.date && <time dateTime={post.date}>{formatDate(post.date)}</time>}
         </div>
         <h3 className="s-card__title post-tile__title"><Link className="s-card__cover" href={postHref(post)}><span {...cmsText(`rec.posts.${post.id}.title`, 'Tiêu đề bài viết', { scope: 'record', scopeLabel: 'Bài viết này' })}>{sentenceCase(post.title)}</span></Link></h3>
-        <p className="s-card__text" {...(post.excerpt && post.excerpt.length <= 150 ? cmsText(`rec.posts.${post.id}.excerpt`, 'Tóm tắt bài viết', { multiline: true, scope: 'record', scopeLabel: 'Bài viết này' }) : {})}>{excerpt(post.excerpt || post.body, 150)}</p>
+        <p className="s-card__text" {...(post.excerpt && post.excerpt.length <= 150 ? cmsText(`rec.posts.${post.id}.excerpt`, 'Tóm tắt bài viết', { multiline: true, scope: 'record', scopeLabel: 'Bài viết này' }) : {})}>{excerpt(post.excerpt || plainBody(post), 150)}</p>
       </div>
     </article>
   );

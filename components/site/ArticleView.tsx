@@ -17,85 +17,8 @@ import { cmsImage, cmsText, ct } from './cms';
 const INLINE = { display: 'inline' } as const;
 import { sentenceCase } from '@/lib/sentence-case';
 import { rich } from './rich';
-
-type TocItem = { id: string; title: string; level: number };
-type Img = { src: string; alt: string };
-type Block = { type: 'heading' | 'paragraph' | 'list' | 'quote' | 'images'; id?: string; text?: string; items?: string[]; level?: number; images?: Img[] };
-
-const IMAGE_LINE = /^!\[([^\]]*)\]\((\/assets\/[a-zA-Z0-9/_.-]+\.(?:webp|png|jpe?g))\)$/;
-
-/** "Tiêu đề Mục 1" → "tieu-de-muc-1" */
-export function anchorSlug(text: string) {
-  return text
-    .normalize('NFD').replace(/[̀-ͯ]/g, '')
-    .replace(/[đĐ]/g, 'd')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 60) || 'muc';
-}
-
-/** Chuẩn hóa nội dung CMS (văn bản thuần) thành khối tiêu đề, đoạn, danh sách, trích dẫn. */
-export function parseArticleBody(rawBody: string): { blocks: Block[]; toc: TocItem[]; wordCount: number } {
-  const lines = rawBody.split('\n');
-  const blocks: Block[] = [];
-  const toc: TocItem[] = [];
-  const used = new Map<string, number>();
-  let list: string[] = [];
-  let wordCount = 0;
-  const flush = () => { if (list.length) { blocks.push({ type: 'list', items: list }); list = []; } };
-  const idFor = (title: string) => {
-    const base = anchorSlug(title);
-    const n = (used.get(base) || 0) + 1;
-    used.set(base, n);
-    return n === 1 ? base : `${base}-${n}`;
-  };
-  const heading = (title: string, level: number) => {
-    flush();
-    const id = idFor(title);
-    toc.push({ id, title, level });
-    blocks.push({ type: 'heading', id, text: title, level });
-  };
-
-  for (const line of lines) {
-    const t = line.trim();
-    if (!t) { flush(); continue; }
-
-    // Ảnh: `![mô tả](/assets/...)`; các ảnh liền nhau được gom thành một lưới.
-    const img = t.match(IMAGE_LINE);
-    if (img) {
-      flush();
-      const last = blocks[blocks.length - 1];
-      if (last?.type === 'images') last.images!.push({ alt: img[1], src: img[2] });
-      else blocks.push({ type: 'images', images: [{ alt: img[1], src: img[2] }] });
-      continue;
-    }
-
-    const words = t.split(/\s+/).filter(Boolean).length;
-    wordCount += words;
-
-    // Tiêu đề tường minh kiểu Markdown: `## Tiêu đề`, `### Tiêu đề phụ`.
-    const md = t.match(/^(#{2,3})\s+(.+)/);
-    if (md) { heading(md[2], md[1].length); continue; }
-
-    if (/^[-*+]\s+/.test(t)) { list.push(t.replace(/^[-*+]\s+/, '')); continue; }
-    if (/^\d+\.\d+\s+/.test(t)) { list.push(t); continue; }
-
-    const numbered = /^(\d+|[IVX]+)[.)]\s+(.+)/.test(t);
-    const step = /^Bước\s+\d+[:\-]\s+(.+)/i.test(t);
-    const caps = t.length >= 6 && t.length <= 85 && t === t.toUpperCase() && !t.endsWith('.') && !t.includes(':') && words >= 2;
-    if (numbered || step || caps) { heading(t, numbered || step ? 2 : 3); continue; }
-    if (t.startsWith('>') || (t.startsWith('“') && t.endsWith('”'))) {
-      flush();
-      blocks.push({ type: 'quote', text: t.replace(/^>\s*/, '') });
-      continue;
-    }
-    flush();
-    blocks.push({ type: 'paragraph', text: t });
-  }
-  flush();
-  return { blocks, toc, wordCount };
-}
+import { countWords, parseArticleBody, parseBlocks, plainBody, tocOf, type TocItem } from '@/lib/article';
+import { ArticleBlocks } from './ArticleBlocks';
 
 function TocList({ toc }: { toc: TocItem[] }) {
   return (
@@ -110,7 +33,9 @@ function TocList({ toc }: { toc: TocItem[] }) {
 }
 
 export function ArticleView({ post, data, preview }: { post: Post; data: SiteData; preview?: boolean }) {
-  const { blocks, toc, wordCount } = parseArticleBody(post.body || '');
+  // Bài cũ (không có format) đọc và dựng như trước; bài soạn bằng khối dùng ArticleBlocks
+  const rich2 = post.format === 2 ? parseBlocks(post.body || '') : null;
+  const { blocks, toc, wordCount } = rich2 ? { blocks: [], toc: tocOf(rich2) as TocItem[], wordCount: countWords(plainBody(post)) } : parseArticleBody(post.body || '');
   const minutes = Math.max(2, Math.ceil(wordCount / 220));
   const cover = postCover(post);
   const topic = topicOf(data, post);
@@ -207,6 +132,7 @@ export function ArticleView({ post, data, preview }: { post: Post; data: SiteDat
 
           <div className="s-article-body">
             <div className="s-prose">
+              {rich2 && <ArticleBlocks blocks={rich2} title={post.title} />}
               {blocks.map((b, i) => {
                 if (b.type === 'heading') return b.level === 3
                   ? <h3 key={i} id={b.id}>{b.text}</h3>

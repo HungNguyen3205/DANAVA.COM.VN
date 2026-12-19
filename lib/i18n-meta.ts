@@ -8,6 +8,7 @@
 import type { SiteData } from './content.ts';
 import { staticSeo } from './seo-pages.ts';
 import { plainExcerpt } from './seo.ts';
+import { plainBody } from './article.ts';
 
 const normDesc = (s: string) => s.replace(/\s+/g, ' ').trim().slice(0, 300);
 
@@ -23,7 +24,7 @@ export function metaSource(d: SiteData, path: string, field: 'title' | 'desc'): 
   if (m && m[1] !== 'chu-de') {
     const p = d.posts.find(x => x.slug === m[1]);
     if (!p) return null;
-    return field === 'title' ? (p.seoTitle || p.title) : normDesc(p.seoDescription || p.excerpt || plainExcerpt(p.body, 160));
+    return field === 'title' ? (p.seoTitle || p.title) : normDesc(p.seoDescription || p.excerpt || plainExcerpt(plainBody(p), 160));
   }
   return null;
 }

@@ -6,6 +6,7 @@
  *   hoặc đủ các từ trong tiêu đề/tóm tắt, hoặc đủ các từ trong bài và có ít nhất một từ ở tiêu đề.
  */
 import type { Post, SiteData, Topic } from './content.ts';
+import { plainBody } from './article.ts';
 import { ARCHIVE_TOPIC } from './content-defaults.ts';
 import { publishedPosts, topicOf } from './site-queries.ts';
 
@@ -68,7 +69,7 @@ export function searchPosts(data: SiteData, { q, topic }: BlogFilter): Post[] {
     .map(post => {
       const title = words(post.title, keepMarks);
       const summary = words(`${post.excerpt || ''} ${post.category} ${topicOf(data, post)?.name || ''}`, keepMarks);
-      const body = words(readable(post.body || ''), keepMarks);
+      const body = words(readable(plainBody(post)), keepMarks);
       const inTitle = terms.filter(t => title.includes(t)).length;
       const everywhere = terms.every(t => title.includes(t) || summary.includes(t) || body.includes(t));
       const matched = title.includes(phrase) || summary.includes(phrase) || body.includes(phrase)

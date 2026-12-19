@@ -23,7 +23,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Bản tiếng Anh / tiếng Nhật cùng trang (lib/i18n.ts)
     alternates: { languages: { vi: siteURL + path, en: siteURL + localePath(path, 'en'), ja: siteURL + localePath(path, 'ja') } }
   });
-  const posts = data.posts.filter(p => p.published && !p.noindex);
+  const posts = data.posts.filter(p => p.published && !p.noindex && !p.canonical);
   const projects = publishedProjects(data);
   const topics = (data.topics || []).filter(t => topicHasPage(data, t));
 

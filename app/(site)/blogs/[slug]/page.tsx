@@ -4,6 +4,7 @@ import { JsonLd, postCover } from '@/components/site/blocks';
 import { getSiteContent } from '@/lib/database';
 import { canPreview } from '@/lib/auth';
 import { seo, siteURL, ORG_ID, BRAND, breadcrumbLD, notFoundMeta, absoluteURL, plainExcerpt } from '@/lib/seo';
+import { plainBody } from '@/lib/article';
 import { authorOf, topicHasPage, topicHref, topicOf } from '@/lib/site-queries';
 
 type Params = { params: Promise<{ slug: string }> };
@@ -22,9 +23,9 @@ export async function generateMetadata({ params }: Params) {
   const r = await load(slug);
   if (!r) return notFoundMeta;
   const p = r.post;
-  return seo(
+  const meta = seo(
     p.seoTitle || p.title,
-    p.seoDescription || p.excerpt || plainExcerpt(p.body, 160),
+    p.seoDescription || p.excerpt || plainExcerpt(plainBody(p), 160),
     `/blogs/${p.slug}/`,
     postCover(p) || undefined,
     {
@@ -34,6 +35,8 @@ export async function generateMetadata({ params }: Params) {
       noindex: r.preview || !!p.noindex
     }
   );
+  // Bài đăng lại từ nơi khác: canonical trỏ về bản gốc (không kèm hreflang của bản này)
+  return p.canonical ? { ...meta, alternates: { canonical: p.canonical } } : meta;
 }
 
 export default async function Page({ params }: Params) {
@@ -59,7 +62,7 @@ export default async function Page({ params }: Params) {
             '@context': 'https://schema.org',
             '@type': 'Article',
             headline: p.title.slice(0, 110),
-            description: p.seoDescription || p.excerpt || plainExcerpt(p.body, 160),
+            description: p.seoDescription || p.excerpt || plainExcerpt(plainBody(p), 160),
             mainEntityOfPage: url,
             url,
             ...(p.date ? { datePublished: p.date } : {}),

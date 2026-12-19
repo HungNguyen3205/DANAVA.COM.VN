@@ -4,6 +4,7 @@
  * không suy đoán từ từ khóa trong tiêu đề.
  */
 import type { Client, Post, Project, Service, ShowcaseItem, SiteData, SubService, Testimonial, Topic } from './content.ts';
+import { plainBody } from './article.ts';
 import { ARCHIVE_TOPIC } from './content-defaults.ts';
 
 /** Số bài tối thiểu để một danh mục có trang riêng (URL riêng, vào sitemap). */
@@ -148,7 +149,7 @@ export function publicContent(data: SiteData): SiteData {
     // Bản dịch gửi xuống trình duyệt: chỉ chữ cố định (txt.*); SEO (meta:…) chỉ dùng trên máy chủ
     localeView: data.localeView && { loc: data.localeView.loc, tr: Object.fromEntries(Object.entries(data.localeView.tr).filter(([k]) => k.startsWith('txt.') || k.startsWith('block.menu.'))) },
     staff: data.staff.filter(p => p.visible),
-    posts: data.posts.filter(p => p.published).map(p => ({ ...p, body: p.excerpt ? '' : p.body.slice(0, 400) })),
+    posts: data.posts.filter(p => p.published).map(p => ({ ...p, body: p.excerpt ? '' : plainBody(p).slice(0, 400), format: undefined })),
     projects: publishedProjects(data),
     subServices: publishedSubServices(data).map(s => ({ ...s, editorNote: undefined })),
     topics: (data.topics || []).filter(t => t.published || t.id === ARCHIVE_TOPIC),

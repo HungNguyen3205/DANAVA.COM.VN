@@ -296,6 +296,25 @@ const MIGRATIONS: Migration[] = [
     name: 'khoa-api-ai',
     mysql: ['CREATE TABLE IF NOT EXISTS app_secrets (name VARCHAR(64) PRIMARY KEY, value TEXT NOT NULL, updated_at BIGINT NOT NULL, updated_by VARCHAR(150) NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'],
     sqlite: ['CREATE TABLE IF NOT EXISTS app_secrets (name TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL, updated_by TEXT)']
+  },
+  {
+    // Soạn bài viết: tự lưu + brief, phiên bản nháp, hẹn giờ, kết quả audit (lib/posts-db.ts — giữ câu lệnh giống POST_TABLES ở đó)
+    version: 15,
+    name: 'soan-bai-viet',
+    mysql: [
+      `CREATE TABLE IF NOT EXISTS post_work (post_id VARCHAR(100) PRIMARY KEY, json MEDIUMTEXT NULL, brief MEDIUMTEXT NULL, rev INT NOT NULL DEFAULT 0, base VARCHAR(40) NULL, session VARCHAR(40) NULL, updated_at BIGINT NOT NULL, updated_by VARCHAR(150) NULL) ${UTF8}`,
+      `CREATE TABLE IF NOT EXISTS post_versions (id VARCHAR(40) PRIMARY KEY, post_id VARCHAR(100) NOT NULL, json MEDIUMTEXT NOT NULL, created_at BIGINT NOT NULL, author VARCHAR(150) NULL, INDEX post_versions_post (post_id, created_at)) ${UTF8}`,
+      `CREATE TABLE IF NOT EXISTS post_schedule (post_id VARCHAR(100) PRIMARY KEY, json MEDIUMTEXT NOT NULL, run_at BIGINT NOT NULL, status VARCHAR(10) NOT NULL, error VARCHAR(500) NULL, actor_id VARCHAR(64) NULL, actor_name VARCHAR(150) NULL, updated_at BIGINT NOT NULL, INDEX post_schedule_due (status, run_at)) ${UTF8}`,
+      `CREATE TABLE IF NOT EXISTS post_audits (id VARCHAR(40) PRIMARY KEY, url VARCHAR(300) NOT NULL, tool VARCHAR(20) NOT NULL, status VARCHAR(10) NOT NULL, requested_at BIGINT NOT NULL, requested_by VARCHAR(150) NULL, started_at BIGINT NULL, finished_at BIGINT NULL, result MEDIUMTEXT NULL, error VARCHAR(500) NULL, INDEX post_audits_url (url, requested_at), INDEX post_audits_status (status, requested_at)) ${UTF8}`
+    ],
+    sqlite: [
+      'CREATE TABLE IF NOT EXISTS post_work (post_id TEXT PRIMARY KEY, json TEXT, brief TEXT, rev INTEGER NOT NULL DEFAULT 0, base TEXT, session TEXT, updated_at INTEGER NOT NULL, updated_by TEXT)',
+      'CREATE TABLE IF NOT EXISTS post_versions (id TEXT PRIMARY KEY, post_id TEXT NOT NULL, json TEXT NOT NULL, created_at INTEGER NOT NULL, author TEXT)',
+      'CREATE INDEX IF NOT EXISTS post_versions_post ON post_versions(post_id, created_at)',
+      'CREATE TABLE IF NOT EXISTS post_schedule (post_id TEXT PRIMARY KEY, json TEXT NOT NULL, run_at INTEGER NOT NULL, status TEXT NOT NULL, error TEXT, actor_id TEXT, actor_name TEXT, updated_at INTEGER NOT NULL)',
+      'CREATE TABLE IF NOT EXISTS post_audits (id TEXT PRIMARY KEY, url TEXT NOT NULL, tool TEXT NOT NULL, status TEXT NOT NULL, requested_at INTEGER NOT NULL, requested_by TEXT, started_at INTEGER, finished_at INTEGER, result TEXT, error TEXT)',
+      'CREATE INDEX IF NOT EXISTS post_audits_url ON post_audits(url, requested_at)'
+    ]
   }
 ];
 
@@ -549,7 +568,9 @@ async function snapshot(sql: Sql, revision: number, kind: string, json: string, 
 export async function writeContent(
   data: SiteData,
   revision: number,
-  options?: { draftOnly?: boolean; publish?: boolean; actor?: Actor; note?: string; kind?: 'publish' | 'restore' | 'import' }
+  options?: { draftOnly?: boolean; publish?: boolean; actor?: Actor; note?: string; kind?: 'publish' | 'restore' | 'import';
+    /** Xuất bản một phần (một bài viết): bản nháp chung còn lại được giữ. Trống = xuất bản toàn bộ, bỏ bản nháp như trước. */
+    keepDraft?: SiteData | null }
 ): Promise<number | null> {
   if(!validateContent(data)) throw Error('Invalid content');
   const actor = options?.actor || SYSTEM;
@@ -568,7 +589,8 @@ export async function writeContent(
     }
 
     const published = Number(row?.published_revision || row?.revision || 0) + 1;
-    if (row) await sql.run('UPDATE content SET json=?, revision=?, published_revision=?, draft_json=NULL, draft_revision=?, draft_updated_at=NULL, draft_author=NULL WHERE id=1', [json, next, published, next]);
+    if (row && options?.keepDraft) await sql.run('UPDATE content SET json=?, revision=?, published_revision=?, draft_json=?, draft_revision=? WHERE id=1', [json, next, published, JSON.stringify(options.keepDraft).normalize('NFC'), next]);
+    else if (row) await sql.run('UPDATE content SET json=?, revision=?, published_revision=?, draft_json=NULL, draft_revision=?, draft_updated_at=NULL, draft_author=NULL WHERE id=1', [json, next, published, next]);
     else await sql.run('INSERT INTO content(id, json, revision, published_revision, draft_json, draft_revision) VALUES(1, ?, ?, ?, NULL, ?)', [json, next, published, next]);
     await snapshot(sql, next, options?.kind || 'publish', json, actor, options?.note || '');
     return next;

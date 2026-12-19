@@ -76,6 +76,12 @@ export type Post = {
   tags?: string[];
   /** Lưu trữ: ẩn khỏi website và danh sách mặc định, không xóa */
   archived?: boolean;
+  /** 2 = soạn bằng khối (lib/article.ts → parseBlocks); trống = bài cũ, đọc theo cách cũ */
+  format?: 2;
+  /** Loại nội dung (lib/blog-taxonomy.ts → POST_KINDS), dùng trong admin */
+  kind?: 'huong-dan' | 'bieu-mau' | 'case-study' | 'tin-danava';
+  /** Địa chỉ gốc khi bài đã đăng ở nơi khác; trống = chính bài này */
+  canonical?: string;
 };
 
 /** Loại sản phẩm: quyết định các trường cần nhập (lib/product-types.ts). */
@@ -401,7 +407,8 @@ function validPost(p: unknown) {
     && ['excerpt', 'seoTitle', 'seoDescription'].every(k => p[k] === undefined || str(p[k], k === 'excerpt' ? 1000 : 300))
     && optStr(p.topicId, 100) && optStr(p.authorId, 100) && optDate(p.updated) && optStrList(p.serviceIds, 10, 100)
     && (p.noindex === undefined || typeof p.noindex === 'boolean')
-    && optStrList(p.tags, 20, 60) && optBool(p.archived);
+    && optStrList(p.tags, 20, 60) && optBool(p.archived)
+    && (p.format === undefined || p.format === 2) && (p.kind === undefined || ['huong-dan', 'bieu-mau', 'case-study', 'tin-danava'].includes(p.kind as string)) && optHttpsURL(p.canonical);
 }
 
 const optBool = (v: unknown) => v === undefined || typeof v === 'boolean';

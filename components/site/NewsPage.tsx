@@ -21,10 +21,11 @@ import { BlogExplorer, type BlogTopic } from './BlogExplorer';
 import type { BlogCard } from './BlogCardItem';
 import { BlogSearch } from './BlogSearch';
 import { BlogResults } from './BlogResults';
+import { plainBody } from '@/lib/article';
 import { isFiltering, type BlogFilter } from '@/lib/blog-search';
 
 /** Ước lượng thời gian đọc (~220 từ/phút) */
-const minutesOf = (p: Post) => Math.max(1, Math.round((p.body || '').replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length / 220));
+const minutesOf = (p: Post) => Math.max(1, Math.round(plainBody(p).replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length / 220));
 /** Tên chủ đề sửa được trên trang (hồ sơ chủ đề, dùng chung mọi nơi). */
 const topicAttrs = (id: string) => cmsText(`rec.topics.${id}.name`, 'Tên chủ đề', { scope: 'record', scopeLabel: 'Hồ sơ chủ đề' });
 type Opts = { rich?: boolean; multiline?: boolean };
@@ -62,7 +63,7 @@ export default function NewsPage({ data, filter }: { data: SiteData; filter: Blo
     page: topicHasPage(data, t) ? topicHref(t) : undefined
   }));
   const toCard = (p: Post): BlogCard => ({
-    id: p.id, href: postHref(p), title: p.title, excerpt: excerpt(p.excerpt || p.body, 150), cover: postCover(p),
+    id: p.id, href: postHref(p), title: p.title, excerpt: excerpt(p.excerpt || plainBody(p), 150), cover: postCover(p),
     date: p.date || '', dateLabel: p.date ? formatDate(p.date) : '', minutes: minutesOf(p), topic: p.topicId || ''
   });
   const cards = posts.map(toCard);
