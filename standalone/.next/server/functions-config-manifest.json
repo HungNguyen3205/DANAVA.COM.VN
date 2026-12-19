@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "functions": {
+    "/_middleware": {
+      "runtime": "nodejs",
+      "matchers": [
+        {
+          "regexp": "^(?:\\/(_next\\/data\\/[^/]{1,}))?(?:\\/((?!_next\\/|assets\\/|api\\/|admin|favicon|icon|robots|sitemap|.*\\.[a-zA-Z0-9]{2,5}$).*))(\\.json|\\.rsc|\\.segments\\/.+\\.segment\\.rsc)?[\\/#\\?]?$",
+          "originalSource": "/((?!_next/|assets/|api/|admin|favicon|icon|robots|sitemap|.*\\.[a-zA-Z0-9]{2,5}$).*)"
+        }
+      ]
+    },
+    "/api/admin/account": {},
+    "/api/admin/ai-keys": {},
+    "/api/admin/anna-docs": {},
+    "/api/admin/anna-docs/draft": {
+      "maxDuration": 180
+    },
+    "/api/admin/anna-gaps": {},
+    "/api/admin/anna-kb": {
+      "maxDuration": 60
+    },
+    "/api/admin/anna-kb/try": {
+      "maxDuration": 90
+    },
+    "/api/admin/crm": {},
+    "/api/admin/crm/files": {},
+    "/api/admin/crm/mailboxes": {},
+    "/api/admin/crm/remind": {},
+    "/api/admin/ladi-sites": {},
+    "/api/admin/ladi-sites/favicon": {},
+    "/api/admin/ladi-sites/files": {},
+    "/api/admin/ladi-sites/lookup": {},
+    "/api/admin/media": {},
+    "/api/admin/models": {},
+    "/api/admin/post-ai": {
+      "maxDuration": 90
+    },
+    "/api/admin/post-audit": {},
+    "/api/admin/posts": {
+      "maxDuration": 60
+    },
+    "/api/admin/session": {},
+    "/api/admin/staff-hr": {},
+    "/api/admin/staff-pages": {},
+    "/api/anna": {},
+    "/api/anna/feedback": {},
+    "/api/anna/handoff": {},
+    "/api/audit-worker": {},
+    "/api/builder/assets": {},
+    "/api/builder/leads": {},
+    "/api/builder/me": {},
+    "/api/builder/sites": {},
+    "/api/builder/sites/[id]": {},
+    "/api/builder/sites/[id]/publish": {},
+    "/api/builder/sites/[id]/versions": {},
+    "/api/builder/workspaces": {},
+    "/api/builder/workspaces/members": {},
+    "/api/cron/crm-remind": {},
+    "/api/cron/publish-posts": {
+      "maxDuration": 120
+    },
+    "/api/gym-assistant": {},
+    "/api/gym-designs": {},
+    "/api/gym-designs/[code]": {},
+    "/api/gym-designs/[code]/preview": {},
+    "/api/i18n/fill": {},
+    "/api/recruit": {},
+    "/api/site-form": {},
+    "/assets/bw/[ws]/[file]": {},
+    "/assets/uploads/[file]": {}
+  }
+}

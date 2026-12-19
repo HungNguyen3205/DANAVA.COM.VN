@@ -1,0 +1,3 @@
+{
+  "/api/cron/publish-posts/route": "app/api/cron/publish-posts/route.js"
+}

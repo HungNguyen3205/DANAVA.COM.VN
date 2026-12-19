@@ -1,0 +1,22 @@
+{
+  "devFiles": [],
+  "ampDevFiles": [],
+  "polyfillFiles": [
+    "static/chunks/0cz1d0mv5g_q7.js"
+  ],
+  "lowPriorityFiles": [],
+  "rootMainFiles": [
+    "static/chunks/30getrsh8qyka.js",
+    "static/chunks/17fms_jsrb1ne.js",
+    "static/chunks/0ybv8mj2f-1lj.js",
+    "static/chunks/0t6r0pwilgihr.js",
+    "static/chunks/turbopack-077hmtqrhcoji.js"
+  ],
+  "pages": {},
+  "ampFirstPages": [],
+  "rootMainFilesTree": {},
+  "pagesChunkGroupBootstrapParams": {
+    "/builder/(app)/tao-moi/page": {"otherChunks":["static/chunks/30getrsh8qyka.js","static/chunks/17fms_jsrb1ne.js","static/chunks/0ybv8mj2f-1lj.js","static/chunks/0t6r0pwilgihr.js"],"runtimeModuleIds":[494553]}
+  },
+  "chunkLoadingGlobal": "TURBOPACK"
+}
