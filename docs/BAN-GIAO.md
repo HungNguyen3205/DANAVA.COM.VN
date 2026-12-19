@@ -104,7 +104,8 @@ Nội dung chỉnh trong admin được lưu vào MySQL (bảng `content`) và *
 | `DANAVA_SMTP_FROM` | tùy chọn, tên hiển thị, ví dụ `DANAVA Solutions <cskh@danava.com.vn>` |
 | `DANAVA_SMTP_REPLY_TO` | tùy chọn, khách bấm *Trả lời* thì thư về địa chỉ này |
 | `DANAVA_REMIND_BCC` | tùy chọn, gửi kèm bản sao ẩn email nhắc gia hạn cho nhân viên theo dõi |
-| `DANAVA_CRON_SECRET` | khoá ngẫu nhiên ≥ 24 ký tự cho cron nhắc gia hạn (xem bên dưới) |
+| `DANAVA_CRON_SECRET` | khoá ngẫu nhiên ≥ 24 ký tự cho cron nhắc gia hạn và đăng bài hẹn giờ (xem bên dưới) |
+| `DANAVA_AUDIT_KEY` | tùy chọn, khoá ngẫu nhiên ≥ 24 ký tự cho máy chạy Lighthouse (xem [KIEM-TRA-BAI-VIET.md](KIEM-TRA-BAI-VIET.md)) |
 | `DANAVA_MAIL_KEY` | khoá ngẫu nhiên ≥ 16 ký tự để mã hoá mật khẩu ứng dụng của các hộp thư Gmail lưu trong CRM. Đặt một lần, **không đổi** (đổi khoá thì phải nhập lại mật khẩu ứng dụng của từng hộp thư) |
 
 Sau khi sửa biến: bấm **SAVE** rồi **RESTART**.
@@ -119,6 +120,14 @@ curl -s -H "x-cron-key: <DANAVA_CRON_SECRET>" https://danava.com.vn/api/cron/crm
 ```
 
 Chưa cài cron thì hệ thống vẫn tự gửi vào lần đầu có người mở trang quản trị sau 8 giờ sáng mỗi ngày.
+
+**Đăng bài hẹn giờ**: cùng khoá `DANAVA_CRON_SECRET`, thêm một Cron Job nữa, thời gian `*/5 * * * *`:
+
+```bash
+curl -s -H "x-cron-key: <DANAVA_CRON_SECRET>" https://danava.com.vn/api/cron/publish-posts/ >/dev/null 2>&1
+```
+
+Nút **Hẹn giờ** trong trình soạn bài chỉ hiện khi cron này đã gọi tới trong 20 phút gần nhất. Giờ hẹn luôn là giờ Việt Nam. Hướng dẫn viết bài: [BLOG-2026-12.md](BLOG-2026-12.md).
 
 **Đổi mật khẩu admin**: trên máy có mã nguồn, chạy `npm run admin:password`, gõ mật khẩu mới (≥ 12 ký tự), bấm Enter rồi bấm `Ctrl+D` (Windows: `Ctrl+Z` rồi Enter). Chép chuỗi in ra vào `DANAVA_ADMIN_PASSWORD_HASH`, rồi RESTART.
 
@@ -136,6 +145,7 @@ Website tự tạo các bảng khi chạy lần đầu (CRM khách hàng nằm �
 | `leads` | Form liên hệ của khách hàng |
 | `sessions`, `attempts` | Phiên đăng nhập admin, giới hạn số lần đăng nhập sai |
 | `visits` | Thống kê truy cập (tự xóa sau 90 ngày) |
+| `post_work`, `post_versions`, `post_schedule`, `post_audits` | Bản tự lưu, phiên bản, lịch đăng và kết quả kiểm tra của từng bài viết |
 
 Chạy trên máy cá nhân không cần MySQL: bỏ trống `DANAVA_DB_HOST` thì web dùng SQLite trong thư mục `.data/`.
 

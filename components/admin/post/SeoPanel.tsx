@@ -32,7 +32,7 @@ export function SeoPanel({ s, findings, goTo }: { s: PostDoc; data: SiteData; fi
 
       <section className={`pe-findings${stop.length ? ' is-stop' : ' is-ok'}`}><b>A. Lỗi chặn đăng</b>{stop.length ? list(stop) : <p>Không có.</p>}</section>
       <section className="pe-findings"><b>B. Khuyến nghị biên tập{tips.length ? ` (${tips.length})` : ''}</b>{tips.length ? list(tips) : <p>Không có khuyến nghị nào.</p>}<small>Không bắt buộc. Bạn quyết định có sửa hay không.</small></section>
-      <AuditBox path={s.live ? `/blogs/${s.live.slug}/` : ''} />
+      <AuditBox id={post.id} live={!!s.live} />
 
       <FormSection title="Nâng cao" advanced>
         <label className="toggle-label"><input type="checkbox" checked={!!post.noindex} onChange={e => s.edit({ noindex: e.target.checked || undefined })} /> Không cho Google lập chỉ mục bài này</label>

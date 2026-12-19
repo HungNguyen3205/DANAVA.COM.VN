@@ -1048,7 +1048,7 @@ a.ax-kpi:hover { border-color: var(--ax-border-strong); box-shadow: var(--ax-sha
 .ax-scope .wp-warn { color: #b54708; font-weight: 600; }
 .ax-scope .wp-empty { padding: 40px 10px !important; text-align: center; color: var(--ax-muted) !important; }
 /* Cột SEO */
-.ax-scope .wp-score { display: inline-flex; align-items: baseline; gap: 1px; padding: 3px 10px; border-radius: 8px; font-size: 15px; font-weight: 800; cursor: help; }
+.ax-scope .wp-score { display: inline-flex; align-items: baseline; gap: 1px; padding: 3px 10px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: help; }
 .ax-scope .wp-score small { font-size: 10.5px; font-weight: 600; opacity: .75; }
 .ax-scope .wp-score.is-good { background: #e3f6ea; color: #137a43; }
 .ax-scope .wp-score.is-ok { background: #fff1e0; color: #b54708; }

@@ -21,7 +21,7 @@ export function TaxonomyTool({ draft, setDraft }: { draft: SiteData; setDraft: (
       {!ready && (
         <div className="table-wrap"><table>
           <thead><tr><th>Đang có</th><th>Sẽ thành</th><th>Đường dẫn danh mục</th><th>Số bài</th></tr></thead>
-          <tbody>{MAIN_TOPICS.map(m => { const cur = draft.topics?.find(t => t.id === m.id); return <tr key={m.id}><td>{cur ? cur.name : 'Chưa có'}</td><td><b>{m.name}</b></td><td>/blogs/chu-de/{m.slug}/</td><td>{count(m.id)}</td></tr>; })}</tbody>
+          <tbody>{MAIN_TOPICS.map(m => { const cur = draft.topics?.find(t => t.id === m.id); return <tr key={m.id}><td>{cur ? cur.name : 'Chưa có'}</td><td>{m.name}</td><td>/blogs/chu-de/{m.slug}/</td><td>{count(m.id)}</td></tr>; })}</tbody>
         </table></div>
       )}
       {!ready && <p className="field-note">Địa chỉ các bài viết không đổi. Địa chỉ danh mục cũ tự chuyển hướng sang địa chỉ mới khi xuất bản. Danh mục cũ khác được giữ lại.</p>}

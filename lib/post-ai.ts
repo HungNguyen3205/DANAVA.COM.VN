@@ -32,8 +32,8 @@ async function gemini<T>(o: { prompt: string; schema: Schema; heavy: boolean; ma
     contents: [{ role: 'user', parts: [{ text: o.prompt }] }],
     generationConfig: { responseMimeType: 'application/json', responseSchema: o.schema, temperature: o.temperature ?? 0.5, maxOutputTokens: o.max }
   });
-  // Việc nặng: model chính tối đa 35 giây rồi chuyển model nhẹ. Việc nhỏ: model nhẹ trước.
-  const tries = o.heavy ? [{ model: MAIN(), ms: 35_000 }, { model: LITE, ms: 30_000 }] : [{ model: LITE, ms: 20_000 }, { model: MAIN(), ms: 30_000 }];
+  // Việc nặng: model chính tối đa 25 giây rồi chuyển model nhẹ. Việc nhỏ: model nhẹ trước.
+  const tries = o.heavy ? [{ model: MAIN(), ms: 25_000 }, { model: LITE, ms: 30_000 }] : [{ model: LITE, ms: 20_000 }, { model: MAIN(), ms: 30_000 }];
   let busy = false, cut = false;
   for (const t of tries) {
     try {

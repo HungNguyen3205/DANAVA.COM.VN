@@ -1,8 +1,8 @@
 'use client';
 /**
  * Nội dung website → Bài viết: danh sách kiểu WP admin + cột SEO kiểu Rank Math.
- * - Hàng trạng thái (Tất cả / Công khai / Nháp / Lưu trữ / Thiếu SEO), hành động hàng loạt, lọc tháng / chuyên mục / điểm SEO, tìm kiếm, phân trang.
- * - Cột SEO Details (điểm, schema, liên kết), SEO Title, SEO Desc: bấm bút ở đầu cột để sửa hàng loạt ngay trong bảng.
+ * - Hàng trạng thái (Tất cả / Công khai / Nháp / Lưu trữ / Thiếu SEO), hành động hàng loạt, lọc tháng / chuyên mục / số gợi ý SEO, tìm kiếm, phân trang.
+ * - Cột SEO Details (số gợi ý, schema, liên kết), SEO Title, SEO Desc: bấm bút ở đầu cột để sửa hàng loạt ngay trong bảng.
  * Điểm SEO là gợi ý nội bộ (lib không gọi dịch vụ ngoài): độ dài tiêu đề/mô tả, ảnh bìa, độ dài bài, liên kết, đường dẫn.
  */
 import { Archive, Copy, Eye, Pencil, Plus, Trash2, Undo2 } from 'lucide-react';
@@ -30,28 +30,23 @@ export function seoInfo(p: Post) {
   const desc = (p.seoDescription || '').trim() || (p.excerpt || '').trim();
   const words = plain(plainBody(p)).split(/\s+/).filter(Boolean).length;
   const links = linkCounts(p);
-  const checks: [boolean, number, string][] = [
-    [title.length >= 30 && title.length <= 60, 20, `Tiêu đề SEO 30–60 ký tự (đang ${title.length})`],
-    [desc.length >= 110 && desc.length <= 160, 20, desc ? `Mô tả 110–160 ký tự (đang ${desc.length})` : 'Chưa có mô tả SEO'],
-    [!!p.image, 15, 'Có ảnh bìa (ảnh chia sẻ)'],
-    [words >= 600, 20, `Bài ≥ 600 chữ (đang ${words})`],
-    [links.internal > 0, 10, 'Có liên kết nội bộ'],
-    [links.external > 0, 5, 'Có liên kết ra ngoài'],
-    [p.slug.length <= 75 && !/^bai-viet-[0-9a-f]{8}$/.test(p.slug), 10, 'Đường dẫn ngắn, có nghĩa']
+  const checks: [boolean, string][] = [
+    [title.length >= 30 && title.length <= 60, `Tiêu đề SEO 30–60 ký tự (đang ${title.length})`],
+    [desc.length >= 110 && desc.length <= 160, desc ? `Mô tả 110–160 ký tự (đang ${desc.length})` : 'Chưa có mô tả SEO'],
+    [!!p.image, 'Có ảnh bìa (ảnh chia sẻ)'],
+    [words >= 600, `Bài ≥ 600 chữ (đang ${words})`],
+    [links.internal > 0, 'Có liên kết nội bộ'],
+    [links.external > 0, 'Có liên kết ra ngoài'],
+    [p.slug.length <= 75 && !/^bai-viet-[0-9a-f]{8}$/.test(p.slug), 'Đường dẫn ngắn, có nghĩa']
   ];
-  // Điểm một phần cho tiêu đề/mô tả/độ dài gần đạt
-  let score = 0;
-  for (const [ok, w] of checks) if (ok) score += w;
-  if (!checks[0][0] && title.length >= 15 && title.length <= 70) score += 10;
-  if (!checks[1][0] && desc.length >= 50) score += 10;
-  if (!checks[3][0] && words >= 300) score += 10;
-  return { score, title, desc, words, links, missing: checks.filter(c => !c[0]).map(c => c[2]), titleDefault: !(p.seoTitle || '').trim(), descDefault: !(p.seoDescription || '').trim() };
+  return { title, desc, words, links, missing: checks.filter(c => !c[0]).map(c => c[1]), titleDefault: !(p.seoTitle || '').trim(), descDefault: !(p.seoDescription || '').trim() };
 }
-const tone = (s: number) => (s >= 80 ? 'good' : s >= 50 ? 'ok' : 'bad');
+// Chỉ đếm mục còn thiếu, không tự chấm điểm: điểm thật chỉ có ở Lighthouse (tab SEO của từng bài)
+const tone = (n: number) => (n <= 1 ? 'good' : n <= 3 ? 'ok' : 'bad');
 const SEO_FILTER: Record<string, { label: string; test: (s: number) => boolean }> = {
-  good: { label: 'Điểm tốt (≥ 80)', test: s => s >= 80 },
-  ok: { label: 'Cần cải thiện (50–79)', test: s => s >= 50 && s < 80 },
-  bad: { label: 'Kém (< 50)', test: s => s < 50 }
+  good: { label: 'Đủ hoặc còn 1 mục', test: n => n <= 1 },
+  ok: { label: 'Còn 2–3 mục', test: n => n === 2 || n === 3 },
+  bad: { label: 'Còn từ 4 mục', test: n => n >= 4 }
 };
 
 const fmtDate = (d: string) => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : d || '—');
@@ -89,7 +84,7 @@ export function PostTable({ draft, setDraft, open, create, duplicate }: {
     .filter(p => matches(query, p.title, p.slug, p.category, topicName(p.topicId), (p.tags || []).join(' ')))
     .filter(p => !month || (p.date || '').startsWith(month))
     .filter(p => !topic || (topic === '-' ? !p.topicId : p.topicId === topic))
-    .filter(p => !seo || SEO_FILTER[seo].test(info.get(p.id)!.score))
+    .filter(p => !seo || SEO_FILTER[seo].test(info.get(p.id)!.missing.length))
     .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
   const cur = Math.min(page, pages);
@@ -172,8 +167,8 @@ export function PostTable({ draft, setDraft, open, create, duplicate }: {
             <option value="">Tất cả chuyên mục</option><option value="-">Chưa phân loại</option>
             {(draft.topics || []).map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
-          <select aria-label="Lọc theo điểm SEO" value={seo} onChange={e => { setSeo(e.target.value); reset(); }}>
-            <option value="">Mọi điểm SEO</option>
+          <select aria-label="Lọc theo số gợi ý SEO" value={seo} onChange={e => { setSeo(e.target.value); reset(); }}>
+            <option value="">Mọi gợi ý SEO</option>
             {Object.entries(SEO_FILTER).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
           </select>
           {(month || topic || seo || query) && <button type="button" className="wp-btn wp-btn--link" onClick={() => { setMonth(''); setTopic(''); setSeo(''); setQ(''); setQuery(''); reset(); }}>Bỏ lọc</button>}
@@ -222,9 +217,9 @@ export function PostTable({ draft, setDraft, open, create, duplicate }: {
                   <td className="wp-c-tags">{p.tags?.length ? p.tags.map((t, k) => <span key={t}>{k ? ', ' : ''}<button type="button" className="wp-link" onClick={() => { setQ(t); setQuery(t); reset(); }}>{t}</button></span>) : <span className="wp-muted">—</span>}</td>
                   <td className="wp-c-date">{STATUS_LABEL[s]}<br /><span className="wp-muted">{fmtDate(p.date)}</span>{p.updated && <><br /><span className="wp-muted">Sửa {fmtDate(p.updated)}</span></>}</td>
                   <td className="wp-c-seo">
-                    {/* Gọn một khối: điểm + 1 dòng số liệu; Schema (luôn Article/BlogPosting) và tiêu chí thiếu nằm trong chú thích khi rê chuột */}
-                    <div className="wp-seo" title={`Schema: Article (BlogPosting)\n${i.missing.length ? 'Cần cải thiện:\n• ' + i.missing.join('\n• ') : 'Đạt mọi tiêu chí'}`}>
-                      <span className={`wp-score is-${tone(i.score)}`}>{i.score}<small>/100</small></span>
+                    {/* Gọn một khối: số gợi ý + 1 dòng số liệu; Schema (luôn Article/BlogPosting) và tiêu chí thiếu nằm trong chú thích khi rê chuột */}
+                    <div className="wp-seo" title={`Schema: Article\n${i.missing.length ? 'Cần cải thiện:\n• ' + i.missing.join('\n• ') : 'Đạt mọi tiêu chí'}`}>
+                      <span className={`wp-score is-${tone(i.missing.length)}`}>{i.missing.length ? `${i.missing.length} gợi ý` : 'Đủ mục'}</span>
                       <small className="wp-seo__meta">{i.words.toLocaleString('vi-VN')} chữ · {i.links.internal} link nội bộ · {i.links.external} link ngoài</small>
                     </div>
                   </td>

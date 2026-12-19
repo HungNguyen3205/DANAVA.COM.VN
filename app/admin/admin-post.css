@@ -117,10 +117,32 @@
 .ax-scope .pe-findings.is-stop { padding: 12px 14px; border-radius: 10px; background: var(--ax-danger-bg); }
 .ax-scope .pe-findings.is-stop > b { color: var(--ax-danger); }
 
+.ax-scope .pe-audit__run { display: grid; gap: 6px; padding: 10px 0; border-top: 1px solid var(--ax-border); }
+.ax-scope .pe-audit__run strong { color: var(--ax-text); }
+.ax-scope .pe-audit em { display: inline-block; flex: none; margin-right: 6px; padding: 1px 7px; border-radius: 6px; background: var(--ax-bg); color: var(--ax-text-2); font-size: 12px; font-style: normal; font-weight: 600; }
+.ax-scope .pe-audit em:is(.is-loi, .is-cao) { background: var(--ax-danger-bg); color: var(--ax-danger); }
+.ax-scope .pe-audit em:is(.is-dang, .is-cho) { background: var(--ax-info-bg); color: var(--ax-info); }
+.ax-scope .pe-audit .pe-err { color: var(--ax-danger); overflow-wrap: anywhere; }
+.ax-scope .pe-audit__result { display: grid; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.ax-scope .pe-audit__result a { color: var(--ax-info); }
+.ax-scope .pe-audit .pe-audit__old { color: var(--ax-text); font-weight: 600; }
+.ax-scope .pe-audit dl { display: grid; gap: 4px; margin: 0; }
+.ax-scope .pe-audit dl div { display: flex; justify-content: space-between; gap: 12px; }
+.ax-scope .pe-audit dt { color: var(--ax-text-2); }
+.ax-scope .pe-audit dd { margin: 0; color: var(--ax-text); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ax-scope .pe-findings .pe-audit__list { gap: 0; padding: 0; list-style: none; }
+.ax-scope .pe-audit__list > li { border-top: 1px solid var(--ax-border); }
+.ax-scope .pe-audit__list summary { display: flex; align-items: baseline; justify-content: flex-start; gap: 4px; padding: 9px 0; color: var(--ax-text); cursor: pointer; }
+.ax-scope .pe-audit__list details[open] { padding-bottom: 10px; }
+.ax-scope .pe-audit__list details > * + * { margin-top: 6px; }
+.ax-scope .pe-audit__list code { font-size: 12px; }
+.ax-scope .pe-audit__act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+
 /* Trợ lý AI */
 .ax-scope .pe-run { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--ax-info-bg); color: var(--ax-info); font-size: 13px; }
 .ax-scope .pe-run span { flex: 1; }
-.ax-scope .pe-sug { border: 1px solid #c9d6f5; border-radius: 12px; }
+.ax-scope .pe-sug { flex: none; border: 1px solid #c9d6f5; border-radius: 12px; }
+.ax-scope .pe-sug > .pe-err { padding: 0 12px 10px; }
 .ax-scope .pe-sug header, .ax-scope .pe-sug footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; font-size: 13.5px; }
 .ax-scope .pe-sug footer { justify-content: flex-start; border-top: 1px solid var(--ax-border); }
 .ax-scope .pe-sug > .pe-findings { padding: 10px 12px; border-top: 1px solid var(--ax-border); }
