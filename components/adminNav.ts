@@ -69,8 +69,8 @@ export const adminNav: { group: string; items: AdminItem[] }[] = [
   {
     group: 'Khách hàng',
     items: [
-      { slug: 'crm', label: 'Hồ sơ khách hàng', perm: 'leads.read', desc: 'Khách đang dùng sản phẩm gì, hợp đồng và thời hạn từng sản phẩm. Báo trước khi hết hạn để kịp gia hạn.' },
       { slug: 'khach-hang-moi', label: 'Khách hàng mới', perm: 'leads.read', desc: 'Khách đang quan tâm, từ lúc mới nhắn tới khi chốt. Khách gửi biểu mẫu trên website tự vào cột Mới; chốt xong mới vào Hồ sơ khách hàng.' },
+      { slug: 'crm', label: 'Hồ sơ khách hàng', perm: 'leads.read', desc: 'Khách đang dùng sản phẩm gì, hợp đồng và thời hạn từng sản phẩm. Báo trước khi hết hạn để kịp gia hạn.' },
       { slug: 'khach-hang', label: 'Yêu cầu tư vấn', perm: 'leads.read', desc: 'Yêu cầu gửi từ website: phân công người phụ trách và theo dõi tiến độ.' },
       { slug: 'danh-ba', label: 'Danh bạ', perm: 'leads.read', desc: 'Mỗi khách hàng một dòng, gộp các lần gửi yêu cầu theo số điện thoại hoặc email.' },
       { slug: 'bieu-mau', label: 'Biểu mẫu', perm: 'leads.read', desc: 'Các biểu mẫu trên website và số yêu cầu mỗi biểu mẫu nhận được.' },
