@@ -26,7 +26,7 @@ html.has-modal { overflow: hidden; }
 .s-app .s-burger--close svg { color: #fff; }
 @media (max-width: 1080px) { .s-app .s-burger { display: inline-flex; } }
 
-/* ---------- Menu điện thoại: một bảng phủ, danh sách thoáng — không ô, không thẻ, không viền ---------- */
+/* ---------- Menu điện thoại: một bảng phủ, mục là ô lưới (ô: site-megamenu.css), nút tư vấn/gọi ghim ở đáy ---------- */
 .s-app dialog.sm {
   position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden;
   background: radial-gradient(70% 34% at 100% 0%, rgba(255, 179, 71, .34), transparent 70%), #fbf6ee; color: #13244f;
@@ -53,35 +53,39 @@ html.has-modal { overflow: hidden; }
   padding: 6px max(var(--s-gutter), env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(var(--s-gutter), env(safe-area-inset-left));
 }
 .sm__scroll > * { max-width: 560px; margin-left: auto; margin-right: auto; }
-.sm__group { margin-top: 22px; }
+.sm__group { margin-top: 18px; }
 .sm[data-state='open'] .sm__group { animation: sm-row .34s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 35ms + 40ms); }
 @keyframes sm-row { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 
-.s-app .sm__title {
-  display: flex; align-items: baseline; gap: 10px; margin: 0 0 4px; color: #13244f;
-  font-family: var(--font-sans); font-size: 19px; font-weight: 800; line-height: 1.3; letter-spacing: .035em; text-transform: uppercase;
-}
-.sm__no { flex: none; min-width: 42px; color: #d9540d; font-family: var(--font-display); font-size: 30px; font-weight: 600; line-height: 1; letter-spacing: 0; font-variant-numeric: lining-nums; }
-.s-app .sm__subtitle { margin: 0 0 4px; color: #8c4a22; font-family: var(--font-sans); font-size: 12px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; }
+.sm__sec { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin-top: 20px; }
+.s-app .sm__sectitle { margin: 0; color: #13244f; font-family: var(--font-sans); font-size: 21px; font-weight: 800; line-height: 1.3; letter-spacing: -.01em; }
+.s-app .sm__all { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; color: #c2410c; font-size: 13.5px; font-weight: 700; }
+.sm__all svg { width: 15px; height: 15px; }
+.s-app .sm__all:focus-visible { outline: 3px solid #f26b1d; border-radius: 8px; }
+.sm__sec + .sm__group { margin-top: 4px; }
+.sm__group > .sm__sec + .sm__svc { margin-top: 2px; }
+.sm__foot > * { max-width: 276px; }
+.s-app .sm__title { display: flex; align-items: center; gap: 8px; margin: 0; color: #13244f; font-family: var(--font-sans); font-size: 12.5px; font-weight: 800; line-height: 1.4; letter-spacing: .08em; text-transform: uppercase; }
+.sm__no { flex: none; color: #d9540d; font-size: 14px; letter-spacing: 0; }
 .sm__group ul { margin: 0; padding: 0; list-style: none; }
 
 .s-app .sm__row { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 6px 0 6px 6px; color: #13244f; font-size: 17px; font-weight: 600; line-height: 1.3; -webkit-tap-highlight-color: transparent; }
 .sm__label { min-width: 0; }
 .sm__icon { flex: none; width: 24px; height: 24px; color: #1f3a8a; }
-.sm__icon--orange { color: #d9540d; }
 .s-app .sm__row:active { color: #b5420b; }
 .s-app .sm__row[aria-current='page'] { color: #b5420b; font-weight: 800; }
 .s-app .sm__row:focus-visible { outline: 3px solid #f26b1d; outline-offset: -2px; border-radius: 8px; }
-.sm__row--home { margin-top: 6px; }
-.s-app .sm__row--page { min-height: 48px; font-size: 16px; }
-.sm__badge { flex: none; padding: 2px 8px; border-radius: 999px; background: #e5ebf8; color: #1f3a8a; font-size: 11.5px; font-weight: 800; white-space: nowrap; }
+.sm__row--home { margin-bottom: -14px; }
 .sm__out { flex: none; width: 16px; height: 16px; color: #6b7590; }
-.sm__group--more { margin-top: 30px; }
 
 .sm__end { display: grid; gap: 4px; margin-top: 26px; }
-.s-app .sm__cta { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 54px; border-radius: 999px; background: linear-gradient(90deg, #ff8a2a, #f26b1d); color: #fff; font-size: 16.5px; font-weight: 800; }
+.sm__foot {
+  display: flex; flex: none; justify-content: center; gap: 8px; border-top: 1px solid rgba(19, 36, 79, .08); background: #fffaf3;
+  padding: 10px max(var(--s-gutter), env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(var(--s-gutter), env(safe-area-inset-left));
+}
+.s-app .sm__cta { display: flex; align-items: center; justify-content: center; flex: 1 1 auto; gap: 8px; min-height: 48px; padding: 0 14px; border-radius: 999px; background: linear-gradient(90deg, #ff8a2a, #f26b1d); color: #fff; font-size: 15.5px; font-weight: 800; }
 .sm__cta svg { width: 18px; height: 18px; }
-.s-app .sm__call { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; color: #13244f; font-weight: 800; }
+.s-app .sm__call { display: flex; align-items: center; justify-content: center; flex: 1 0 auto; gap: 7px; min-height: 48px; padding: 0 14px; border: 1px solid rgba(19, 36, 79, .14); border-radius: 999px; background: #fff; color: #13244f; font-size: 14.5px; font-weight: 800; white-space: nowrap; }
 .sm__call svg { width: 18px; height: 18px; color: #d9540d; }
 .s-app .sm__end p { color: #56607a; font-size: 13.5px; line-height: 1.6; text-align: center; }
 
@@ -168,8 +172,10 @@ html.has-modal { overflow: hidden; }
 @media (max-width: 359px) {
   .s-app .s-header .s-logo img, .s-app .sm__logo img { height: 32px; }
   .s-app .s-burger { padding: 0 12px; }
-  .s-app .sm__title { gap: 6px; font-size: 16px; letter-spacing: .01em; }
-  .sm__no { min-width: 36px; font-size: 26px; }
+  .s-app .sm__cta { padding: 0 10px; font-size: 13px; white-space: nowrap; }
+  .s-app .sm__call { padding: 0 10px; font-size: 13px; }
+  .s-app .sm__call > span { display: none !important; }
+  .sm__cta svg { display: none; }
 }
 
 /* Header 7 mục (thêm Tuyển dụng): thu gọn ở laptop nhỏ để không xuống dòng */

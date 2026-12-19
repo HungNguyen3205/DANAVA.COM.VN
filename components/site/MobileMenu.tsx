@@ -1,12 +1,12 @@
 'use client';
 /**
- * Menu điện thoại kiểu ứng dụng: bảng phủ toàn màn hình, nhóm đánh số, danh sách thoáng có icon.
- * Yêu cầu khách hàng: KHÔNG chia thành ô/thẻ, không viền quanh mục.
- * Nhóm và mục lấy từ CMS (Menu Giải pháp); các trang chính không có trong nhóm được liệt kê ở "Khám phá".
+ * Menu điện thoại kiểu ứng dụng: bảng phủ toàn màn hình, cùng ba phần với menu máy tính (Giải pháp, Dịch vụ, Về chúng tôi).
+ * Mọi mục là ô lưới 2 cột có icon (yêu cầu 19/12/2026, thay danh sách cũ); nút tư vấn và gọi luôn nằm ở đáy màn hình.
+ * Giải pháp lấy từ CMS (Menu Giải pháp); trang đã có trong Giải pháp thì không lặp lại ở các phần dưới.
  */
 import Link from 'next/link';
 import { useEffect } from 'react';
-import { Images, AppWindow, ArrowRight, ArrowUpRight, Box, BriefcaseBusiness, Calculator, ChevronRight, Dumbbell, FolderKanban, Globe, Home, Info, LayoutGrid, LayoutTemplate, MessageCircle, Network, Newspaper, PartyPopper, Phone, Plane, Ticket, Users, Warehouse, X, type LucideIcon } from 'lucide-react';
+import { Images, AppWindow, ArrowRight, ArrowUpRight, Box, BriefcaseBusiness, Calculator, ChevronRight, Dumbbell, FolderKanban, Globe, Home, Info, LayoutTemplate, MessageCircle, Network, Newspaper, PartyPopper, Phone, Plane, Ticket, Users, Warehouse, X, type LucideIcon } from 'lucide-react';
 import { MayFigure } from './anna/MayFigure';
 import { useSite } from '../SiteStore';
 import { block, safeHref } from '@/lib/blocks';
@@ -24,7 +24,6 @@ import { cmsText, ct } from './cms';
 import { txt } from '@/lib/site-text';
 
 const PAGES: { href: string; label: string; icon: LucideIcon }[] = [
-  { href: '/giai-phap/', label: 'Tất cả giải pháp', icon: LayoutGrid },
   { href: '/he-sinh-thai/', label: 'Hệ sinh thái', icon: Network },
   { href: '/doi-ngu/', label: 'Đội ngũ', icon: Users },
   { href: '/lien-he/', label: 'Liên hệ', icon: MessageCircle }
@@ -55,6 +54,8 @@ export function MobileMenu({ open, onClose, path }: { open: boolean; onClose: ()
   const newTab = txt(data, 'shell.mobile.new-tab', ' (mở tab mới)');
   const close = m('close', 'ĐÓNG', 'Nút đóng menu điện thoại');
   const home = m('home', 'Trang chủ', 'Mục Trang chủ (menu điện thoại)');
+  const tSolutions = ct(data, 'shell.nav.solutions', 'Giải pháp', 'Menu: Giải pháp', { scope: 'global' });
+  const tAll = m('pages.giai-phap', 'Tất cả giải pháp', 'Mục menu điện thoại');
   const tServices = m('groups.services', 'Dịch vụ', 'Tên nhóm (menu điện thoại)');
   const tAbout = m('groups.about', 'Về chúng tôi', 'Tên nhóm (menu điện thoại)');
   const tMore = m('groups.more', 'Khám phá', 'Tên nhóm (menu điện thoại)');
@@ -93,28 +94,35 @@ export function MobileMenu({ open, onClose, path }: { open: boolean; onClose: ()
             <Home className="sm__icon" aria-hidden="true" /><span className="sm__label" {...home.a}>{home.v}</span>
           </Link>
 
+          <div className="sm__sec">
+            <p className="sm__sectitle" {...tSolutions.a}>{tSolutions.v}</p>
+            <Link className="sm__all" href="/giai-phap/" onClick={onClose} aria-current={current('/giai-phap/')}><span {...tAll.a}>{tAll.v}</span><ArrowRight aria-hidden="true" /></Link>
+          </div>
           {menu.columns.map((column, index) => (
             <section key={index} className="sm__group" style={{ ['--i' as string]: index }} aria-labelledby={`sm-group-${index}`}>
               <h2 className="sm__title" id={`sm-group-${index}`}>
-                <span className="sm__no">{String(index + 1).padStart(2, '0')}.</span><span style={{ display: 'inline' }} {...cmsText(`block.menu.columns.${index}.title`, 'Tên cột menu', { scope: 'global' })}>{groupTitle(column.title)}</span>
+                <span className="sm__no">{String(index + 1).padStart(2, '0')}</span><span {...cmsText(`block.menu.columns.${index}.title`, 'Tên cột menu', { scope: 'global' })}>{groupTitle(column.title)}</span>
               </h2>
-              <ul>
+              <ul className="sm__svc">
                 {column.items.map((item, i) => {
                   const [Icon, tone] = iconFor(item.href);
                   const external = item.href.startsWith('https://');
                   const content = (
                     <>
-                      <Icon className={`sm__icon sm__icon--${tone}`} aria-hidden="true" strokeWidth={1.8} />
-                      <span className="sm__label" {...cmsText(`block.menu.columns.${index}.items.${i}.label`, 'Tên mục menu', { scope: 'global' })}>{item.label}</span>
-                      {item.badge && <span className="sm__badge" {...cmsText(`block.menu.columns.${index}.items.${i}.badge`, 'Nhãn mục menu', { scope: 'global' })}>{item.badge}</span>}
+                      <span className={`sm__tileicon sm__tileicon--${tone}`}><Icon aria-hidden="true" strokeWidth={1.9} /></span>
+                      <span className="sm__tiletxt">
+                        <span className="sm__tilelabel" {...cmsText(`block.menu.columns.${index}.items.${i}.label`, 'Tên mục menu', { scope: 'global' })}>{item.label}</span>
+                        {item.desc && <span className="sm__tiledesc">{item.desc}</span>}
+                      </span>
+                      {item.badge && <small className="sm__tilebadge sm__tilebadge--blue" {...cmsText(`block.menu.columns.${index}.items.${i}.badge`, 'Nhãn mục menu', { scope: 'global' })}>{item.badge}</small>}
                       {external && <><ArrowUpRight className="sm__out" aria-hidden="true" /><span className="s-sr">{newTab}</span></>}
                     </>
                   );
                   return (
                     <li key={i}>
-                      {!item.href || !safeHref(item.href) ? <span className="sm__row">{content}</span>
-                        : external ? <a className="sm__row" href={item.href} target="_blank" rel="noopener noreferrer" onClick={onClose}>{content}</a>
-                          : <Link className="sm__row" href={item.href} onClick={onClose} aria-current={current(item.href)}>{content}</Link>}
+                      {!item.href || !safeHref(item.href) ? <span className="sm__tile is-static">{content}</span>
+                        : external ? <a className="sm__tile" href={item.href} target="_blank" rel="noopener noreferrer" onClick={onClose}>{content}</a>
+                          : <Link className="sm__tile" href={item.href} onClick={onClose} aria-current={current(item.href)}>{content}</Link>}
                     </li>
                   );
                 })}
@@ -122,17 +130,21 @@ export function MobileMenu({ open, onClose, path }: { open: boolean; onClose: ()
             </section>
           ))}
 
+          <div className="sm__sec"><p className="sm__sectitle" {...tServices.a}>{tServices.v}</p></div>
           {/* Dịch vụ: mỗi nhóm báo giá một nhóm nhỏ (lib/services-menu.ts) */}
           {/* Chữ dùng chung khóa với menu Dịch vụ trên máy tính (nav.svc.*) → có bản dịch EN/JA; tên ngắn: nav.svc.<nhóm>.<mục>.short */}
           {SERVICE_MENU.map(g => { const GI = GROUP_ICON[g.icon]; const gl = ct(data, `nav.svc.${g.id}.label`, g.label, 'Menu Dịch vụ: tên nhóm', { scope: 'global' }); return (
-            <section key={g.id} className="sm__group sm__group--more sm__svcgroup" style={{ ['--i' as string]: menu.columns.length }} aria-labelledby={`sm-svc-${g.id}`}>
-              <h2 className="sm__subtitle sm__svchead" id={`sm-svc-${g.id}`}><GI aria-hidden="true" strokeWidth={2} /><span {...gl.a}>{gl.v}</span></h2>
+            <section key={g.id} className="sm__group" style={{ ['--i' as string]: menu.columns.length }} aria-labelledby={`sm-svc-${g.id}`}>
+              <h2 className="sm__title sm__svchead" id={`sm-svc-${g.id}`}><GI aria-hidden="true" strokeWidth={2} /><span {...gl.a}>{gl.v}</span></h2>
               <ul className="sm__svc">
                 {g.items.map(it => { const Icon = it.icon ? SVC_ICON[it.icon] : ChevronRight; const full = txt(data, `nav.svc.${g.id}.${it.id}.label`, it.label); const s = it.short ? ct(data, `nav.svc.${g.id}.${it.id}.short`, it.short, 'Menu Dịch vụ: tên ngắn (điện thoại)', { scope: 'global' }) : ct(data, `nav.svc.${g.id}.${it.id}.label`, it.label, 'Menu Dịch vụ: tên mục', { scope: 'global' }); return (
                   <li key={it.id}>
                     <Link className="sm__tile" href={it.href} onClick={onClose} aria-current={current(it.href)} title={full}>
                       <span className="sm__tileicon"><Icon aria-hidden="true" strokeWidth={1.9} /></span>
-                      <span className="sm__tilelabel" {...s.a}>{s.v}</span>
+                      <span className="sm__tiletxt">
+                        <span className="sm__tilelabel" {...s.a}>{s.v}</span>
+                        <span className="sm__tiledesc">{txt(data, `nav.svc.${g.id}.${it.id}.desc`, it.desc)}</span>
+                      </span>
                       {it.badge ? (() => { const b = ct(data, `nav.svc.${g.id}.${it.id}.badge`, it.badge, 'Menu Dịch vụ: nhãn nổi bật', { scope: 'global' }); return <small className="sm__tilebadge" {...b.a}>{b.v}</small>; })() : null}
                     </Link>
                   </li>
@@ -141,31 +153,24 @@ export function MobileMenu({ open, onClose, path }: { open: boolean; onClose: ()
             </section>
           ); })}
 
-          <section className="sm__group sm__group--more" style={{ ['--i' as string]: menu.columns.length }} aria-labelledby="sm-group-about">
-            <h2 className="sm__subtitle" id="sm-group-about" {...tAbout.a}>{tAbout.v}</h2>
-            <ul>
-              {ABOUT_PAGES.map(({ href, label, icon: Icon }) => (
-                <li key={href}>
-                  <Link className="sm__row sm__row--page" href={href} onClick={onClose} aria-current={current(href)}>
-                    <Icon className="sm__icon" aria-hidden="true" strokeWidth={1.8} />{(() => { const x = m(`about.${slug(href)}`, label, 'Mục menu điện thoại'); return <span className="sm__label" {...x.a}>{x.v}</span>; })()}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          <section className="sm__group sm__group--more" style={{ ['--i' as string]: menu.columns.length }} aria-labelledby="sm-group-more">
-            <h2 className="sm__subtitle" id="sm-group-more" {...tMore.a}>{tMore.v}</h2>
-            <ul>
-              {PAGES.filter(p => !inGroups.has(p.href)).map(({ href, label, icon: Icon }) => (
-                <li key={href}>
-                  <Link className="sm__row sm__row--page" href={href} onClick={onClose} aria-current={current(href)}>
-                    <Icon className="sm__icon" aria-hidden="true" strokeWidth={1.8} />{(() => { const x = m(`pages.${slug(href)}`, label, 'Mục menu điện thoại'); return <span className="sm__label" {...x.a}>{x.v}</span>; })()}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
+          {([['about', tAbout, ABOUT_PAGES], ['pages', tMore, PAGES]] as const).map(([k, title, pages]) => {
+            const shown = pages.filter(p => !inGroups.has(p.href));
+            return shown.length > 0 && (
+              <section key={k} className="sm__group" style={{ ['--i' as string]: menu.columns.length }} aria-labelledby={`sm-group-${k}`}>
+                <div className="sm__sec"><h2 className="sm__sectitle" id={`sm-group-${k}`} {...title.a}>{title.v}</h2></div>
+                <ul className="sm__svc">
+                  {shown.map(({ href, label, icon: Icon }) => { const x = m(`${k}.${slug(href)}`, label, 'Mục menu điện thoại'); return (
+                    <li key={href}>
+                      <Link className="sm__tile" href={href} onClick={onClose} aria-current={current(href)}>
+                        <span className="sm__tileicon sm__tileicon--blue"><Icon aria-hidden="true" strokeWidth={1.9} /></span>
+                        <span className="sm__tilelabel" {...x.a}>{x.v}</span>
+                      </Link>
+                    </li>
+                  ); })}
+                </ul>
+              </section>
+            );
+          })}
         </nav>
 
         <div className="sm__end">
@@ -174,10 +179,13 @@ export function MobileMenu({ open, onClose, path }: { open: boolean; onClose: ()
               <MayFigure className="sm__icon sm__may" /><span className="sm__label" {...tAnna.a}>{tAnna.v}</span>
             </button>
           )}
-          <Link className="sm__cta" href="/lien-he/#dang-ky-tu-van" onClick={onClose}><span style={{ display: 'inline' }} {...tCta.a}>{tCta.v}</span> <ArrowRight aria-hidden="true" /></Link>
-          {channels.tel && <a className="sm__call" href={channels.tel} onClick={onClose}><Phone aria-hidden="true" /><span style={{ display: 'inline' }} {...tCall.a}>{tCall.v}</span> {formatPhone(channels.phone)}</a>}
           <p>{data.email || CONTACT.email}<br /><span {...cmsText('block.company.address', 'Địa chỉ (chân trang, trang Liên hệ)', { scope: 'global' })}>{company.address}</span></p>
         </div>
+      </div>
+
+      <div className="sm__foot">
+        <Link className="sm__cta" href="/lien-he/#dang-ky-tu-van" onClick={onClose}><span style={{ display: 'inline' }} {...tCta.a}>{tCta.v}</span> <ArrowRight aria-hidden="true" /></Link>
+        {channels.tel && <a className="sm__call" href={channels.tel} onClick={onClose}><Phone aria-hidden="true" /><span style={{ display: 'inline' }} {...tCall.a}>{tCall.v}</span> {formatPhone(channels.phone)}</a>}
       </div>
     </dialog>
   );
