@@ -48,6 +48,8 @@ export function knownPaths(d: SiteData): Map<string, boolean> {
   const m = new Map<string, boolean>();
   for (const r of recordUrls(d)) m.set(r.url, true);
   for (const p of d.posts) m.set(`/blogs/${p.slug}/`, p.published && !p.archived);
+  // Trang danh mục chỉ mở khi có từ 3 bài công khai (app/(site)/blogs/chu-de)
+  for (const t of d.topics || []) m.set(`/blogs/chu-de/${t.slug}/`, t.published && d.posts.filter(p => p.published && !p.archived && p.topicId === t.id).length >= 3);
   return m;
 }
 

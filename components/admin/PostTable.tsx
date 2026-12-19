@@ -8,6 +8,7 @@
 import { Archive, Copy, Eye, Pencil, Plus, Trash2, Undo2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { Post, SiteData } from '@/lib/content';
+import { blocksOf, linksOf, plainBody } from '@/lib/article';
 import { Button, PageHeader, useConfirm } from './kit';
 import { matches } from './ui';
 
@@ -18,7 +19,8 @@ const PER_PAGE = 20;
 
 /* ------------------------------------------------------------ Điểm SEO */
 const plain = (s: string) => s.replace(/!\[[^\]]*\]\([^)]*\)/g, ' ').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/<[^>]+>/g, ' ').replace(/[#*_>`]/g, ' ');
-function linkCounts(body: string) {
+function linkCounts(p: Post) {
+  const body = p.format === 2 ? linksOf(blocksOf(p)).map(l => `](${l.href})`).join(' ') : p.body;
   const urls = [...body.matchAll(/\]\(([^)\s]+)[^)]*\)|href=["']([^"']+)["']/g)].map(m => m[1] || m[2]).filter(u => !/\.(webp|png|jpe?g|gif|svg)$/i.test(u));
   const internal = urls.filter(u => u.startsWith('/') || /^https?:\/\/(www\.)?danava\.com\.vn/i.test(u)).length;
   return { internal, external: urls.length - internal };
@@ -26,8 +28,8 @@ function linkCounts(body: string) {
 export function seoInfo(p: Post) {
   const title = (p.seoTitle || '').trim() || p.title;
   const desc = (p.seoDescription || '').trim() || (p.excerpt || '').trim();
-  const words = plain(p.body).split(/\s+/).filter(Boolean).length;
-  const links = linkCounts(p.body);
+  const words = plain(plainBody(p)).split(/\s+/).filter(Boolean).length;
+  const links = linkCounts(p);
   const checks: [boolean, number, string][] = [
     [title.length >= 30 && title.length <= 60, 20, `Tiêu đề SEO 30–60 ký tự (đang ${title.length})`],
     [desc.length >= 110 && desc.length <= 160, 20, desc ? `Mô tả 110–160 ký tự (đang ${desc.length})` : 'Chưa có mô tả SEO'],

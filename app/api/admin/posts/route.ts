@@ -1,9 +1,8 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { actorOf, requirePermission } from '@/lib/auth';
-import { cronReady } from '@/lib/cron-auth';
 import { can } from '@/lib/permissions';
-import { POST_ID, POST_MAX, cleanPost, pendingPosts, postState, postVersion, postVersions, savePost, saveWork, schedulePost, unschedulePost } from '@/lib/posts-db';
+import { POST_ID, POST_MAX, cleanPost, cronAlive, pendingPosts, postState, postVersion, postVersions, savePost, saveWork, schedulePost, unschedulePost } from '@/lib/posts-db';
 
 /**
  * Soạn từng bài viết.
@@ -24,12 +23,12 @@ export async function GET(req: Request) {
   const user = await requirePermission(req, 'content.read');
   if (user instanceof Response) return user;
   const q = new URL(req.url).searchParams, id = q.get('id') || '';
-  if (!id) return json({ ...(await pendingPosts()), cron: cronReady() });
+  if (!id) return json({ ...(await pendingPosts()), cron: await cronAlive() });
   if (!POST_ID.test(id)) return bad('Mã bài không hợp lệ.');
   if (q.get('versions')) return json({ versions: await postVersions(id) });
   const v = q.get('version');
   if (v) { const post = await postVersion(id, v); return post ? json({ post }) : bad('Không tìm thấy phiên bản.', 404); }
-  return json({ ...(await postState(id)), cron: cronReady() });
+  return json({ ...(await postState(id)), cron: await cronAlive() });
 }
 
 async function body(req: Request): Promise<Record<string, unknown> | Response> {

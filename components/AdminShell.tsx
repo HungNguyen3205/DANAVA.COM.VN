@@ -43,6 +43,10 @@ type Props = {
   /** Thanh tab của màn hình (nếu có) */
   tabs?: ReactNode;
   heading?: ReactNode;
+  /** Màn hình có nút lưu riêng (trình soạn bài viết): ẩn nút lưu chung và thanh lưu */
+  ownSave?: boolean;
+  /** Màn hình đó còn nội dung chưa tới máy chủ: hỏi trước khi rời */
+  unsafe?: boolean;
   actions?: ReactNode;
   children: ReactNode;
 };
@@ -92,7 +96,7 @@ export default function AdminShell(props: Props) {
 }
 
 function Shell({
-  section, dirty, ready, saving, onSave, onDiscard, onDiscardDraft, draft, notice, error, onDismissNotice, leads, records = [], counts, tabs, heading, actions, children
+  section, dirty, ready, saving, onSave, onDiscard, onDiscardDraft, draft, notice, error, onDismissNotice, leads, records = [], counts, tabs, heading, actions, ownSave = false, unsafe = false, children
 }: Props) {
   const router = useRouter();
   const confirm = useConfirm();
@@ -112,22 +116,22 @@ function Shell({
   /** Rời màn hình: hỏi khi có thay đổi chưa lưu (theo cơ chế hiện có), rồi điều hướng. */
   const go = useCallback(async (href: string) => {
     // Gọi từ menu: đợi menu đóng và trả focus xong rồi mới mở hộp xác nhận
-    if (dirty) await settle();
-    if (dirty && !(await confirm({ title: 'Rời màn hình này?', body: 'Bạn có thay đổi chưa lưu. Rời đi thì thay đổi chưa lưu sẽ mất.', confirmLabel: 'Rời đi', tone: 'danger' }))) return;
+    if (dirty || unsafe) await settle();
+    if ((dirty || unsafe) && !(await confirm({ title: 'Rời màn hình này?', body: 'Bạn có thay đổi chưa lưu. Rời đi thì thay đổi chưa lưu sẽ mất.', confirmLabel: 'Rời đi', tone: 'danger' }))) return;
     setDrawer(false);
     setSearchOpen(false);
     router.push(href);
-  }, [dirty, confirm, router]);
+  }, [dirty, unsafe, confirm, router]);
 
   // Phím tắt: Ctrl/⌘ + K tìm nhanh · Ctrl/⌘ + S lưu nháp
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setSearchOpen(true); }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && dirty && canDraft) { e.preventDefault(); onSave('draft'); }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && dirty && canDraft && !ownSave) { e.preventDefault(); onSave('draft'); }
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
-  }, [dirty, onSave, canDraft]);
+  }, [dirty, onSave, canDraft, ownSave]);
 
   // Thông báo thành công tự ẩn sau 5 giây (lỗi giữ tới khi đóng)
   useEffect(() => {
@@ -138,7 +142,7 @@ function Shell({
 
   async function logout() {
     await settle();
-    if (dirty && !(await confirm({ title: 'Đăng xuất?', body: 'Bạn có thay đổi chưa lưu. Đăng xuất thì thay đổi chưa lưu sẽ mất.', confirmLabel: 'Đăng xuất', tone: 'danger' }))) return;
+    if ((dirty || unsafe) && !(await confirm({ title: 'Đăng xuất?', body: 'Bạn có thay đổi chưa lưu. Đăng xuất thì thay đổi chưa lưu sẽ mất.', confirmLabel: 'Đăng xuất', tone: 'danger' }))) return;
     try {
       const res = await fetch('/api/admin/session/', { method: 'DELETE', headers: { 'x-csrf-token': await csrfToken() } });
       if (res.ok || res.status === 403) { try { sessionStorage.removeItem('danava-admin-ok'); } catch {} return location.reload(); }
@@ -217,7 +221,7 @@ function Shell({
               </DropdownMenu.Root>
             )}
 
-            {canDraft && (
+            {canDraft && !ownSave && (
               <div className="ax-top__save">
                 <span className={`ax-save-state is-${saving ? 'saving' : dirty ? 'dirty' : draft.hasDraft ? 'draft' : 'live'}`} role="status">
                   {saving ? 'Đang lưu…' : dirty ? 'Chưa lưu' : draft.hasDraft ? 'Đã lưu nháp' : 'Đã xuất bản'}
@@ -239,7 +243,7 @@ function Shell({
 
         <main id="main" className="ax-content" key={section}>
           <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: DUR.base, ease: EASE }}>
-            {heading !== null && (heading || actions || info.desc) && (
+            {heading !== null && !ownSave && (heading || actions || info.desc) && (
               <div className="ax-intro">
                 <div>{heading || <p>{info.desc}</p>}</div>
                 {actions && <div className="ax-intro__actions">{actions}</div>}
@@ -253,7 +257,7 @@ function Shell({
 
       {/* Thanh lưu: thay đổi chưa lưu / bản nháp chưa xuất bản */}
       <AnimatePresence>
-        {canDraft && (dirty || draft.hasDraft) && (
+        {canDraft && !ownSave && (dirty || draft.hasDraft) && (
           <motion.div key={dirty ? 'dirty' : 'draft'} className={`ax-savebar${dirty ? '' : ' is-draft'}`} role="region" aria-label="Trạng thái lưu"
             initial={{ opacity: 0, y: 16, x: '-50%' }} animate={{ opacity: 1, y: 0, x: '-50%' }} exit={{ opacity: 0, y: 16, x: '-50%' }} transition={{ duration: DUR.base, ease: EASE }}>
             <span className="ax-savebar__dot" aria-hidden="true" />

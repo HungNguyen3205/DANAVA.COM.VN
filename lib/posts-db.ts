@@ -174,11 +174,15 @@ export async function saveWork(id: string, input: { post: Post | null; brief?: u
   });
 }
 
-/** Bỏ bản tự lưu sau khi đã lưu chính thức (giữ brief). Trả về số lần lưu mới. */
+/**
+ * Bỏ bản tự lưu sau khi đã lưu chính thức (giữ brief). Trả về số lần lưu mới.
+ * Bản tự lưu của phiên KHÁC được giữ nguyên; trả -1 để lần tự lưu sau của phiên này báo xung đột thay vì ghi đè.
+ */
 async function clearWork(id: string, session: string, actor: Actor) {
   return (await db()).tx(async s => {
     const r = await workRow(s, id, true);
     if (!r) return 0;
+    if (r.json && r.session !== session) return -1;
     const next = Number(r.rev) + 1;
     await s.run('UPDATE post_work SET json=NULL, rev=?, session=?, updated_at=?, updated_by=? WHERE post_id=?', [next, session, Date.now(), actor.name.slice(0, 150), id]);
     return next;
@@ -300,6 +304,17 @@ export async function unschedulePost(id: string, actor: Actor) {
 }
 
 const STUCK_MS = 5 * 60_000;
+/**
+ * Cron ngoài có đang thật sự gọi tới không (ghi nhận trong 20 phút gần nhất, bảng attempts có sẵn).
+ * Nút Hẹn giờ chỉ hiện khi có, vì hosting cho website ngủ khi vắng khách thì bộ hẹn giờ trong máy chủ không đủ tin cậy.
+ */
+const BEAT = 'cron:publish-posts';
+export async function cronBeat(now = Date.now()) {
+  await (await db()).tx(async s => { await s.run('DELETE FROM attempts WHERE id=?', [BEAT]); await s.run('INSERT INTO attempts(id,count,until) VALUES(?,1,?)', [BEAT, now + 20 * 60_000]); });
+}
+export async function cronAlive(now = Date.now()) {
+  return Number((await (await db()).get<{ until: number }>('SELECT until FROM attempts WHERE id=?', [BEAT]))?.until || 0) > now;
+}
 /** Đăng các bài đã đến giờ. Nhiều tiến trình gọi cùng lúc vẫn an toàn: mỗi bài chỉ một tiến trình nhận được. */
 export async function publishDue(now = Date.now()): Promise<{ done: number; failed: number }> {
   const s = await db();

@@ -42,6 +42,7 @@ import { GroupsScreen, ProductsScreen } from './admin/ProductsScreen';
 import { CrmScreen } from './admin/CrmScreen';
 import { CrmNewCustomers } from './admin/CrmNewCustomers';
 import { PostsScreen } from './admin/PostsScreen';
+import { TaxonomyTool } from './admin/post/TaxonomyTool';
 import { BlockLibraryScreen, LandingsScreen } from './admin/LandingsScreen';
 import { LiveEditor, type EditorPanel } from './admin/LiveEditor';
 import { PageSettings } from './admin/PageSettings';
@@ -113,7 +114,7 @@ function hasTransparency(src: string): Promise<boolean> {
 
 function AdminWorkspace({ section }: { section: string }) {
   const router = useRouter();
-  const { data, save, ready, error, draft: serverDraft, discardDraft, takeAutoInfo } = useSite(),
+  const { data, save, refresh, ready, error, draft: serverDraft, discardDraft, takeAutoInfo } = useSite(),
     user = useAdminUser(),
     [draft, setDraft] = useState<SiteData>(data),
     [notice, setNotice] = useState(''),
@@ -139,6 +140,9 @@ function AdminWorkspace({ section }: { section: string }) {
     if (user.role === 'staff' && section === 'tong-quan') router.replace('/admin/ho-so-nang-luc/');
   }, [user.role, section, router]);
   const dirty = JSON.stringify(draft) !== JSON.stringify(data);
+  // Trình soạn bài viết lưu riêng từng bài: ẩn nút lưu chung, hỏi trước khi rời nếu còn chữ chưa tới máy chủ
+  const [postEditor, setPostEditor] = useState({ editing: false, risky: false });
+  const onPostEditor = useCallback((next: { editing: boolean; risky: boolean }) => setPostEditor(cur => (cur.editing === next.editing && cur.risky === next.risky ? cur : next)), []);
   const [edPath, setEdPath] = useQueryParam('path');
   const [edPanel, setEdPanel] = useQueryParam('panel');
   const dismissNotice = useCallback(() => {
@@ -163,7 +167,7 @@ function AdminWorkspace({ section }: { section: string }) {
       showcase: (d.showcase || []).map(x => ({ ...x, scope: x.scope.map(i => i.trim()).filter(Boolean), tags: x.tags.map(i => i.trim()).filter(Boolean), highlights: cleanFeatures(x.highlights) }))
     };
   }
-  async function persist(mode: SaveMode = 'draft') {
+  async function persist(mode: SaveMode = 'draft'): Promise<boolean> {
     if (mode === 'publish' && !can(user.role, 'content.publish')) mode = 'draft';
     setSaving(true);
     try {
@@ -175,7 +179,9 @@ function AdminWorkspace({ section }: { section: string }) {
           : auto.done && !auto.failed ? ` Đã tự dịch ${auto.done} câu vừa đổi sang English / 日本語.`
           : auto.done || auto.failed ? ` Đã tự dịch ${auto.done} câu; ${auto.failed} câu chưa dịch được (tạm hiện tiếng Việt, bấm Dịch tự động trong trình biên tập để thử lại).` : '';
         setNotice((mode === 'draft' ? 'Đã lưu nháp trên máy chủ. Website chưa thay đổi cho tới khi bấm Xuất bản.' : 'Đã xuất bản. Website đã cập nhật nội dung mới.') + tail);
+        return true;
       }
+      return false;
     } finally {
       setSaving(false);
     }
@@ -483,7 +489,7 @@ function AdminWorkspace({ section }: { section: string }) {
       case EDITOR_SLUG: return edPath ? (
         <LiveEditor path={edPath} onPathChange={p => setEdPath(p, true)} pages={editorPageList}
           panel={edPanel} onPanel={p => setEdPanel(p)} renderPanel={renderEditorPanel}
-          draft={draft} setDraft={setDraft} onSave={persist} saving={saving} dirty={dirty} hasDraft={serverDraft.hasDraft}
+          draft={draft} setDraft={setDraft} onSave={async mode => { await persist(mode); }} saving={saving} dirty={dirty} hasDraft={serverDraft.hasDraft}
           error={error && error !== dismissedError ? error : ''} canEdit={can(user.role, 'content.draft')} canPublish={can(user.role, 'content.publish')}
           onExit={() => router.push('/admin/tong-quan/')} />
       ) : <Loading label="Đang mở trình biên tập…" />;
@@ -493,7 +499,8 @@ function AdminWorkspace({ section }: { section: string }) {
       case 'kho-mau': return <WebTemplatesScreen draft={draft} setDraft={setDraft} />;
       case 'trang-website': return <SiteTree draft={draft} setDraft={setDraft} />;
       case 'menu-dieu-huong': return tab === 'dau-trang' ? <MenuEditor draft={draft} setDraft={setDraft} /> : <FooterMenuEditor draft={draft} setDraft={setDraft} />;
-      case 'bai-viet': return tab === 'danh-muc' ? <TopicsEditor draft={draft} setDraft={setDraft} /> : <PostsScreen draft={draft} setDraft={setDraft} saveBar={recordSave} />;
+      case 'bai-viet': return tab === 'danh-muc' ? <div className="blk-stack"><TaxonomyTool draft={draft} setDraft={setDraft} /><TopicsEditor draft={draft} setDraft={setDraft} /></div>
+        : <PostsScreen draft={draft} setDraft={setDraft} dirty={dirty} saveDraft={() => persist('draft')} refresh={refresh} onEditor={onPostEditor} />;
       case 'du-an': return tab === 'portfolio'
         ? <ShowcaseEditor draft={draft} setDraft={setDraft} />
         : <ProjectManager projects={draft.projects || []} services={draft.services} onChange={(projects) => setDraft({ ...draft, projects })} />;
@@ -558,7 +565,9 @@ function AdminWorkspace({ section }: { section: string }) {
   return (
     <AdminShell
       section={section}
-      tabs={bar}
+      tabs={postEditor.editing ? null : bar}
+      ownSave={postEditor.editing}
+      unsafe={postEditor.risky}
       dirty={canEdit && dirty}
       ready={ready && canEdit}
       saving={saving}
