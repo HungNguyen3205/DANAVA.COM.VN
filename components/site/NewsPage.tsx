@@ -80,7 +80,7 @@ export default function NewsPage({ data, filter }: { data: SiteData; filter: Blo
     fresh: t('fresh.title', 'Mới cập nhật', 'Tiêu đề khối'),
     allKicker: t('all.kicker', 'Đọc theo chủ đề', 'Dòng chữ nhỏ'), allTitle: t('all.title', 'Mỗi bài, *một góc nhìn.*', 'Tiêu đề khối', { rich: true }),
     socKicker: t('social.kicker', 'Từ kênh chính thức', 'Dòng chữ nhỏ'), socTitle: t('social.title', 'Cập nhật từ *Fanpage & YouTube.*', 'Tiêu đề khối', { rich: true }),
-    arcKicker: t('archive.kicker', 'Lưu trữ', 'Dòng chữ nhỏ'), arcTitle: t('archive.title', 'Từ website cũ *của DANAVA.*', 'Tiêu đề khối', { rich: true }),
+    arcKicker: t('archive.kicker', 'Lưu trữ', 'Dòng chữ nhỏ'), arcTitle: t('archive.title', 'Những bài viết trước đây *của DANAVA.*', 'Tiêu đề khối', { rich: true }),
     arcLead: t('archive.lead', 'Các bài viết trước đây, giữ nguyên đường dẫn để bạn đọc cũ vẫn truy cập được.', 'Câu dẫn', { multiline: true })
   };
   /** Tên chủ đề của bài (hoặc chữ thay thế khi bài chưa có chủ đề). */
