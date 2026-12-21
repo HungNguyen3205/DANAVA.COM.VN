@@ -19,11 +19,11 @@ export async function PUT(req: Request) {
   // Kiểm tra phiên và CSRF trước khi xử lý dữ liệu cấu hình.
   const editor = await requirePermission(req, 'content.draft', true);
   if (editor instanceof Response) return editor;
-  if (Number(req.headers.get('content-length') || 0) > 4000) return json({ error: 'Cấu hình quá dài.' }, 413);
+  if (Number(req.headers.get('content-length') || 0) > 8000) return json({ error: 'Cấu hình quá dài.' }, 413);
   let value: Record<string, unknown>;
   try {
     const raw = await req.text();
-    if (raw.length > 4000) return json({ error: 'Cấu hình quá dài.' }, 413);
+    if (raw.length > 8000) return json({ error: 'Cấu hình quá dài.' }, 413);
     value = JSON.parse(raw);
   } catch { return json({ error: 'Không đọc được cấu hình.' }, 400); }
   if (!value || typeof value !== 'object' || Array.isArray(value) || !validBlogLayout(value.layout)

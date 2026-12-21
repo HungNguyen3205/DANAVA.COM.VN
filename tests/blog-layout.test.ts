@@ -45,3 +45,17 @@ test('xuất bản bố cục không xuất bản bài nháp hoặc chỉnh sử
   assert.equal(working.blogLayout, undefined);
   assert.equal(planBlogLayout(published, published, layout).keepDraft, null, 'không tạo nháp dư khi chỉ đổi bố cục');
 });
+
+test('cột bên bài viết: quảng cáo chỉ nhận đường dẫn an toàn, tối đa 2 ô', () => {
+  const ad = { title: 'Dùng thử DANAVA Studio', text: 'Quản lý hội viên trên một nền tảng.', button: 'Đăng ký', href: '/lien-he/', image: '', tone: 'navy' as const };
+  const ok = (sidebar: unknown) => validBlogLayout({ sidebar });
+  assert.equal(ok({ ads: [], search: true, topics: true, latest: true }), true);
+  assert.equal(ok({ ads: [ad, { ...ad, image: '/assets/qc.webp', button: '', href: 'https://danava.vn/', tone: 'orange' }], search: false, topics: true, latest: false }), true);
+  for (const bad of [
+    { ...ad, href: 'javascript:alert(1)' }, { ...ad, href: '//evil.vn' }, { ...ad, href: 'http://evil.vn' }, { ...ad, image: 'data:image/png;base64,x' },
+    { ...ad, tone: 'red' }, { ...ad, title: 'x'.repeat(91) }, { ...ad, title: '', image: '' }, { ...ad, button: '', image: '' }, { ...ad, html: '<b>' }
+  ]) assert.equal(ok({ ads: [bad], search: true, topics: true, latest: true }), false, JSON.stringify(bad));
+  assert.equal(ok({ ads: [ad, ad, ad], search: true, topics: true, latest: true }), false);
+  assert.equal(ok({ ads: [], search: 'yes', topics: true, latest: true }), false);
+  assert.equal(validateContent({ ...initial, blogLayout: { sidebar: { ads: [ad], search: true, topics: true, latest: true } } }), true);
+});

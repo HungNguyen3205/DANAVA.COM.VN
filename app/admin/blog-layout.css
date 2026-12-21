@@ -31,3 +31,23 @@
   .blog-layout-featured { grid-column: auto; }
   .blog-layout-preview-panel { padding: 14px; }
 }
+
+/* Cột bên bài viết */
+.blog-layout-controls legend { display: inline-flex; align-items: center; gap: 6px; }
+.blog-rail-guide { grid-column: 1 / -1; display: grid; gap: 6px; padding: 14px 16px; border-radius: 12px; background: #fff7f0; border: 1px solid #f6d3b8; color: #3b4863; font-size: 13.5px; line-height: 1.6; }
+.blog-rail-guide p { margin: 0; }
+.blog-rail-guide b { color: #1c2541; }
+.blog-rail-guide code { padding: 1px 5px; border-radius: 5px; background: #fff; font-size: 12.5px; }
+.blog-rail-ad { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; padding: 16px; border: 1px solid #dce3ec; border-radius: 14px; background: #fbfcfe; }
+.blog-rail-ad__head { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #1c2541; }
+.blog-rail-ad > label { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-size: 14px; font-weight: 600; color: #24344c; }
+.blog-rail-ad :is(input, textarea, select) { width: 100%; min-width: 0; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 9px; background: #fff; color: #15243b; font: inherit; font-weight: 400; }
+.blog-rail-ad textarea { resize: vertical; }
+.blog-rail-ad__img { grid-column: 1 / -1; }
+.blog-rail-ad__err { grid-column: 1 / -1; margin: 0; color: #b42318; font-size: 13.5px; font-weight: 600; }
+.blog-rail-controls > button { grid-column: 1 / -1; justify-self: start; }
+.blog-rail-preview { width: 300px; max-width: 100%; margin-top: 18px; display: grid; gap: 20px; }
+@media (max-width: 680px) { .blog-rail-ad { grid-template-columns: minmax(0, 1fr); } }
+/* Bản xem trước dùng kiểu của trang thật; chặn kiểu ô nhập/liên kết chung của quản trị đè lên */
+.blog-rail-preview .bl-rail__chips a { padding: 7px 13px; }
+.blog-rail-preview .bl-rail__search input { height: 42px; padding: 0 14px; border: 1px solid transparent; border-radius: 999px; background: #f3f5f9; box-shadow: none; }

@@ -5,7 +5,7 @@
 import Link from 'next/link';
 import { ArrowLeft, CalendarDays, Clock, ChevronDown, RefreshCw, UserRound } from 'lucide-react';
 import type { Post, SiteData } from '@/lib/content';
-import { authorOf, postHref, relatedPosts, servicesForPost, topicHasPage, topicHref, topicOf } from '@/lib/site-queries';
+import { authorOf, relatedPosts, servicesForPost, topicHasPage, topicHref, topicOf } from '@/lib/site-queries';
 import { Crumbs, CtaBand } from './ui';
 import { formatDate } from './catalog';
 import { postCover, RelatedPosts, ServiceLinks } from './blocks';
@@ -19,6 +19,8 @@ import { sentenceCase } from '@/lib/sentence-case';
 import { rich } from './rich';
 import { countWords, parseArticleBody, parseBlocks, plainBody, tocOf, type TocItem } from '@/lib/article';
 import { ArticleBlocks } from './ArticleBlocks';
+import { BlogAdBox, BlogRailInline, BlogRailTop } from './BlogRail';
+import { blogLayout } from '@/lib/blog-layout';
 
 function TocList({ toc }: { toc: TocItem[] }) {
   return (
@@ -43,7 +45,8 @@ export function ArticleView({ post, data, preview }: { post: Post; data: SiteDat
   const related = relatedPosts(data, post, 3);
   const services = servicesForPost(data, post);
   const hasToc = toc.length >= 2;
-  const side = relatedPosts(data, post, 4);
+  const sidebar = blogLayout(data.blogLayout).sidebar;
+  const contactHref = services[0] ? contactHrefFor(services[0]) : '/lien-he/';
   const topicCrumb = topic && topicHasPage(data, topic) ? { href: topicHref(topic), label: topic.name } : { label: topic?.name || post.category };
   // Chữ dùng chung cho mọi bài viết (txt.article.*) và trường của hồ sơ (chủ đề, nhân sự, bài viết, giải pháp)
   const t = (k: string, def: string, label: string, opts: { rich?: boolean; multiline?: boolean } = {}) => ct(data, `article.${k}`, def, label, opts);
@@ -52,7 +55,7 @@ export function ArticleView({ post, data, preview }: { post: Post; data: SiteDat
   const svcTitle = (id: string) => rec('services', id, 'title', 'Tên giải pháp', 'Hồ sơ giải pháp');
   const T = {
     author: t('meta.author', 'DANAVA Solutions', 'Tác giả mặc định'), updated: t('meta.updated', 'Cập nhật', 'Nhãn ngày cập nhật'), minutes: t('meta.minutes', 'phút đọc', 'Đơn vị thời gian đọc'),
-    toc: t('toc.title', 'Mục lục nội dung', 'Tiêu đề mục lục'), side: t('side.title', 'Bài nổi bật', 'Tiêu đề khối'),
+    toc: t('toc.title', 'Mục lục nội dung', 'Tiêu đề mục lục'),
     svcEyebrow: t('services.eyebrow', 'Giải pháp liên quan', 'Dòng chữ nhỏ'), svcLead: t('services.lead', 'Bài viết thuộc chủ đề', 'Câu dẫn (trước tên giải pháp)'),
     svcAsk: t('services.ask', 'Bạn cần trao đổi cho trường hợp của doanh nghiệp mình?', 'Câu hỏi'),
     demo: t('services.demo', 'Đăng ký demo', 'Chữ nút'), consult: t('services.consult', 'Nhận tư vấn', 'Chữ nút'), learn: t('services.learn', 'Tìm hiểu', 'Chữ nút (trước tên giải pháp)'),
@@ -91,44 +94,27 @@ export function ArticleView({ post, data, preview }: { post: Post; data: SiteDat
           </div>
         )}
 
-        <div className={`s-container s-article-layout${hasToc ? '' : ' s-article-layout--single'}`}>
-          {(hasToc || side.length > 0) && (
-            <aside className="s-article-toc" aria-label="Mục lục và bài nổi bật">
-              {hasToc && (
-                <details className="s-article-toc__mobile">
-                  <summary><span {...T.toc.a}>{T.toc.v}</span> <ChevronDown aria-hidden="true" /></summary>
-                  <TocList toc={toc} />
-                </details>
-              )}
-              {hasToc && (
-                <nav className="s-article-toc__desktop" aria-label="Mục lục">
-                  <p className="s-article-toc__title" {...T.toc.a}>{T.toc.v}</p>
-                  <TocList toc={toc} />
-                </nav>
-              )}
-              {side.length > 0 && (
-                <section className="s-article-side" aria-label="Bài nổi bật">
-                  <p className="s-article-side__title" {...T.side.a}>{T.side.v}</p>
-                  <ul>
-                    {side.map(p => {
-                      const img = postCover(p);
-                      return (
-                        <li key={p.id}>
-                          <Link href={postHref(p)}>
-                            {img && <img src={img} alt="" loading="lazy" decoding="async" width={72} height={54} />}
-                            <span>
-                              <strong {...rec('posts', p.id, 'title', 'Tiêu đề bài viết', 'Hồ sơ bài viết')}>{p.title}</strong>
-                              {p.date && <small>{formatDate(p.date)}</small>}
-                            </span>
-                          </Link>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </section>
-              )}
-            </aside>
-          )}
+        <div className="s-container s-article-layout">
+          <aside className="s-article-toc bl-rail" aria-label="Mục lục và thông tin thêm">
+            {hasToc && (
+              <details className="s-article-toc__mobile">
+                <summary><span {...T.toc.a}>{T.toc.v}</span> <ChevronDown aria-hidden="true" /></summary>
+                <TocList toc={toc} />
+              </details>
+            )}
+            <BlogRailTop data={data} sidebar={sidebar} postId={post.id} contactHref={contactHref} />
+            {(hasToc || sidebar.ads[1]) && (
+              <div className="bl-rail__sticky">
+                {hasToc && (
+                  <nav className="s-article-toc__desktop bl-rail__box" aria-label="Mục lục">
+                    <p className="s-article-toc__title" {...T.toc.a}>{T.toc.v}</p>
+                    <TocList toc={toc} />
+                  </nav>
+                )}
+                {sidebar.ads[1] && <BlogAdBox ad={sidebar.ads[1]} sticky />}
+              </div>
+            )}
+          </aside>
 
           <div className="s-article-body">
             <div className="s-prose">
@@ -163,6 +149,8 @@ export function ArticleView({ post, data, preview }: { post: Post; data: SiteDat
                 </div>
               </aside>
             )}
+
+            <BlogRailInline data={data} sidebar={sidebar} contactHref={contactHref} />
 
             <footer className="s-article-foot">
               <Link className="s-link" href={topic && topicHasPage(data, topic) ? topicHref(topic) : '/blogs/'}>
