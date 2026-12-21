@@ -1,6 +1,7 @@
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { initial, type Post } from '../lib/content.ts';
+import { topicChoices } from '../lib/blog-taxonomy.ts';
 import { normalizeContent } from '../lib/content-defaults.ts';
 import { AiError, cleanBody, linkChoices, readAiInput, runAi, strangeNumbers, type AiInput } from '../lib/post-ai.ts';
 import type { AiAngles, AiBody, AiMeta } from '../lib/post-ai-types.ts';
@@ -68,10 +69,15 @@ test('hủy giữa chừng thì dừng, không thử model khác; chưa có khó
 });
 
 test('gợi ý SEO: chỉ trang có thật, dùng lại thẻ cũ, bỏ mô tả chứa số bịa', async () => {
-  reply({ excerpt: 'Giữ chân 120 hội viên', seoTitle: 'Giữ chân hội viên', seoDescription: 'Tăng 90% khách quay lại', tags: ['quan ly hoi vien', 'CRM'], links: [{ path: '/giai-phap/danava-studio/', anchor: 'hội viên', why: 'liên quan' }, { path: '/blogs/khong-co/', anchor: 'x', why: '' }, { path: 'https://evil.vn', anchor: 'x', why: '' }] });
+  const topic = topicChoices(data).find(t => t.id !== 'luu-tru')!.id;
+  reply({ title: 'Giữ chân hội viên phòng tập', topicId: topic, excerpt: 'Giữ chân 120 hội viên', seoTitle: 'Giữ chân hội viên', seoDescription: 'Tăng 90% khách quay lại', tags: ['quan ly hoi vien', 'CRM'], links: [{ path: '/giai-phap/danava-studio/', anchor: 'hội viên', why: 'liên quan' }, { path: '/blogs/khong-co/', anchor: 'x', why: '' }, { path: 'https://evil.vn', anchor: 'x', why: '' }] });
   const r = await runAi(input({ task: 'seo' }), data, sig()) as AiMeta;
   assert.deepEqual(r.links.map(l => l.path), ['/giai-phap/danava-studio/']);
   assert.equal(r.seoDescription, ''); assert.equal(r.excerpt, 'Giữ chân 120 hội viên'); assert.deepEqual(r.tags, ['Quản lý hội viên', 'CRM']);
+  assert.equal(r.title, 'Giữ chân hội viên phòng tập'); assert.equal(r.topicId, topic);
+  reply({ title: 'Tăng 300% doanh thu', topicId: 'khong-co', excerpt: '', seoTitle: '', seoDescription: '', tags: [], links: [] });
+  const bad = await runAi(input({ task: 'seo' }), data, sig()) as AiMeta;
+  assert.equal(bad.title, ''); assert.equal(bad.topicId, '');
   assert.ok(linkChoices(data, 'thien-tra').every(l => l.path !== '/blogs/thien-tra/'));
 });
 

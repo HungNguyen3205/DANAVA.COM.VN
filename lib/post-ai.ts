@@ -7,7 +7,8 @@
  */
 import type { Post, SiteData } from './content.ts';
 import { CTA_KINDS, blockText, parseBlocks, plainBody, serializeBlocks, type ArticleBlock } from './article.ts';
-import { HEALTH_TOPIC, MAIN_TOPICS, POST_KINDS, usedTags } from './blog-taxonomy.ts';
+import { HEALTH_TOPIC, MAIN_TOPICS, POST_KINDS, topicChoices, usedTags } from './blog-taxonomy.ts';
+import { ARCHIVE_TOPIC } from './content-defaults.ts';
 import { fold, knownPaths, readBrief, type Brief } from './post-check.ts';
 import { POST_TEMPLATES } from './post-templates.ts';
 import { FORMAT, RULES, SELF_CHECK, VOICE } from './post-voice.ts';
@@ -200,15 +201,17 @@ export async function runAi(i: AiInput, d: SiteData, signal: AbortSignal): Promi
     case 'seo': {
       if (article.trim().length < 80) throw new AiError(400, 'Bài cần có nội dung trước khi gợi ý tóm tắt và SEO.');
       const tags = [...new Set([...MAIN_TOPICS.flatMap(t => t.tags), ...usedTags(d)])].slice(0, 80);
+      const topics = topicChoices(d, post.topicId).filter(t => t.id !== ARCHIVE_TOPIC);
       const r = await gemini<Record<string, unknown>>({
-        heavy: false, max: 2500, schema: O({ excerpt: S, seoTitle: S, seoDescription: S, tags: L(S), links: L(O({ path: S, anchor: S, why: S })) }),
-        prompt: `${data}\n<bai>\nTiêu đề: ${bare(post.title)}\n${article}\n</bai>\n${linkList}\n\nDựa đúng vào bài trên:\n- excerpt: tóm tắt 1–2 câu, dưới 220 ký tự.\n- seoTitle: dưới 60 ký tự.\n- seoDescription: dưới 155 ký tự, nói bài trả lời điều gì.\n- tags: 2–4 thẻ, ưu tiên chọn trong danh sách: ${tags.join(', ')}.\n- links: 0–4 trang trong danh sách được phép thật sự giúp người đọc bài này. path chép đúng địa chỉ, anchor là cụm chữ CÓ SẴN NGUYÊN VĂN trong bài nên gắn liên kết, why là lý do ngắn. Không có trang hợp thì trả rỗng.`
+        heavy: false, max: 2500, schema: O({ title: S, topicId: S, excerpt: S, seoTitle: S, seoDescription: S, tags: L(S), links: L(O({ path: S, anchor: S, why: S })) }),
+        prompt: `${data}\n<bai>\nTiêu đề: ${bare(post.title) || '(chưa có)'}\n${article}\n</bai>\n${linkList}\n\nDựa đúng vào bài trên:\n- title: tiêu đề bài dưới 70 ký tự, nói đúng nội dung, không giật tít.\n- topicId: mã danh mục hợp nhất, chép đúng một mã trong danh sách: ${topics.map(t => `${t.id} (${t.name})`).join('; ')}.\n- excerpt: tóm tắt 1–2 câu, dưới 220 ký tự.\n- seoTitle: dưới 60 ký tự.\n- seoDescription: dưới 155 ký tự, nói bài trả lời điều gì.\n- tags: 2–4 thẻ, ưu tiên chọn trong danh sách: ${tags.join(', ')}.\n- links: 0–4 trang trong danh sách được phép thật sự giúp người đọc bài này. path chép đúng địa chỉ, anchor là cụm chữ CÓ SẴN NGUYÊN VĂN trong bài nên gắn liên kết, why là lý do ngắn. Không có trang hợp thì trả rỗng.`
       }, signal);
       const links = (Array.isArray(r.links) ? r.links : []).map(x => x as Record<string, unknown>).map(x => ({ path: str(x.path, 300), anchor: str(x.anchor, 200), why: str(x.why, 300) }))
         .filter(x => paths.has(x.path)).map(x => ({ ...x, label: choices.find(c => c.path === x.path)!.label })).slice(0, 5);
-      const meta: AiMeta = { excerpt: str(r.excerpt, 400), seoTitle: str(r.seoTitle, 120), seoDescription: str(r.seoDescription, 300), tags: strs(r.tags, 4, 60).map(t => tags.find(k => fold(k) === fold(t)) || t), links };
+      const topicId = str(r.topicId, 100);
+      const meta: AiMeta = { title: str(r.title, 140), topicId: topics.some(t => t.id === topicId) ? topicId : '', excerpt: str(r.excerpt, 400), seoTitle: str(r.seoTitle, 120), seoDescription: str(r.seoDescription, 300), tags: strs(r.tags, 4, 60).map(t => tags.find(k => fold(k) === fold(t)) || t), links };
       // Con số lạ trong phần tóm tắt: bỏ trường đó thay vì đề xuất điều chưa kiểm chứng
-      for (const k of ['excerpt', 'seoTitle', 'seoDescription'] as const) if (strangeNumbers(meta[k], input).length) meta[k] = '';
+      for (const k of ['title', 'excerpt', 'seoTitle', 'seoDescription'] as const) if (strangeNumbers(meta[k], input).length) meta[k] = '';
       return meta;
     }
     case 'kiem-chung': {

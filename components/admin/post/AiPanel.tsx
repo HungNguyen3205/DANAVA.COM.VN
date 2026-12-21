@@ -4,9 +4,10 @@
  * và các thao tác trên đoạn đang chọn (menu AI ở thanh công cụ).
  * Mọi kết quả là đề xuất: xem trước, áp dụng, hoàn tác. Đoạn gốc đã đổi trong lúc chờ thì không cho thay thế.
  */
-import { Check, Copy, Link2, Plus, Sparkles, Undo2, X } from 'lucide-react';
+import { Check, CheckCheck, Copy, Link2, Plus, Sparkles, Undo2, Wand2, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { parseBlocks, serializeBlocks, type ArticleBlock } from '@/lib/article';
+import { parseBlocks, plainBody, serializeBlocks, type ArticleBlock } from '@/lib/article';
+import type { Post, Topic } from '@/lib/content';
 import { AI_OPS, type AiAngles, type AiBody, type AiChecks, type AiMeta, type AiOutline, type AiSource, type AiTask } from '@/lib/post-ai-types';
 import { fold, slugOf, type Brief } from '@/lib/post-check';
 import { POST_TEMPLATES } from '@/lib/post-templates';
@@ -48,14 +49,29 @@ const textOf = (items: Item[], t: Pick<Target, 'keys' | 'sel'>): string => {
   return t.sel ? (b?.t === 'p' ? b.text.slice(t.sel.start, t.sel.end) : '\u0000') : serializeBlocks(own.map(x => x.b));
 };
 
-export function AiPanel({ s, ask, canEdit }: { s: PostDoc; ask: AiAsk | null; canEdit: boolean }) {
+/** Gắn liên kết vào lần xuất hiện đầu tiên của cụm chữ (chưa nằm trong liên kết khác). null = không tìm thấy. */
+function linkItems(items: Item[], anchor: string, path: string): Item[] | null {
+  const key = anchor.trim();
+  let done = false;
+  const swap = (t: string) => { const i = done || !key ? -1 : t.indexOf(key); if (i < 0 || /\[[^\]]*$/.test(t.slice(0, i)) || /\]\([^)]*$/.test(t.slice(0, i))) return t; done = true; return `${t.slice(0, i)}[${key}](${path})${t.slice(i + key.length)}`; };
+  const next = items.map((x): Item => {
+    if (done) return x;
+    const b = x.b;
+    if (b.t === 'p' || b.t === 'note') { const text = swap(b.text); return done ? { key: x.key, b: { ...b, text } } : x; }
+    if (b.t === 'ul' || b.t === 'ol' || b.t === 'check') { const list = b.items.map(swap); return done ? { key: x.key, b: { ...b, items: list } } : x; }
+    return x;
+  });
+  return done ? next : null;
+}
+
+export function AiPanel({ s, ask, canEdit, topics = [] }: { s: PostDoc; ask: AiAsk | null; canEdit: boolean; topics?: Topic[] }) {
   const [ready, setReady] = useState<boolean | null>(null);
   const [run, setRun] = useState<{ what: string; since: number } | null>(null), [, tick] = useState(0);
   const [error, setError] = useState(''), [info, setInfo] = useState('');
   const [sug, setSug] = useState<Suggestion | null>(null), [applied, setApplied] = useState<Doc | null>(null);
   const [angles, setAngles] = useState<AiAngles['angles']>([]), [meta, setMeta] = useState<AiMeta | null>(null), [missing, setMissing] = useState<string[]>([]);
-  const [src, setSrc] = useState('');
-  const ctl = useRef<AbortController | null>(null), top = useRef<HTMLDivElement>(null);
+  const [src, setSrc] = useState(''), [filled, setFilled] = useState<Doc | null>(null);
+  const ctl = useRef<AbortController | null>(null), top = useRef<HTMLDivElement>(null), lastMeta = useRef<AiMeta | null>(null);
   const { brief, setBrief } = s, post = s.post!;
 
   useEffect(() => { fetch('/api/admin/post-ai/', { cache: 'no-store' }).then(r => r.json()).then(v => setReady(!!v.ready)).catch(() => setReady(false)); return () => ctl.current?.abort(); }, []);
@@ -164,22 +180,42 @@ export function AiPanel({ s, ask, canEdit }: { s: PostDoc; ask: AiAsk | null; ca
     setInfo('Đã dùng tiêu đề này. Bấm Hoàn tác (Ctrl + Z) để quay lại.');
   }
   function putLink(l: AiMeta['links'][number]) {
-    const key = l.anchor.trim();
-    let done = false;
-    s.setItems(items => {
-      const next = items.map((x): Item => {
-        if (done) return x;
-        const swap = (t: string) => { const i = done ? -1 : t.indexOf(key); if (i < 0 || !key || /\[[^\]]*$/.test(t.slice(0, i)) || /\]\([^)]*$/.test(t.slice(0, i))) return t; done = true; return `${t.slice(0, i)}[${key}](${l.path})${t.slice(i + key.length)}`; };
-        const b = x.b;
-        if (b.t === 'p' || b.t === 'note') { const text = swap(b.text); return done ? { key: x.key, b: { ...b, text } } : x; }
-        if (b.t === 'ul' || b.t === 'ol' || b.t === 'check') { const list = b.items.map(swap); return done ? { key: x.key, b: { ...b, items: list } } : x; }
-        return x;
-      });
-      return done ? next : items;
-    });
-    setInfo(done ? `Đã gắn liên kết tới ${l.path}.` : 'Không tìm thấy đúng cụm chữ này trong bài. Bôi đen chữ muốn gắn rồi bấm nút liên kết.');
-    if (done) setMeta(m => m && { ...m, links: m.links.filter(x => x !== l) });
+    const next = linkItems(s.current()!.items, l.anchor, l.path);
+    if (next) s.setItems(() => next);
+    setInfo(next ? `Đã gắn liên kết tới ${l.path}.` : 'Không tìm thấy đúng cụm chữ này trong bài. Bôi đen chữ muốn gắn rồi bấm nút liên kết.');
+    if (next) setMeta(m => m && { ...m, links: m.links.filter(x => x !== l) });
   }
+  /**
+   * Áp dụng mọi gợi ý trong MỘT bước hoàn tác. keep = giữ ô người viết đã tự điền (nút "AI điền giúp");
+   * không keep = thay bằng gợi ý (nút "Dùng tất cả"). Danh mục và tiêu đề đã có luôn được giữ khi keep.
+   */
+  function applyMeta(m: AiMeta, keep: boolean) {
+    const doc = s.current();
+    if (!doc) return;
+    const p = doc.post, patch: Partial<Post> = {}, done: string[] = [];
+    const put = (k: 'title' | 'topicId' | 'excerpt' | 'seoTitle' | 'seoDescription', label: string) => {
+      const v = m[k];
+      if (!v || p[k] === v || (keep && String(p[k] || '').trim())) return;
+      patch[k] = v; done.push(label);
+    };
+    put('title', 'tiêu đề'); put('topicId', 'danh mục'); put('excerpt', 'tóm tắt'); put('seoTitle', 'tiêu đề tìm kiếm'); put('seoDescription', 'mô tả tìm kiếm');
+    if (patch.title && !s.live && /^bai-viet-[0-9a-f]{6,}$/.test(p.slug)) patch.slug = slugOf(patch.title);
+    const tags = [...new Set([...(p.tags || []), ...m.tags])].slice(0, 20);
+    if (tags.length > (p.tags || []).length) { patch.tags = tags; done.push('thẻ'); }
+    let items = doc.items, links = 0;
+    const left: AiMeta['links'] = [];
+    for (const l of m.links) { const next = linkItems(items, l.anchor, l.path); if (next) { items = next; links++; } else left.push(l); }
+    if (links) done.push(`${links} liên kết`);
+    lastMeta.current = m;
+    setMeta({ ...m, links: left });
+    if (!done.length) { setFilled(null); setInfo('Các ô đã có nội dung nên không thay đổi gì. Muốn thay bằng gợi ý, mở bước 5 và bấm “Dùng tất cả”.'); return; }
+    s.commitDoc({ ...doc, post: { ...p, ...patch }, items, touched: doc.touched || items !== doc.items });
+    setFilled(s.current());
+    setInfo(`Đã điền: ${done.join(', ')}. Xem lại ở tab SEO và Thiết lập rồi bấm Xuất bản.`);
+  }
+  const fillAll = () => void call<AiMeta>('AI đang đọc bài và điền thông tin', 'seo').then(r => r && applyMeta(r, true));
+  const short = plainBody(post).trim().length < 80;
+  const topicName = (id: string) => topics.find(t => t.id === id)?.name || id;
 
   const off = !canEdit || !ready || !!run;
   if (ready === null) return <p className="field-note" role="status">Đang kiểm tra trợ lý AI…</p>;
@@ -212,9 +248,26 @@ export function AiPanel({ s, ask, canEdit }: { s: PostDoc; ask: AiAsk | null; ca
         </section>
       )}
 
-      <p className="field-note">Muốn sửa một đoạn: chọn đoạn (hoặc đề mục để lấy cả phần) trong bài rồi bấm <b>AI</b> ở thanh công cụ.</p>
+      <section className="pe-quick" aria-label="Điền nhanh bằng AI">
+        <b><Wand2 size={16} aria-hidden="true" /> Đăng bài trong 4 bước</b>
+        <ol className="pe-guide">
+          <li><b>Viết nội dung</b> ở khung bên trái. Bấm <b>“Thêm nội dung”</b> để chèn đề mục, ảnh, danh sách. Bài tự lưu khi bạn gõ.</li>
+          <li><b>Bấm “AI điền giúp”</b> bên dưới. AI đọc bài rồi điền tiêu đề (nếu trống), danh mục, tóm tắt, SEO, thẻ và liên kết. Ô bạn đã tự điền được giữ nguyên.</li>
+          <li><b>Chọn ảnh bìa</b> ở tab <b>Thiết lập</b> (AI không chọn ảnh). Tab <b>SEO</b> nhắc những gì còn thiếu.</li>
+          <li>Bấm <b>Xem trước</b> để đọc lại, rồi <b>Xuất bản</b>. Chưa muốn đăng thì bấm <b>Lưu nháp</b>.</li>
+        </ol>
+        <div className="pe-row">
+          <Button variant="primary" disabled={off || short} onClick={fillAll}><Sparkles size={16} /> AI điền giúp</Button>
+          {filled && s.current() === filled && <Button size="sm" variant="secondary" onClick={() => { s.undo(); setFilled(null); if (lastMeta.current) setMeta(lastMeta.current); setInfo('Đã hoàn tác phần AI vừa điền. Các gợi ý vẫn còn ở bước 5.'); }}><Undo2 size={14} /> Hoàn tác</Button>}
+        </div>
+        {ready && short && <small>Viết ít nhất vài câu (khoảng 80 ký tự) để AI hiểu bài.</small>}
+      </section>
 
-      <Step n={1} title="Thông tin bài" open={!brief.topic}>
+      <p className="field-note"><b>Mẹo:</b> muốn AI viết lại, rút gọn hay mở rộng một đoạn: bấm vào đoạn đó (hoặc vào đề mục để lấy cả phần) rồi bấm nút <b>AI</b> trên thanh công cụ. Kết quả hiện ở đây để bạn chọn thay hay chèn.</p>
+
+      <p className="field-note"><b>Chưa có nội dung, muốn AI viết nháp?</b> Làm lần lượt các bước 1 → 4 bên dưới. Nếu bạn tự viết bài thì bỏ qua, chỉ cần nút “AI điền giúp” ở trên.</p>
+      <Step n={1} title="Thông tin bài">
+        <p className="field-note">Chỉ bắt buộc ô <b>Chủ đề</b>. Điền càng nhiều dữ liệu thật, AI càng viết sát. Có link bài tham khảo thì dán vào ô Nguồn rồi bấm Đọc.</p>
         <label>Khung bài<select value={brief.template} onChange={e => setBrief({ template: e.target.value })}><option value="">Không theo khung</option>{POST_TEMPLATES.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
         {FIELDS.map(([k, label, hint, area]) => <label key={k}>{label}{area ? <textarea rows={k === 'facts' ? 5 : 2} maxLength={k === 'facts' ? 8000 : 600} placeholder={hint} value={brief[k] as string} onChange={e => setBrief({ [k]: e.target.value })} /> : <input maxLength={300} placeholder={hint} value={brief[k] as string} onChange={e => setBrief({ [k]: e.target.value })} />}</label>)}
         <label>Nhu cầu tìm kiếm<select value={brief.intent} onChange={e => setBrief({ intent: e.target.value })}>{INTENTS.map(x => <option key={x} value={x}>{x || 'Chưa xác định'}</option>)}</select></label>
@@ -226,6 +279,7 @@ export function AiPanel({ s, ask, canEdit }: { s: PostDoc; ask: AiAsk | null; ca
       </Step>
 
       <Step n={2} title="Góc viết và tiêu đề">
+        <p className="field-note">AI đề xuất 3 hướng viết. Bấm vào một tiêu đề để dùng luôn cho bài.</p>
         <Button size="sm" disabled={off || !brief.topic.trim()} onClick={() => void call<AiAngles>('Tìm góc viết', 'goc').then(r => r && setAngles(r.angles))}><Sparkles size={14} /> Gợi ý 3 góc viết</Button>
         {angles.map(a => (
           <div key={a.angle} className={`pe-angle${brief.angle === a.angle ? ' is-on' : ''}`}>
@@ -237,20 +291,26 @@ export function AiPanel({ s, ask, canEdit }: { s: PostDoc; ask: AiAsk | null; ca
       </Step>
 
       <Step n={3} title="Dàn ý">
+        <p className="field-note">AI lập khung các phần. Bạn sửa, xóa, thêm ý trong ô bên dưới trước khi cho AI viết.</p>
         <Button size="sm" disabled={off || !brief.topic.trim()} onClick={() => void call<AiOutline>('Lập dàn ý', 'dan-y').then(r => { if (!r) return; setBrief({ outline: s.brief.outline.trim() ? `${s.brief.outline.trim()}\n\n${r.outline}` : r.outline }); setMissing(r.missing); setInfo(r.gain ? `Bài này giúp người đọc: ${r.gain}` : ''); })}><Sparkles size={14} /> Lập dàn ý</Button>
         <label>Sửa dàn ý trước khi viết<textarea rows={10} maxLength={8000} value={brief.outline} placeholder={'## Đề mục\n- ý sẽ viết'} onChange={e => setBrief({ outline: e.target.value })} /></label>
         {missing.length > 0 && <div className="pe-findings"><b>Còn thiếu dữ liệu</b><ul>{missing.map(m => <li key={m}>{m}</li>)}</ul><small>Bổ sung vào ô “Dữ liệu thật và ghi chú”.</small></div>}
       </Step>
 
       <Step n={4} title="Viết">
+        <p className="field-note">Viết từng phần để dễ kiểm soát, hoặc viết nháp cả bài. Kết quả hiện ở đầu khung này, bấm để đưa vào bài.</p>
         {!parts.length && <p className="field-note">Cần dàn ý có ít nhất một dòng “## Đề mục”.</p>}
         <ul className="pe-parts">{parts.map((h, i) => <li key={i + h}><span>{h}</span><Button size="sm" disabled={off} onClick={() => void writePart(h)}>Viết phần này</Button></li>)}</ul>
         {parts.length > 0 && <Button size="sm" disabled={off} onClick={() => void writeAll()}><Sparkles size={14} /> Viết nháp cả bài</Button>}
       </Step>
 
       <Step n={5} title="Tóm tắt, SEO, thẻ, liên kết">
+        <p className="field-note">Giống nút “AI điền giúp” nhưng cho bạn xem trước từng gợi ý. Bấm <b>Dùng</b> từng mục, hoặc <b>Dùng tất cả</b> (thay cả ô đã điền).</p>
         <Button size="sm" disabled={off} onClick={() => void call<AiMeta>('Gợi ý SEO', 'seo').then(r => r && setMeta(r))}><Sparkles size={14} /> Gợi ý từ nội dung bài</Button>
         {meta && <div className="pe-meta">
+          <Button size="sm" variant="primary" disabled={!canEdit} onClick={() => applyMeta(meta, false)}><CheckCheck size={14} /> Dùng tất cả</Button>
+          {meta.title && <div><small>Tiêu đề bài</small><p>{meta.title}</p><Button size="sm" disabled={post.title === meta.title} onClick={() => applyTitle(meta.title, brief.angle)}>{post.title === meta.title ? 'Đã dùng' : 'Dùng'}</Button></div>}
+          {meta.topicId && <div><small>Danh mục</small><p>{topicName(meta.topicId)}</p><Button size="sm" disabled={post.topicId === meta.topicId} onClick={() => s.edit({ topicId: meta.topicId })}>{post.topicId === meta.topicId ? 'Đã dùng' : 'Dùng'}</Button></div>}
           {([['excerpt', 'Tóm tắt'], ['seoTitle', 'Tiêu đề tìm kiếm'], ['seoDescription', 'Mô tả tìm kiếm']] as const).filter(([k]) => meta[k]).map(([k, label]) => <div key={k}><small>{label}</small><p>{meta[k]}</p><Button size="sm" disabled={post[k] === meta[k]} onClick={() => s.edit({ [k]: meta[k] })}>{post[k] === meta[k] ? 'Đã dùng' : 'Dùng'}</Button></div>)}
           {meta.tags.length > 0 && <div><small>Thẻ</small><p>{meta.tags.join(', ')}</p><Button size="sm" disabled={meta.tags.every(t => post.tags?.includes(t))} onClick={() => s.edit({ tags: [...new Set([...(post.tags || []), ...meta.tags])].slice(0, 20) })}>Thêm thẻ</Button></div>}
           {meta.links.map(l => <div key={l.path + l.anchor}><small>Liên kết tới {l.label}</small><p>Gắn vào “{l.anchor}”. {l.why}</p><Button size="sm" onClick={() => putLink(l)}><Link2 size={14} /> Gắn</Button></div>)}

@@ -164,6 +164,15 @@
 .ax-scope .pe-step > div { display: grid; gap: 12px; justify-items: start; padding-bottom: 16px; }
 .ax-scope .pe-step > div > :is(label, div, ul, p) { width: 100%; }
 .ax-scope .pe-ai { gap: 12px; }
+.ax-scope .pe-quick { display: grid; gap: 8px; padding: 14px; border: 1px solid #f6c9a8; border-radius: 12px; background: #fff7f0; }
+.ax-scope .pe-quick > b { display: flex; align-items: center; gap: 8px; color: var(--ax-navy); font-size: 15px; }
+.ax-scope .pe-quick > b svg { color: #f26b1d; }
+.ax-scope .pe-quick p { margin: 0; color: #3b4863; font-size: 13.5px; line-height: 1.55; }
+.ax-scope .pe-quick small { color: var(--ax-muted); }
+.ax-scope .pe-guide { display: grid; gap: 7px; margin: 0; padding-left: 20px; color: #3b4863; font-size: 13.5px; line-height: 1.55; }
+.ax-scope .pe-guide li::marker { color: #f26b1d; font-weight: 700; }
+.ax-scope .pe-guide b { color: var(--ax-navy); }
+.ax-scope .pe-quick .pe-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ax-scope .pe-ai .pe-step + .pe-step { margin-top: -12px; }
 .ax-scope .pe-sources, .ax-scope .pe-meta { display: grid; gap: 8px; }
 .ax-scope :is(.pe-sources, .pe-checks, .pe-parts, .pe-angle) ul, .ax-scope :is(.pe-checks, .pe-parts) { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
@@ -179,6 +188,7 @@
 .ax-scope .pe-parts .ax-btn { flex: none; }
 .ax-scope .pe-meta > div { display: grid; gap: 4px; justify-items: start; font-size: 13.5px; }
 .ax-scope .pe-meta p { margin: 0; }
+.ax-scope .pe-meta > button { justify-self: start; }
 .ax-scope .pe-meta small { color: var(--ax-muted); }
 .ax-scope .pe-checks li { display: flex; align-items: flex-start; gap: 6px; }
 .ax .ax-content .pe-panel .pe-checks label { display: flex; flex: 1; align-items: flex-start; gap: 8px; font-weight: 400; overflow-wrap: anywhere; }

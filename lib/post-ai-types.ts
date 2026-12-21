@@ -16,6 +16,6 @@ export type AiTask = 'goc' | 'dan-y' | 'viet-phan' | 'viet-bai' | 'seo' | 'kiem-
 export type AiAngles = { angles: { angle: string; adds: string; titles: string[] }[] };
 export type AiOutline = { gain: string; outline: string; missing: string[] };
 export type AiBody = { body: string; checks: string[] };
-export type AiMeta = { excerpt: string; seoTitle: string; seoDescription: string; tags: string[]; links: { path: string; label: string; anchor: string; why: string }[] };
+export type AiMeta = { title: string; topicId: string; excerpt: string; seoTitle: string; seoDescription: string; tags: string[]; links: { path: string; label: string; anchor: string; why: string }[] };
 export type AiChecks = { checks: string[] };
 export type AiSource = { url: string; title: string; excerpt: string; readAt: number };

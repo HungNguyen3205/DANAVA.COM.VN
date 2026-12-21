@@ -38,7 +38,7 @@ export function PostEditor({ id, seed, data, onBack, onSaved, onRisk }: {
   const s = usePostDoc(id, seed, onSaved);
   const user = useAdminUser(), confirm = useConfirm();
   const canPublish = can(user.role, 'content.publish'), canEdit = can(user.role, 'content.draft');
-  const [panel, setPanel] = useState<Panel>('thiet-lap'), [drawer, setDrawer] = useState(false);
+  const [panel, setPanel] = useState<Panel>('ai'), [drawer, setDrawer] = useState(false);
   const [dialog, setDialog] = useState<Dialog>('');
   const [active, setActive] = useState(''), [focus, setFocus] = useState<Focus | null>(null);
   const [add, setAdd] = useState<{ key: string; replace: boolean } | null>(null);
@@ -232,7 +232,7 @@ export function PostEditor({ id, seed, data, onBack, onSaved, onRisk }: {
           </div>
           <div className="pe-side__body">
             {/* Trợ lý AI luôn được giữ để không mất đề xuất khi đổi tab */}
-            <div hidden={panel !== 'ai'}><AiPanel s={s} ask={ask} canEdit={canEdit} /></div>
+            <div hidden={panel !== 'ai'}><AiPanel s={s} ask={ask} canEdit={canEdit} topics={data.topics} /></div>
             {panel === 'seo' && <SeoPanel s={s} data={data} findings={findings} goTo={goTo} />}
             {panel === 'thiet-lap' && <SettingsPanel s={s} data={data} />}
             {panel === 'de-muc' && (
