@@ -190,7 +190,7 @@ export function PostEditor({ id, seed, data, onBack, onSaved, onRisk }: {
           {canPublish && <Button size="sm" variant="ghost" onClick={async () => { const r = await s.send('unschedule'); setNote(r.ok ? { text: 'Đã bỏ lịch đăng.' } : { text: r.error, bad: true }); }}>Bỏ lịch</Button>}
         </div>
       )}
-      {note && <div className={`pe-banner ${note.bad ? 'is-warn' : 'is-ok'}`} role={note.bad ? 'alert' : 'status'}><span>{note.text}</span><button type="button" className="pe-mini" aria-label="Đóng thông báo" onClick={() => setNote(null)}><X size={14} /></button></div>}
+      {note && <div className={`pe-banner ${note.bad ? 'is-warn' : 'is-ok'}`} role={note.bad ? 'alert' : 'status'}><span>{note.text}</span>{!note.bad && s.live && <a className="pe-link" href={`/blogs/${s.live.slug}/`} target="_blank" rel="noopener">Xem bài đã đăng</a>}<button type="button" className="pe-mini" aria-label="Đóng thông báo" onClick={() => setNote(null)}><X size={14} /></button></div>}
 
       <div className="pe-grid">
         <div className="pe-main">
@@ -220,7 +220,7 @@ export function PostEditor({ id, seed, data, onBack, onSaved, onRisk }: {
             <Grow className="pe-title" aria-label="Tiêu đề bài" placeholder="Tiêu đề bài" maxLength={250} value={post.title} onChange={e => s.edit({ title: e.target.value.replace(/\n/g, ' ') }, 'title')} />
             <Grow className="pe-excerpt" aria-label="Tóm tắt" placeholder="Tóm tắt 1–2 câu: hiện ở thẻ bài và đầu bài" maxLength={1000} value={post.excerpt || ''} onChange={e => s.edit({ excerpt: e.target.value }, 'excerpt')} />
             <BlockList items={items} setItems={s.setItems} active={active} setActive={setActive} focus={focus} setFocus={setFocus} openAdd={(key, replace = false) => setAdd({ key, replace })} paths={paths} />
-            <button type="button" className="pe-addend" onClick={() => setAdd({ key: items[items.length - 1].key, replace: false })}><Plus size={17} /> Thêm nội dung</button>
+            <button type="button" className="pe-addend" onClick={() => setAdd({ key: items.at(-1)?.key || '', replace: false })}><Plus size={17} /> Thêm nội dung</button>
           </div>
         </div>
 

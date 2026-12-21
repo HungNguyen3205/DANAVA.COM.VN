@@ -3,6 +3,7 @@ import { SearchX, X } from 'lucide-react';
 import type { Post, SiteData } from '@/lib/content';
 import { searchPosts, searchTopics, type BlogFilter } from '@/lib/blog-search';
 import { BlogCardItem, type BlogCard } from './BlogCardItem';
+import { BlogGrid } from './BlogGrid';
 import { cmsText, ct } from './cms';
 import { rich } from './rich';
 
@@ -40,12 +41,12 @@ export function BlogResults({ data, filter, toCard }: { data: SiteData; filter: 
           </div>
         </div>
         {found.length > 0 ? (
-          <ul className="bl-grid">
+          <BlogGrid layout={data.blogLayout}>
             {found.map(post => {
               const index = topics.findIndex(t => t.id === post.topicId);
               return <BlogCardItem key={post.id} data={data} card={toCard(post)} topicName={topics[index]?.name || ''} tone={Math.max(0, index) % 6} />;
             })}
-          </ul>
+          </BlogGrid>
         ) : (
           <div className="bl-empty">
             <SearchX aria-hidden="true" />

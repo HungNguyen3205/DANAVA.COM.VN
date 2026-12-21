@@ -87,7 +87,22 @@
 .bl-explore__status svg { width: 15px; height: 15px; }
 
 /* Lưới bài */
-.bl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: dense; gap: 22px; margin: 0; padding: 0; list-style: none; }
+.bl-grid { display: grid; grid-template-columns: repeat(var(--blog-columns, 3), minmax(0, 1fr)); grid-auto-flow: dense; gap: var(--blog-gap, 22px); margin: 0; padding: 0; list-style: none; }
+/* Cấu hình lưu trong CMS. Giá trị mặc định giữ nguyên bố cục tạp chí trước đây. */
+.bl-grid[data-blog-ratio]:not([data-blog-ratio="original"]) .bl-card__media { aspect-ratio: var(--blog-image-ratio); }
+.bl-grid[data-blog-excerpt="false"] .bl-card__text,
+.bl-grid[data-blog-date="false"] .bl-card__meta time,
+.bl-grid[data-blog-reading="false"] .bl-card__foot > span:first-child { display: none; }
+.bl-grid[data-blog-reading="false"] .bl-card__foot { justify-content: flex-end; }
+.bl-grid[data-blog-layout="list"] { grid-template-columns: minmax(0, 1fr); }
+.bl-grid[data-blog-layout="list"] .bl-card { display: grid; grid-template-columns: minmax(180px, .7fr) minmax(0, 1.4fr); }
+.bl-grid[data-blog-layout="list"] .bl-card__media { height: 100%; min-height: 180px; }
+.bl-grid[data-blog-layout="list"] .bl-card__body { border-top: 0; border-left: 4px solid var(--tone, var(--bl-orange)); }
+@media (max-width: 680px) {
+  .bl-grid[data-blog-layout="list"] .bl-card { grid-template-columns: minmax(0, 1fr); }
+  .bl-grid[data-blog-layout="list"] .bl-card__media { height: auto; min-height: 0; }
+  .bl-grid[data-blog-layout="list"] .bl-card__body { border-left: 0; border-top: 4px solid var(--tone, var(--bl-orange)); }
+}
 .bl-card { position: relative; display: flex; flex-direction: column; overflow: hidden; border-radius: 22px; background: #fff; border: 1px solid var(--bl-line); transition: transform .3s, box-shadow .3s; animation: bl-in .45s ease both; }
 .bl-card:hover { transform: translateY(-4px); box-shadow: 0 26px 44px -30px rgba(19, 36, 79, .5); }
 .bl-card:focus-within { outline: 3px solid var(--bl-orange); outline-offset: 3px; }

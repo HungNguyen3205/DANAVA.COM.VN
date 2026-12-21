@@ -7,6 +7,8 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import { BlogCardItem, type BlogCard } from './BlogCardItem';
+import { BlogGrid } from './BlogGrid';
+import { blogLayout } from '@/lib/blog-layout';
 import { useSite } from '../SiteStore';
 import { cmsText, ct } from './cms';
 
@@ -66,9 +68,9 @@ export function BlogExplorer({ cards, topics, featuredId }: { cards: BlogCard[];
           : <span>{shown.length} <span {...latest.a}>{latest.v}</span></span>}
         {active?.page && <Link href={active.page}><span {...topicPage.a}>{topicPage.v}</span> <ArrowUpRight aria-hidden="true" /></Link>}
       </p>
-      <ul className="bl-grid">
-        {shown.map((c, i) => <BlogCardItem key={c.id} data={data} card={c} topicName={nameOf(c.topic)} tone={toneOf(c.topic)} wide={i % 7 === 0} />)}
-      </ul>
+      <BlogGrid layout={data.blogLayout}>
+        {shown.map((c, i) => <BlogCardItem key={c.id} data={data} card={c} topicName={nameOf(c.topic)} tone={toneOf(c.topic)} wide={blogLayout(data.blogLayout).mode === 'magazine' && i % 7 === 0} />)}
+      </BlogGrid>
     </div>
   );
 }

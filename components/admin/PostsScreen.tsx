@@ -10,6 +10,7 @@ import { PostEditor } from './post/PostEditor';
 import { postsApi, type Schedule } from './post/usePostDoc';
 import { vnTime, vnToday } from './post/dialogs';
 import { PostTable } from './PostTable';
+import { BlogLayoutEditor } from './BlogLayoutEditor';
 import { useConfirm } from './kit';
 import { useQueryParam } from './ui';
 
@@ -27,6 +28,7 @@ export function PostsScreen({ draft, setDraft, dirty, saveDraft, refresh, onEdit
   const [id, setId] = useQueryParam('id');
   const [fresh, setFresh] = useQueryParam('new');
   const [seed, setSeed] = useState<Post | null>(null);
+  const [layoutOpen, setLayoutOpen] = useState(false);
   const [pending, setPending] = useState<Pending>({ works: [], schedules: [] });
 
   const open = useCallback(async (pid: string, post: Post | null = null) => {
@@ -34,7 +36,7 @@ export function PostsScreen({ draft, setDraft, dirty, saveDraft, refresh, onEdit
       if (!(await confirm({ title: 'Lưu nháp thay đổi trước khi mở bài?', body: 'Danh sách bài còn thay đổi chưa lưu. Lưu nháp để không mất; website chưa đổi.', confirmLabel: 'Lưu nháp rồi mở' }))) return;
       if (!(await saveDraft())) return;
     }
-    setSeed(post); setId(pid, true);
+    setLayoutOpen(false); setSeed(post); setId(pid, true);
   }, [dirty, confirm, saveDraft, setId]);
   const create = useCallback(() => {
     const pid = globalThis.crypto.randomUUID();
@@ -46,9 +48,19 @@ export function PostsScreen({ draft, setDraft, dirty, saveDraft, refresh, onEdit
   };
   // Nút Tạo mới / Viết bài mở /admin/bai-viet/?new=1
   useEffect(() => { if (fresh) { setFresh(''); create(); } }, [fresh, setFresh, create]);
-  useEffect(() => { onEditor({ editing: !!id, risky: false }); return () => onEditor({ editing: false, risky: false }); }, [id, onEditor]);
+  useEffect(() => { onEditor({ editing: !!id || layoutOpen, risky: false }); return () => onEditor({ editing: false, risky: false }); }, [id, layoutOpen, onEditor]);
   useEffect(() => { if (!id) postsApi<Pending>('GET', '').then(setPending, () => {}); }, [id]);
   const onRisk = useCallback((risky: boolean) => onEditor({ editing: true, risky }), [onEditor]);
+
+  const configure = async () => {
+    if (dirty) {
+      if (!(await confirm({ title: 'Lưu nháp trước khi chỉnh bố cục?', body: 'Danh sách còn thay đổi chưa lưu. Lưu nháp để giữ chúng; website chưa đổi.', confirmLabel: 'Lưu nháp rồi mở' }))) return;
+      if (!(await saveDraft())) return;
+    }
+    setLayoutOpen(true);
+  };
+
+  if (layoutOpen) return <BlogLayoutEditor data={draft} onBack={() => { setLayoutOpen(false); void refresh(); }} onSaved={() => void refresh()} onRisk={onRisk} />;
 
   if (id) return <PostEditor key={id} id={id} seed={seed?.id === id ? seed : null} data={draft} onBack={() => { setSeed(null); setId('', true); void refresh(); }} onSaved={() => void refresh()} onRisk={onRisk} />;
 
@@ -61,7 +73,7 @@ export function PostsScreen({ draft, setDraft, dirty, saveDraft, refresh, onEdit
           {pending.schedules.length > 0 && <div><b>Hẹn giờ</b><ul>{pending.schedules.map(x => <li key={x.id}><button type="button" onClick={() => void open(x.id)}>{x.title || 'Bài chưa có tiêu đề'}</button><small className={x.status === 'loi' ? 'is-bad' : ''}>{x.status === 'loi' ? `Không đăng được lúc ${vnTime(x.at)}: ${x.error}` : `Đăng lúc ${vnTime(x.at)}`}</small></li>)}</ul></div>}
         </section>
       )}
-      <PostTable draft={draft} setDraft={setDraft} open={pid => void open(pid)} create={create} duplicate={duplicate} />
+      <PostTable draft={draft} setDraft={setDraft} open={pid => void open(pid)} create={create} duplicate={duplicate} configure={() => void configure()} />
     </>
   );
 }

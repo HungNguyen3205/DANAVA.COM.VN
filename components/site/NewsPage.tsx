@@ -54,7 +54,7 @@ export default function NewsPage({ data, filter }: { data: SiteData; filter: Blo
   const filtering = isFiltering(filter);
   const copy = pageCopy(data, 'kien-thuc');
   const posts = knowledgePosts(data);
-  const featured = posts.find(p => postCover(p)) || posts[0];
+  const featured = posts.find(p => p.id === data.blogLayout?.featuredPostId) || posts.find(p => postCover(p)) || posts[0];
   const fresh = posts.filter(p => p !== featured).slice(0, 4);
   const topicList = (data.topics || []).filter(t => t.published && t.id !== ARCHIVE_TOPIC && posts.some(p => p.topicId === t.id));
   const topics: BlogTopic[] = topicList.map((t, i) => ({
@@ -123,7 +123,7 @@ export default function NewsPage({ data, filter }: { data: SiteData; filter: Blo
               <div className="bl-cover__body">
                 <p className="bl-card__meta"><span className="bl-pill bl-pill--light"><span {...T.focus.a}>{T.focus.v}</span> · {topicName(featured)}</span>{featured.date && <time dateTime={featured.date}>{formatDate(featured.date)}</time>}</p>
                 <h2 className="bl-cover__title" id="bl-feature-title"><Link className="bl-card__link" href={postHref(featured)}>{sentenceCase(featured.title)}</Link></h2>
-                <p className="bl-cover__text">{excerpt(featured.excerpt || featured.body, 180)}</p>
+                <p className="bl-cover__text">{excerpt(featured.excerpt || plainBody(featured), 180)}</p>
                 <p className="bl-card__foot"><span><Clock aria-hidden="true" /><span style={{ display: 'inline' }}>{minutesOf(featured)} <span style={{ display: 'inline' }} {...T.minutes.a}>{T.minutes.v}</span></span></span><span className="bl-card__go"><span {...T.read.a}>{T.read.v}</span> <ArrowRight aria-hidden="true" /></span></p>
               </div>
             </article>

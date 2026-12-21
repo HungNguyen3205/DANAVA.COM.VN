@@ -5,7 +5,7 @@
  * - Cột SEO Details (số gợi ý, schema, liên kết), SEO Title, SEO Desc: bấm bút ở đầu cột để sửa hàng loạt ngay trong bảng.
  * Điểm SEO là gợi ý nội bộ (lib không gọi dịch vụ ngoài): độ dài tiêu đề/mô tả, ảnh bìa, độ dài bài, liên kết, đường dẫn.
  */
-import { Archive, Copy, Eye, Pencil, Plus, Trash2, Undo2 } from 'lucide-react';
+import { Archive, Copy, Eye, LayoutGrid, Pencil, Plus, Trash2, Undo2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { Post, SiteData } from '@/lib/content';
 import { blocksOf, linksOf, plainBody } from '@/lib/article';
@@ -54,8 +54,8 @@ const monthLabel = (m: string) => `Tháng ${Number(m.slice(5, 7))}/${m.slice(0, 
 
 type Bulk = '' | 'publish' | 'draft' | 'archive' | 'restore' | 'delete';
 
-export function PostTable({ draft, setDraft, open, create, duplicate }: {
-  draft: SiteData; setDraft: (d: SiteData) => void; open: (id: string) => void; create: () => void; duplicate: (p: Post) => void;
+export function PostTable({ draft, setDraft, open, create, duplicate, configure }: {
+  draft: SiteData; setDraft: (d: SiteData) => void; open: (id: string) => void; create: () => void; duplicate: (p: Post) => void; configure: () => void;
 }) {
   const confirm = useConfirm();
   const [view, setView] = useState<'all' | Status | 'thieu-seo'>('all');
@@ -132,7 +132,8 @@ export function PostTable({ draft, setDraft, open, create, duplicate }: {
 
   return (
     <>
-      <PageHeader title="Bài viết" actions={<Button variant="primary" onClick={create}><Plus size={16} /> Viết bài mới</Button>} />
+      <PageHeader title="Bài viết" actions={<><Button variant="secondary" onClick={configure}><LayoutGrid size={16} /> Bố cục trang Blogs</Button><Button variant="primary" onClick={create}><Plus size={16} /> Viết bài mới</Button></>} />
+      <p className="field-note">Bài đã xuất bản hiển thị tại <a href="/blogs/" target="_blank" rel="noopener">trang Blogs</a>. Lưu nháp giữ bài để viết tiếp và chưa đưa lên website.</p>
 
       <div className="wp-top">
         <ul className="wp-views">

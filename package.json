@@ -12,6 +12,7 @@
     "start": "node server.cjs",
     "admin:password": "node scripts/admin-password.mjs",
     "test:integration": "node scripts/integration-test.mjs",
+    "test:blog": "node scripts/integration-blog.mjs",
     "local": "node scripts/run-local.mjs",
     "local:prod": "node scripts/run-local.mjs --prod"
   },

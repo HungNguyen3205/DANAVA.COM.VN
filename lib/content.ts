@@ -10,6 +10,7 @@ import { webTemplatesError, type WebTemplate } from './web-templates.ts';
 import { validTranslations, type ForeignLocale, type TranslationMap, type Translations } from './i18n.ts';
 import { TEAM_SEED } from './team-seed.ts';
 import { validCrop } from './image-crop.ts';
+import { validBlogLayout, type BlogLayout } from './blog-layout.ts';
 
 /** Ngôn ngữ đang hiển thị (chỉ khi xem /en/, /ja/; không lưu): bản dịch chữ cố định txt.* và SEO meta:… — lib/i18n-server.ts */
 export type LocaleView = { loc: ForeignLocale; tr: TranslationMap };
@@ -252,6 +253,8 @@ export type Testimonial = {
 
 export type SiteData = {
   version: 1;
+  /** Tùy chọn trình bày trang Blogs. Thiếu = giữ giao diện cũ. */
+  blogLayout?: Partial<BlogLayout>;
   presentation?: Presentation;
   projects?: Project[];
   /** Thông điệp thương hiệu (vd. "Cùng bạn phát triển.") */
@@ -534,6 +537,7 @@ function validHomeHero(h: unknown) {
 
 export function validateContent(v: unknown): v is SiteData {
   if (!object(v) || v.version !== 1 || !str(v.headline, 150) || !str(v.description, 1000) || !str(v.email, 200) || !str(v.phone, 50)) return false;
+  if (v.blogLayout !== undefined && !validBlogLayout(v.blogLayout)) return false;
   if (!optStr(v.heroTitle, 150)) return false;
   if (v.homeHero !== undefined && !validHomeHero(v.homeHero)) return false;
   if (v.texts !== undefined && !validTexts(v.texts)) return false;
