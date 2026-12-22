@@ -1739,7 +1739,7 @@
 "txt.home.news.eyebrow":{"t":"Blogs","h":"17k5jra"},
 "txt.home.news.more":{"t":"View all","h":"lha8fm"},
 "txt.home.news.title":{"t":"Latest news *from DANAVA.*","h":"ruo6y7"},
-"txt.home.office.back":{"t":"Back to the office","h":"e7nmu2"},
+"txt.home.office.back":{"t":"Back to the Meeting Room","h":"1ld5b98"},
 "txt.home.office.open":{"t":"Open Zalo","h":"aqvyk7"},
 "txt.home.office.qr":{"t":"Zalo QR code","h":"o3x7g8"},
 "txt.home.office.reset":{"t":"Reset view","h":"vkb1y7"},
@@ -5413,4 +5413,5 @@
 "txt.anna.ui.quote.unit.staff":{"t":"staff","h":"aikko6"},
 "txt.anna.ui.quote.unit.branches":{"t":"br","h":"zr2fp0"},
 "txt.anna.ui.quote.plan-note":{"t":"Price for the full {n}-month term. mbr: members, br: branches.","h":"v92ahj"},
-"txt.anna.ui.quote.empty":{"t":"Enter your size or pick a plan to see an estimate.","h":"beboov"}}
+"txt.anna.ui.quote.empty":{"t":"Enter your size or pick a plan to see an estimate.","h":"beboov"},
+"txt.home.cover.build":{"t":"Scroll down to build the Meeting Room","h":"q89awl"}}

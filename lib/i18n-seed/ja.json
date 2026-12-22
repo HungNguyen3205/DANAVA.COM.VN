@@ -1739,7 +1739,7 @@
 "txt.home.news.eyebrow":{"t":"ブログ","h":"17k5jra"},
 "txt.home.news.more":{"t":"すべて見る","h":"lha8fm"},
 "txt.home.news.title":{"t":"*DANAVAからの*最新情報","h":"ruo6y7"},
-"txt.home.office.back":{"t":"オフィスに戻る","h":"e7nmu2"},
+"txt.home.office.back":{"t":"Meeting Roomに戻る","h":"1ld5b98"},
 "txt.home.office.open":{"t":"Zaloを開く","h":"aqvyk7"},
 "txt.home.office.qr":{"t":"Zalo QRコード","h":"o3x7g8"},
 "txt.home.office.reset":{"t":"初期の視点に戻す","h":"vkb1y7"},
@@ -5480,4 +5480,5 @@
 "txt.anna.ui.quote.unit.staff":{"t":"スタッフ","h":"aikko6"},
 "txt.anna.ui.quote.unit.branches":{"t":"拠点","h":"zr2fp0"},
 "txt.anna.ui.quote.plan-note":{"t":"{n}か月分の料金です。","h":"v92ahj"},
-"txt.anna.ui.quote.empty":{"t":"規模を入力するかプランを選ぶと概算が表示されます。","h":"beboov"}}
+"txt.anna.ui.quote.empty":{"t":"規模を入力するかプランを選ぶと概算が表示されます。","h":"beboov"},
+"txt.home.cover.build":{"t":"スクロールしてMeeting Roomを組み立てる","h":"q89awl"}}

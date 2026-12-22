@@ -23,7 +23,7 @@ export function OfficeScene({ fallback, qrUrl }: { fallback: string; qrUrl?: str
   // Chữ trên nút / chú thích: sửa được + dịch theo ngôn ngữ đang xem (lib/site-text.ts)
   const { data } = useSite();
   const L = (k: string, def: string) => ct(data, `home.office.${k}`, def, 'Mô hình 3D: chữ trên nút', { scope: 'global' });
-  const back = L('back', 'Về văn phòng'), qrL = L('qr', 'Mã QR Zalo'), scan = L('scan', 'Quét mã để nhắn Zalo DANAVA'), open = L('open', 'Mở Zalo'), reset = L('reset', 'Về góc nhìn ban đầu');
+  const back = L('back', 'Về Meeting Room'), qrL = L('qr', 'Mã QR Zalo'), scan = L('scan', 'Quét mã để nhắn Zalo DANAVA'), open = L('open', 'Mở Zalo'), reset = L('reset', 'Về góc nhìn ban đầu');
   const host = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const ctl = useRef<Ctl | null>(null);
@@ -62,7 +62,7 @@ export function OfficeScene({ fallback, qrUrl }: { fallback: string; qrUrl?: str
 
   return (
     <div ref={root} className={`hb-office${ready ? ' is-ready' : ''}${noGL ? ' is-fallback' : ''}${qr ? ' is-qr' : ''}`}>
-      <div className="hb-office__stage" ref={host} role="img" aria-label="Mô hình 3D văn phòng DANAVA tại Đà Nẵng: phòng họp dài với bàn họp, ghế chân quỳ, TV trên vách lam gỗ, ghế tiếp khách, bàn làm việc có cờ Việt Nam và cửa kính nhìn ra cây xanh">
+      <div className="hb-office__stage" ref={host} role="img" aria-label="Mô hình 3D DANAVA Meeting Room tại Đà Nẵng: phòng họp dài với bàn họp, ghế chân quỳ, TV trên vách lam gỗ, ghế tiếp khách, bàn làm việc có cờ Việt Nam và cửa kính nhìn ra cây xanh">
         <img className="hb-office__fallback" src={fallback} alt="" width={1100} height={825} />
       </div>
       {qrUrl && ready && (
