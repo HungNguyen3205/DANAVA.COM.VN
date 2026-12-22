@@ -352,6 +352,8 @@
 
 /* Đầu bài trong cột nội dung (12/2026, theo góp ý: cột bên lên ngang tiêu đề; tiêu đề → ảnh bìa → tóm tắt → nội dung) */
 .s-app .s-article-layout--top { padding-top: clamp(20px, 3vw, 36px); }
+/* Cách đều màn hình: cùng khung rộng với các trang khác (--s-container), cột nội dung giãn ra, cột bên 320px */
+.s-app .s-article-layout.s-article-layout--top { max-width: calc(var(--s-container) + var(--s-gutter) * 2); grid-template-columns: minmax(0, 1fr) 320px; justify-content: stretch; gap: clamp(32px, 4vw, 56px); }
 .s-app .s-article-layout--top .s-article-head { padding: 0; }
 .s-app .s-article-layout--top .s-article-head > * + * { margin-top: 14px; }
 .s-app .s-article-layout--top .s-article-cat { margin-top: 18px !important; }
@@ -363,6 +365,7 @@
 .s-app .s-article-layout--top .s-article-toc__mobile { margin-top: 20px; }
 .s-app .s-article-layout--top .s-prose { margin-top: 28px; }
 @media (max-width: 900px) {
+  .s-app .s-article-layout.s-article-layout--top { grid-template-columns: minmax(0, 1fr); }
   .s-app .s-article-layout--top .s-article-toc { order: 2; }
   .s-app .s-article-layout--top .s-article-cover { margin-top: 18px; border-radius: 14px; }
   .s-app .s-article-excerpt { font-size: 16px; padding: 14px 16px; }
