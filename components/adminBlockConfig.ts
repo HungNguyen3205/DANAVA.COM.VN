@@ -56,7 +56,7 @@ export const BLOCK_META: Record<BlockKey, { title: string; desc: string; config:
   },
   combo: {
     title: 'Trang Combo giải pháp phòng tập (/combo-phong-tap/)',
-    desc: 'Bảng giá combo Marketing + DANAVA Studio, gói Landing Page, bảng so sánh, chính sách và câu hỏi thường gặp. Giá nhập bằng số VNĐ (vd. 1990000). Bỏ chọn "Hiển thị" để ẩn một gói; dùng mũi tên để đổi thứ tự gói.',
+    desc: 'Bảng giá combo Marketing + DANAVA Studio, gói Landing Page, bảng so sánh, hệ sinh thái, quy trình, ảnh phần mềm, logo khách hàng, chính sách và câu hỏi thường gặp. Tiêu đề từng phần và chữ trên nút sửa trực tiếp trên trang. Giá nhập bằng số VNĐ (vd. 1990000). Bỏ chọn "Hiển thị" để ẩn một gói; dùng mũi tên để đổi thứ tự gói.',
     config: {
       labels: { ...COMMON, hero: 'Phần đầu trang', kicker: 'Dòng chữ nhỏ phía trên', line1: 'Tiêu đề dòng 1', line2: 'Tiêu đề dòng 2 (màu cam)', lead: 'Câu dẫn', gift: 'Quà tặng nổi bật',
         image: 'Ảnh màn hình máy tính (DANAVA Studio)', phone: 'Ảnh màn hình điện thoại (App hội viên)',
@@ -64,13 +64,19 @@ export const BLOCK_META: Record<BlockKey, { title: string; desc: string; config:
         plans: 'Các gói combo Marketing', id: 'Mã gói (chữ thường, không dấu)', tagline: 'Định vị gói', highlight: 'Làm nổi bật (gói đề xuất)', visible: 'Hiển thị trên website', unit: 'Đơn vị giá',
         services: 'Dịch vụ trong gói', gifts: 'Quà tặng', compare: 'Ô trong bảng so sánh (theo thứ tự dòng bên dưới)',
         compareRows: 'Dòng của bảng so sánh (dòng giá tự thêm)', policy: 'Chính sách dịch vụ', faqs: 'Câu hỏi thường gặp', q: 'Câu hỏi', a: 'Trả lời',
-        final: 'Dải kêu gọi cuối trang', slogan: 'Khẩu hiệu', studioUrl: 'Link DANAVA Studio' },
+        final: 'Dải kêu gọi cuối trang', slogan: 'Khẩu hiệu', studioUrl: 'Link DANAVA Studio',
+        logos: 'Logo khách hàng dưới phần đầu trang (mã logo)', chips: 'Nhãn nổi trên ảnh phần đầu trang (tối đa 3)',
+        eco: 'Thẻ hệ sinh thái A/B/C', items: 'Các dòng trong thẻ', flow: 'Quy trình từ khách tiềm năng đến hội viên', values: 'Giá trị nhận được',
+        shots: 'Ảnh DANAVA Studio (ảnh đầu tiên hiện lớn)', src: 'Ảnh', app: 'Ảnh App hội viên (ảnh dọc điện thoại)' },
       long: ['lead', 'gift', 'a', 'title'],
-      hints: { compare: 'Mỗi dòng một ô, cùng thứ tự với "Dòng của bảng so sánh". Ví dụ: 12, 20, Có, Không.', price: 'Ví dụ 1990000. Website tự hiện 1.990.000 VNĐ.', title: 'Đặt *phần nhấn mạnh* giữa hai dấu sao.' },
+      hints: { compare: 'Mỗi dòng một ô, cùng thứ tự với "Dòng của bảng so sánh". Ví dụ: 12, 20, Có, Không.', price: 'Ví dụ 1990000. Website tự hiện 1.990.000 VNĐ.', title: 'Đặt *phần nhấn mạnh* giữa hai dấu sao.', logos: 'Mỗi dòng một mã, là tên file logo trong Khách hàng & đối tác (vd. kien-gym cho /assets/partners/kien-gym.webp). Chỉ hiện khách đã có logo, theo thứ tự ở đây.', chips: 'Để trống để ẩn nhãn.' },
       itemTitle: (item, i, k) => {
         const x = item && typeof item === 'object' && !Array.isArray(item) ? item : null;
         if (k === 'plans' && x) return `${String(x.name || 'Gói ' + (i + 1))}${x.visible === false ? ' (đang ẩn)' : ''}`;
         if (k === 'faqs' && x) return String(x.q || 'Câu hỏi ' + (i + 1));
+        if (k === 'eco' && x) return `${String.fromCharCode(65 + i)} · ${String(x.title || 'Thẻ ' + (i + 1))}`;
+        if (k === 'flow' && x) return `Bước ${i + 1} · ${String(x.title || '')}`;
+        if ((k === 'shots' || k === 'app') && x) return String(x.title || 'Ảnh ' + (i + 1));
         return undefined;
       }
     }

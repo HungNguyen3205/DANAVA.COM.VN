@@ -1,5 +1,5 @@
 /**
- * Trang "Combo giải pháp phòng tập" (/combo-phong-tap/) — NGUỒN DUY NHẤT cho chữ, bảng giá, bảng so sánh, chính sách và FAQ của trang.
+ * Trang "Combo giải pháp phòng tập" (/combo-phong-tap/) — NGUỒN DUY NHẤT cho bảng giá, bảng so sánh, hệ sinh thái, quy trình, ảnh, logo, chính sách và FAQ của trang.
  * Quản trị → Website → Trang → Combo phòng tập (SiteData.combo, khối 'combo' trong lib/blocks.ts); chưa sửa = dùng mặc định dưới đây.
  * Giá lấy đúng theo đề xuất của DANAVA (12/2026) — không tự đổi giá ở đây; muốn đổi thì sửa trong quản trị.
  * Giá chỉ gồm chữ số (VNĐ). Ô so sánh của từng gói nằm trong gói đó (compare), theo thứ tự dòng compareRows.
@@ -103,8 +103,41 @@ export const COMBO = {
     lead: 'Một đối tác – Một hệ sinh thái – Đồng hành cùng phòng tập phát triển bền vững.',
     slogan: 'Cùng bạn phát triển. Xây dựng hệ sinh thái Wellness.'
   },
-  studioUrl: 'https://studio.danava.vn'
+  studioUrl: 'https://studio.danava.vn',
+  /** Logo khách hàng dưới phần đầu trang: mã (slug) logo trong Khách hàng & đối tác, chỉ hiện khách đã có logo */
+  logos: ['hariver-gym-fitness', 'glg-yoga-school', 'sadhana-pilates', 'kien-gym', 'hue-pilates-yoga', 'fuji-swimming-club-danang'],
+  /** Nhãn nổi trên ảnh phần đầu trang (tối đa 3) */
+  chips: ['Check-in QR', 'Báo cáo doanh thu', 'Marketing hằng tháng'],
+  eco: [
+    { title: 'Digital Marketing', items: ['Xây dựng chiến lược truyền thông', 'Sáng tạo nội dung', 'Thiết kế hình ảnh', 'Sản xuất và dựng video ngắn', 'Quản lý nội dung mạng xã hội', 'Tư vấn và triển khai quảng cáo', 'Phát triển thương hiệu phòng tập'] },
+    { title: 'Website & Landing Page', items: ['Trang giới thiệu phòng tập', 'Giới thiệu dịch vụ và gói tập', 'Giới thiệu đội ngũ huấn luyện viên', 'Form đăng ký tập thử', 'Kết nối khách hàng tiềm năng', 'Tối ưu trải nghiệm trên di động', 'Hỗ trợ kết nối DANAVA Studio'] },
+    { title: 'DANAVA Studio', items: ['Quản lý khách hàng và hội viên', 'Quản lý gói tập', 'Hợp đồng và phiếu thu', 'Check-in QR Code', 'Lịch tập và huấn luyện viên', 'Đặt lịch lớp tập', 'Gia hạn và bảo lưu', 'Báo cáo doanh thu', 'Quản lý đa chi nhánh', 'App hội viên theo thương hiệu'] }
+  ],
+  flow: [
+    { title: 'Digital Marketing', text: 'Thu hút khách hàng tiềm năng' },
+    { title: 'Landing Page', text: 'Tiếp nhận đăng ký tập thử' },
+    { title: 'DANAVA Studio', text: 'Quản lý khách hàng và bán gói tập' },
+    { title: 'App hội viên', text: 'Đặt lịch, check-in và chăm sóc hội viên' },
+    { title: 'Chăm sóc – Gia hạn', text: 'Tăng trưởng doanh thu bền vững' }
+  ],
+  values: ['Tập trung dữ liệu khách hàng', 'Hỗ trợ tăng tỷ lệ chuyển đổi', 'Giảm thao tác quản lý thủ công', 'Nâng cao trải nghiệm hội viên', 'Tạo cơ hội gia hạn gói tập', 'Hỗ trợ phát triển doanh thu bền vững'],
+  shots: [
+    { src: '/assets/studio/dashboard.webp', title: 'Dashboard quản lý phòng tập' },
+    { src: '/assets/studio/members.webp', title: 'Quản lý hội viên' },
+    { src: '/assets/studio/packages.webp', title: 'Quản lý gói tập' },
+    { src: '/assets/studio/reports.webp', title: 'Báo cáo doanh thu' },
+    { src: '/assets/studio/checkin.webp', title: 'Check-in QR' },
+    { src: '/assets/studio/classes.webp', title: 'Lịch tập & lớp học' }
+  ],
+  app: [
+    { src: '/assets/studio/app-01-trang-chu.webp', title: 'Trang chủ theo thương hiệu' },
+    { src: '/assets/studio/app-06-chon-goi.webp', title: 'Chọn và mua gói tập' },
+    { src: '/assets/studio/app-10-checkin.webp', title: 'Check-in tại quầy' },
+    { src: '/assets/studio/app-03-gia-han.webp', title: 'Gia hạn gói tập' }
+  ]
 };
+/** Ô thêm sau lần phát hành đầu — dữ liệu đã lưu trước đó có thể chưa có, khi đọc sẽ lấy mặc định */
+export const COMBO_OPTIONAL = ['logos', 'chips', 'eco', 'flow', 'values', 'shots', 'app'] as const;
 export type ComboData = typeof COMBO;
 
 /** Mẫu cấu trúc đầy đủ (mọi danh sách có một phần tử) để kiểm tra dữ liệu lưu (lib/blocks.ts). */
@@ -112,7 +145,9 @@ export const COMBO_SAMPLE: ComboData = {
   ...COMBO,
   landing: { ...COMBO.landing, features: [''], samples: [''] },
   plans: [{ ...COMBO.plans[0], services: [''], gifts: [''], compare: [''] }],
-  compareRows: [''], policy: [''], faqs: [{ q: '', a: '' }]
+  compareRows: [''], policy: [''], faqs: [{ q: '', a: '' }],
+  logos: [''], chips: [''], eco: [{ title: '', items: [''] }], flow: [{ title: '', text: '' }], values: [''],
+  shots: [{ src: '', title: '' }], app: [{ src: '', title: '' }]
 };
 
 export const COMBO_MAX_PLANS = 6;
@@ -132,6 +167,9 @@ export function comboError(v: ComboData): string {
   }
   if (!okPrice(v.landing.price) || !okPrice(v.landing.maintain)) return 'Combo phòng tập, Landing Page: giá phải là số nguyên VNĐ.';
   for (const src of [v.hero.image, v.hero.phone]) if (src && (!IMAGE.test(src) || src.includes('..'))) return 'Combo phòng tập: ảnh phần đầu trang phải tải lên Thư viện (đường dẫn /assets/…).';
+  for (const x of [...(v.shots || []), ...(v.app || [])]) if (!IMAGE.test(x.src) || x.src.includes('..')) return 'Combo phòng tập: ảnh DANAVA Studio / App phải tải lên Thư viện (đường dẫn /assets/…).';
+  if ((v.shots?.length ?? 0) > 12 || (v.app?.length ?? 0) > 8 || (v.eco?.length ?? 0) > 6 || (v.flow?.length ?? 0) > 8 || (v.values?.length ?? 0) > 12 || (v.logos?.length ?? 0) > 24 || (v.chips?.length ?? 0) > 3) return 'Combo phòng tập: quá nhiều mục (ảnh tối đa 12, app 8, thẻ hệ sinh thái 6, bước 8, giá trị 12, logo 24, nhãn nổi 3).';
+  if (v.eco?.some(g => g.items.length > 20)) return 'Combo phòng tập: mỗi thẻ hệ sinh thái tối đa 20 dòng.';
   if (v.studioUrl && !/^https:\/\/[^\s"'<>]{1,200}$/.test(v.studioUrl)) return 'Combo phòng tập: link DANAVA Studio phải bắt đầu bằng https://';
   if (v.compareRows.length > 40 || v.faqs.length > 20 || v.policy.length > 30) return 'Combo phòng tập: bảng so sánh, câu hỏi hoặc chính sách quá dài.';
   return '';

@@ -17,7 +17,7 @@ import { APPROVED_SERVICE_POLICIES, DRAFT_POLICY_CLAUSES, SERVICE_POLICY_METADAT
 import { ANNA, CHANNELS, GALLERY, PRICING, extraError, type ExtraValues } from './site-extras.ts';
 import { CAREERS, CAREERS_SAMPLE, careersError } from './careers.ts';
 import { MEDIA, MEDIA_MAX_VIDEOS, MEDIA_SAMPLE, mediaError } from './media-library.ts';
-import { COMBO, COMBO_SAMPLE, comboError } from './combo-gym.ts';
+import { COMBO, COMBO_OPTIONAL, COMBO_SAMPLE, comboError } from './combo-gym.ts';
 import { COLLAB_STEPS, GOALS, MILESTONES, MOMENTS, PRINCIPLES } from '../components/site/company-content.ts';
 
 /* ------------------------------------------------------------ Mặc định */
@@ -435,7 +435,9 @@ function templates(): Partial<Record<BlockKey, Tpl>> {
     }
   }
   TPL.media = media;
-  TPL.combo = tplOf(COMBO_SAMPLE)!;
+  const combo = tplOf(COMBO_SAMPLE)!;
+  if (combo.kind === 'obj') for (const k of COMBO_OPTIONAL) combo.required.delete(k);
+  TPL.combo = combo;
   return TPL;
 }
 /** Hợp lệ khi: object, chỉ gồm khóa đã biết, mỗi khối đúng cấu trúc mặc định, tổng dung lượng ≤ 600 KB. */

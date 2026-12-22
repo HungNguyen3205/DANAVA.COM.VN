@@ -42,3 +42,27 @@ test('combo phòng tập: định dạng giá', () => {
   assert.equal(vndK(2_999_000), '2.999K');
   assert.equal(vndK(500_000), '500K');
 });
+
+test('combo phòng tập: hệ sinh thái, quy trình, ảnh, logo sửa được; dữ liệu lưu trước đó (chưa có các ô này) vẫn hợp lệ', () => {
+  // Bản lưu cũ: không có logos/chips/eco/flow/values/shots/app → vẫn lưu được, khi đọc lấy mặc định
+  const old: Record<string, unknown> = structuredClone(COMBO);
+  for (const k of ['logos', 'chips', 'eco', 'flow', 'values', 'shots', 'app']) delete old[k];
+  const legacy = withBlock(structuredClone(initial), 'combo', old);
+  assert.ok(validateContent(legacy), contentError(legacy) || '');
+  assert.equal(block(legacy, 'combo').eco.length, 3);
+  assert.equal(block(legacy, 'combo').flow.length, 5);
+
+  const v = structuredClone(COMBO);
+  v.eco[0].title = 'Marketing đa kênh'; v.eco[0].items.push('Livestream');
+  v.flow.pop(); v.values = ['Một giá trị'];
+  v.shots = [{ src: '/assets/uploads/anh-moi.webp', title: 'Ảnh mới' }];
+  v.logos = ['kien-gym']; v.chips = ['Check-in QR', ''];
+  const data = withBlock(structuredClone(initial), 'combo', v);
+  assert.ok(validateContent(data), contentError(data) || '');
+  assert.equal(block(data, 'combo').eco[0].items.at(-1), 'Livestream');
+
+  const bad = structuredClone(COMBO); bad.shots[0].src = 'https://example.com/x.webp';
+  assert.match(comboError(bad), /Thư viện/);
+  const many = structuredClone(COMBO); many.chips = ['a', 'b', 'c', 'd'];
+  assert.match(comboError(many), /quá nhiều/);
+});

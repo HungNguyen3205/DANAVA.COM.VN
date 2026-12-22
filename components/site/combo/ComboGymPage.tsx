@@ -24,34 +24,13 @@ import { Crumbs } from '../ui';
 import { ComboForm, ComboTracker } from './ComboClient';
 
 /** Khách hàng nêu tên trong đề bài trang (chỉ hiện nếu đã được xác minh trong Quản trị → Đối tác & nhận xét). */
-const FEATURED_LOGOS = ['hariver-gym-fitness', 'glg-yoga-school', 'sadhana-pilates', 'kien-gym', 'hue-pilates-yoga', 'fuji-swimming-club-danang'];
-const ECO = [
-  { id: 'marketing', icon: Megaphone, title: 'Digital Marketing', items: ['Xây dựng chiến lược truyền thông', 'Sáng tạo nội dung', 'Thiết kế hình ảnh', 'Sản xuất và dựng video ngắn', 'Quản lý nội dung mạng xã hội', 'Tư vấn và triển khai quảng cáo', 'Phát triển thương hiệu phòng tập'] },
-  { id: 'web', icon: LayoutTemplate, title: 'Website & Landing Page', items: ['Trang giới thiệu phòng tập', 'Giới thiệu dịch vụ và gói tập', 'Giới thiệu đội ngũ huấn luyện viên', 'Form đăng ký tập thử', 'Kết nối khách hàng tiềm năng', 'Tối ưu trải nghiệm trên di động', 'Hỗ trợ kết nối DANAVA Studio'] },
-  { id: 'studio', icon: MonitorSmartphone, title: 'DANAVA Studio', items: ['Quản lý khách hàng và hội viên', 'Quản lý gói tập', 'Hợp đồng và phiếu thu', 'Check-in QR Code', 'Lịch tập và huấn luyện viên', 'Đặt lịch lớp tập', 'Gia hạn và bảo lưu', 'Báo cáo doanh thu', 'Quản lý đa chi nhánh', 'App hội viên theo thương hiệu'] }
-];
-const FLOW = [
-  { title: 'Digital Marketing', text: 'Thu hút khách hàng tiềm năng', icon: Megaphone },
-  { title: 'Landing Page', text: 'Tiếp nhận đăng ký tập thử', icon: LayoutTemplate },
-  { title: 'DANAVA Studio', text: 'Quản lý khách hàng và bán gói tập', icon: MonitorSmartphone },
-  { title: 'App hội viên', text: 'Đặt lịch, check-in và chăm sóc hội viên', icon: Smartphone },
-  { title: 'Chăm sóc – Gia hạn', text: 'Tăng trưởng doanh thu bền vững', icon: BarChart3 }
-];
-const VALUES = ['Tập trung dữ liệu khách hàng', 'Hỗ trợ tăng tỷ lệ chuyển đổi', 'Giảm thao tác quản lý thủ công', 'Nâng cao trải nghiệm hội viên', 'Tạo cơ hội gia hạn gói tập', 'Hỗ trợ phát triển doanh thu bền vững'];
-const SHOTS = [
-  { src: '/assets/studio/dashboard.webp', title: 'Dashboard quản lý phòng tập', icon: BarChart3 },
-  { src: '/assets/studio/members.webp', title: 'Quản lý hội viên', icon: Users },
-  { src: '/assets/studio/packages.webp', title: 'Quản lý gói tập', icon: Gift },
-  { src: '/assets/studio/reports.webp', title: 'Báo cáo doanh thu', icon: BarChart3 },
-  { src: '/assets/studio/checkin.webp', title: 'Check-in QR', icon: QrCode },
-  { src: '/assets/studio/classes.webp', title: 'Lịch tập & lớp học', icon: CalendarDays }
-];
-const APP = [
-  { src: '/assets/studio/app-01-trang-chu.webp', title: 'Trang chủ theo thương hiệu' },
-  { src: '/assets/studio/app-06-chon-goi.webp', title: 'Chọn và mua gói tập' },
-  { src: '/assets/studio/app-10-checkin.webp', title: 'Check-in tại quầy' },
-  { src: '/assets/studio/app-03-gia-han.webp', title: 'Gia hạn gói tập' }
-];
+/** Biểu tượng theo vị trí (chữ và ảnh sửa trong quản trị, biểu tượng xoay vòng theo thứ tự) */
+const ECO_ICONS = [Megaphone, LayoutTemplate, MonitorSmartphone];
+const FLOW_ICONS = [Megaphone, LayoutTemplate, MonitorSmartphone, Smartphone, BarChart3];
+const SHOT_ICONS = [BarChart3, Users, Gift, BarChart3, QrCode, CalendarDays];
+const CHIP_ICONS = [QrCode, BarChart3, Megaphone];
+const ECO_IDS = ['marketing', 'web', 'studio'];
+const at = <T,>(list: T[], i: number) => list[i % list.length];
 
 export function ComboGymPage({ data }: { data: SiteData }) {
   const c = block(data, 'combo');
@@ -65,7 +44,7 @@ export function ComboGymPage({ data }: { data: SiteData }) {
   const logos = homePartners(data).map(p => {
     const slug = /\/assets\/partners\/([a-z0-9-]+)\.webp$/.exec(p.logo || '')?.[1] || '';
     return { name: p.name, slug, mark: p.logo ? markOf(p.logo) : null };
-  }).filter(p => p.mark && FEATURED_LOGOS.includes(p.slug)).sort((a, b) => FEATURED_LOGOS.indexOf(a.slug) - FEATURED_LOGOS.indexOf(b.slug));
+  }).filter(p => p.mark && c.logos.includes(p.slug)).sort((a, b) => c.logos.indexOf(a.slug) - c.logos.indexOf(b.slug));
   const samples = c.landing.samples.map(id => templateById(data, id)).filter(x => !!x && x.published);
   const options = [{ id: 'landing', label: `Landing Page ${vndK(c.landing.price)}` }, ...plans.map(p => ({ id: p.id, label: p.name })), { id: 'studio', label: 'Trải nghiệm DANAVA Studio' }];
   /** Đầu mỗi phần: nhãn nhỏ, tiêu đề (*nhấn mạnh*), câu dẫn — sửa tại chỗ (khóa combo.<phần>.*) */
@@ -98,22 +77,20 @@ export function ComboGymPage({ data }: { data: SiteData }) {
             </ul>
             {c.hero.gift && <p className="cb-gift"><Gift aria-hidden="true" /><span>{c.hero.gift}</span></p>}
             <div className="cb-cta">
-              <a className="cb-btn cb-btn--primary" href="#bang-gia">Xem gói dịch vụ <ArrowRight aria-hidden="true" /></a>
-              <a className="cb-btn cb-btn--light" href="#dang-ky" data-combo-plan="tu-van">Đăng ký tư vấn</a>
-              {c.studioUrl && <a className="cb-btn cb-btn--ghost" href={c.studioUrl} target="_blank" rel="noopener" data-where="hero">Trải nghiệm DANAVA Studio <ArrowUpRight aria-hidden="true" /><span className="s-sr">(mở tab mới)</span></a>}
+              <a className="cb-btn cb-btn--primary" href="#bang-gia">{(x => <span {...x.a}>{x.v}</span>)(t('btn.plans', 'Xem gói dịch vụ', 'Chữ nút'))} <ArrowRight aria-hidden="true" /></a>
+              <a className="cb-btn cb-btn--light" href="#dang-ky" data-combo-plan="tu-van">{(x => <span {...x.a}>{x.v}</span>)(t('btn.consult', 'Đăng ký tư vấn', 'Chữ nút'))}</a>
+              {c.studioUrl && <a className="cb-btn cb-btn--ghost" href={c.studioUrl} target="_blank" rel="noopener" data-where="hero">{(x => <span {...x.a}>{x.v}</span>)(t('btn.studio', 'Trải nghiệm DANAVA Studio', 'Chữ nút'))} <ArrowUpRight aria-hidden="true" /><span className="s-sr">(mở tab mới)</span></a>}
             </div>
           </div>
           <div className="cb-stage" aria-hidden="true">
             <figure className="cb-laptop"><span className="cb-laptop__bar"><i /><i /><i /></span><img src={c.hero.image} alt="" width={1280} height={800} fetchPriority="high" /></figure>
             {c.hero.phone && <figure className="cb-phone"><img src={c.hero.phone} alt="" width={430} height={925} /></figure>}
-            <span className="cb-chip cb-chip--a"><QrCode />Check-in QR</span>
-            <span className="cb-chip cb-chip--b"><BarChart3 />Báo cáo doanh thu</span>
-            <span className="cb-chip cb-chip--c"><Megaphone />Marketing hằng tháng</span>
+            {c.chips.filter(x => x.trim()).slice(0, 3).map((x, i) => { const Icon = at(CHIP_ICONS, i); return <span key={i} className={`cb-chip cb-chip--${'abc'[i]}`}><Icon />{x}</span>; })}
           </div>
         </div>
         {logos.length > 0 && (
           <div className="s-container cb-logos">
-            <p>Đang đồng hành cùng các phòng tập</p>
+            {(x => <p {...x.a}>{x.v}</p>)(t('logos.title', 'Đang đồng hành cùng các phòng tập', 'Tiêu đề dải logo'))}
             <ul>{logos.map(l => <li key={l.slug}><img src={l.mark!.src} alt={l.name} width={56} height={56} loading="lazy" /><span>{l.name}</span></li>)}</ul>
           </div>
         )}
@@ -124,14 +101,14 @@ export function ComboGymPage({ data }: { data: SiteData }) {
         <div className="s-container">
           {H('eco', 'Không chỉ một dịch vụ. *Một hệ sinh thái cho phòng tập.*', 'cb-eco', 'Hệ sinh thái giải pháp', 'Thu hút khách hàng – Tăng trưởng doanh thu – Tối ưu vận hành. Ba mảnh ghép do DANAVA phát triển, kết nối với nhau trên cùng dữ liệu.')}
           <ul className="cb-eco">
-            {ECO.map((g, i) => (
-              <li key={g.id} className={`cb-eco__card cb-eco__card--${g.id}`}>
-                <span className="cb-ico"><g.icon aria-hidden="true" /></span>
+            {c.eco.map((g, i) => { const Icon = at(ECO_ICONS, i); return (
+              <li key={i} className={`cb-eco__card cb-eco__card--${at(ECO_IDS, i)}`}>
+                <span className="cb-ico"><Icon aria-hidden="true" /></span>
                 <span className="cb-eco__no" aria-hidden="true">{String.fromCharCode(65 + i)}</span>
                 <h3>{g.title}</h3>
-                <ul className="cb-checks">{g.items.map(x => <li key={x}><Check aria-hidden="true" />{x}</li>)}</ul>
+                <ul className="cb-checks">{g.items.map((x, j) => <li key={j}><Check aria-hidden="true" />{x}</li>)}</ul>
               </li>
-            ))}
+            ); })}
           </ul>
         </div>
       </section>
@@ -140,7 +117,7 @@ export function ComboGymPage({ data }: { data: SiteData }) {
       <section className="cb-sec cb-sec--soft" id="landing-page" aria-labelledby="cb-lp">
         <div className="s-container cb-lp">
           <div className="cb-lp__card">
-            <p className="cb-eyebrow">Gói Landing Page phòng tập</p>
+            {(x => <p className="cb-eyebrow" {...x.a}>{x.v}</p>)(t('lp.kicker', 'Gói Landing Page phòng tập', 'Nhãn nhỏ'))}
             <h2 className="cb-h2" id="cb-lp">{c.landing.name}</h2>
             <p className="cb-lead">{c.landing.lead}</p>
             <p className="cb-lp__price"><b>{vnd(c.landing.price)}</b><span>VNĐ · phí triển khai</span></p>
@@ -150,7 +127,7 @@ export function ComboGymPage({ data }: { data: SiteData }) {
           </div>
           {samples.length > 0 && (
             <div className="cb-lp__samples">
-              <p className="cb-lp__samples-title">Mẫu Landing Page DANAVA đã làm cho Gym, Yoga, Pilates, Wellness</p>
+              {(x => <p className="cb-lp__samples-title" {...x.a}>{x.v}</p>)(t('lp.samples', 'Mẫu Landing Page DANAVA đã làm cho Gym, Yoga, Pilates, Wellness', 'Tiêu đề mẫu'))}
               <ul>
                 {samples.map(s => (
                   <li key={s!.id}>
@@ -161,7 +138,7 @@ export function ComboGymPage({ data }: { data: SiteData }) {
                   </li>
                 ))}
               </ul>
-              <Link className="cb-more" href="/mau-landing-page/">Xem toàn bộ kho mẫu <ArrowRight aria-hidden="true" /></Link>
+              <Link className="cb-more" href="/mau-landing-page/">{(x => <span {...x.a}>{x.v}</span>)(t('lp.more', 'Xem toàn bộ kho mẫu', 'Chữ liên kết'))} <ArrowRight aria-hidden="true" /></Link>
             </div>
           )}
         </div>
@@ -193,7 +170,7 @@ export function ComboGymPage({ data }: { data: SiteData }) {
 
             {/* 5 · Bảng so sánh */}
             <div className="cb-compare" role="region" aria-labelledby="cb-cmp" tabIndex={0}>
-              <h3 id="cb-cmp" className="cb-compare__title">So sánh các gói</h3>
+              {(x => <h3 id="cb-cmp" className="cb-compare__title" {...x.a}>{x.v}</h3>)(t('cmp.title', 'So sánh các gói', 'Tiêu đề bảng so sánh'))}
               <table>
                 <thead>
                   <tr><th scope="col">Tiêu chí</th>{plans.map(p => <th key={p.id} scope="col" className={p.highlight ? 'is-hot' : undefined}>{p.name.replace(/^DANAVA\s+/i, '')}</th>)}</tr>
@@ -220,16 +197,16 @@ export function ComboGymPage({ data }: { data: SiteData }) {
         <div className="s-container">
           {H('flow', 'Từ khách tiềm năng *đến hội viên gắn bó.*', 'cb-flow', 'Marketing kết hợp vận hành')}
           <ol className="cb-flow">
-            {FLOW.map((s, i) => (
-              <li key={s.title}>
-                <span className="cb-flow__ico"><s.icon aria-hidden="true" /></span>
+            {c.flow.map((s, i) => { const Icon = at(FLOW_ICONS, i); return (
+              <li key={i}>
+                <span className="cb-flow__ico"><Icon aria-hidden="true" /></span>
                 <span className="cb-flow__no">Bước {i + 1}</span>
                 <b>{s.title}</b>
                 <small>{s.text}</small>
               </li>
-            ))}
+            ); })}
           </ol>
-          <ul className="cb-values">{VALUES.map(v => <li key={v}><ShieldCheck aria-hidden="true" />{v}</li>)}</ul>
+          <ul className="cb-values">{c.values.map((v, i) => <li key={i}><ShieldCheck aria-hidden="true" />{v}</li>)}</ul>
         </div>
       </section>
 
@@ -239,20 +216,20 @@ export function ComboGymPage({ data }: { data: SiteData }) {
           {H('studio', 'DANAVA Studio & *App hội viên theo thương hiệu.*', 'cb-studio', 'Phần mềm đang vận hành thực tế', 'Ảnh chụp từ phần mềm DANAVA Studio đang chạy tại các phòng tập: quản lý trên máy tính, hội viên dùng app mang tên và logo của chính phòng tập.')}
           <div className="cb-studio">
             <ul className="cb-shots">
-              {SHOTS.map((s, i) => (
-                <li key={s.src} className={i === 0 ? 'is-big' : undefined}>
-                  <figure><span className="cb-shot cb-shot--wide"><img src={s.src} alt={`DANAVA Studio – ${s.title}`} width={1280} height={800} loading="lazy" /></span><figcaption><s.icon aria-hidden="true" />{s.title}</figcaption></figure>
+              {c.shots.map((s, i) => { const Icon = at(SHOT_ICONS, i); return (
+                <li key={i} className={i === 0 ? 'is-big' : undefined}>
+                  <figure><span className="cb-shot cb-shot--wide"><img src={s.src} alt={`DANAVA Studio – ${s.title}`} width={1280} height={800} loading="lazy" /></span><figcaption><Icon aria-hidden="true" />{s.title}</figcaption></figure>
                 </li>
-              ))}
+              ); })}
             </ul>
             <div className="cb-app">
-              <p className="cb-app__title"><Smartphone aria-hidden="true" />App hội viên riêng theo nhận diện phòng tập</p>
-              <ul>{APP.map(a => <li key={a.src}><figure><img src={a.src} alt={`App hội viên – ${a.title}`} width={430} height={925} loading="lazy" /><figcaption>{a.title}</figcaption></figure></li>)}</ul>
+              <p className="cb-app__title"><Smartphone aria-hidden="true" />{(x => <span {...x.a}>{x.v}</span>)(t('app.title', 'App hội viên riêng theo nhận diện phòng tập', 'Tiêu đề ảnh app'))}</p>
+              <ul>{c.app.map((a, i) => <li key={i}><figure><img src={a.src} alt={`App hội viên – ${a.title}`} width={430} height={925} loading="lazy" /><figcaption>{a.title}</figcaption></figure></li>)}</ul>
             </div>
           </div>
           <div className="cb-cta cb-cta--center">
-            {c.studioUrl && <a className="cb-btn cb-btn--primary" href={c.studioUrl} target="_blank" rel="noopener" data-where="studio">Khám phá DANAVA Studio <ArrowUpRight aria-hidden="true" /><span className="s-sr">(mở tab mới)</span></a>}
-            <a className="cb-btn cb-btn--outline" href="#dang-ky" data-combo-plan="studio">Đăng ký trải nghiệm</a>
+            {c.studioUrl && <a className="cb-btn cb-btn--primary" href={c.studioUrl} target="_blank" rel="noopener" data-where="studio">{(x => <span {...x.a}>{x.v}</span>)(t('btn.studio2', 'Khám phá DANAVA Studio', 'Chữ nút'))} <ArrowUpRight aria-hidden="true" /><span className="s-sr">(mở tab mới)</span></a>}
+            <a className="cb-btn cb-btn--outline" href="#dang-ky" data-combo-plan="studio">{(x => <span {...x.a}>{x.v}</span>)(t('btn.trial', 'Đăng ký trải nghiệm', 'Chữ nút'))}</a>
           </div>
         </div>
       </section>
@@ -295,14 +272,14 @@ export function ComboGymPage({ data }: { data: SiteData }) {
           <h2 className="cb-final__title" id="cb-final">{rich(c.final.title)}</h2>
           <p className="cb-final__lead">{c.final.lead}</p>
           <div className="cb-cta cb-cta--center">
-            <a className="cb-btn cb-btn--primary" href="#dang-ky" data-combo-plan="tu-van">Nhận tư vấn ngay <ArrowRight aria-hidden="true" /></a>
-            <a className="cb-btn cb-btn--light" href={`tel:${phone}`} data-where="final"><Phone aria-hidden="true" />Gọi Hotline</a>
-            <a className="cb-btn cb-btn--light" href={zalo} target="_blank" rel="noopener" data-where="final"><MessageCircle aria-hidden="true" />Nhắn Zalo</a>
-            {c.studioUrl && <a className="cb-btn cb-btn--ghost" href={c.studioUrl} target="_blank" rel="noopener" data-where="final">Trải nghiệm DANAVA Studio <ArrowUpRight aria-hidden="true" /></a>}
+            <a className="cb-btn cb-btn--primary" href="#dang-ky" data-combo-plan="tu-van">{(x => <span {...x.a}>{x.v}</span>)(t('btn.final', 'Nhận tư vấn ngay', 'Chữ nút'))} <ArrowRight aria-hidden="true" /></a>
+            <a className="cb-btn cb-btn--light" href={`tel:${phone}`} data-where="final"><Phone aria-hidden="true" />{(x => <span {...x.a}>{x.v}</span>)(t('btn.call', 'Gọi Hotline', 'Chữ nút'))}</a>
+            <a className="cb-btn cb-btn--light" href={zalo} target="_blank" rel="noopener" data-where="final"><MessageCircle aria-hidden="true" />{(x => <span {...x.a}>{x.v}</span>)(t('btn.zalo', 'Nhắn Zalo', 'Chữ nút'))}</a>
+            {c.studioUrl && <a className="cb-btn cb-btn--ghost" href={c.studioUrl} target="_blank" rel="noopener" data-where="final">{(x => <span {...x.a}>{x.v}</span>)(t('btn.studio', 'Trải nghiệm DANAVA Studio', 'Chữ nút'))} <ArrowUpRight aria-hidden="true" /></a>}
           </div>
           <address className="cb-final__info">
-            <b>CÔNG TY CP GIẢI PHÁP DANAVA</b>
-            <span>MST: 0401883105</span>
+            {(x => <b {...x.a}>{x.v}</b>)(t('co.name', 'CÔNG TY CP GIẢI PHÁP DANAVA', 'Tên công ty'))}
+            {(x => <span {...x.a}>{x.v}</span>)(t('co.tax', 'MST: 0401883105', 'Mã số thuế'))}
             <span>Hotline: <a href={`tel:${phone}`} data-where="footer">{phoneDisplay}</a></span>
             <span>Email: <a href={`mailto:${email}`}>{email}</a></span>
             <span>Website: <a href="https://danava.com.vn">danava.com.vn</a></span>
