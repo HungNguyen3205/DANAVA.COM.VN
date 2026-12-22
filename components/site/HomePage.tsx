@@ -12,7 +12,8 @@ import { personCutout, groupOf } from '@/lib/team-seed';
 import { personPhoto } from '@/lib/media';
 import { cropStyle } from '@/lib/image-crop';
 import { getStaffInitials } from '@/lib/staff';
-import { ArrowDown, ArrowRight, ArrowUpRight, AtSign, Globe, Mail, MapPin, Phone, Sparkles } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUpRight, AtSign, Check, Dumbbell, Globe, LayoutTemplate, Mail, MapPin, Megaphone, Monitor, PartyPopper, Phone, Sparkles } from 'lucide-react';
+import { SERVICE_MENU } from '@/lib/services-menu';
 import type { SiteData } from '@/lib/content';
 import { getApprovedSocialPosts, isPlatformSourced } from '@/lib/social-feed';
 import { knowledgePosts, homePartners, publicTestimonials, publishedProjects, projectHref } from '@/lib/site-queries';
@@ -47,6 +48,57 @@ function Eyebrow({ t, k, def }: { t: TextFn; k: string; def: string }) {
 function Title({ t, k, def, id }: { t: TextFn; k: string; def: string; id: string }) {
   const x = t(k, def, 'Tiêu đề khối', { rich: true });
   return <h2 className="hb-h2" id={id} {...x.a}>{rich(x.v)}</h2>;
+}
+/** Thẻ dịch vụ trên trang chủ — lấy nhóm và mục từ menu "Dịch vụ" (lib/services-menu.ts), thêm câu mô tả và nút riêng.
+ *  Tên mục dùng chung khóa nav.svc.* với menu: sửa một nơi, menu và trang chủ cùng đổi. */
+const SVC_ICONS = { marketing: Megaphone, website: Monitor, landing: LayoutTemplate, event: PartyPopper, gym: Dumbbell };
+const SVC_CARDS: Record<string, { text: string; cta: string; href: string }> = {
+  marketing: { text: 'Xây dựng nội dung, hình ảnh và chiến dịch quảng cáo để tiếp cận đúng khách hàng tiềm năng.', cta: 'Khám phá gói Marketing', href: '/giai-phap/digital-marketing/' },
+  website: { text: 'Website chuẩn SEO, tốc độ nhanh, có trang quản trị để tự cập nhật nội dung.', cta: 'Xem bảng giá Website', href: '/bao-gia-web/' },
+  landing: { text: 'Trang bán hàng một chủ đề, gọn và rõ, giúp khách để lại thông tin nhanh hơn.', cta: 'Xem kho mẫu Landing Page', href: '/mau-landing-page/' },
+  event: { text: 'Lên kịch bản, dựng sân khấu, điều phối và truyền thông cho sự kiện của doanh nghiệp.', cta: 'Xem dịch vụ sự kiện', href: '/giai-phap/su-kien-truyen-thong/' },
+  gym: { text: 'Đồng hành từ ý tưởng, thiết kế, thiết bị đến phần mềm vận hành và khai trương phòng tập.', cta: 'Khám phá giải pháp Gym', href: '/giai-phap/setup-van-hanh-phong-gym/' }
+};
+function ServiceCards({ data, t }: { data: SiteData; t: TextFn }) {
+  return (
+    <section className="hb-sec hb-svc" id="dich-vu" aria-labelledby="t-svc">
+      <div className="s-container">
+        <div className="hb-row">
+          <div><Eyebrow t={t} k="svc.eyebrow" def="Dịch vụ của DANAVA" /><Title t={t} k="svc.title" def="Một đối tác, *đủ dịch vụ để tăng trưởng.*" id="t-svc" /></div>
+          <More t={t} k="svc.more" def="Nhận báo giá nhanh" href="/bao-gia-web/tro-chuyen/" />
+        </div>
+        <ul className="hb-svc__grid">
+          {SERVICE_MENU.map((g, i) => {
+            const c = SVC_CARDS[g.id];
+            if (!c) return null;
+            const name = ct(data, `nav.svc.${g.id}.label`, g.label, 'Menu Dịch vụ: tên nhóm', { scope: 'global' });
+            const text = t(`svc.${g.id}.text`, c.text, 'Mô tả dịch vụ', { multiline: true });
+            const cta = t(`svc.${g.id}.cta`, c.cta, 'Chữ nút dịch vụ');
+            const rest = g.items.length - 3;
+            const more = rest > 0 ? t('svc.rest', '+{n} dịch vụ khác', 'Chữ "còn mục khác"') : null;
+            return (
+              <li key={g.id} className={`hb-svc__card hb-svc__card--${g.id}`} data-reveal style={{ ['--d' as string]: `${i * 70}ms` }}>
+                <div className="hb-svc__top">
+                  <IconBox icon={SVC_ICONS[g.icon]} tone="orange" />
+                  <span className="hb-svc__no" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                </div>
+                <h3 {...name.a}>{name.v}</h3>
+                <p {...text.a}>{text.v}</p>
+                <ul className="hb-svc__list">
+                  {g.items.slice(0, 3).map(it => {
+                    const l = ct(data, `nav.svc.${g.id}.${it.id}.label`, it.label, 'Menu Dịch vụ: tên mục', { scope: 'global' });
+                    return <li key={it.id}><Check aria-hidden="true" /><Link href={it.href}><span {...l.a}>{l.v}</span></Link></li>;
+                  })}
+                  {more && <li className="hb-svc__rest"><span {...more.a}>{more.v.replace('{n}', String(rest))}</span></li>}
+                </ul>
+                <Link className="hb-svc__go" href={c.href}><span {...cta.a}>{cta.v}</span> <ArrowRight aria-hidden="true" /></Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </section>
+  );
 }
 function More({ t, k, def, href }: { t: TextFn; k: string; def: string; href: string }) {
   const x = t(k, def, 'Chữ liên kết');
@@ -213,6 +265,8 @@ export default function HomePage({ data }: { data: SiteData }) {
           {(() => { const x = t('stats.source', `Số liệu trên nền tảng danava.vn · ${A.checked}`, 'Nguồn số liệu'); return <p className="hb-src" {...x.a}>{x.v}</p>; })()}
         </div>
       </section>
+
+      <ServiceCards data={data} t={t} />
 
       <AnnaHome />
 
