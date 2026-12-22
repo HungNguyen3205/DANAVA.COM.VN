@@ -436,7 +436,6 @@
 
 /* =====================================================================
    ANNA 12/2026 — bé Mây có cảm xúc + khung chat "bay bổng"
-   (components/site/anna/MayFigure.tsx → data-mood; AnnaPanel.tsx → .an-hero, .an-row, .an-mini)
    ===================================================================== */
 
 /* ---- Cảm xúc: nét thêm chỉ hiện khi có data-mood; không có = dáng gốc ---- */
@@ -465,40 +464,11 @@
 @keyframes may-twinkle { 0%, 100% { opacity: .2; scale: .6; } 50% { opacity: 1; scale: 1.15; } }
 @keyframes may-beat { 0%, 100% { scale: 1; } 30% { scale: 1.18; } 60% { scale: .96; } }
 
-/* ---- Màn chào: bé Mây bay giữa mây và vòng sáng ---- */
-.an-hero { position: relative; display: grid; place-items: center; height: 150px; margin: -10px 0 2px; pointer-events: none; }
-.an-hero__halo { position: absolute; width: 164px; height: 164px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 170, 110, .45) 0%, rgba(150, 175, 255, .28) 45%, transparent 70%); filter: blur(6px); }
-.an-hero__ring { position: absolute; width: 134px; height: 134px; border: 2px dashed rgba(242, 107, 29, .32); border-radius: 50%; }
-.an-hero__ring::before { content: ''; position: absolute; top: -6px; left: 50%; width: 11px; height: 11px; margin-left: -5px; border-radius: 50%; background: linear-gradient(135deg, #ffb36b, #f26b1d); box-shadow: 0 0 12px 3px rgba(242, 107, 29, .55); }
-.an-hero__ring::after { content: ''; position: absolute; bottom: 8px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: #7f9cff; box-shadow: 0 0 10px 2px rgba(127, 156, 255, .6); }
-.an-hero__may { position: relative; width: 96px; height: 102px; filter: drop-shadow(0 18px 18px rgba(19, 36, 79, .22)); }
-.an-hero__may .may { display: block; width: 100%; height: 100%; }
-.an-hero .may__arm--r { transform-box: fill-box; transform-origin: 10% 15%; }
-@media (prefers-reduced-motion: no-preference) {
-  .an-hero__may { animation: an-hover 4.2s ease-in-out infinite; }
-  .an-hero__ring { animation: an-spin 18s linear infinite; }
-  .an-hero__halo { animation: an-breathe 5s ease-in-out infinite; }
-  .an-hero .may__arm--r { animation: an-wave 2.6s ease-in-out 0.6s infinite; }
-}
-@keyframes an-hover { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-10px) rotate(2deg); } }
-@keyframes an-spin { to { transform: rotate(360deg); } }
-@keyframes an-breathe { 50% { transform: scale(1.12); opacity: .8; } }
-@keyframes an-drift { to { transform: translateX(18px); } }
-@keyframes an-wave { 0%, 60%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(-22deg); } 20%, 40% { transform: rotate(-6deg); } }
-
-/* ---- Lời ANNA có bé Mây nhỏ bên cạnh ---- */
-.an-row { display: flex; align-items: flex-end; gap: 8px; }
-.an-row + .an-row, .an-turn > .an-row { margin-top: 8px; }
-.an-row--sub { padding-left: 38px; }
-.an-mini { flex: none; display: block; width: 30px; height: 32px; margin-bottom: 2px; filter: drop-shadow(0 4px 6px rgba(19, 36, 79, .18)); }
-.an-mini .may { display: block; width: 100%; height: 100%; }
-.s-app .an-turn > :is(.an-rate, .an-state) { margin-left: 38px; }
 .s-app .an-msg--bot { border-bottom-left-radius: 6px; }
 .s-app .an-msg--me { background: linear-gradient(135deg, #ff9d4d 0%, #f26b1d 55%, #d9540d 100%); box-shadow: 0 12px 24px -16px rgba(217, 84, 13, .9); }
 
 /* đang trả lời: bong bóng chấm nảy */
 .s-app .an-typing { margin-top: 0; padding: 10px 14px; border-radius: 18px 18px 18px 6px; background: #fff; box-shadow: 0 10px 24px -18px rgba(19, 36, 79, .45), 0 0 0 1px rgba(19, 36, 79, .04); }
-.an-row--sub .an-typing { padding: 6px 12px; background: transparent; box-shadow: none; }
 .an-typing__dots { display: inline-flex; gap: 4px; margin-right: 8px; }
 .an-typing__dots i { width: 7px; height: 7px; border-radius: 50%; background: linear-gradient(135deg, #ffb36b, #f26b1d); animation: an-dot 1s ease-in-out infinite; }
 .an-typing__dots i:nth-child(2) { animation-delay: .15s; background: linear-gradient(135deg, #b8c6ff, #6f8cff); }
@@ -541,17 +511,11 @@
 .s-app .an-legal { padding-top: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .an-hero__may, .an-hero__ring, .an-hero__halo, .an-hero .may__arm--r, .an-typing__dots i, .s-app .an-suggest li { animation: none !important; }
+  .an-typing__dots i, .s-app .an-suggest li { animation: none !important; }
   .may__look { transition: none; }
 }
 
 /* ---- Gọn 12/2026: chỉ giữ thứ quan trọng ---- */
-.an-hero { height: 112px; margin: -14px 0 0; }
-.an-hero__halo { width: 120px; height: 120px; }
-.an-hero__ring { width: 100px; height: 100px; }
-.an-hero__may { width: 70px; height: 74px; }
-.s-app .an-row--welcome { justify-content: center; }
-.s-app .an-row--welcome .an-msg { max-width: 100%; padding: 0 8px; border: 0; background: none; box-shadow: none; color: #13244f; font-size: 14.5px; text-align: center; }
 .s-app .an-suggest { gap: 6px; margin-top: 14px; }
 .s-app .an-suggest button {
   min-height: 0; gap: 9px; padding: 8px 12px 8px 8px; border: 1px solid #ecdfd2; border-radius: 14px; background: #fff;

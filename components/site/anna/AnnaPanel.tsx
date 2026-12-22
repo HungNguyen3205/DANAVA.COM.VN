@@ -39,11 +39,6 @@ const ERRORS: Record<AnnaErrorCode, string> = {
 /** Biểu tượng xoay vòng cho thẻ câu hỏi gợi ý */
 const SUGGEST_ICONS = [Sparkles, Dumbbell, Globe, Calculator];
 
-/** Bé Mây nhỏ cạnh lời ANNA, nét mặt theo tình huống */
-function Mini({ mood }: { mood?: MayMood }) {
-  return <span className="an-mini" aria-hidden="true"><MayFigure mood={mood} /></span>;
-}
-
 function Channels() {
   const { data } = useSite();
   const { zalo, messenger, tel } = contactChannels(data);
@@ -104,8 +99,7 @@ export function AnnaPanel({ open, modal, tab, setTab, question, onQuestionTaken,
     const el = log.current;
     if (!open || !el || !stick.current) return;
     // Đợi khung vẽ xong (vừa mở / vừa hiện lời mời gửi nhu cầu) rồi mới cuộn xuống cuối
-    // Chưa có câu hỏi: giữ bé Mây ở đầu khung; có hội thoại rồi mới bám cuối
-    const frame = requestAnimationFrame(() => { el.scrollTop = turns.length || handoff ? el.scrollHeight : 0; });
+    const frame = requestAnimationFrame(() => { el.scrollTop = el.scrollHeight; });
     return () => cancelAnimationFrame(frame);
   }, [turns, open, tab, handoff]);
 
@@ -114,7 +108,7 @@ export function AnnaPanel({ open, modal, tab, setTab, question, onQuestionTaken,
   useEffect(() => {
     const el = log.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    const watch = new ResizeObserver(() => { if (stick.current && el.clientHeight && !el.querySelector('.an-hero')) el.scrollTop = el.scrollHeight; });
+    const watch = new ResizeObserver(() => { if (stick.current && el.clientHeight) el.scrollTop = el.scrollHeight; });
     const track = () => {
       watch.disconnect();
       watch.observe(el);
@@ -167,10 +161,9 @@ export function AnnaPanel({ open, modal, tab, setTab, question, onQuestionTaken,
   };
   const last = turns[turns.length - 1];
   const failed = (state?: string) => !!state && state !== 'pending' && state !== 'done' && state !== 'stopped';
-  // Cảm xúc của bé Mây (đầu bảng + màn chào): nghĩ khi đang trả lời, vui khi xong, tim khi được khen, buồn khi lỗi
+  // Cảm xúc của bé Mây ở đầu bảng: nghĩ khi đang trả lời, vui khi xong, tim khi được khen, buồn khi lỗi
   const mood: MayMood = readiness === 'off' ? 'sad' : busy ? 'think' : failed(last?.state) || last?.rated === 'down' ? 'sad'
     : last?.rated === 'up' ? 'love' : last?.state === 'done' ? 'happy' : 'spark';
-  const turnMood = (t: (typeof turns)[number]): MayMood => t.state === 'pending' ? 'think' : failed(t.state) || t.rated === 'down' ? 'sad' : t.rated === 'up' ? 'love' : 'happy';
 
   return (
     <dialog ref={ref} id="s-anna" className={`an${modal ? ' an--modal' : ''}`} aria-labelledby="an-title"
@@ -196,18 +189,7 @@ export function AnnaPanel({ open, modal, tab, setTab, question, onQuestionTaken,
       <div className="an-chat" hidden={tab !== 'chat'}>
         <div ref={log} className="an-log" role="log" aria-label={txt(data, 'anna.ui.log-aria', 'Hội thoại với ANNA')} aria-busy={busy} tabIndex={0}
           onScroll={event => { const el = event.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60; }}>
-          {turns.length === 0 && (
-            // Màn chào: bé Mây bay giữa mây và vòng sáng (trang trí, trình đọc màn hình bỏ qua)
-            <div className="an-hero" aria-hidden="true">
-              <span className="an-hero__halo" />
-              <span className="an-hero__ring" />
-              <span className="an-hero__may"><MayFigure mood={mood} /></span>
-            </div>
-          )}
-          <div className={`an-row${turns.length === 0 ? ' an-row--welcome' : ''}`}>
-            {turns.length > 0 && <Mini mood="happy" />}
-            <div className="an-msg an-msg--bot" {...cmsText('block.anna.greeting', 'Lời chào của ANNA', { multiline: true, scope: 'global' })}><AnswerText text={config.greeting} /></div>
-          </div>
+          <div className="an-msg an-msg--bot" {...cmsText('block.anna.greeting', 'Lời chào của ANNA', { multiline: true, scope: 'global' })}><AnswerText text={config.greeting} /></div>
 
           {readiness === 'off' && (
             <div className="an-notice an-notice--off" role="status">
@@ -229,7 +211,7 @@ export function AnnaPanel({ open, modal, tab, setTab, question, onQuestionTaken,
           {turns.map((turn, i) => (
             <div key={turn.id} className="an-turn">
               <p className="an-msg an-msg--me"><span className="s-sr">{txt(data, 'anna.ui.you', 'Bạn:')} </span>{turn.q}</p>
-              {turn.a && <div className="an-row"><Mini mood={turnMood(turn)} /><div className="an-msg an-msg--bot"><span className="s-sr">ANNA: </span><AnswerText text={turn.a} /></div></div>}
+              {turn.a && <div className="an-msg an-msg--bot"><span className="s-sr">ANNA: </span><AnswerText text={turn.a} /></div>}
               {turn.state === 'done' && turn.sig && (
                 turn.rated
                   ? <p className="an-rate is-done" role="status"><U data={data} k={turn.rated === 'up' ? 'fb.thanks-up' : 'fb.thanks-down'} def={turn.rated === 'up' ? 'Cảm ơn bạn!' : 'Cảm ơn bạn, DANAVA sẽ bổ sung thông tin cho câu hỏi này.'} label="Lời cảm ơn sau khi đánh giá (ANNA)" inline /></p>
@@ -239,10 +221,7 @@ export function AnnaPanel({ open, modal, tab, setTab, question, onQuestionTaken,
                     </div>
               )}
               {turn.state === 'pending' && (
-                <div className={`an-row${turn.a ? ' an-row--sub' : ''}`}>
-                  {!turn.a && <Mini mood="think" />}
-                  <p className="an-typing" role="status"><span className="an-typing__dots"><i /><i /><i /></span><U data={data} k="typing" def="ANNA đang trả lời…" label="Trạng thái ANNA đang trả lời" inline /></p>
-                </div>
+                <p className="an-typing" role="status"><span className="an-typing__dots"><i /><i /><i /></span><U data={data} k="typing" def="ANNA đang trả lời…" label="Trạng thái ANNA đang trả lời" inline /></p>
               )}
               {turn.state === 'stopped' && <p className="an-state"><U data={data} k="stopped" def="Đã dừng trả lời." label="Trạng thái ANNA đã dừng" /></p>}
               {turn.state !== 'pending' && turn.state !== 'done' && turn.state !== 'stopped' && (
