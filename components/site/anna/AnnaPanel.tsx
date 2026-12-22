@@ -166,7 +166,7 @@ export function AnnaPanel({ open, modal, tab, setTab, question, onQuestionTaken,
     : last?.rated === 'up' ? 'love' : last?.state === 'done' ? 'happy' : 'spark';
 
   return (
-    <dialog ref={ref} id="s-anna" className={`an${modal ? ' an--modal' : ''}${turns.length ? ' an--talk' : ''}`} aria-labelledby="an-title"
+    <dialog ref={ref} id="s-anna" className={`an${modal ? ' an--modal' : ''}${turns.length || tab !== 'chat' ? ' an--talk' : ''}`} aria-labelledby="an-title"
       onClick={event => { if (modal && (event.target as HTMLElement).closest('a')) onClose(); }}>
       {/* Đầu khung kiểu vòm: bé Mây bay trong vòm trời pastel nhô lên giữa khung, vành quỹ đạo, mây, sao */}
       <header className="an-head an-head--arch">

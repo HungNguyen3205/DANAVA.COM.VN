@@ -629,7 +629,7 @@
 .s-app .an-send:disabled { background: radial-gradient(circle at 30% 28%, #ffc79a 0%, #f6965a 60%, #e57a3a 100%); color: #fff; opacity: .75; }
 @media (prefers-reduced-motion: reduce) { .an-online { animation: none; } }
 
-/* Đang trò chuyện: vòm và bé Mây thu nhỏ, chừa chỗ đọc câu trả lời */
+/* Đang trò chuyện hoặc ở tab khác (báo giá…): vòm và bé Mây thu nhỏ, chừa chỗ đọc */
 .an-dome, .s-app .an-head--arch .an-avatar, .s-app .an-head--arch .an-avatar .may, .an-ring, .s-app .an-head--arch .an-head__name, .s-app .an-head--arch h2 { transition: width .35s ease, height .35s ease, margin .35s ease, font-size .35s ease, transform .35s ease; }
 .an--talk .an-dome { width: 176px; height: 132px; border-radius: 88px 88px 0 0; }
 .an--talk .an-dome__in { border-radius: 78px 78px 0 0; }
@@ -642,4 +642,24 @@
 .an--talk .an-cloud--l { left: calc(50% - 120px); top: calc(var(--an-bump) + 40px); scale: .8; }
 .an--talk .an-cloud--r { right: calc(50% - 124px); }
 .an--modal.an--talk .an-cloud--l { top: 60px; }
+/* Điện thoại màn thấp: vòm gọn ngay từ đầu */
+@media (max-height: 700px) {
+  .an--modal .an-dome { width: 176px; height: 132px; border-radius: 88px 88px 0 0; }
+  .an--modal .an-dome__in { border-radius: 78px 78px 0 0; }
+  .s-app .an--modal .an-head--arch .an-avatar, .s-app .an--modal .an-head--arch .an-avatar .may { width: 62px; height: 66px; }
+  .an--modal .an-ring { width: 100px; height: 28px; margin: -14px 0 0 -50px; }
+  .s-app .an--modal .an-head--arch .an-head__name { margin-top: 10px; }
+  .s-app .an--modal .an-head--arch h2 { font-size: 19px; }
+  .s-app .an--modal .an-head--arch p { display: none; }
+  .an--modal .an-cloud--r2, .an--modal .an-dome__in i:nth-child(n + 3) { display: none; }
+  .an--modal .an-cloud--l { left: calc(50% - 120px); top: calc(var(--an-bump) + 40px); scale: .8; }
+  .an--modal .an-cloud--r { right: calc(50% - 124px); }
+  .an--modal .an-cloud--l { top: 60px; }
+}
 @media (prefers-reduced-motion: reduce) { .an-dome, .s-app .an-head--arch .an-avatar, .s-app .an-head--arch .an-avatar .may, .an-ring, .s-app .an-head--arch h2 { transition: none; } }
+/* Lề hai bên rộng hơn (thẻ chọn, hội thoại, báo giá, ô nhập) */
+.s-app .an-head--arch + .an-tabs { margin-inline: 22px; }
+.s-app dialog.an .an-log { padding-inline: 22px; }
+.s-app dialog.an .an-quote { padding-inline: 22px; }
+.s-app dialog.an .an-form { margin-inline: 20px; }
+.s-app dialog.an .an-legal { padding-inline: 22px; }
