@@ -1,13 +1,13 @@
 'use client';
 /**
  * Liên hệ nhanh.
- * - Ba nút nổi Zalo, Messenger, Hotline xếp thành cột dọc sát mép phải:
- *   máy tính ở góc dưới (trên bé Mây); điện thoại / máy tính bảng ở góc dưới, ngay trên thanh tab.
+ * - Một nút nổi "Liên hệ" sát mép phải; bấm vào bung ba nút Zalo, Messenger, Hotline (bấm ra ngoài / Esc để thu lại).
+ *   Máy tính ở góc dưới (trên bé Mây); điện thoại / máy tính bảng ở góc dưới, ngay trên thanh tab.
  * - Điện thoại: nút "Tư vấn" ở thanh dưới vẫn mở ContactSheet.
  */
 import Link from 'next/link';
-import { useEffect } from 'react';
-import { ChevronRight, Phone, PencilLine, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ChevronRight, MessageCircleMore, Phone, PencilLine, X } from 'lucide-react';
 import { MayFigure } from './anna/MayFigure';
 import { useSite } from '../SiteStore';
 import { contactChannels } from '@/lib/contact-channels';
@@ -26,8 +26,21 @@ const cd = (data: SiteData, k: string, def: string, label: string, rich = false)
 export function ContactDock() {
   const { data } = useSite();
   const { zalo, messenger, tel, phone } = contactChannels(data);
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); box.current?.querySelector<HTMLButtonElement>('.cd__main')?.focus(); } };
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  if (!zalo && !messenger && !tel) return null;
+  const main = cd(data, 'dock.main', 'Liên hệ', 'Chú thích nút liên hệ');
   return (
-    <aside className="cd" aria-label={txt(data, 'contactdock.aria', 'Liên hệ nhanh')}>
+    <aside ref={box} className={`cd${open ? ' is-open' : ''}`} aria-label={txt(data, 'contactdock.aria', 'Liên hệ nhanh')}>
+      <div className="cd__list" id="cd-list" inert={!open}>
       {zalo && (
         <a className="cd__btn cd__btn--zalo" href={zalo} target="_blank" rel="noopener noreferrer" aria-label={txt(data, 'contactdock.zalo-aria', 'Nhắn Zalo cho DANAVA (mở tab mới)')}>
           <BrandIcon name="zalo" word />{(() => { const x = cd(data, 'dock.zalo', 'Nhắn Zalo', 'Chú thích nút Zalo'); return <span className="cd__tip" aria-hidden="true" {...x.a}>{x.v}</span>; })()}
@@ -43,6 +56,12 @@ export function ContactDock() {
           <Phone aria-hidden="true" /><span className="cd__tip" aria-hidden="true">{(() => { const x = cd(data, 'dock.hotline', 'Hotline', 'Chú thích nút gọi'); return <span style={{ display: 'inline' }} {...x.a}>{x.v}</span>; })()} {formatPhone(phone)}</span>
         </a>
       )}
+      </div>
+      <button type="button" className="cd__main" aria-expanded={open} aria-controls="cd-list" onClick={() => setOpen(v => !v)}
+        aria-label={open ? txt(data, 'contactdock.main-close', 'Thu gọn các kênh liên hệ') : txt(data, 'contactdock.main-aria', 'Mở các kênh liên hệ: Zalo, Messenger, Hotline')}>
+        <MessageCircleMore className="cd__main-open" aria-hidden="true" /><X className="cd__main-close" aria-hidden="true" />
+        <span className="cd__tip" aria-hidden="true" {...main.a}>{main.v}</span>
+      </button>
     </aside>
   );
 }

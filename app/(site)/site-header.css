@@ -198,6 +198,42 @@ html.is-cine .s-app .cd, html.has-modal .s-app .cd { opacity: 0; visibility: hid
   .s-app .cd__btn > .br-icon--zalo { width: 32px; height: 32px; }
   .s-app .cd__tip { display: none; }
 }
+
+/* Gom ba nút liên hệ vào một nút "Liên hệ" (components/site/ContactDock.tsx): bấm để bung Zalo, Messenger, Hotline
+   lên phía trên, mỗi nút kèm nhãn; bấm ra ngoài / Esc để thu lại. */
+.s-app .cd__list { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.s-app .cd__list .cd__btn { opacity: 0; visibility: hidden; transform: translateY(14px) scale(.6); transition: opacity .2s, transform .28s cubic-bezier(.3, 1.5, .5, 1), visibility .2s; }
+.s-app .cd.is-open .cd__list .cd__btn { opacity: 1; visibility: visible; transform: none; }
+.s-app .cd.is-open .cd__list .cd__btn:nth-last-child(1) { transition-delay: 0s; }
+.s-app .cd.is-open .cd__list .cd__btn:nth-last-child(2) { transition-delay: .05s; }
+.s-app .cd.is-open .cd__list .cd__btn:nth-last-child(3) { transition-delay: .1s; }
+.s-app .cd:not(.is-open) .cd__list { pointer-events: none; height: 0; overflow: visible; }
+/* Nhãn luôn hiện khi đã bung (cả điện thoại) */
+.s-app .cd.is-open .cd__list .cd__tip { display: block; opacity: 1; visibility: visible; transform: translate(0, -50%); }
+.s-app .cd__list .cd__tip { position: absolute; right: calc(100% + 10px); top: 50%; padding: 7px 11px; border-radius: 9px; background: #13244f; color: #fff; font-size: 13px; font-weight: 700; line-height: 1.2; white-space: nowrap; box-shadow: 0 10px 20px -12px rgba(11, 19, 43, .7); pointer-events: none; }
+
+.s-app .cd__main {
+  position: relative; display: grid; place-items: center; width: 54px; height: 54px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; color: #fff;
+  background: radial-gradient(circle at 30% 25%, #ffb877 0%, #f26b1d 55%, #c2410c 100%);
+  box-shadow: 0 12px 24px -12px rgba(194, 65, 12, .9), inset 0 1px 0 rgba(255, 255, 255, .35); transition: transform .25s cubic-bezier(.3, 1.5, .5, 1), background .25s;
+}
+.s-app .cd__main::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 50%; background: #f26b1d; animation: cd-ring-wave 2.6s ease-out infinite; }
+.s-app .cd__main:hover { transform: scale(1.06); }
+.s-app .cd__main:focus-visible { outline: 3px solid #13244f; outline-offset: 3px; }
+.s-app .cd__main > svg { position: absolute; width: 25px; height: 25px; transition: transform .25s, opacity .2s; }
+.s-app .cd__main-close { opacity: 0; transform: rotate(-90deg) scale(.6); }
+.s-app .cd.is-open .cd__main { background: #13244f; box-shadow: 0 12px 24px -12px rgba(19, 36, 79, .9); }
+.s-app .cd.is-open .cd__main::before { animation: none; opacity: 0; }
+.s-app .cd.is-open .cd__main-open { opacity: 0; transform: rotate(90deg) scale(.6); }
+.s-app .cd.is-open .cd__main-close { opacity: 1; transform: none; }
+.s-app .cd__main .cd__tip { position: absolute; right: calc(100% + 10px); top: 50%; padding: 7px 11px; border-radius: 9px; background: #13244f; color: #fff; font-size: 13px; font-weight: 700; white-space: nowrap; opacity: 0; visibility: hidden; transform: translate(4px, -50%); transition: opacity .18s, transform .18s; pointer-events: none; }
+@media (hover: hover) { .s-app .cd:not(.is-open) .cd__main:hover .cd__tip { display: block; opacity: 1; visibility: visible; transform: translate(0, -50%); } }
+@media (min-width: 861px) and (max-width: 1367px) { .s-app .cd__main { width: 50px; height: 50px; } }
+@media (max-width: 860px) { .s-app .cd__main { width: 48px; height: 48px; } .s-app .cd__main > svg { width: 22px; height: 22px; } }
+@media (prefers-reduced-motion: reduce) {
+  .s-app .cd__main::before { animation: none; }
+  .s-app .cd__list .cd__btn, .s-app .cd__main, .s-app .cd__main > svg { transition: none; }
+}
 /* Hàng liên hệ và mạng xã hội ở chân trang: các nút cùng một hàng */
 .s-app .s-footer__social { flex-wrap: nowrap; }
 .s-app .s-footer__social a.soc--call { background: #f26b1d !important; }
