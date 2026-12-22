@@ -41,6 +41,7 @@ export const SERVICE_MENU: ServiceMenuGroup[] = [
   {
     id: 'gym', label: 'Setup phòng Gym', icon: 'gym',
     items: [
+      { id: 'combo', label: 'Combo giải pháp phòng tập', short: 'Combo phòng tập', icon: 'package', badge: 'Mới', desc: 'Marketing, Landing Page và DANAVA Studio trong một gói', href: '/combo-phong-tap/' },
       { id: 'model', label: 'Tư vấn mô hình kinh doanh', short: 'Mô hình kinh doanh', icon: 'idea', desc: 'Định vị, gói tập, dòng tiền và kế hoạch mở phòng', href: '/giai-phap/setup-van-hanh-phong-gym/#gy-pillars' },
       { id: 'space', label: 'Thiết kế không gian phòng tập', short: 'Thiết kế không gian', icon: 'cube', desc: 'Dựng phòng 3D, bố trí khu tập theo diện tích', href: '/bao-gia-setup-phong-gym/' },
       { id: 'equipment', label: 'Cung cấp, lắp đặt thiết bị', short: 'Thiết bị gym', icon: 'dumbbell', desc: 'Máy chạy bộ, giàn tạ… kèm giá và lắp đặt tận nơi', href: '/thiet-bi-gym/' },

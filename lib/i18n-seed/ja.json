@@ -5510,4 +5510,8 @@
 "txt.home.svc.event.text":{"t":"企業イベントの企画、ステージ設営、運営、広報まで対応します。","h":"1np6g50"},
 "txt.home.svc.event.cta":{"t":"イベントサービスを見る","h":"1g4ngqv"},
 "txt.home.svc.gym.text":{"t":"コンセプト、設計、機器から運営ソフト、ジムのオープンまで伴走します。","h":"agnh3g"},
-"txt.home.svc.gym.cta":{"t":"ジム開業ソリューションを見る","h":"1n7ekw5"}}
+"txt.home.svc.gym.cta":{"t":"ジム開業ソリューションを見る","h":"1n7ekw5"},
+"txt.nav.svc.gym.combo.label":{"t":"フィットネス施設向けセットプラン","h":"17do840"},
+"txt.nav.svc.gym.combo.short":{"t":"セットプラン","h":"1a4tjrt"},
+"txt.nav.svc.gym.combo.desc":{"t":"マーケティング、LP、DANAVA Studioをひとつのプランで","h":"1k5v4bh"},
+"txt.nav.svc.gym.combo.badge":{"t":"New","h":"27b9gw"}}

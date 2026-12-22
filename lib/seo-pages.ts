@@ -62,6 +62,11 @@ export const STATIC_SEO: StaticSeo[] = [
     description: 'DANAVA Solutions tư vấn setup phòng gym, triển khai phần mềm quản lý hội viên và truyền thông khai trương. Gọi 0935 91 7677 để trao đổi về phòng tập của bạn.'
   },
   {
+    path: '/combo-phong-tap/', name: 'Combo giải pháp phòng tập', absoluteTitle: true, image: '/assets/studio/dashboard.webp',
+    title: 'Combo Marketing & Phần mềm quản lý phòng tập | DANAVA Solutions',
+    description: 'Giải pháp Digital Marketing phòng tập chỉ từ 1.990.000 VNĐ/tháng, Landing Page 500K. Tặng 1 tháng DANAVA Studio và App hội viên theo thương hiệu phòng tập.'
+  },
+  {
     path: '/thiet-bi-gym/', name: 'Thiết bị phòng gym',
     title: 'Thiết bị phòng gym: máy chạy bộ, giàn tạ, ghế tạ',
     description: 'Danh mục thiết bị phòng gym kèm kích thước thật và giá. Đặt máy vào phòng lab 3D của DANAVA để xem bố cục và tổng chi phí cho phòng tập của bạn.'

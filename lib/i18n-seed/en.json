@@ -5444,4 +5444,8 @@
 "txt.home.svc.event.text":{"t":"Scripts, staging, coordination and media coverage for your company events.","h":"1np6g50"},
 "txt.home.svc.event.cta":{"t":"See event services","h":"1g4ngqv"},
 "txt.home.svc.gym.text":{"t":"From concept, design and equipment to operating software and your gym’s grand opening.","h":"agnh3g"},
-"txt.home.svc.gym.cta":{"t":"Explore Gym solutions","h":"1n7ekw5"}}
+"txt.home.svc.gym.cta":{"t":"Explore Gym solutions","h":"1n7ekw5"},
+"txt.nav.svc.gym.combo.label":{"t":"Fitness studio solution bundles","h":"17do840"},
+"txt.nav.svc.gym.combo.short":{"t":"Studio bundles","h":"1a4tjrt"},
+"txt.nav.svc.gym.combo.desc":{"t":"Marketing, landing page and DANAVA Studio in one package","h":"1k5v4bh"},
+"txt.nav.svc.gym.combo.badge":{"t":"New","h":"27b9gw"}}

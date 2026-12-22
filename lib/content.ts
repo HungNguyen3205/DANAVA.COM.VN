@@ -1,7 +1,7 @@
 import { legacyCatalog } from './legacy-catalog.ts';
 import { verifiedProjects } from './verified-projects.ts';
 import { defaultPresentation, type Presentation } from './presentation.ts';
-import { blocksError, careersProblem, extrasProblem, footerProblem, mediaProblem, validBlocks, validCareers, validExtras, validFooter, validMedia, type Blocks, type BlockDefaults, type Extras } from './blocks.ts';
+import { blocksError, careersProblem, extrasProblem, footerProblem, mediaProblem, comboProblem, validCombo, validBlocks, validCareers, validExtras, validFooter, validMedia, type Blocks, type BlockDefaults, type Extras } from './blocks.ts';
 import { okImage, okLink, validPageBlock, type PageBlock } from './page-blocks.ts';
 import { HOME_HERO_LIMITS, type HomeHero } from './home-hero.ts';
 import { validTextStyles, type TextStyles } from './text-styles.ts';
@@ -282,6 +282,8 @@ export type SiteData = {
   footer?: BlockDefaults['footer'];
   /** Trang Hình ảnh & Video (lib/media-library.ts) */
   media?: BlockDefaults['media'];
+  /** Trang Combo giải pháp phòng tập (lib/combo-gym.ts) */
+  combo?: BlockDefaults['combo'];
   /** Nhóm sản phẩm (phân loại, lọc) */
   productGroups?: ProductGroup[];
   /** Landing page nội bộ và liên kết landing page bên ngoài */
@@ -545,7 +547,7 @@ export function validateContent(v: unknown): v is SiteData {
   if (v.i18n !== undefined && !validTranslations(v.i18n)) return false;
   if (v.localeView !== undefined) return false; // dữ liệu hiển thị theo ngôn ngữ, không bao giờ được lưu
   if (v.presentation !== undefined && !validPresentation(v.presentation)) return false;
-  if (!validBlocks(v.blocks) || !validExtras(v.extras) || !validCareers(v.careers) || !validFooter(v.footer) || !validMedia(v.media)) return false;
+  if (!validBlocks(v.blocks) || !validExtras(v.extras) || !validCareers(v.careers) || !validFooter(v.footer) || !validMedia(v.media) || !validCombo(v.combo)) return false;
   if (!Array.isArray(v.staff) || v.staff.length > 100 || !v.staff.every(p => object(p) && str(p.id, 100) && str(p.name, 150) && str(p.role, 200) && typeof p.visible === 'boolean' && (p.image === undefined || p.image === '' || (str(p.image, 250) && safeImage(p.image))) && validCrop(p.crop) && personPhone(p.phone) && personEmail(p.email) && personGroup(p.group) && personPose(p))) return false;
   if (v.projects !== undefined && (!Array.isArray(v.projects) || v.projects.length > 500 || !v.projects.every(validProject) || !uniqueBy(v.projects as Project[], p => p.slug) || !uniqueBy(v.projects as Project[], p => p.id))) return false;
   if (!Array.isArray(v.posts) || v.posts.length > 500 || !v.posts.every(validPost)) return false;
@@ -687,6 +689,7 @@ export function contentError(v: unknown): string | null {
   if (!validCareers(v.careers)) return `Tuyển dụng: ${careersProblem(v.careers)}`;
   if (!validFooter(v.footer)) return `Menu chân trang: ${footerProblem(v.footer)}`;
   if (!validMedia(v.media)) return `Hình ảnh & Video: ${mediaProblem(v.media)}`;
+  if (!validCombo(v.combo)) return `Combo phòng tập: ${comboProblem(v.combo)}`;
 
   if (v.pageSeo !== undefined && !validPageSeo(v.pageSeo)) {
     if (!object(v.pageSeo)) return 'Cài đặt website → SEO từng trang: dữ liệu không hợp lệ.';

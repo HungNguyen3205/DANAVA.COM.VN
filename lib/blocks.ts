@@ -17,6 +17,7 @@ import { APPROVED_SERVICE_POLICIES, DRAFT_POLICY_CLAUSES, SERVICE_POLICY_METADAT
 import { ANNA, CHANNELS, GALLERY, PRICING, extraError, type ExtraValues } from './site-extras.ts';
 import { CAREERS, CAREERS_SAMPLE, careersError } from './careers.ts';
 import { MEDIA, MEDIA_MAX_VIDEOS, MEDIA_SAMPLE, mediaError } from './media-library.ts';
+import { COMBO, COMBO_SAMPLE, comboError } from './combo-gym.ts';
 import { COLLAB_STEPS, GOALS, MILESTONES, MOMENTS, PRINCIPLES } from '../components/site/company-content.ts';
 
 /* ------------------------------------------------------------ Mặc định */
@@ -255,13 +256,14 @@ export function blockDefaults(staff: Person[] = []) {
     pricing: PRICING,
     careers: CAREERS,
     footer: FOOTER,
-    media: MEDIA
+    media: MEDIA,
+    combo: COMBO
   };
 }
 export type BlockDefaults = ReturnType<typeof blockDefaults>;
 export type BlockKey = keyof BlockDefaults;
 export type ExtraKey = keyof ExtraValues;
-type StoredKey = Exclude<BlockKey, ExtraKey | 'careers' | 'footer' | 'media'>;
+type StoredKey = Exclude<BlockKey, ExtraKey | 'careers' | 'footer' | 'media' | 'combo'>;
 export type Blocks = { [K in StoredKey]?: BlockDefaults[K] };
 export type Extras = { [K in ExtraKey]?: BlockDefaults[K] };
 /**
@@ -285,13 +287,14 @@ function fillMissing<T>(value: unknown, def: T): T {
 }
 
 const isExtra = (key: string): key is ExtraKey => (EXTRA_KEYS as string[]).includes(key);
-type BlockSource = Pick<SiteData, 'blocks' | 'staff'> & Partial<Pick<SiteData, 'extras' | 'careers' | 'footer' | 'media'>>;
+type BlockSource = Pick<SiteData, 'blocks' | 'staff'> & Partial<Pick<SiteData, 'extras' | 'careers' | 'footer' | 'media' | 'combo'>>;
 
 /** Giá trị quản trị viên đã lưu (undefined = đang dùng mặc định). */
 export function savedBlock(data: BlockSource, key: BlockKey): unknown {
   if (key === 'careers') return data.careers;
   if (key === 'footer') return data.footer;
   if (key === 'media') return data.media;
+  if (key === 'combo') return data.combo;
   return isExtra(key) ? data.extras?.[key] : data.blocks?.[key as StoredKey];
 }
 
@@ -300,6 +303,7 @@ export function withBlock(data: SiteData, key: BlockKey, value: unknown): SiteDa
   if (key === 'careers') return { ...data, careers: value as SiteData['careers'] };
   if (key === 'footer') return { ...data, footer: value as SiteData['footer'] };
   if (key === 'media') return { ...data, media: value as SiteData['media'] };
+  if (key === 'combo') return { ...data, combo: value as SiteData['combo'] };
   const field = isExtra(key) ? 'extras' : 'blocks';
   const next: Record<string, unknown> = { ...(data[field] || {}) };
   if (value === undefined) delete next[key]; else next[key] = value;
@@ -431,6 +435,7 @@ function templates(): Partial<Record<BlockKey, Tpl>> {
     }
   }
   TPL.media = media;
+  TPL.combo = tplOf(COMBO_SAMPLE)!;
   return TPL;
 }
 /** Hợp lệ khi: object, chỉ gồm khóa đã biết, mỗi khối đúng cấu trúc mặc định, tổng dung lượng ≤ 600 KB. */
@@ -502,6 +507,19 @@ export function mediaProblem(v: unknown): string {
   if (JSON.stringify(v).length > 200_000) return 'dung lượng vượt 200 KB.';
   if (!fits(v, templates().media!)) return 'có ô sai kiểu dữ liệu hoặc thiếu ô bắt buộc.';
   return mediaError(v as typeof MEDIA) || 'có ô chưa hợp lệ.';
+}
+/** Trang Combo giải pháp phòng tập (lib/combo-gym.ts) */
+export function validCombo(v: unknown): boolean {
+  if (v === undefined) return true;
+  if (!isObj(v) || JSON.stringify(v).length > 100_000) return false;
+  return fits(v, templates().combo!) && comboError(v as typeof COMBO) === '';
+}
+export function comboProblem(v: unknown): string {
+  if (v === undefined) return '';
+  if (!isObj(v)) return 'dữ liệu không hợp lệ.';
+  if (JSON.stringify(v).length > 100_000) return 'dung lượng vượt 100 KB.';
+  if (!fits(v, templates().combo!)) return 'có ô sai kiểu dữ liệu hoặc thiếu ô bắt buộc.';
+  return comboError(v as typeof COMBO) || 'có ô chưa hợp lệ.';
 }
 export function careersProblem(v: unknown): string {
   if (!isObj(v)) return 'dữ liệu không hợp lệ.';

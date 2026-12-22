@@ -44,6 +44,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Gym & báo giá (trang riêng, không thuộc data.services)
     entry('/giai-phap/setup-van-hanh-phong-gym/'),
     entry('/bao-gia-setup-phong-gym/'),
+    entry('/combo-phong-tap/'),
     entry('/thiet-bi-gym/'),
     entry('/bao-gia-web/'),
     entry('/bao-gia-web/tro-chuyen/'),
