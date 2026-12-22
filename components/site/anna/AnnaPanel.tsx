@@ -201,11 +201,10 @@ export function AnnaPanel({ open, modal, tab, setTab, question, onQuestionTaken,
             <div className="an-hero" aria-hidden="true">
               <span className="an-hero__halo" />
               <span className="an-hero__ring" />
-              <i className="an-hero__cloud an-hero__cloud--a" /><i className="an-hero__cloud an-hero__cloud--b" />
               <span className="an-hero__may"><MayFigure mood={mood} /></span>
             </div>
           )}
-          <div className="an-row">
+          <div className={`an-row${turns.length === 0 ? ' an-row--welcome' : ''}`}>
             {turns.length > 0 && <Mini mood="happy" />}
             <div className="an-msg an-msg--bot" {...cmsText('block.anna.greeting', 'Lời chào của ANNA', { multiline: true, scope: 'global' })}><AnswerText text={config.greeting} /></div>
           </div>
@@ -282,7 +281,10 @@ export function AnnaPanel({ open, modal, tab, setTab, question, onQuestionTaken,
             ? <button type="button" className="an-send" onClick={stop} aria-label={txt(data, 'anna.ui.stop-aria', 'Dừng trả lời')}><Square aria-hidden="true" /></button>
             : <button type="submit" className="an-send" disabled={!ready || !text.trim()} aria-label={txt(data, 'anna.ui.send-aria', 'Gửi')}><ArrowUp aria-hidden="true" /></button>}
         </form>
-        <p className="an-legal"><U data={data} k="legal" def="ANNA dùng AI bên ngoài nên có thể sai. Câu hỏi được gửi tới dịch vụ AI để trả lời; đừng nhập mật khẩu, số thẻ, CCCD hay thông tin nhạy cảm khác. Câu ANNA chưa trả lời được hoặc bạn đánh giá chưa đúng ý được lưu (đã xóa số điện thoại, email) để DANAVA bổ sung thông tin, tự xóa sau 90 ngày." label="Lưu ý dùng AI (ANNA)" inline /> <Link href="/chinh-sach-rieng-tu/"><U data={data} k="privacy" def="Quyền riêng tư" label="Liên kết quyền riêng tư (ANNA)" inline /></Link></p>
+        <details className="an-legal">
+          <summary><U data={data} k="legal-short" def="AI có thể sai, đừng nhập thông tin nhạy cảm." label="Lưu ý ngắn dùng AI (ANNA)" inline /> <span className="an-legal__more"><U data={data} k="legal-more" def="Chi tiết" label="Nút xem chi tiết lưu ý (ANNA)" inline /></span></summary>
+          <p><U data={data} k="legal" def="ANNA dùng AI bên ngoài nên có thể sai. Câu hỏi được gửi tới dịch vụ AI để trả lời; đừng nhập mật khẩu, số thẻ, CCCD hay thông tin nhạy cảm khác. Câu ANNA chưa trả lời được hoặc bạn đánh giá chưa đúng ý được lưu (đã xóa số điện thoại, email) để DANAVA bổ sung thông tin, tự xóa sau 90 ngày." label="Lưu ý dùng AI (ANNA)" inline /> <Link href="/chinh-sach-rieng-tu/"><U data={data} k="privacy" def="Quyền riêng tư" label="Liên kết quyền riêng tư (ANNA)" inline /></Link></p>
+        </details>
       </div>
 
       {design && <div className="an-design" hidden={tab !== 'design'} ref={setSlot} />}

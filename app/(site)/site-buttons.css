@@ -111,8 +111,7 @@
   color: #f26b1d !important;
 }
 
-/* 6. Gợi ý chữ nâu (ANNA, phiếu báo giá): cam */
-.s-app .an-suggest button,
+/* 6. Gợi ý chữ nâu (phiếu báo giá): cam — gợi ý ANNA tự định kiểu trong site-anna.css */
 .s-app .qc__chip--advice,
 .s-app .wq__chip--advice {
   background: #fff !important;
