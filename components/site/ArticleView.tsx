@@ -3,7 +3,7 @@
  * Mục lục tự sinh từ tiêu đề; mỗi tiêu đề có id ổn định theo nội dung để liên kết neo hoạt động.
  */
 import Link from 'next/link';
-import { ArrowLeft, CalendarDays, Clock, ChevronDown, RefreshCw, UserRound } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Clock, ChevronDown, ListOrdered } from 'lucide-react';
 import type { Post, SiteData } from '@/lib/content';
 import { authorOf, relatedPosts, servicesForPost, topicHasPage, topicHref, topicOf } from '@/lib/site-queries';
 import { Crumbs, CtaBand } from './ui';
@@ -60,6 +60,10 @@ export function ArticleView({ post, data, preview }: { post: Post; data: SiteDat
     svcEyebrow: t('services.eyebrow', 'Giải pháp liên quan', 'Dòng chữ nhỏ'), svcLead: t('services.lead', 'Bài viết thuộc chủ đề', 'Câu dẫn (trước tên giải pháp)'),
     svcAsk: t('services.ask', 'Bạn cần trao đổi cho trường hợp của doanh nghiệp mình?', 'Câu hỏi'),
     demo: t('services.demo', 'Đăng ký demo', 'Chữ nút'), consult: t('services.consult', 'Nhận tư vấn', 'Chữ nút'), learn: t('services.learn', 'Tìm hiểu', 'Chữ nút (trước tên giải pháp)'),
+    by: t('meta.by', 'Tác giả:', 'Nhãn trước tên tác giả'), posted: t('meta.posted', 'Ngày đăng:', 'Nhãn ngày đăng'),
+    role: t('meta.role', 'Hệ sinh thái giải pháp số cho ngành Wellness', 'Dòng phụ dưới tên tác giả (khi tác giả là DANAVA)'),
+    authorKicker: t('author.kicker', 'Tác giả', 'Nhãn nhỏ hộp tác giả'),
+    authorBio: t('author.bio', 'DANAVA Solutions đồng hành cùng doanh nghiệp Wellness với phần mềm quản lý DANAVA Studio, website, truyền thông và sự kiện. Bài viết được đội ngũ DANAVA biên soạn từ kinh nghiệm triển khai thực tế.', 'Giới thiệu trong hộp tác giả', { multiline: true }),
     moreIn: t('foot.more-in', 'Bài khác trong', 'Chữ liên kết (trước tên chủ đề)'), all: t('foot.all', 'Tất cả bài viết', 'Chữ liên kết')
   };
 
@@ -67,35 +71,34 @@ export function ArticleView({ post, data, preview }: { post: Post; data: SiteDat
     <main id="main">
       {preview && <DraftBanner />}
       <article>
-        <ArticleReading ids={toc.map(t => t.id)} />
+        <ArticleReading toc={toc.map(x => ({ id: x.id, title: x.title, sub: x.level === 3 }))} label={T.toc.v} />
         <div className="s-container s-article-layout s-article-layout--top">
           <aside className="s-article-toc bl-rail" aria-label="Mục lục và thông tin thêm">
             {/* Cột bên: ô tư vấn → mục lục → tìm bài, chuyên mục, bài mới */}
-            <BlogRailTop data={data} sidebar={sidebar} postId={post.id} contactHref={contactHref} afterAd={hasToc && (
-              <nav className="s-article-toc__desktop bl-rail__box bl-rail__toc" aria-label="Mục lục">
-                <p className="s-article-toc__title" {...T.toc.a}>{T.toc.v}</p>
-                <TocList toc={toc} />
-              </nav>
-            )} />
+            <BlogRailTop data={data} sidebar={{ ...sidebar, latest: false }} postId={post.id} contactHref={contactHref} />
             {sidebar.ads[1] && <div className="bl-rail__sticky"><BlogAdBox ad={sidebar.ads[1]} sticky /></div>}
           </aside>
 
           <div className="s-article-body">
             {/* Đầu bài nằm trong cột nội dung (cột bên bắt đầu ngang tiêu đề): tiêu đề → ảnh bìa → tóm tắt → mục lục (điện thoại) → nội dung */}
             <header className="s-article-head">
-              <Crumbs items={[{ href: '/', label: 'Trang chủ' }, { href: '/blogs/', label: 'Blogs' }, topicCrumb]} />
               <p className="s-eyebrow s-article-cat" {...(topic?.name ? topicName(topic) : rec('posts', post.id, 'category', 'Chuyên mục', 'Bài viết này'))}>{topic?.name || post.category}</p>
+              <Crumbs items={[{ href: '/', label: 'Trang chủ' }, { href: '/blogs/', label: 'Blogs' }, topicCrumb]} />
               <h1 className="s-h1 s-article-title">{sentenceCase(post.title)}</h1>
-              <div className="s-article-meta">
-                <span>
-                  <UserRound aria-hidden="true" />
-                  {author ? <Link href={`/doi-ngu/${author.id}/`}><span {...rec('staff', author.id, 'name', 'Tên tác giả', 'Hồ sơ nhân sự')}>{author.name}</span></Link> : <span {...T.author.a}>{T.author.v}</span>}
+              <div className="s-article-byline">
+                <span className="s-article-author">
+                  <img src={author?.image || '/assets/danava-mark.png'} alt="" width={44} height={44} className={author?.image ? '' : 's-article-author__logo'} />
+                  <span>
+                    <span className="s-article-author__name"><span {...T.by.a}>{T.by.v}</span> {author ? <Link href={`/doi-ngu/${author.id}/`}><b {...rec('staff', author.id, 'name', 'Tên tác giả', 'Hồ sơ nhân sự')}>{author.name}</b></Link> : <b {...T.author.a}>{T.author.v}</b>}</span>
+                    <small>{author ? <span {...rec('staff', author.id, 'role', 'Chức danh', 'Hồ sơ nhân sự')}>{author.role}</span> : <span {...T.role.a}>{T.role.v}</span>}</small>
+                  </span>
                 </span>
-                {post.date && <span><CalendarDays aria-hidden="true" /><time dateTime={post.date}>{formatDate(post.date)}</time></span>}
-                {post.updated && post.updated !== post.date && (
-                  <span><RefreshCw aria-hidden="true" /><span {...T.updated.a}>{T.updated.v}</span> <time dateTime={post.updated}>{formatDate(post.updated)}</time></span>
-                )}
-                <span><Clock aria-hidden="true" /><span style={INLINE}>{minutes} <span style={INLINE} {...T.minutes.a}>{T.minutes.v}</span></span></span>
+                <span className="s-article-dates">
+                  <CalendarDays aria-hidden="true" />
+                  {post.date && <span><span {...T.posted.a}>{T.posted.v}</span> <time dateTime={post.date}>{formatDate(post.date)}</time></span>}
+                  {post.updated && post.updated !== post.date && <span><span {...T.updated.a}>{T.updated.v}</span> <time dateTime={post.updated}>{formatDate(post.updated)}</time></span>}
+                  <span><Clock aria-hidden="true" />{minutes} <span style={INLINE} {...T.minutes.a}>{T.minutes.v}</span></span>
+                </span>
               </div>
             </header>
             {cover && (
@@ -105,8 +108,8 @@ export function ArticleView({ post, data, preview }: { post: Post; data: SiteDat
             )}
             {post.excerpt && <p className="s-lead s-article-excerpt" {...cmsText(`rec.posts.${post.id}.excerpt`, 'Tóm tắt bài viết', { multiline: true, scope: 'record', scopeLabel: 'Bài viết này' })}>{post.excerpt}</p>}
             {hasToc && (
-              <details className="s-article-toc__mobile">
-                <summary><span {...T.toc.a}>{T.toc.v}</span> <ChevronDown aria-hidden="true" /></summary>
+              <details className="s-article-toc__mobile" id="s-article-toc">
+                <summary><span className="s-article-toc__ico" aria-hidden="true"><ListOrdered /></span><span {...T.toc.a}>{T.toc.v}</span> <ChevronDown aria-hidden="true" /></summary>
                 <TocList toc={toc} />
               </details>
             )}
@@ -142,6 +145,16 @@ export function ArticleView({ post, data, preview }: { post: Post; data: SiteDat
                 </div>
               </aside>
             )}
+
+            <section className="s-article-bio" aria-label={T.authorKicker.v}>
+              <img src={author?.image || '/assets/danava-mark.png'} alt="" width={72} height={72} className={author?.image ? '' : 's-article-author__logo'} />
+              <div>
+                <p className="s-article-bio__kicker" {...T.authorKicker.a}>{T.authorKicker.v}</p>
+                <p className="s-article-bio__name">{author ? <Link href={`/doi-ngu/${author.id}/`}><span {...rec('staff', author.id, 'name', 'Tên tác giả', 'Hồ sơ nhân sự')}>{author.name}</span></Link> : <span {...T.author.a}>{T.author.v}</span>}</p>
+                {author && <p className="s-article-bio__role" {...rec('staff', author.id, 'role', 'Chức danh', 'Hồ sơ nhân sự')}>{author.role}</p>}
+                <p className="s-article-bio__text" {...T.authorBio.a}>{T.authorBio.v}</p>
+              </div>
+            </section>
 
             <BlogRailInline data={data} sidebar={sidebar} contactHref={contactHref} />
 

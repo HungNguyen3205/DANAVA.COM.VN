@@ -479,3 +479,87 @@
 /* Bài viết gần full màn hình: thẻ bài và cột bên cách mép màn hình 2px */
 .s-app .s-article-layout.s-article-layout--top { max-width: none; padding-inline: 2px; gap: 16px; }
 @media (max-width: 600px) { .s-app .s-article-layout.s-article-layout--top { padding-inline: 2px; } }
+
+/* ── Bài viết theo bố cục mẫu SEODO (12/2026): nhãn chuyên mục viền, thẻ tác giả, mục lục trong bài + nút nổi, hộp tác giả cuối bài ── */
+@media (min-width: 1101px) {
+  /* chừa chỗ bên phải cho cụm nút Liên hệ/ANNA nổi, cột bên không bị đè */
+  .s-app .s-article-layout.s-article-layout--top { grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; padding-right: 84px; }
+}
+.s-app .s-article-layout--top .s-article-head > .s-article-cat { margin-top: 0 !important; }
+.s-app .s-article-layout--top .s-article-cat {
+  display: inline-flex; align-items: center; width: fit-content; padding: 6px 14px; border: 1.5px solid #f26b1d; border-radius: 999px; background: #fff;
+  color: #f26b1d; font: 700 12px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .12em; text-transform: uppercase;
+}
+.s-app .s-article-layout--top .s-article-head .s-crumbs, .s-app .s-article-layout--top .s-article-head nav[aria-label] { font-size: 13.5px; }
+.s-app .s-article-layout--top .s-article-title { font-size: clamp(28px, 2.9vw, 44px); line-height: 1.2; letter-spacing: -.02em; }
+.s-app .s-article-byline { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 20px !important; padding-bottom: 22px; border-bottom: 1px solid rgba(19, 36, 79, .08); }
+.s-app .s-article-author { display: inline-flex; align-items: center; gap: 12px; padding: 6px 18px 6px 6px; border: 1px solid #e6eaf3; border-radius: 999px; background: #fff; box-shadow: 0 8px 20px -16px rgba(19, 36, 79, .5); }
+.s-app .s-article-author img { width: 44px; height: 44px; flex: none; border-radius: 50%; object-fit: cover; background: #f3f5fa; }
+.s-app .s-article-author img.s-article-author__logo { padding: 8px; object-fit: contain; background: #13244f; }
+.s-app .s-article-author > span { display: grid; gap: 1px; line-height: 1.3; }
+.s-app .s-article-author__name { color: #47536d; font-size: 14px; }
+.s-app .s-article-author__name b { color: #13244f; font-weight: 800; }
+.s-app .s-article-author__name a { text-decoration: none; }
+.s-app .s-article-author__name a:hover b { color: #f26b1d; }
+.s-app .s-article-author small { color: #7a8499; font-size: 12.5px; }
+.s-app .s-article-dates { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 0; padding: 10px 18px; border-radius: 999px; background: #f3f5fa; color: #47536d; font-size: 13.5px; }
+.s-app .s-article-dates > svg { width: 16px; height: 16px; margin-right: 8px; color: #f26b1d; }
+.s-app .s-article-dates > span { display: inline-flex; align-items: center; gap: 5px; }
+.s-app .s-article-dates > span + span::before { content: '·'; margin: 0 10px; color: #b3bccd; }
+.s-app .s-article-dates > span svg { width: 14px; height: 14px; color: #f26b1d; }
+.s-app .s-article-dates time { color: #13244f; font-weight: 700; }
+
+/* Tóm tắt: khung viền trái như mẫu */
+.s-app .s-article-layout--top .s-article-excerpt { padding: 18px 22px; border-left: 4px solid #f26b1d; border-radius: 0 16px 16px 0; background: #fff7f1; }
+.s-app .s-article-layout--top .s-article-excerpt::before { content: none; }
+
+/* Mục lục trong bài (cả máy tính), đóng sẵn */
+.s-app .s-article-layout--top .s-article-toc__mobile { display: block; margin-top: 24px; padding: 0 20px; border: 1px solid #e6eaf3; border-left: 4px solid #13244f; border-radius: 0 16px 16px 0; background: #f7f9fd; }
+.s-app .s-article-layout--top .s-article-toc__mobile summary { gap: 12px; justify-content: flex-start; min-height: 58px; color: #13244f; font-size: 16px; font-weight: 800; }
+.s-app .s-article-layout--top .s-article-toc__mobile summary > svg { margin-left: auto; }
+.s-app .s-article-toc__ico { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: #13244f; color: #fff; }
+.s-app .s-article-toc__ico svg { width: 17px; height: 17px; }
+.s-app .s-article-layout--top .s-article-toc__mobile .s-article-toc__list { margin: 0 0 18px; padding-top: 12px; border-top: 1px dashed #dfe4ee; }
+
+/* H2: vạch cam ngắn phía trên thay vạch dọc */
+.s-app .s-article-layout--top .s-prose h2 { padding-left: 0; padding-top: 16px; }
+.s-app .s-article-layout--top .s-prose h2::before { top: 0; bottom: auto; left: 0; width: 46px; height: 4px; border-radius: 4px; background: linear-gradient(90deg, #f26b1d, #ff9d4d); }
+
+/* Hộp tác giả cuối bài */
+.s-app .s-article-bio { display: flex; gap: 20px; align-items: flex-start; margin-top: 44px; padding: clamp(22px, 3vw, 32px); border-radius: 24px; background: radial-gradient(120% 140% at 100% 0, #1f3a7a 0, #13244f 55%, #0d1a3b 100%); color: #d9e0f0; }
+.s-app .s-article-bio img { width: 72px; height: 72px; flex: none; border-radius: 50%; object-fit: cover; border: 3px solid rgba(255, 255, 255, .18); background: #fff; }
+.s-app .s-article-bio img.s-article-author__logo { padding: 12px; object-fit: contain; background: #fff; }
+.s-app .s-article-bio p { margin: 0; }
+.s-app .s-article-bio__kicker { color: #ff9d4d; font: 700 11.5px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .16em; text-transform: uppercase; }
+.s-app .s-article-bio__name { margin-top: 6px !important; color: #fff; font-size: 20px; font-weight: 800; }
+.s-app .s-article-bio__name a { color: inherit; text-decoration: none; }
+.s-app .s-article-bio__name a:hover { color: #ff9d4d; }
+.s-app .s-article-bio__role { margin-top: 2px !important; color: #aab6d3; font-size: 13.5px; }
+.s-app .s-article-bio__text { margin-top: 12px !important; font-size: 15px; line-height: 1.65; }
+
+/* Nút mục lục nổi */
+.s-app .s-toc-float { position: fixed; z-index: 83; right: calc(max(16px, env(safe-area-inset-right)) + 80px); bottom: 30px; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; opacity: 0; visibility: hidden; transform: translateY(12px); transition: opacity .25s, transform .25s, visibility .25s; }
+.s-app .s-toc-float.is-show { opacity: 1; visibility: visible; transform: none; }
+.s-app .s-toc-float__btn { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px; border: 0; border-radius: 999px; background: #13244f; color: #fff; font-size: 14px; font-weight: 700; box-shadow: 0 14px 28px -14px rgba(11, 19, 43, .7); cursor: pointer; }
+.s-app .s-toc-float__btn svg { width: 18px; height: 18px; color: #ff9d4d; }
+.s-app .s-toc-float.is-open .s-toc-float__btn { background: #f26b1d; }
+.s-app .s-toc-float.is-open .s-toc-float__btn svg { color: #fff; }
+.s-app .s-toc-float__panel { width: min(340px, calc(100vw - 32px)); max-height: min(60vh, 480px); overflow-y: auto; padding: 18px 16px 14px; border: 1px solid #e6eaf3; border-radius: 20px; background: #fff; box-shadow: 0 24px 50px -24px rgba(11, 19, 43, .45); opacity: 0; visibility: hidden; transform: translateY(8px) scale(.98); transform-origin: bottom right; transition: opacity .2s, transform .2s, visibility .2s; }
+.s-app .s-toc-float.is-open .s-toc-float__panel { opacity: 1; visibility: visible; transform: none; }
+.s-app .s-toc-float__title { margin: 0 0 10px 4px; color: #13244f; font-size: 12.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.s-app .s-toc-float .s-article-toc__list a { padding-block: 6px; font-size: 14px; line-height: 1.4; }
+.s-app .s-toc-float .s-article-toc__list a[aria-current] { border-left-color: #f26b1d; color: #f26b1d; font-weight: 700; }
+html.has-modal .s-app .s-toc-float, html.is-cine .s-app .s-toc-float { opacity: 0; visibility: hidden; }
+@media (min-width: 861px) and (max-width: 1367px) { .s-app .s-toc-float { right: calc(max(7px, env(safe-area-inset-right)) + 72px); bottom: 26px; } }
+@media (max-width: 860px) {
+  .s-app .s-toc-float { left: max(12px, env(safe-area-inset-left)); right: auto; bottom: calc(var(--s-tabbar-h, 0px) + env(safe-area-inset-bottom) + 16px); align-items: flex-start; }
+  .s-app .s-toc-float__panel { transform-origin: bottom left; }
+  .s-app .s-toc-float__btn { height: 42px; padding: 0 16px; font-size: 13.5px; }
+}
+@media (max-width: 600px) {
+  .s-app .s-article-author { padding-right: 14px; }
+  .s-app .s-article-dates { border-radius: 16px; padding: 9px 14px; font-size: 12.5px; }
+  .s-app .s-article-bio { flex-direction: column; gap: 14px; }
+  .s-app .s-article-bio img { width: 60px; height: 60px; }
+}
+@media (prefers-reduced-motion: reduce) { .s-app .s-toc-float, .s-app .s-toc-float__panel { transition: none; } }
