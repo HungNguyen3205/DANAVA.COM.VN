@@ -14,7 +14,7 @@ const PORT = 4186, base = `http://localhost:${PORT}`;
 let server, logs = '';
 
 async function start() {
-  server = spawn(process.execPath, ['server.cjs'], { env: { ...process.env, DANAVA_DATA_DIR: directory, DANAVA_HOSTNAME: '127.0.0.1', PORT: String(PORT), DANAVA_ADMIN_PASSWORD_HASH: hash, SITE_URL: base }, stdio: ['ignore', 'pipe', 'pipe'] });
+  server = spawn(process.execPath, ['server.cjs'], { env: { ...process.env, DANAVA_DATA_DIR: directory, DANAVA_HOSTNAME: '127.0.0.1', PORT: String(PORT), DANAVA_ADMIN_PASSWORD_HASH: hash, SITE_URL: base, GEMINI_API_KEY: '', ANTHROPIC_API_KEY: '' }, stdio: ['ignore', 'pipe', 'pipe'] });
   server.stdout.on('data', v => { logs += v; });
   server.stderr.on('data', v => { logs += v; });
   for (let i = 0; i < 60; i++) {
