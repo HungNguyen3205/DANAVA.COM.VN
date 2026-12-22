@@ -5,8 +5,8 @@
  */
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { ArrowUp, Calculator, ClipboardList, Dumbbell, MessageCircle, Phone, RotateCcw, Send, Square, ThumbsDown, ThumbsUp, UserRound, X } from 'lucide-react';
-import { MayFigure } from './MayFigure';
+import { ArrowUp, Calculator, ClipboardList, Dumbbell, Globe, MessageCircle, Phone, RotateCcw, Send, Sparkles, Square, ThumbsDown, ThumbsUp, UserRound, X } from 'lucide-react';
+import { MayFigure, type MayMood } from './MayFigure';
 import type { AnnaPageTab } from './AnnaProvider';
 import { useSite } from '../../SiteStore';
 import { block } from '@/lib/blocks';
@@ -35,6 +35,14 @@ const ERRORS: Record<AnnaErrorCode, string> = {
   limit: 'Đã đạt giới hạn lượt hỏi. Bạn thử lại sau hoặc nhắn trực tiếp cho DANAVA.',
   failed: 'Kết nối với ANNA bị gián đoạn nên chưa có câu trả lời đầy đủ. Bạn thử lại hoặc nhắn trực tiếp cho DANAVA.'
 };
+
+/** Biểu tượng xoay vòng cho thẻ câu hỏi gợi ý */
+const SUGGEST_ICONS = [Sparkles, Dumbbell, Globe, Calculator];
+
+/** Bé Mây nhỏ cạnh lời ANNA, nét mặt theo tình huống */
+function Mini({ mood }: { mood?: MayMood }) {
+  return <span className="an-mini" aria-hidden="true"><MayFigure mood={mood} /></span>;
+}
 
 function Channels() {
   const { data } = useSite();
@@ -96,7 +104,8 @@ export function AnnaPanel({ open, modal, tab, setTab, question, onQuestionTaken,
     const el = log.current;
     if (!open || !el || !stick.current) return;
     // Đợi khung vẽ xong (vừa mở / vừa hiện lời mời gửi nhu cầu) rồi mới cuộn xuống cuối
-    const frame = requestAnimationFrame(() => { el.scrollTop = el.scrollHeight; });
+    // Chưa có câu hỏi: giữ bé Mây ở đầu khung; có hội thoại rồi mới bám cuối
+    const frame = requestAnimationFrame(() => { el.scrollTop = turns.length || handoff ? el.scrollHeight : 0; });
     return () => cancelAnimationFrame(frame);
   }, [turns, open, tab, handoff]);
 
@@ -105,7 +114,7 @@ export function AnnaPanel({ open, modal, tab, setTab, question, onQuestionTaken,
   useEffect(() => {
     const el = log.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    const watch = new ResizeObserver(() => { if (stick.current && el.clientHeight) el.scrollTop = el.scrollHeight; });
+    const watch = new ResizeObserver(() => { if (stick.current && el.clientHeight && !el.querySelector('.an-hero')) el.scrollTop = el.scrollHeight; });
     const track = () => {
       watch.disconnect();
       watch.observe(el);
@@ -157,12 +166,17 @@ export function AnnaPanel({ open, modal, tab, setTab, question, onQuestionTaken,
     if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) submit(event);
   };
   const last = turns[turns.length - 1];
+  const failed = (state?: string) => !!state && state !== 'pending' && state !== 'done' && state !== 'stopped';
+  // Cảm xúc của bé Mây (đầu bảng + màn chào): nghĩ khi đang trả lời, vui khi xong, tim khi được khen, buồn khi lỗi
+  const mood: MayMood = readiness === 'off' ? 'sad' : busy ? 'think' : failed(last?.state) || last?.rated === 'down' ? 'sad'
+    : last?.rated === 'up' ? 'love' : last?.state === 'done' ? 'happy' : 'spark';
+  const turnMood = (t: (typeof turns)[number]): MayMood => t.state === 'pending' ? 'think' : failed(t.state) || t.rated === 'down' ? 'sad' : t.rated === 'up' ? 'love' : 'happy';
 
   return (
     <dialog ref={ref} id="s-anna" className={`an${modal ? ' an--modal' : ''}`} aria-labelledby="an-title"
       onClick={event => { if (modal && (event.target as HTMLElement).closest('a')) onClose(); }}>
       <header className="an-head">
-        <span className="an-avatar" aria-hidden="true"><MayFigure /></span>
+        <span className="an-avatar" aria-hidden="true"><MayFigure mood={mood} /></span>
         <div className="an-head__name">
           <h2 id="an-title">ANNA</h2>
           <p><U data={data} k="head.sub" def="Trợ lý AI của DANAVA" label="Dòng phụ tiêu đề ANNA" /></p>
@@ -182,7 +196,19 @@ export function AnnaPanel({ open, modal, tab, setTab, question, onQuestionTaken,
       <div className="an-chat" hidden={tab !== 'chat'}>
         <div ref={log} className="an-log" role="log" aria-label={txt(data, 'anna.ui.log-aria', 'Hội thoại với ANNA')} aria-busy={busy} tabIndex={0}
           onScroll={event => { const el = event.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60; }}>
-          <div className="an-msg an-msg--bot" {...cmsText('block.anna.greeting', 'Lời chào của ANNA', { multiline: true, scope: 'global' })}><AnswerText text={config.greeting} /></div>
+          {turns.length === 0 && (
+            // Màn chào: bé Mây bay giữa mây và vòng sáng (trang trí, trình đọc màn hình bỏ qua)
+            <div className="an-hero" aria-hidden="true">
+              <span className="an-hero__halo" />
+              <span className="an-hero__ring" />
+              <i className="an-hero__cloud an-hero__cloud--a" /><i className="an-hero__cloud an-hero__cloud--b" />
+              <span className="an-hero__may"><MayFigure mood={mood} /></span>
+            </div>
+          )}
+          <div className="an-row">
+            {turns.length > 0 && <Mini mood="happy" />}
+            <div className="an-msg an-msg--bot" {...cmsText('block.anna.greeting', 'Lời chào của ANNA', { multiline: true, scope: 'global' })}><AnswerText text={config.greeting} /></div>
+          </div>
 
           {readiness === 'off' && (
             <div className="an-notice an-notice--off" role="status">
@@ -194,16 +220,17 @@ export function AnnaPanel({ open, modal, tab, setTab, question, onQuestionTaken,
 
           {ready && turns.length === 0 && !question && (
             <ul className="an-suggest" aria-label={txt(data, 'anna.ui.suggest-aria', 'Câu hỏi gợi ý')}>
-              {config.suggestions.map((s, at) => ({ s, at })).filter(x => x.s.trim()).map(({ s, at }) => (
-                <li key={at}><button type="button" onClick={() => { void send(s); }}><span {...cmsText(`block.anna.suggestions.${at}`, `Câu hỏi gợi ý ${at + 1}`, { scope: 'global' })}>{s}</span></button></li>
-              ))}
+              {config.suggestions.map((s, at) => ({ s, at })).filter(x => x.s.trim()).map(({ s, at }, i) => {
+                const Icon = SUGGEST_ICONS[i % SUGGEST_ICONS.length];
+                return <li key={at} style={{ '--i': i } as React.CSSProperties}><button type="button" onClick={() => { void send(s); }}><span className="an-suggest__ico"><Icon aria-hidden="true" /></span><span {...cmsText(`block.anna.suggestions.${at}`, `Câu hỏi gợi ý ${at + 1}`, { scope: 'global' })}>{s}</span></button></li>;
+              })}
             </ul>
           )}
 
           {turns.map((turn, i) => (
             <div key={turn.id} className="an-turn">
               <p className="an-msg an-msg--me"><span className="s-sr">{txt(data, 'anna.ui.you', 'Bạn:')} </span>{turn.q}</p>
-              {turn.a && <div className="an-msg an-msg--bot"><span className="s-sr">ANNA: </span><AnswerText text={turn.a} /></div>}
+              {turn.a && <div className="an-row"><Mini mood={turnMood(turn)} /><div className="an-msg an-msg--bot"><span className="s-sr">ANNA: </span><AnswerText text={turn.a} /></div></div>}
               {turn.state === 'done' && turn.sig && (
                 turn.rated
                   ? <p className="an-rate is-done" role="status"><U data={data} k={turn.rated === 'up' ? 'fb.thanks-up' : 'fb.thanks-down'} def={turn.rated === 'up' ? 'Cảm ơn bạn!' : 'Cảm ơn bạn, DANAVA sẽ bổ sung thông tin cho câu hỏi này.'} label="Lời cảm ơn sau khi đánh giá (ANNA)" inline /></p>
@@ -212,7 +239,12 @@ export function AnnaPanel({ open, modal, tab, setTab, question, onQuestionTaken,
                       <button type="button" onClick={() => rate(turn.id, false)}><ThumbsDown aria-hidden="true" /><U data={data} k="fb.down" def="Chưa đúng ý" label="Nút đánh giá chưa đúng ý (ANNA)" inline /></button>
                     </div>
               )}
-              {turn.state === 'pending' && <p className="an-typing" role="status"><i /><i /><i /><U data={data} k="typing" def="ANNA đang trả lời…" label="Trạng thái ANNA đang trả lời" inline /></p>}
+              {turn.state === 'pending' && (
+                <div className={`an-row${turn.a ? ' an-row--sub' : ''}`}>
+                  {!turn.a && <Mini mood="think" />}
+                  <p className="an-typing" role="status"><span className="an-typing__dots"><i /><i /><i /></span><U data={data} k="typing" def="ANNA đang trả lời…" label="Trạng thái ANNA đang trả lời" inline /></p>
+                </div>
+              )}
               {turn.state === 'stopped' && <p className="an-state"><U data={data} k="stopped" def="Đã dừng trả lời." label="Trạng thái ANNA đã dừng" /></p>}
               {turn.state !== 'pending' && turn.state !== 'done' && turn.state !== 'stopped' && (
                 <div className="an-notice" role="alert">
