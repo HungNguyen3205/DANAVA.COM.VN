@@ -6,14 +6,16 @@
  * An toàn:
  *  - Dịch lỗi / thiếu GEMINI_API_KEY / quá thời gian → vẫn xuất bản; câu chưa dịch tạm hiện tiếng Việt (không bao giờ hiện bản dịch cũ sai nghĩa).
  *  - Giữ lại bản dịch trong admin đang công khai mà bản gửi lên thiếu (vd. admin mở từ trước khi lần xuất bản trước tự dịch).
+ *  - Câu MỚI trong một khối đã được dịch (vd. thêm dòng, thêm gói trên trang Combo phòng tập) → cũng dịch luôn (newBlockTexts).
  *  - Chữ cố định bỏ bản sửa tiếng Việt (về chữ mặc định) → bỏ bản dịch của bản sửa để bản dịch có sẵn của chữ mặc định được dùng lại.
  */
 import type { SiteData } from './content.ts';
 import { readCms } from './cms-paths.ts';
-import { FOREIGN, MAX_TRANSLATIONS, fresh, metaKey, textHash, type ForeignLocale, type Translations } from './i18n.ts';
+import { FOREIGN, MAX_TRANSLATIONS, fresh, metaKey, textHash, type ForeignLocale, type TranslationMap, type Translations } from './i18n.ts';
 import { editableMetaPaths, metaSource } from './i18n-meta.ts';
 import { translationsFor } from './i18n-server.ts';
 import { translateTexts, translationKey } from './i18n-translate.ts';
+import { block, blockDefaults, type BlockKey } from './blocks.ts';
 
 export type AutoResult = { data: SiteData; done: number; failed: number; noKey: boolean; locales: ForeignLocale[] };
 
@@ -21,6 +23,32 @@ const TIME_BUDGET_MS = 45_000;
 
 const read = (d: SiteData, key: string) => { try { return readCms(d, key); } catch { return ''; } };
 const override = (d: SiteData, key: string) => { const v = d.texts?.[key]; return typeof v === 'string' && v.trim() ? v : null; };
+
+/** Trường không phải chữ hiển thị (mã, ảnh, đường dẫn…) — không dịch */
+const NOT_TEXT = /\.(id|src|image|href|url|link|focus|alt|logo|icon|slug|studioUrl|thumb|cover|video|email|phone|album|category|style|color)$|\.(samples|logos)\.\d+$/;
+const MAX_NEW = 400;
+
+/**
+ * Câu mới / vừa đổi trong các khối mà ngôn ngữ này ĐÃ có bản dịch (tức trang đã từng được dịch): dịch luôn khi xuất bản,
+ * để dòng/gói/câu hỏi admin vừa thêm không hiện tiếng Việt trên /en/, /ja/. Khối chưa từng dịch: giữ cách cũ (bấm "Dịch tự động").
+ */
+function newBlockTexts(prev: SiteData, next: SiteData, existing: TranslationMap, todo: Record<string, string>) {
+  const keys = Object.keys(existing);
+  let n = 0;
+  for (const k of Object.keys(blockDefaults()) as BlockKey[]) {
+    const prefix = `block.${k}.`;
+    if (!keys.some(x => x.startsWith(prefix))) continue;
+    const walk = (v: unknown, path: string) => {
+      if (n >= MAX_NEW) return;
+      if (typeof v === 'string') {
+        if (path in todo || NOT_TEXT.test(path) || !/[a-zA-ZÀ-ỹ]/.test(v) || /^(\/|https?:)/.test(v) || /^(có|không)$/i.test(v.trim())) return;
+        if (v.trim() && v !== read(prev, path) && !fresh(existing[path], v)) { todo[path] = v; n++; }
+      } else if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${path}.${i}`));
+      else if (v && typeof v === 'object') for (const [kk, x] of Object.entries(v)) walk(x, `${path}.${kk}`);
+    };
+    try { walk(block(next, k), `block.${k}`); } catch { /* khối không đọc được → bỏ qua */ }
+  }
+}
 
 /** Câu cần dịch lại cho một ngôn ngữ: { khóa: câu tiếng Việt mới }. Ghi chú các bản dịch cần bỏ vào `drop`. */
 function staleFor(prev: SiteData, next: SiteData, loc: ForeignLocale, drop: Set<string>): Record<string, string> {
@@ -48,6 +76,7 @@ function staleFor(prev: SiteData, next: SiteData, loc: ForeignLocale, drop: Set<
     const before = read(prev, key), after = read(next, key);
     if (after.trim() && after !== before && !fresh(tr, after) && /[a-zA-ZÀ-ỹ]/.test(after)) todo[key] = after;
   }
+  newBlockTexts(prev, next, existing, todo);
   return todo;
 }
 

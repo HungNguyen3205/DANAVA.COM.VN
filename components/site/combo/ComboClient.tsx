@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Check, Mail, MessageCircle, Phone } from 'lucide-react';
 import { useSubmitLock } from '../useSubmitLock';
+import { COMBO_FORM_SIZES, COMBO_FORM_TYPES, type ComboFormKey, type ComboFormText } from '@/lib/combo-gym';
 
 type Win = { gtag?: (...a: unknown[]) => void; fbq?: (...a: unknown[]) => void };
 /** Gửi một sự kiện tới GA4 và Meta Pixel nếu trang đã nạp (khách chưa đồng ý cookie → GA4 chạy chế độ ẩn danh, Pixel chưa nạp). */
@@ -63,18 +64,18 @@ export function ComboTracker() {
 }
 
 export type ComboOption = { id: string; label: string };
-const TYPES = ['Gym & Fitness', 'Yoga', 'Pilates', 'Spa & Wellness', 'Bể bơi', 'Hệ thống nhiều chi nhánh', 'Khác'];
-const SIZES = ['Đang chuẩn bị mở', 'Dưới 100 hội viên', '100 – 300 hội viên', '300 – 1.000 hội viên', 'Trên 1.000 hội viên'];
 const NEED_ADVICE = 'tu-van';
 
-export function ComboForm({ options, phone, phoneDisplay, zalo, email }: { options: ComboOption[]; phone: string; phoneDisplay: string; zalo: string; email: string }) {
+/** options[].label = chữ hiển thị (có thể đã dịch); options[].vi = tên tiếng Việt gửi về CRM */
+export function ComboForm({ options, tx, phone, phoneDisplay, zalo, email }: { options: (ComboOption & { vi: string })[]; tx: ComboFormText; phone: string; phoneDisplay: string; zalo: string; email: string }) {
+  const L = (k: ComboFormKey) => <span {...tx[k].a}>{tx[k].v}</span>;
   const [plan, setPlan] = useState(NEED_ADVICE);
   const [state, setState] = useState<'idle' | 'busy' | 'done'>('idle');
   const [error, setError] = useState('');
   const nameRef = useRef<HTMLInputElement>(null);
   const utm = useRef<Record<string, string>>({});
   const lock = useSubmitLock();
-  const all = [...options, { id: NEED_ADVICE, label: 'Cần tư vấn chọn gói' }];
+  const all = [...options, { id: NEED_ADVICE, label: tx.advice.v, vi: 'Cần tư vấn chọn gói' }];
 
   useEffect(() => {
     utm.current = readUtm();
@@ -99,8 +100,8 @@ export function ComboForm({ options, phone, phoneDisplay, zalo, email }: { optio
     const f = new FormData(e.currentTarget);
     const v = (k: string, max = 300) => String(f.get(k) || '').trim().slice(0, max);
     const name = v('name', 150), tel = v('phone', 25), gym = v('gym', 150), type = v('type', 60), address = v('address', 250), size = v('size', 60), need = v('need', 2000);
-    if (name.length < 2) return setError('Vui lòng nhập họ và tên.');
-    if (tel.replace(/\D/g, '').length < 9 || tel.replace(/\D/g, '').length > 12) return setError('Vui lòng nhập số điện thoại hợp lệ (9–12 chữ số).');
+    if (name.length < 2) return setError(tx['err-name'].v);
+    if (tel.replace(/\D/g, '').length < 9 || tel.replace(/\D/g, '').length > 12) return setError(tx['err-phone'].v);
     const chosen = all.find(o => o.id === plan)!;
     const u = utm.current;
     setState('busy'); setError('');
@@ -111,9 +112,9 @@ export function ComboForm({ options, phone, phoneDisplay, zalo, email }: { optio
         body: JSON.stringify({
           name, phone: tel,
           businessType: [type, gym].filter(Boolean).join(' – ').slice(0, 150),
-          service: `Combo phòng tập – ${chosen.label}`,
+          service: `Combo phòng tập – ${chosen.vi}`,
           message: [
-            `Gói quan tâm: ${chosen.label}`,
+            `Gói quan tâm: ${chosen.vi}`,
             gym && `Tên phòng tập: ${gym}`,
             type && `Loại hình: ${type}`,
             address && `Địa chỉ: ${address}`,
@@ -126,7 +127,7 @@ export function ComboForm({ options, phone, phoneDisplay, zalo, email }: { optio
         })
       });
       const res = await r.json().catch(() => ({}));
-      if (!r.ok || !res.ok) throw Error(res.error || 'Chưa gửi được. Bạn thử lại hoặc liên hệ DANAVA qua Zalo, hotline nhé.');
+      if (!r.ok || !res.ok) throw Error(r.status >= 500 || !res.error ? tx['err-send'].v : res.error);
       trackEvent('generate_lead', { package: chosen.id, source: 'combo-phong-tap' });
       setState('done');
     } catch (err) {
@@ -139,32 +140,32 @@ export function ComboForm({ options, phone, phoneDisplay, zalo, email }: { optio
     return (
       <div className="cb-form cb-form--done" role="status">
         <span className="cb-form__ok" aria-hidden="true"><Check /></span>
-        <b>Cảm ơn bạn, DANAVA đã nhận đăng ký.</b>
-        <p>Chuyên viên sẽ gọi lại qua số điện thoại bạn để lại để tư vấn gói phù hợp với phòng tập.</p>
+        <b {...tx['ok-title'].a}>{tx['ok-title'].v}</b>
+        <p {...tx['ok-text'].a}>{tx['ok-text'].v}</p>
       </div>
     );
   }
 
   return (
-    <form className="cb-form" onSubmit={lock(submit)} noValidate aria-label="Đăng ký tư vấn combo phòng tập">
+    <form className="cb-form" onSubmit={lock(submit)} noValidate aria-label={tx.aria.v}>
       <div className="cb-form__row">
-        <label className="cb-field"><span>Họ và tên <i aria-hidden="true">*</i></span><input ref={nameRef} name="name" autoComplete="name" maxLength={150} required /></label>
-        <label className="cb-field"><span>Số điện thoại <i aria-hidden="true">*</i></span><input name="phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={25} required /></label>
+        <label className="cb-field"><span>{L('name')} <i aria-hidden="true">*</i></span><input ref={nameRef} name="name" autoComplete="name" maxLength={150} required /></label>
+        <label className="cb-field"><span>{L('phone')} <i aria-hidden="true">*</i></span><input name="phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={25} required /></label>
       </div>
       <div className="cb-form__row">
-        <label className="cb-field"><span>Tên phòng tập</span><input name="gym" autoComplete="organization" maxLength={150} /></label>
-        <label className="cb-field"><span>Loại hình phòng tập</span>
-          <select name="type" defaultValue=""><option value="">Chọn loại hình</option>{TYPES.map(t => <option key={t}>{t}</option>)}</select>
+        <label className="cb-field"><span>{L('gym')}</span><input name="gym" autoComplete="organization" maxLength={150} /></label>
+        <label className="cb-field"><span>{L('type')}</span>
+          <select name="type" defaultValue=""><option value="">{tx['type-pick'].v}</option>{COMBO_FORM_TYPES.map((t, i) => <option key={t} value={t}>{tx.types[i] || t}</option>)}</select>
         </label>
       </div>
       <div className="cb-form__row">
-        <label className="cb-field"><span>Địa chỉ</span><input name="address" autoComplete="street-address" maxLength={250} /></label>
-        <label className="cb-field"><span>Số lượng hội viên</span>
-          <select name="size" defaultValue=""><option value="">Chọn khoảng</option>{SIZES.map(t => <option key={t}>{t}</option>)}</select>
+        <label className="cb-field"><span>{L('address')}</span><input name="address" autoComplete="street-address" maxLength={250} /></label>
+        <label className="cb-field"><span>{L('size')}</span>
+          <select name="size" defaultValue=""><option value="">{tx['size-pick'].v}</option>{COMBO_FORM_SIZES.map((t, i) => <option key={t} value={t}>{tx.sizes[i] || t}</option>)}</select>
         </label>
       </div>
       <fieldset className="cb-field cb-pick">
-        <legend>Gói dịch vụ quan tâm</legend>
+        <legend>{L('plan')}</legend>
         <div className="cb-plans__opts">
           {all.map(o => (
             <label key={o.id} className={`cb-plans__opt${plan === o.id ? ' is-on' : ''}`}>
@@ -174,7 +175,7 @@ export function ComboForm({ options, phone, phoneDisplay, zalo, email }: { optio
           ))}
         </div>
       </fieldset>
-      <label className="cb-field"><span>Nhu cầu cần tư vấn</span><textarea name="need" rows={3} maxLength={2000} placeholder="Ví dụ: cần thêm hội viên mới, quản lý gói tập đang dùng Excel, sắp mở chi nhánh…" /></label>
+      <label className="cb-field"><span>{L('need')}</span><textarea name="need" rows={3} maxLength={2000} placeholder={tx['need-hint'].v} /></label>
       <div className="cb-trap" aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
       {error && (
         <div className="cb-form__error" role="alert">
@@ -186,8 +187,8 @@ export function ComboForm({ options, phone, phoneDisplay, zalo, email }: { optio
           </p>
         </div>
       )}
-      <button className="cb-btn cb-btn--primary cb-form__submit" disabled={state === 'busy'}>{state === 'busy' ? 'Đang gửi…' : 'Gửi đăng ký tư vấn'}</button>
-      <p className="cb-form__note">Thông tin được dùng để DANAVA liên hệ tư vấn, theo <a href="/chinh-sach-rieng-tu/">Chính sách quyền riêng tư</a>.</p>
+      <button className="cb-btn cb-btn--primary cb-form__submit" disabled={state === 'busy'}>{state === 'busy' ? tx.busy.v : L('submit')}</button>
+      <p className="cb-form__note">{L('note')} <a href="/chinh-sach-rieng-tu/">{L('privacy')}</a>.</p>
     </form>
   );
 }

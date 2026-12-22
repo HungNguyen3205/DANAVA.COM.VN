@@ -94,3 +94,26 @@ test('đổi tiêu đề / mô tả SEO của trang hoặc bài → bản /en/, 
   const r2 = await autoTranslateOnPublish(base, next2);
   assert.equal(r2.data.i18n?.en?.[metaKey(`/blogs/${post.slug}/`, 'title')]?.t, '[en] Tiêu đề SEO mới cho bài');
 });
+
+test('khối đã được dịch: dòng MỚI admin vừa thêm cũng được dịch khi xuất bản (bỏ qua mã, ảnh, Có/Không)', async () => {
+  process.env.GEMINI_API_KEY = 'test';
+  fakeGemini();
+  const { COMBO } = await import('../lib/combo-gym.ts');
+  const { withBlock } = await import('../lib/blocks.ts');
+  // Trang Combo đã được dịch sang English (một câu là đủ để biết khối này đã dịch)
+  let prev = withBlock(base, 'combo', structuredClone(COMBO));
+  prev = writeTranslation(prev, 'en', 'block.combo.values.0', 'Centralize customer data', COMBO.values[0]);
+  const c = structuredClone(COMBO);
+  c.values.push('Hỗ trợ kỹ thuật tận nơi trong 24 giờ');
+  c.plans.push({ ...structuredClone(c.plans[0]), id: 'pro', name: 'DANAVA PRO', tagline: 'Gói chuyên nghiệp', compare: ['Có', 'Không'] });
+  const next = { ...withBlock(prev, 'combo', c), i18n: prev.i18n };
+  const r = await autoTranslateOnPublish(prev, next);
+  const en = r.data.i18n!.en!;
+  assert.equal(en['block.combo.values.6']?.t, '[en] Hỗ trợ kỹ thuật tận nơi trong 24 giờ');
+  assert.equal(en['block.combo.plans.3.tagline']?.t, '[en] Gói chuyên nghiệp');
+  assert.equal(en['block.combo.plans.3.id'], undefined);
+  assert.equal(en['block.combo.plans.3.compare.0'], undefined);
+  assert.equal(en['block.combo.values.0']?.t, 'Centralize customer data'); // câu cũ không đổi → giữ bản dịch
+  assert.ok(!r.data.i18n?.ja, 'ngôn ngữ chưa từng dịch trang này → không tự dịch');
+  assert.equal(localizeSite(r.data, 'en').combo?.values[6], '[en] Hỗ trợ kỹ thuật tận nơi trong 24 giờ');
+});

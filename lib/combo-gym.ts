@@ -151,6 +151,24 @@ export const COMBO_SAMPLE: ComboData = {
 };
 
 export const COMBO_MAX_PLANS = 6;
+
+/** Lựa chọn trong form đăng ký (giá trị gửi về CRM luôn là tiếng Việt; chữ hiển thị có bản dịch, khóa combo.form.types.N / sizes.N) */
+export const COMBO_FORM_TYPES = ['Gym & Fitness', 'Yoga', 'Pilates', 'Spa & Wellness', 'Bể bơi', 'Hệ thống nhiều chi nhánh', 'Khác'];
+export const COMBO_FORM_SIZES = ['Đang chuẩn bị mở', 'Dưới 100 hội viên', '100 – 300 hội viên', '300 – 1.000 hội viên', 'Trên 1.000 hội viên'];
+/** Chữ của form (khóa combo.form.<khóa>): mặc định tiếng Việt, sửa tại chỗ, có bản dịch EN/JA */
+export const COMBO_FORM_TEXT = {
+  name: 'Họ và tên', phone: 'Số điện thoại', gym: 'Tên phòng tập', type: 'Loại hình phòng tập', 'type-pick': 'Chọn loại hình',
+  address: 'Địa chỉ', size: 'Số lượng hội viên', 'size-pick': 'Chọn khoảng', plan: 'Gói dịch vụ quan tâm', advice: 'Cần tư vấn chọn gói',
+  need: 'Nhu cầu cần tư vấn', 'need-hint': 'Ví dụ: cần thêm hội viên mới, quản lý gói tập đang dùng Excel, sắp mở chi nhánh…',
+  'err-name': 'Vui lòng nhập họ và tên.', 'err-phone': 'Vui lòng nhập số điện thoại hợp lệ (9–12 chữ số).',
+  'err-send': 'Chưa gửi được. Bạn thử lại hoặc liên hệ DANAVA qua Zalo, hotline nhé.',
+  'ok-title': 'Cảm ơn bạn, DANAVA đã nhận đăng ký.', 'ok-text': 'Chuyên viên sẽ gọi lại qua số điện thoại bạn để lại để tư vấn gói phù hợp với phòng tập.',
+  busy: 'Đang gửi…', submit: 'Gửi đăng ký tư vấn', note: 'Thông tin được dùng để DANAVA liên hệ tư vấn, theo', privacy: 'Chính sách quyền riêng tư',
+  aria: 'Đăng ký tư vấn combo phòng tập'
+};
+export type ComboFormKey = keyof typeof COMBO_FORM_TEXT;
+/** Chữ form đang hiển thị (v) + thuộc tính vùng chỉnh (a) */
+export type ComboFormText = Record<ComboFormKey, { v: string; a: Record<string, string> }> & { types: string[]; sizes: string[] };
 const IMAGE = /^\/assets\/[a-zA-Z0-9/_.-]+\.(webp|png|jpe?g)$/;
 const okPrice = (n: number) => Number.isInteger(n) && n >= 0 && n <= 1_000_000_000;
 
