@@ -563,3 +563,6 @@ html.has-modal .s-app .s-toc-float, html.is-cine .s-app .s-toc-float { opacity: 
   .s-app .s-article-bio img { width: 60px; height: 60px; }
 }
 @media (prefers-reduced-motion: reduce) { .s-app .s-toc-float, .s-app .s-toc-float__panel { transition: none; } }
+/* Thẻ bài cách lề trái 5px (theo góp ý 22/12); trên điện thoại hai bên đều 5px cho cân */
+.s-app .s-article-layout.s-article-layout--top { padding-left: 5px; }
+@media (max-width: 1100px) { .s-app .s-article-layout.s-article-layout--top { padding-inline: 5px; } }
