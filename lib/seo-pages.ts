@@ -67,6 +67,21 @@ export const STATIC_SEO: StaticSeo[] = [
     description: 'Giải pháp Digital Marketing phòng tập chỉ từ 1.990.000 VNĐ/tháng, Landing Page 500K. Tặng 1 tháng DANAVA Studio và App hội viên theo thương hiệu phòng tập.'
   },
   {
+    path: '/bao-gia-quay-video/', name: 'Báo giá quay dựng video', image: '/assets/marketing/field-behind-the-scenes.webp',
+    title: 'Báo giá quay và dựng video trọn gói từ 790.000đ',
+    description: 'Quay và dựng video trọn gói cho doanh nghiệp: lên ý tưởng, kịch bản, quay trực tiếp, dựng, chỉnh màu, chèn logo và phụ đề. Chỉ từ 790.000đ/video, gói 12 video 6.590.000đ.'
+  },
+  {
+    path: '/bao-gia-dung-video/', name: 'Báo giá dựng video', image: '/assets/marketing/hero-team-session.webp',
+    title: 'Báo giá dựng video từ phôi có sẵn từ 250.000đ',
+    description: 'Gửi cảnh quay có sẵn, DANAVA cắt ghép, chỉnh màu, chèn nhạc, phụ đề, logo và tối ưu cho Facebook Reels, TikTok, Shorts. Chỉ từ 250.000đ/video.'
+  },
+  {
+    path: '/bao-gia-video-ai-yoga/', name: 'Báo giá video AI ngành Yoga',
+    title: 'Báo giá sản xuất video AI cho ngành Yoga từ 490.000đ',
+    description: 'Video AI cho phòng tập Yoga: kịch bản sáng tạo, hình ảnh và chuyển động AI, giọng đọc tiếng Việt hoặc tiếng Anh, không cần buổi quay. Chỉ từ 490.000đ/video.'
+  },
+  {
     path: '/thiet-bi-gym/', name: 'Thiết bị phòng gym',
     title: 'Thiết bị phòng gym: máy chạy bộ, giàn tạ, ghế tạ',
     description: 'Danh mục thiết bị phòng gym kèm kích thước thật và giá. Đặt máy vào phòng lab 3D của DANAVA để xem bố cục và tổng chi phí cho phòng tập của bạn.'

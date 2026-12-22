@@ -20,6 +20,10 @@ export function editorPages(d: SiteData): EditorPage[] {
   add({ path: '/bao-gia-web/tro-chuyen/', label: 'Báo giá landing page (ANNA)', type: 'Trang' });
   // Menu Dịch vụ (lib/services-menu.ts): báo giá sự kiện, setup phòng gym
   add({ path: '/bao-gia-su-kien/', label: 'Báo giá tổ chức sự kiện', type: 'Trang' });
+  // Báo giá video (lib/video-quote.ts): chữ, giá, ảnh sửa trực tiếp trên trang; combo dùng chung 3 trang
+  add({ path: '/bao-gia-quay-video/', label: 'Báo giá quay & dựng video', type: 'Trang' });
+  add({ path: '/bao-gia-dung-video/', label: 'Báo giá dựng video từ phôi', type: 'Trang' });
+  add({ path: '/bao-gia-video-ai-yoga/', label: 'Báo giá video AI ngành Yoga', type: 'Trang' });
   add({ path: '/giai-phap/setup-van-hanh-phong-gym/', label: 'Setup & vận hành phòng gym', type: 'Trang' });
   add({ path: '/bao-gia-setup-phong-gym/', label: 'Phòng lab 3D setup phòng gym', type: 'Trang' });
   add({ path: '/thiet-bi-gym/', label: 'Thiết bị phòng gym', type: 'Trang', note: 'giá máy sửa ở Giải pháp → Thiết bị phòng gym' });

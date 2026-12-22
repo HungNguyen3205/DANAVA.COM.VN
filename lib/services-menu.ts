@@ -11,7 +11,7 @@ export const SERVICE_MENU: ServiceMenuGroup[] = [
   {
     id: 'marketing', label: 'Digital Marketing', icon: 'marketing',
     items: [
-      { id: 'video', label: 'Sản xuất video – Video AI', short: 'Video – Video AI', icon: 'video', desc: 'Quay dựng video, biên tập và Video AI', href: '/giai-phap/digital-marketing/#san-xuat-tai-hien-truong' },
+      { id: 'video', label: 'Sản xuất video – Video AI', short: 'Video – Video AI', icon: 'video', badge: 'Mới', desc: 'Quay dựng trọn gói, dựng từ phôi và Video AI', href: '/bao-gia-quay-video/' },
       { id: 'ads', label: 'Quảng cáo trực tuyến', short: 'Quảng cáo', icon: 'ads', desc: 'Facebook Ads, Google Ads, TikTok Ads', href: '/giai-phap/digital-marketing/#mk-pillars-title' },
       { id: 'social', label: 'Quản trị mạng xã hội', short: 'Mạng xã hội', icon: 'social', desc: 'Sáng tạo nội dung và xây dựng thương hiệu', href: '/giai-phap/digital-marketing/#mk-pillars-title' },
       { id: 'package', label: 'Gói Digital Marketing', short: 'Gói Marketing', icon: 'package', desc: 'Marketing tổng thể cho doanh nghiệp', href: '/giai-phap/digital-marketing/' }
