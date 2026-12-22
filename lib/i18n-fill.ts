@@ -10,7 +10,7 @@
 import { getContent, addPublishedTranslations } from './database.ts';
 import { readCms, validCmsPath } from './cms-paths.ts';
 import { fresh, textHash, type ForeignLocale } from './i18n.ts';
-import { translationsFor } from './i18n-server.ts';
+import { sameText, translationsFor } from './i18n-server.ts';
 import { translateTexts, translationKey } from './i18n-translate.ts';
 
 export const FILL_MAX_PATHS = 400;
@@ -47,6 +47,15 @@ type Translate = typeof translateTexts;
 export async function fillTranslations(loc: ForeignLocale, paths: string[], now = Date.now(), translate?: Translate): Promise<FillResult> {
   const { data } = await getContent();
   const all = missing(data, loc, paths.slice(0, FILL_MAX_PATHS));
+  // Câu đã từng dịch ở khóa khác (cùng nội dung) → lưu luôn bản dịch đó, không gọi dịch máy
+  const same = sameText(translationsFor(data, loc));
+  const reuse: Record<string, { t: string; h: string }> = {};
+  for (const [k, vi] of Object.entries(all)) {
+    const h = textHash(vi), tr = same.get(h);
+    if (tr) { reuse[k] = { t: tr.t, h }; delete all[k]; }
+  }
+  const reused = Object.keys(reuse).length ? await addPublishedTranslations(loc, reuse) : 0;
+  if (reused && !Object.keys(all).length) return { added: reused, pending: 0 };
   // Đang có yêu cầu khác dịch đúng các câu này → chờ chung
   const waiting: Promise<boolean>[] = [];
   const todo: Record<string, string> = {};
@@ -59,11 +68,11 @@ export async function fillTranslations(loc: ForeignLocale, paths: string[], now 
   }
   if (!Object.keys(todo).length) {
     const shared = (await Promise.all(waiting)).filter(Boolean).length;
-    return { added: shared, pending: Object.keys(all).length - shared };
+    return { added: reused + shared, pending: Object.keys(all).length - shared };
   }
-  if (!translate && !translationKey()) return { added: 0, pending: Object.keys(all).length, reason: 'no-key' };
+  if (!translate && !translationKey()) return { added: reused, pending: Object.keys(all).length, reason: 'no-key' };
   if (now - hour.start > 3600_000) hour = { start: now, used: 0 };
-  if (hour.used >= PER_HOUR) return { added: 0, pending: Object.keys(all).length, reason: 'busy' };
+  if (hour.used >= PER_HOUR) return { added: reused, pending: Object.keys(all).length, reason: 'busy' };
   hour.used += Object.keys(todo).length;
 
   const job = (async () => {
@@ -79,6 +88,6 @@ export async function fillTranslations(loc: ForeignLocale, paths: string[], now 
     inFlight.set(id, job.then(r => r.done.has(k), () => false).finally(() => inFlight.delete(id)));
   }
   const [mine, shared] = await Promise.all([job.catch(() => ({ added: 0, done: new Set<string>() })), Promise.all(waiting)]);
-  const added = mine.added + shared.filter(Boolean).length;
+  const added = reused + mine.added + shared.filter(Boolean).length;
   return { added, pending: Math.max(0, Object.keys(all).length - mine.done.size - shared.filter(Boolean).length) };
 }

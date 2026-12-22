@@ -7,7 +7,7 @@
  */
 import type { SiteData } from './content.ts';
 import { applyCms, readCms } from './cms-paths.ts';
-import { fresh, type ForeignLocale, type TranslationMap } from './i18n.ts';
+import { fresh, textHash, type ForeignLocale, type Translation, type TranslationMap } from './i18n.ts';
 import EN from './i18n-seed/en.json' with { type: 'json' };
 import JA from './i18n-seed/ja.json' with { type: 'json' };
 
@@ -19,6 +19,21 @@ export function translationsFor(data: SiteData, loc: ForeignLocale): Translation
   return own ? { ...SEED[loc], ...own } : SEED[loc];
 }
 
+/**
+ * Bản dịch theo NỘI DUNG câu (dấu câu tiếng Việt → bản dịch): một câu đã dịch ở bất kỳ khóa nào thì dùng lại được ở khóa khác.
+ * Nhờ vậy đổi thứ tự mục (menu, danh sách) hay cùng một câu ở nhiều trang không hiện lại tiếng Việt và không tốn lượt dịch máy.
+ */
+const hashIndex = new WeakMap<TranslationMap, Map<string, Translation>>();
+export function sameText(map: TranslationMap): Map<string, Translation> {
+  let idx = hashIndex.get(map);
+  if (!idx) {
+    idx = new Map();
+    for (const tr of Object.values(map)) if (tr?.t?.trim() && tr.h && !idx.has(tr.h)) idx.set(tr.h, tr);
+    hashIndex.set(map, idx);
+  }
+  return idx;
+}
+
 // Bản hiển thị theo ngôn ngữ được giữ lại cho cùng một đối tượng dữ liệu (mỗi lần đọc database là đối tượng mới)
 const cache = new WeakMap<SiteData, Partial<Record<ForeignLocale, SiteData>>>();
 
@@ -27,14 +42,18 @@ export function localizeSite(data: SiteData, loc: ForeignLocale): SiteData {
   const hit = cache.get(data)?.[loc];
   if (hit) return hit;
   const map = translationsFor(data, loc);
+  const same = sameText(map);
   let out = data;
   const view: TranslationMap = {};
-  for (const [key, tr] of Object.entries(map)) {
-    if (key.startsWith('txt.') || key.startsWith('meta:')) { view[key] = tr; continue; }
-    // Menu: tên mục dịch vụ được dựng lại từ mã mỗi lần đọc (lib/blocks.ts → block('menu')) → cần bản dịch lúc đọc
-    if (key.startsWith('block.menu.')) view[key] = tr;
+  for (const [key, tr0] of Object.entries(map)) {
+    if (key.startsWith('txt.') || key.startsWith('meta:')) { view[key] = tr0; continue; }
     let vi: string;
     try { vi = readCms(data, key); } catch { continue; }
+    // Câu ở khóa này đã đổi (vd. đổi thứ tự mục menu) → dùng bản dịch của đúng câu đó nếu đã có ở khóa khác
+    const alt = fresh(tr0, vi) ? null : same.get(textHash(vi));
+    const tr: Translation = alt ? { t: alt.t, h: textHash(vi) } : tr0;
+    // Menu: tên mục dịch vụ được dựng lại từ mã mỗi lần đọc (lib/blocks.ts → block('menu')) → cần bản dịch lúc đọc
+    if (key.startsWith('block.menu.')) view[key] = tr;
     if (!fresh(tr, vi)) continue;
     try { out = applyCms(out, key, tr.t); } catch { /* khóa không còn trỏ đúng trường: bỏ qua */ }
   }

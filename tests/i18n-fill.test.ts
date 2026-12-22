@@ -66,3 +66,32 @@ test('dịch lỗi → giữ tiếng Việt, chờ rồi mới thử lại; khô
   assert.equal(noKey.reason, 'no-key');
   assert.ok(!textPath('hero.primaryHref') && textPath('hero.lead'));
 });
+
+test('câu đã dịch ở khóa khác (cùng nội dung) → dùng lại bản dịch, không gọi dịch máy', async () => {
+  // hero.line2 đã có bản dịch EN2(Kiến tạo giá trị lâu dài) từ test trước; đặt cùng câu vào hero.kicker
+  await publish(d => writeCms(d, 'hero.kicker', 'Kiến tạo giá trị lâu dài'));
+  const calls: Record<string, string>[] = [];
+  const fake = async (_l: string, items: Record<string, string>) => { calls.push(items); return {}; };
+  const r = await fillTranslations('en', ['hero.kicker'], Date.now(), fake as never);
+  assert.equal(calls.length, 0, 'không gọi dịch máy');
+  assert.equal(r.added, 1);
+  const { data } = await database.getContent();
+  assert.equal(readCms(localizeSite(data, 'en'), 'hero.kicker'), 'EN2(Kiến tạo giá trị lâu dài)');
+});
+
+test('đổi thứ tự mục (bản dịch gắn theo vị trí cũ) → vẫn hiện đúng bản dịch theo nội dung câu', async () => {
+  const { textHash } = await import('../lib/i18n.ts');
+  const { block, withBlock } = await import('../lib/blocks.ts');
+  const env = await database.getContent();
+  const menu = structuredClone(block(env.data, 'menu')) as { columns: { items: { label: string; desc: string }[] }[] };
+  const items = menu.columns[0].items;
+  const [a, b] = [items[0], items[1]];
+  // Bản dịch lập theo thứ tự cũ
+  const i18n = { en: { 'block.menu.columns.0.items.0.desc': { t: 'A-EN', h: textHash(a.desc) }, 'block.menu.columns.0.items.1.desc': { t: 'B-EN', h: textHash(b.desc) } } };
+  // Quản trị đổi chỗ hai mục
+  [items[0], items[1]] = [b, a];
+  const d = { ...withBlock(env.data, 'menu', menu), i18n };
+  const en = localizeSite(d, 'en');
+  assert.equal(readCms(en, 'block.menu.columns.0.items.0.desc'), 'B-EN');
+  assert.equal(readCms(en, 'block.menu.columns.0.items.1.desc'), 'A-EN');
+});
