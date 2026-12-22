@@ -349,6 +349,65 @@
 .s-app .an-quote .an-channels li > a { flex: 1; }
 @media (max-width: 640px) { .s-app .qq :is(select, input:not([type='checkbox'])) { font-size: 16px; } }
 
+/* Báo giá nhanh v2: chip dịch vụ → thẻ quy mô → thẻ gói → tùy chọn → khung tạm tính */
+.qq--v2 { gap: 12px; }
+.qq-svc { display: flex; gap: 6px; margin: 0; padding: 2px 1px 4px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+.qq-svc::-webkit-scrollbar { display: none; }
+.s-app .qq-svc button { flex: none; min-height: 36px; padding: 0 14px; border: 1px solid #e1e6ef; border-radius: 999px; background: #fff; color: #3b4863; font: inherit; font-size: 13.5px; font-weight: 700; white-space: nowrap; cursor: pointer; scroll-snap-align: start; transition: background .2s, color .2s, border-color .2s; }
+.s-app .qq-svc button.is-on { border-color: transparent; background: #13244f; color: #fff; box-shadow: 0 6px 14px -8px rgba(19, 36, 79, .7); }
+.qq-card { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 12px; border: 1px solid #e8ecf3; border-radius: 16px; background: #fff; box-shadow: 0 8px 20px -18px rgba(19, 36, 79, .45); }
+.s-app .qq-step { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0; color: #13244f; font-size: 13.5px; font-weight: 800; }
+.qq-step b { display: grid; place-items: center; width: 20px; height: 20px; flex: none; border-radius: 50%; background: #fff1e6; color: #e0561a; font-size: 11.5px; font-weight: 800; }
+.qq--v2 .qq-needs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.qq-need { display: grid; gap: 4px; min-width: 0; padding: 8px 8px 6px; border-radius: 12px; background: #f5f7fb; cursor: text; transition: box-shadow .2s, background .2s; }
+.qq-need:focus-within { background: #fff; box-shadow: inset 0 0 0 1.5px #f26b1d; }
+.qq-need__label { display: flex; align-items: center; gap: 5px; min-width: 0; color: #56607a; font-size: 11.5px; font-weight: 700; white-space: nowrap; overflow: hidden; }
+.qq-need__label svg { width: 14px; height: 14px; flex: none; color: #f26b1d; }
+.s-app .qq--v2 .qq-need input { min-height: 28px; padding: 0; border: 0; border-radius: 0; background: transparent; color: #13244f; font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; outline: none; }
+.s-app .qq--v2 .qq-need input::placeholder { color: #b8c0cf; }
+.s-app .qq--v2 .qq-hint { display: flex; align-items: flex-start; gap: 6px; margin: 0; padding: 8px 10px; border-radius: 10px; background: #eef3ff; color: #1f3a8a; font-size: 12.5px; line-height: 1.45; }
+.s-app .qq--v2 .qq-hint.is-over { background: #fff3e6; color: #7c2f07; }
+.qq--v2 .qq-hint svg { width: 14px; height: 14px; flex: none; margin-top: 2px; }
+.qq-plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.s-app .qq-plan { position: relative; display: grid; gap: 2px; min-width: 0; padding: 12px 10px 10px; border: 1.5px solid #e3e8f0; border-radius: 14px; background: #fff; color: #13244f; font: inherit; text-align: left; cursor: pointer; transition: border-color .2s, background .2s, transform .2s; }
+.s-app .qq-plan:hover { border-color: #f6b98c; }
+.s-app .qq-plan.is-on { border-color: #f26b1d; background: linear-gradient(160deg, #fff8f2, #fff); box-shadow: 0 10px 22px -16px rgba(242, 107, 29, .8); }
+.s-app .qq-plan:focus-visible { outline: 3px solid rgba(242, 107, 29, .3); outline-offset: 1px; }
+.qq-plan__tag { position: absolute; top: -9px; right: 8px; padding: 2px 8px; border-radius: 999px; background: #13244f; color: #fff; font-size: 10.5px; font-weight: 800; letter-spacing: .02em; }
+.qq-plan__tag.is-fit { background: #f26b1d; }
+.qq-plan__name { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 14px; font-weight: 800; }
+.qq-plan__name svg { width: 16px; height: 16px; flex: none; padding: 2px; border-radius: 50%; background: #f26b1d; color: #fff; }
+.qq-plan__price { color: #e0561a; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.qq-plan__limit { color: #6b7590; font-size: 11.5px; font-weight: 600; }
+.s-app .qq-sub { margin: 0; color: #8a93a8; font-size: 11.5px; }
+.qq--v2 .qq-addons { gap: 6px; }
+.qq--v2 .qq-addons legend { float: left; width: 100%; margin-bottom: 4px; }
+.qq--v2 .qq-addon { display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid #edf0f5; border-radius: 12px; background: #fafbfd; transition: background .2s, border-color .2s; }
+.qq--v2 .qq-addon:has(input:checked) { border-color: #f6b98c; background: #fff7f0; }
+.qq--v2 .qq-addon label { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; min-height: 50px; color: #13244f; font-size: 13.5px; font-weight: 700; line-height: 1.3; cursor: pointer; }
+.qq--v2 .qq-addon input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.qq-switch { position: relative; width: 34px; height: 20px; flex: none; border-radius: 999px; background: #d6dce7; transition: background .2s; }
+.qq-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .2); transition: transform .2s; }
+.qq-addon input:checked + .qq-switch { background: #f26b1d; }
+.qq-addon input:checked + .qq-switch::after { transform: translateX(14px); }
+.qq-addon input:focus-visible + .qq-switch { outline: 3px solid rgba(242, 107, 29, .3); outline-offset: 2px; }
+.qq--v2 .qq-addon small { display: block; margin-top: 1px; color: #6b7590; font-size: 12px; font-weight: 500; }
+.s-app .qq--v2 .qq-addon select { width: auto; min-height: 30px; padding: 2px 6px; border-radius: 8px; font-size: 13px; }
+.qq-bill { position: relative; overflow: hidden; padding: 14px; border-radius: 18px; background: linear-gradient(150deg, #13244f 0%, #24407a 100%); color: #fff; box-shadow: 0 16px 30px -20px rgba(19, 36, 79, .9); }
+.s-app .qq-bill .qq-kind { background: rgba(255, 255, 255, .14); color: #ffd9bf; }
+.qq-bill dl { margin: 0; }
+.qq-bill dl > div { color: rgba(255, 255, 255, .82); font-size: 13px; }
+.qq-bill .qq-total { margin-top: 6px; padding-top: 10px; border-top: 1px dashed rgba(255, 255, 255, .25); color: #fff; }
+.qq-bill .qq-total dd { color: #ffb37a; font-size: 22px; }
+.s-app .qq-bill .qq-note { color: rgba(255, 255, 255, .65); font-size: 11.5px; line-height: 1.5; }
+.s-app .qq--v2 .qq-send { display: flex; align-items: center; justify-content: center; gap: 6px; background: #f26b1d; color: #fff; box-shadow: 0 10px 20px -12px rgba(242, 107, 29, .9); }
+.s-app .qq--v2 .qq-send:hover { background: #e0561a; }
+.qq--v2 .qq-send svg { width: 16px; height: 16px; }
+.s-app .qq-empty { margin: 0; padding: 14px; border: 1.5px dashed #e1e6ef; border-radius: 16px; color: #8a93a8; font-size: 13px; text-align: center; }
+.qq--v2 .qq-result--staff .qq-send { margin-top: 12px; }
+.an-quote:has(.qq--v2) { padding-top: 30px; }
+.s-app .an-quote:has(.qq--v2) .an-quote__help { margin-top: 18px; color: #8a93a8; font-size: 11.5px; }
+
 /* ---------- Gửi nhu cầu cho nhân viên (trong chat) ---------- */
 .an-human.is-invite { margin-top: 12px; padding: 12px 14px; border-radius: 16px; background: #fff7f0; box-shadow: inset 0 0 0 1px #f6d2b4; color: #6b2a08; }
 .s-app .an-handoff-cta { display: inline-flex; align-items: center; gap: 7px; min-height: 42px; margin: 8px 0 4px; padding: 0 16px; border-radius: 999px; background: #13244f; color: #fff; font-size: 14px; font-weight: 800; cursor: pointer; }

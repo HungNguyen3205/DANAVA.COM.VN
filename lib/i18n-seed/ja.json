@@ -5472,4 +5472,12 @@
 "txt.article.rail.search":{"t":"記事を検索…","h":"1876gi5"},
 "txt.article.rail.search-go":{"t":"検索","h":"8uddtc"},
 "txt.article.rail.topics":{"t":"カテゴリー","h":"9mlu53"},
-"txt.article.rail.latest":{"t":"新着記事","h":"1e5dte7"}}
+"txt.article.rail.latest":{"t":"新着記事","h":"1e5dte7"},
+"txt.anna.ui.quote.scale":{"t":"施設の規模","h":"t7hk93"},
+"txt.anna.ui.quote.fit":{"t":"ぴったり","h":"1f68nxz"},
+"txt.anna.ui.quote.popular":{"t":"人気","h":"yman48"},
+"txt.anna.ui.quote.unit.members":{"t":"会員","h":"tnzgj7"},
+"txt.anna.ui.quote.unit.staff":{"t":"スタッフ","h":"aikko6"},
+"txt.anna.ui.quote.unit.branches":{"t":"拠点","h":"zr2fp0"},
+"txt.anna.ui.quote.plan-note":{"t":"{n}か月分の料金です。","h":"v92ahj"},
+"txt.anna.ui.quote.empty":{"t":"規模を入力するかプランを選ぶと概算が表示されます。","h":"beboov"}}

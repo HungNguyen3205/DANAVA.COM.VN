@@ -5405,4 +5405,12 @@
 "txt.article.rail.search":{"t":"Search articles…","h":"1876gi5"},
 "txt.article.rail.search-go":{"t":"Search","h":"8uddtc"},
 "txt.article.rail.topics":{"t":"Categories","h":"9mlu53"},
-"txt.article.rail.latest":{"t":"Latest articles","h":"1e5dte7"}}
+"txt.article.rail.latest":{"t":"Latest articles","h":"1e5dte7"},
+"txt.anna.ui.quote.scale":{"t":"Your studio size","h":"t7hk93"},
+"txt.anna.ui.quote.fit":{"t":"Best fit","h":"1f68nxz"},
+"txt.anna.ui.quote.popular":{"t":"Popular","h":"yman48"},
+"txt.anna.ui.quote.unit.members":{"t":"mbr","h":"tnzgj7"},
+"txt.anna.ui.quote.unit.staff":{"t":"staff","h":"aikko6"},
+"txt.anna.ui.quote.unit.branches":{"t":"br","h":"zr2fp0"},
+"txt.anna.ui.quote.plan-note":{"t":"Price for the full {n}-month term. mbr: members, br: branches.","h":"v92ahj"},
+"txt.anna.ui.quote.empty":{"t":"Enter your size or pick a plan to see an estimate.","h":"beboov"}}
