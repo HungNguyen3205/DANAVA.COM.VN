@@ -566,3 +566,8 @@ html.has-modal .s-app .s-toc-float, html.is-cine .s-app .s-toc-float { opacity: 
 /* Thẻ bài cách lề trái 5px (theo góp ý 22/12); trên điện thoại hai bên đều 5px cho cân */
 .s-app .s-article-layout.s-article-layout--top { padding-left: 5px; }
 @media (max-width: 1100px) { .s-app .s-article-layout.s-article-layout--top { padding-inline: 5px; } }
+/* Hai bên đều nhau trên máy tính (22/12): bỏ lề phải 84px; cột bên dừng phía trên cụm nút Liên hệ/ANNA ở góc dưới để không bị đè */
+@media (min-width: 1101px) {
+  .s-app .s-article-layout.s-article-layout--top { padding-inline: 24px; }
+  .s-app .s-article-layout--top .s-article-toc.bl-rail { max-height: calc(100vh - var(--s-header-h, 72px) - clamp(20px, 3vw, 36px) - 190px); }
+}
