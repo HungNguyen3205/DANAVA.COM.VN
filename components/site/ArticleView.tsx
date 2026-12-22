@@ -7,6 +7,7 @@ import { ArrowLeft, CalendarDays, Clock, ChevronDown, RefreshCw, UserRound } fro
 import type { Post, SiteData } from '@/lib/content';
 import { authorOf, relatedPosts, servicesForPost, topicHasPage, topicHref, topicOf } from '@/lib/site-queries';
 import { Crumbs, CtaBand } from './ui';
+import { ArticleReading } from './ArticleReading';
 import { formatDate } from './catalog';
 import { postCover, RelatedPosts, ServiceLinks } from './blocks';
 import { contactHrefFor } from './ServiceDetailPage';
@@ -66,6 +67,7 @@ export function ArticleView({ post, data, preview }: { post: Post; data: SiteDat
     <main id="main">
       {preview && <DraftBanner />}
       <article>
+        <ArticleReading ids={toc.map(t => t.id)} />
         <div className="s-container s-article-layout s-article-layout--top">
           <aside className="s-article-toc bl-rail" aria-label="Mục lục và thông tin thêm">
             <BlogRailTop data={data} sidebar={sidebar} postId={post.id} contactHref={contactHref} />
