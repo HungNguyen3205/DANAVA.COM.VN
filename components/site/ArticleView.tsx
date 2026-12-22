@@ -70,18 +70,15 @@ export function ArticleView({ post, data, preview }: { post: Post; data: SiteDat
         <ArticleReading ids={toc.map(t => t.id)} />
         <div className="s-container s-article-layout s-article-layout--top">
           <aside className="s-article-toc bl-rail" aria-label="Mục lục và thông tin thêm">
-            <BlogRailTop data={data} sidebar={sidebar} postId={post.id} contactHref={contactHref} />
-            {(hasToc || sidebar.ads[1]) && (
-              <div className="bl-rail__sticky">
-                {hasToc && (
-                  <nav className="s-article-toc__desktop bl-rail__box" aria-label="Mục lục">
-                    <p className="s-article-toc__title" {...T.toc.a}>{T.toc.v}</p>
-                    <TocList toc={toc} />
-                  </nav>
-                )}
-                {sidebar.ads[1] && <BlogAdBox ad={sidebar.ads[1]} sticky />}
-              </div>
+            {/* Mục lục lên đầu cột bên (đọc bài cần nhất), sau đó tư vấn, tìm bài, chuyên mục, bài mới */}
+            {hasToc && (
+              <nav className="s-article-toc__desktop bl-rail__box bl-rail__toc" aria-label="Mục lục">
+                <p className="s-article-toc__title" {...T.toc.a}>{T.toc.v}</p>
+                <TocList toc={toc} />
+              </nav>
             )}
+            <BlogRailTop data={data} sidebar={sidebar} postId={post.id} contactHref={contactHref} />
+            {sidebar.ads[1] && <div className="bl-rail__sticky"><BlogAdBox ad={sidebar.ads[1]} sticky /></div>}
           </aside>
 
           <div className="s-article-body">

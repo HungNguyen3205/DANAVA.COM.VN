@@ -452,3 +452,26 @@
   .s-app .s-article-layout--top .s-article-cover { border-radius: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .s-app .s-article-layout--top .s-article-toc__list a { transition: none; } }
+
+/* Cột bên gọn (12/2026): mục lục đứng đầu, các khối sát nhau hơn, chữ nhỏ gọn, bài mới 3 bài */
+@media (min-width: 901px) {
+  .s-app .s-article-layout--top .s-article-toc.bl-rail { gap: 12px; }
+  .s-app .s-article-layout--top .bl-rail__top { gap: 12px; }
+  .s-app .s-article-layout--top .bl-rail__box { padding: 14px 16px; border-radius: 16px; }
+  .s-app .s-article-layout--top .bl-rail__title, .s-app .s-article-layout--top .bl-rail .s-article-toc__title { margin-bottom: 10px; font-size: 12px; }
+  .s-app .s-article-layout--top .bl-rail__toc .s-article-toc__list a { padding-block: 5px; font-size: 13px; line-height: 1.4; }
+  .s-app .s-article-layout--top .bl-ad--navy { padding: 16px 18px; border-radius: 16px; }
+  .s-app .s-article-layout--top .bl-ad__title { margin-bottom: 4px; font-size: 16px; }
+  .s-app .s-article-layout--top .bl-ad__text { margin-bottom: 12px; font-size: 13px; line-height: 1.5; }
+  .s-app .s-article-layout--top .bl-ad__btn { min-height: 38px; font-size: 14px; border-radius: 10px; }
+  .s-app .s-article-layout--top .bl-rail__search { padding: 6px; }
+  .s-app .s-article-layout--top .bl-rail__search input { height: 36px; font-size: 13.5px; }
+  .s-app .s-article-layout--top .bl-rail__search button { width: 36px; height: 36px; }
+  .s-app .s-article-layout--top .bl-rail__chips { gap: 6px; }
+  .s-app .s-article-layout--top .bl-rail__chips a { padding: 5px 11px; font-size: 12.5px; }
+  .s-app .s-article-layout--top .bl-rail__latest { gap: 10px; }
+  .s-app .s-article-layout--top .bl-rail__latest li:nth-child(n + 4) { display: none; }
+  .s-app .s-article-layout--top .bl-rail__latest img, .s-app .s-article-layout--top .bl-rail__noimg { width: 64px; height: 46px; border-radius: 8px; }
+  .s-app .s-article-layout--top .bl-rail__latest strong { -webkit-line-clamp: 2; font-size: 12.5px; text-transform: none; }
+  .s-app .s-article-layout--top .bl-rail__latest small { margin-top: 2px; font-size: 11.5px; }
+}
