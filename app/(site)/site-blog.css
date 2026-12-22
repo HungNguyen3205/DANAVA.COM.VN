@@ -371,8 +371,25 @@
   .s-app .s-article-excerpt { font-size: 16px; padding: 14px 16px; }
 }
 
-/* Cột bên chạy theo bài (components/site/BlogRailFollow.tsx tính --rail-top); mục lục bên trong không dính riêng nữa */
+/* Bài viết kiểu thẻ (như SEODO): cột bài trong một thẻ trắng bo tròn, cột bên đứng yên ngay dưới đầu trang,
+   mép trên hai cột ngang nhau. Cột bên cao hơn màn hình thì cuộn bên trong cột (thanh cuộn mảnh). */
+.s-app .s-article-layout--top { align-items: start; }
+.s-app .s-article-layout--top .s-article-body {
+  padding: clamp(28px, 3.4vw, 52px); border: 1px solid rgba(19, 36, 79, .08); border-radius: 32px; background: #fff;
+  box-shadow: 0 30px 60px -48px rgba(19, 36, 79, .35);
+}
 @media (min-width: 901px) {
-  .s-app .s-article-layout--top .s-article-toc.bl-rail { position: sticky; top: var(--rail-top, calc(var(--s-header-h, 72px) + 24px)); align-self: start; }
+  .s-app .s-article-layout--top .s-article-toc.bl-rail {
+    /* top = khoảng cách sẵn có từ đầu trang tới cột (padding-top của khung) nên cột không nhích khi bắt đầu cuộn */
+    position: sticky; top: calc(var(--s-header-h, 72px) + clamp(20px, 3vw, 36px) + 1px); align-self: start;
+    max-height: calc(100vh - var(--s-header-h, 72px) - clamp(20px, 3vw, 36px) - 25px); overflow-y: auto; overscroll-behavior: contain;
+    scrollbar-width: thin; scrollbar-color: rgba(19, 36, 79, .15) transparent;
+  }
+  .s-app .s-article-layout--top .s-article-toc.bl-rail::-webkit-scrollbar { width: 5px; }
+  .s-app .s-article-layout--top .s-article-toc.bl-rail::-webkit-scrollbar-thumb { border-radius: 5px; background: rgba(19, 36, 79, .15); }
   .s-app .s-article-layout--top .bl-rail__sticky { position: static; }
+  .s-app .s-article-layout--top .bl-rail__sticky .s-article-toc__list { max-height: none; overflow: visible; }
+}
+@media (max-width: 900px) {
+  .s-app .s-article-layout--top .s-article-body { padding: 20px 18px; border-radius: 20px; }
 }

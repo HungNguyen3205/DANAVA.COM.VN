@@ -7,7 +7,6 @@ import { ArrowLeft, CalendarDays, Clock, ChevronDown, RefreshCw, UserRound } fro
 import type { Post, SiteData } from '@/lib/content';
 import { authorOf, relatedPosts, servicesForPost, topicHasPage, topicHref, topicOf } from '@/lib/site-queries';
 import { Crumbs, CtaBand } from './ui';
-import { BlogRailFollow } from './BlogRailFollow';
 import { formatDate } from './catalog';
 import { postCover, RelatedPosts, ServiceLinks } from './blocks';
 import { contactHrefFor } from './ServiceDetailPage';
@@ -81,7 +80,6 @@ export function ArticleView({ post, data, preview }: { post: Post; data: SiteDat
                 {sidebar.ads[1] && <BlogAdBox ad={sidebar.ads[1]} sticky />}
               </div>
             )}
-            <BlogRailFollow />
           </aside>
 
           <div className="s-article-body">
