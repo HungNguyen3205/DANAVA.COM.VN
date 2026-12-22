@@ -6,7 +6,16 @@
 import { LOCALE_INFO, type ForeignLocale } from './i18n.ts';
 
 const MODELS = () => [process.env.DANAVA_GEMINI_MODEL?.trim() || 'gemini-flash-latest', 'gemini-flash-lite-latest'];
-const BATCH = 60;
+/**
+ * Gộp lô lớn để tiết kiệm lượt gọi (gói miễn phí Gemini tính theo SỐ LẦN GỌI mỗi ngày, không theo số câu):
+ * tối đa 250 câu hoặc ~24.000 ký tự mỗi lô → đa số trang chỉ tốn 1 lượt. Câu trùng nhau chỉ gửi một lần.
+ */
+const BATCH_ITEMS = 250;
+const BATCH_CHARS = 24_000;
+const REQUEST_TIMEOUT_MS = 120_000;
+/** Model vừa báo hết lượt (429) → bỏ qua tới thời điểm này, gọi thẳng model dự phòng (không tốn thêm một lần gọi hỏng) */
+const resting = new Map<string, number>();
+const REST_MS = 30 * 60_000;
 const stars = (s: string) => (s.match(/\*[^*]+\*/g) || []).length;
 
 const STYLE: Record<ForeignLocale, string> = {
@@ -27,13 +36,16 @@ async function batchTranslate(apiKey: string, loc: ForeignLocale, batch: Record<
     JSON.stringify(batch)
   ].join('\n');
   let res: Response | undefined;
-  for (const model of MODELS()) {
+  const models = MODELS();
+  const ready = models.filter(m => (resting.get(m) || 0) < Date.now());
+  for (const model of ready.length ? ready : models) {
     res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, responseMimeType: 'application/json' } }),
-      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(60_000)]) : AbortSignal.timeout(60_000)
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)]) : AbortSignal.timeout(REQUEST_TIMEOUT_MS)
     });
+    if (res.status === 429) resting.set(model, Date.now() + REST_MS);
     if (res.status !== 503 && res.status !== 429) break;
   }
   if (!res?.ok) throw Error(`Dịch máy lỗi (${res?.status ?? 'mạng'}).`);
@@ -53,12 +65,26 @@ async function batchTranslate(apiKey: string, loc: ForeignLocale, batch: Record<
 export async function translateTexts(loc: ForeignLocale, items: Record<string, string>, signal?: AbortSignal): Promise<Record<string, string>> {
   const apiKey = translationKey();
   if (!apiKey) throw Error('Máy chủ chưa cấu hình dịch tự động (GEMINI_API_KEY).');
-  const keys = Object.keys(items);
+  // Câu trùng → một mã ngắn (s1, s2…): ít chữ gửi đi hơn, bản dịch dùng lại cho mọi khóa cùng câu
+  const ids = new Map<string, string>(), keysOf = new Map<string, string[]>();
+  for (const [k, vi] of Object.entries(items)) {
+    let id = ids.get(vi);
+    if (!id) { id = `s${ids.size + 1}`; ids.set(vi, id); keysOf.set(id, []); }
+    keysOf.get(id)!.push(k);
+  }
+  const batches: Record<string, string>[] = [];
+  let cur: Record<string, string> = {}, n = 0, chars = 0;
+  for (const [vi, id] of ids) {
+    if (n && (n >= BATCH_ITEMS || chars + vi.length > BATCH_CHARS)) { batches.push(cur); cur = {}; n = 0; chars = 0; }
+    cur[id] = vi; n++; chars += vi.length;
+  }
+  if (n) batches.push(cur);
   const out: Record<string, string> = {};
-  for (let i = 0; i < keys.length; i += BATCH) {
+  for (const batch of batches) {
     if (signal?.aborted) break;
-    const batch = Object.fromEntries(keys.slice(i, i + BATCH).map(k => [k, items[k]]));
-    try { Object.assign(out, await batchTranslate(apiKey, loc, batch, signal)); } catch { /* lô lỗi: các câu này giữ tiếng Việt */ }
+    try {
+      for (const [id, t] of Object.entries(await batchTranslate(apiKey, loc, batch, signal))) for (const k of keysOf.get(id) || []) out[k] = t;
+    } catch { /* lô lỗi: các câu này giữ tiếng Việt */ }
   }
   return out;
 }

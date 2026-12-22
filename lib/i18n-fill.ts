@@ -4,7 +4,7 @@
  * (không bao giờ dịch chữ do trình duyệt gửi lên), dịch các câu chưa có bản dịch còn đúng, lưu vào bản công khai.
  * Mỗi câu chỉ dịch một lần cho mỗi phiên bản tiếng Việt → chi phí dịch không tăng theo lượt xem.
  *
- * Giới hạn: tối đa 150 câu mỗi lần, 1.500 câu mỗi giờ toàn website; câu dịch lỗi chờ 15 phút mới thử lại;
+ * Giới hạn: tối đa 250 câu mỗi lần, 1.500 câu mỗi giờ toàn website; câu dịch lỗi chờ 15 phút mới thử lại;
  * cùng câu đang dịch thì các yêu cầu khác chờ chung (không gọi dịch trùng).
  */
 import { getContent, addPublishedTranslations } from './database.ts';
@@ -14,10 +14,10 @@ import { translationsFor } from './i18n-server.ts';
 import { translateTexts, translationKey } from './i18n-translate.ts';
 
 export const FILL_MAX_PATHS = 400;
-const PER_REQUEST = 150;
+const PER_REQUEST = 250; // = một lô dịch (lib/i18n-translate.ts) → một trang thường chỉ tốn 1 lượt gọi
 const PER_HOUR = 1500;
 const RETRY_MS = 15 * 60_000;
-const TIME_BUDGET_MS = 40_000;
+const TIME_BUDGET_MS = 90_000; // một lô lớn (lib/i18n-translate.ts); khách vẫn xem trang trong lúc chờ
 
 /** Khóa chữ (không phải ảnh, liên kết, số liên hệ) — giống nút "Dịch tự động" trong trình chỉnh. */
 export const textPath = (p: string) => validCmsPath(p) && !/(image|href|focus|alt|url|logo|icon|email|phone)$/i.test(p.slice(p.lastIndexOf('.') + 1));

@@ -19,7 +19,7 @@ import { block, blockDefaults, type BlockKey } from './blocks.ts';
 
 export type AutoResult = { data: SiteData; done: number; failed: number; noKey: boolean; locales: ForeignLocale[] };
 
-const TIME_BUDGET_MS = 45_000;
+const TIME_BUDGET_MS = 90_000; // lô lớn (lib/i18n-translate.ts) cần lâu hơn; lỗi / quá giờ vẫn xuất bản
 
 const read = (d: SiteData, key: string) => { try { return readCms(d, key); } catch { return ''; } };
 const override = (d: SiteData, key: string) => { const v = d.texts?.[key]; return typeof v === 'string' && v.trim() ? v : null; };
