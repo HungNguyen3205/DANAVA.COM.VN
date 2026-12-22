@@ -5,7 +5,7 @@
  */
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { ArrowUp, Calculator, ClipboardList, Dumbbell, Globe, MessageCircle, Phone, RotateCcw, Send, Sparkles, Square, ThumbsDown, ThumbsUp, UserRound, X } from 'lucide-react';
+import { AppWindow, ArrowUp, Calculator, CalendarHeart, ChevronRight, ClipboardList, Dumbbell, Globe, MessageCircle, Phone, RotateCcw, Send, Sparkles, Square, ThumbsDown, ThumbsUp, UserRound, X } from 'lucide-react';
 import { MayFigure, type MayMood } from './MayFigure';
 import type { AnnaPageTab } from './AnnaProvider';
 import { useSite } from '../../SiteStore';
@@ -37,7 +37,7 @@ const ERRORS: Record<AnnaErrorCode, string> = {
 };
 
 /** Biểu tượng xoay vòng cho thẻ câu hỏi gợi ý */
-const SUGGEST_ICONS = [Sparkles, Dumbbell, Globe, Calculator];
+const SUGGEST_ICONS = [Sparkles, AppWindow, CalendarHeart, Calculator];
 
 function Channels() {
   const { data } = useSite();
@@ -166,26 +166,21 @@ export function AnnaPanel({ open, modal, tab, setTab, question, onQuestionTaken,
     : last?.rated === 'up' ? 'love' : last?.state === 'done' ? 'happy' : 'spark';
 
   return (
-    <dialog ref={ref} id="s-anna" className={`an${modal ? ' an--modal' : ''}`} aria-labelledby="an-title"
+    <dialog ref={ref} id="s-anna" className={`an${modal ? ' an--modal' : ''}${turns.length ? ' an--talk' : ''}`} aria-labelledby="an-title"
       onClick={event => { if (modal && (event.target as HTMLElement).closest('a')) onClose(); }}>
-      {/* Đầu khung kiểu "bay bổng": bé Mây lơ lửng giữa trời sáng, nút ở hai góc */}
-      <header className="an-head an-head--float">
-        <span className="an-head__side">
-          {turns.length > 0 && (
-            <button type="button" className="an-icon" onClick={reset} aria-label={txt(data, 'anna.ui.head.reset-aria', 'Bắt đầu hội thoại mới')} title={txt(data, 'anna.ui.head.reset', 'Hội thoại mới')}><RotateCcw aria-hidden="true" /></button>
-          )}
-        </span>
-        <div className="an-head__center">
-          <span className="an-head__sky" aria-hidden="true"><i /><i /><i /></span>
-          <span className="an-avatar" aria-hidden="true"><MayFigure mood={mood} /></span>
-          <div className="an-head__name">
-            <h2 id="an-title">ANNA</h2>
-            <p><U data={data} k="head.sub" def="Trợ lý AI của DANAVA" label="Dòng phụ tiêu đề ANNA" /></p>
-          </div>
+      {/* Đầu khung kiểu vòm: bé Mây bay trong vòm trời pastel nhô lên giữa khung, vành quỹ đạo, mây, sao */}
+      <header className="an-head an-head--arch">
+        <span className="an-dome" aria-hidden="true"><span className="an-dome__in"><i /><i /><i /><i /></span></span>
+        <span className="an-cloud an-cloud--l" aria-hidden="true" /><span className="an-cloud an-cloud--r" aria-hidden="true" /><span className="an-cloud an-cloud--r2" aria-hidden="true" />
+        <span className="an-avatar" aria-hidden="true"><i className="an-ring an-ring--back" /><MayFigure mood={mood} /><i className="an-ring an-ring--front" /></span>
+        <div className="an-head__name">
+          <h2 id="an-title">ANNA <i className="an-online" aria-hidden="true" /></h2>
+          <p><U data={data} k="head.sub" def="Trợ lý AI của DANAVA" label="Dòng phụ tiêu đề ANNA" /></p>
         </div>
-        <span className="an-head__side an-head__side--end">
-          <button type="button" className="an-icon" onClick={onClose} aria-label={txt(data, 'anna.ui.head.close-aria', 'Đóng ANNA')} data-autofocus={modal ? '' : undefined}><X aria-hidden="true" /></button>
-        </span>
+        {turns.length > 0 && (
+          <button type="button" className="an-icon an-icon--reset" onClick={reset} aria-label={txt(data, 'anna.ui.head.reset-aria', 'Bắt đầu hội thoại mới')} title={txt(data, 'anna.ui.head.reset', 'Hội thoại mới')}><RotateCcw aria-hidden="true" /></button>
+        )}
+        <button type="button" className="an-icon an-icon--close" onClick={onClose} aria-label={txt(data, 'anna.ui.head.close-aria', 'Đóng ANNA')} data-autofocus={modal ? '' : undefined}><X aria-hidden="true" /></button>
       </header>
 
       <div className={`an-tabs${design ? ' an-tabs--3' : ''}`} role="group" aria-label={txt(data, 'anna.ui.tabs.aria', 'Chọn cách tư vấn')}>
@@ -211,7 +206,7 @@ export function AnnaPanel({ open, modal, tab, setTab, question, onQuestionTaken,
             <ul className="an-suggest" aria-label={txt(data, 'anna.ui.suggest-aria', 'Câu hỏi gợi ý')}>
               {config.suggestions.map((s, at) => ({ s, at })).filter(x => x.s.trim()).map(({ s, at }, i) => {
                 const Icon = SUGGEST_ICONS[i % SUGGEST_ICONS.length];
-                return <li key={at} style={{ '--i': i } as React.CSSProperties}><button type="button" onClick={() => { void send(s); }}><span className="an-suggest__ico"><Icon aria-hidden="true" /></span><span {...cmsText(`block.anna.suggestions.${at}`, `Câu hỏi gợi ý ${at + 1}`, { scope: 'global' })}>{s}</span></button></li>;
+                return <li key={at} style={{ '--i': i } as React.CSSProperties}><button type="button" onClick={() => { void send(s); }}><span className="an-suggest__ico"><Icon aria-hidden="true" /></span><span className="an-suggest__text" {...cmsText(`block.anna.suggestions.${at}`, `Câu hỏi gợi ý ${at + 1}`, { scope: 'global' })}>{s}</span><ChevronRight className="an-suggest__go" aria-hidden="true" /></button></li>;
               })}
             </ul>
           )}
