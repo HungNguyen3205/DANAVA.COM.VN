@@ -168,16 +168,24 @@ export function AnnaPanel({ open, modal, tab, setTab, question, onQuestionTaken,
   return (
     <dialog ref={ref} id="s-anna" className={`an${modal ? ' an--modal' : ''}`} aria-labelledby="an-title"
       onClick={event => { if (modal && (event.target as HTMLElement).closest('a')) onClose(); }}>
-      <header className="an-head">
-        <span className="an-avatar" aria-hidden="true"><MayFigure mood={mood} /></span>
-        <div className="an-head__name">
-          <h2 id="an-title">ANNA</h2>
-          <p><U data={data} k="head.sub" def="Trợ lý AI của DANAVA" label="Dòng phụ tiêu đề ANNA" /></p>
+      {/* Đầu khung kiểu "bay bổng": bé Mây lơ lửng giữa trời sáng, nút ở hai góc */}
+      <header className="an-head an-head--float">
+        <span className="an-head__side">
+          {turns.length > 0 && (
+            <button type="button" className="an-icon" onClick={reset} aria-label={txt(data, 'anna.ui.head.reset-aria', 'Bắt đầu hội thoại mới')} title={txt(data, 'anna.ui.head.reset', 'Hội thoại mới')}><RotateCcw aria-hidden="true" /></button>
+          )}
+        </span>
+        <div className="an-head__center">
+          <span className="an-head__sky" aria-hidden="true"><i /><i /><i /></span>
+          <span className="an-avatar" aria-hidden="true"><MayFigure mood={mood} /></span>
+          <div className="an-head__name">
+            <h2 id="an-title">ANNA</h2>
+            <p><U data={data} k="head.sub" def="Trợ lý AI của DANAVA" label="Dòng phụ tiêu đề ANNA" /></p>
+          </div>
         </div>
-        {turns.length > 0 && (
-          <button type="button" className="an-icon" onClick={reset} aria-label={txt(data, 'anna.ui.head.reset-aria', 'Bắt đầu hội thoại mới')} title={txt(data, 'anna.ui.head.reset', 'Hội thoại mới')}><RotateCcw aria-hidden="true" /></button>
-        )}
-        <button type="button" className="an-icon" onClick={onClose} aria-label={txt(data, 'anna.ui.head.close-aria', 'Đóng ANNA')} data-autofocus={modal ? '' : undefined}><X aria-hidden="true" /></button>
+        <span className="an-head__side an-head__side--end">
+          <button type="button" className="an-icon" onClick={onClose} aria-label={txt(data, 'anna.ui.head.close-aria', 'Đóng ANNA')} data-autofocus={modal ? '' : undefined}><X aria-hidden="true" /></button>
+        </span>
       </header>
 
       <div className={`an-tabs${design ? ' an-tabs--3' : ''}`} role="group" aria-label={txt(data, 'anna.ui.tabs.aria', 'Chọn cách tư vấn')}>

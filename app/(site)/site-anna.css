@@ -533,3 +533,61 @@
 .an-legal__more { color: #13244f; font-weight: 600; text-decoration: underline; }
 .s-app .an-legal[open] .an-legal__more { display: none; }
 .s-app .an-legal > p { margin: 6px 0 0; text-align: left; }
+
+/* ==========================================================================
+   Đầu khung "bay bổng" 12/2026: bỏ dải navy; bé Mây lơ lửng giữa trời sáng,
+   vầng sáng cam–xanh, vệt mây trôi, chấm trực tuyến; nút làm mới / đóng ở hai góc.
+   ========================================================================== */
+.s-app .an-head.an-head--float {
+  display: grid; grid-template-columns: 44px 1fr 44px; align-items: start; gap: 0; overflow: hidden;
+  padding: 10px 10px 14px; color: #13244f;
+  background: radial-gradient(120% 90% at 50% 0%, #fff 0%, #fff6ee 45%, transparent 75%), linear-gradient(180deg, #fdf3ea 0%, #f4f2fb 100%);
+}
+.s-app .an--modal .an-head.an-head--float { padding-top: calc(10px + env(safe-area-inset-top)); }
+.s-app .an-head.an-head--float::before { display: none; }
+.an-head__side { display: flex; min-height: 44px; }
+.an-head__side--end { justify-content: flex-end; }
+.s-app .an-head--float .an-icon { color: #13244f; background: rgba(255, 255, 255, .7); box-shadow: 0 6px 14px -10px rgba(19, 36, 79, .6); width: 38px; height: 38px; }
+.s-app .an-head--float .an-icon:hover { background: #fff; }
+.s-app .an-head--float .an-icon svg { width: 18px; height: 18px; }
+
+.an-head__center { position: relative; display: flex; flex-direction: column; align-items: center; padding-top: 2px; text-align: center; }
+/* vầng sáng sau bé Mây */
+.an-head__center::before {
+  content: ''; position: absolute; top: -6px; left: 50%; width: 120px; height: 120px; margin-left: -60px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 179, 107, .55) 0%, rgba(159, 179, 255, .35) 45%, transparent 70%);
+  filter: blur(4px);
+}
+/* vòng quỹ đạo nét đứt có chấm sáng */
+.an-head__center::after {
+  content: ''; position: absolute; top: 2px; left: 50%; width: 96px; height: 96px; margin-left: -48px; border-radius: 50%; pointer-events: none;
+  border: 1.5px dashed rgba(242, 107, 29, .35);
+}
+.s-app .an-head--float .an-avatar {
+  position: relative; z-index: 1; width: 78px; height: 82px; border-radius: 0; background: none; box-shadow: none;
+  filter: drop-shadow(0 14px 14px rgba(19, 36, 79, .22));
+}
+.s-app .an-head--float .an-avatar .may { width: 78px; height: 82px; }
+.s-app .an-head--float .an-avatar::after { right: 10px; bottom: 8px; border-color: #fff; }
+.an-head__name { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; margin-top: 2px; }
+.s-app .an-head--float h2 { color: #13244f; font-size: 19px; font-weight: 800; letter-spacing: .14em; text-shadow: none; }
+.s-app .an-head--float p { margin-top: 1px; color: #6b7590; font-size: 12px; }
+/* vệt mây trôi hai bên */
+.an-head__sky { position: absolute; inset: 0 -40px; pointer-events: none; }
+.an-head__sky i { position: absolute; display: block; width: 46px; height: 14px; border-radius: 99px; background: #fff; opacity: .9; box-shadow: 0 6px 12px -8px rgba(19, 36, 79, .35); }
+.an-head__sky i::before { content: ''; position: absolute; left: 9px; bottom: 5px; width: 18px; height: 18px; border-radius: 50%; background: inherit; }
+.an-head__sky i:nth-child(1) { top: 20px; left: 6%; }
+.an-head__sky i:nth-child(2) { top: 52px; right: 4%; scale: .8; }
+.an-head__sky i:nth-child(3) { top: 8px; right: 22%; scale: .55; opacity: .7; }
+@media (prefers-reduced-motion: no-preference) {
+  .s-app .an-head--float .an-avatar { animation: an-hover 4.2s ease-in-out infinite; }
+  .an-head__center::after { animation: an-spin 16s linear infinite; }
+  .an-head__sky i:nth-child(1) { animation: an-drift 8s ease-in-out infinite alternate; }
+  .an-head__sky i:nth-child(2) { animation: an-drift 10s ease-in-out infinite alternate-reverse; }
+  .an-head__sky i:nth-child(3) { animation: an-drift 12s ease-in-out infinite alternate; }
+}
+@keyframes an-hover { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-6px) rotate(2deg); } }
+@keyframes an-drift { to { transform: translateX(14px); } }
+/* thẻ không còn nằm đè lên dải navy */
+.s-app .an-head--float + .an-tabs { margin-top: 0; }
+.s-app .an-head--float ~ .an-chat .an-log { margin-top: 0; padding-top: 16px; }
