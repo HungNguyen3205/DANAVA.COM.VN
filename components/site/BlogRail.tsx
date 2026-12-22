@@ -4,6 +4,7 @@
  * Dùng chung cho trang thật và bản xem trước trong quản trị (không dùng API chỉ có ở máy chủ).
  */
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { ArrowRight, Search } from 'lucide-react';
 import type { Post, SiteData } from '@/lib/content';
 import { ARCHIVE_TOPIC } from '@/lib/content-defaults';
@@ -98,11 +99,12 @@ export function BlogRailLatest({ data, exclude }: { data: Data; exclude?: string
   );
 }
 
-/** Phần đầu cột: quảng cáo 1, tìm bài, chuyên mục, bài mới. */
-export function BlogRailTop({ data, sidebar, postId, contactHref }: { data: Data; sidebar: BlogSidebar; postId?: string; contactHref: string }) {
+/** Phần đầu cột: quảng cáo 1, (afterAd: vd. mục lục bài viết), tìm bài, chuyên mục, bài mới. */
+export function BlogRailTop({ data, sidebar, postId, contactHref, afterAd }: { data: Data; sidebar: BlogSidebar; postId?: string; contactHref: string; afterAd?: ReactNode }) {
   return (
     <div className="bl-rail__top">
       {sidebar.ads[0] ? <BlogAdBox ad={sidebar.ads[0]} /> : <DefaultAd data={data} href={contactHref} />}
+      {afterAd}
       {sidebar.search && <BlogRailSearch data={data} />}
       {sidebar.topics && <BlogRailTopics data={data} />}
       {sidebar.latest && <BlogRailLatest data={data} exclude={postId} />}

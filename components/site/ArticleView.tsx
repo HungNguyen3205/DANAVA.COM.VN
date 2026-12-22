@@ -70,14 +70,13 @@ export function ArticleView({ post, data, preview }: { post: Post; data: SiteDat
         <ArticleReading ids={toc.map(t => t.id)} />
         <div className="s-container s-article-layout s-article-layout--top">
           <aside className="s-article-toc bl-rail" aria-label="Mục lục và thông tin thêm">
-            {/* Mục lục lên đầu cột bên (đọc bài cần nhất), sau đó tư vấn, tìm bài, chuyên mục, bài mới */}
-            {hasToc && (
+            {/* Cột bên: ô tư vấn → mục lục → tìm bài, chuyên mục, bài mới */}
+            <BlogRailTop data={data} sidebar={sidebar} postId={post.id} contactHref={contactHref} afterAd={hasToc && (
               <nav className="s-article-toc__desktop bl-rail__box bl-rail__toc" aria-label="Mục lục">
                 <p className="s-article-toc__title" {...T.toc.a}>{T.toc.v}</p>
                 <TocList toc={toc} />
               </nav>
-            )}
-            <BlogRailTop data={data} sidebar={sidebar} postId={post.id} contactHref={contactHref} />
+            )} />
             {sidebar.ads[1] && <div className="bl-rail__sticky"><BlogAdBox ad={sidebar.ads[1]} sticky /></div>}
           </aside>
 
