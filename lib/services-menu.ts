@@ -4,34 +4,48 @@
  * Chữ hiển thị sửa được trong trình biên tập (khóa nav.svc.<nhóm>.<mục>.label|desc).
  */
 /** icon = tên icon lucide (components/site/MobileMenu.tsx); short = tên ngắn cho ô lưới trên điện thoại */
-export type ServiceMenuItem = { id: string; label: string; short?: string; icon?: 'quote' | 'web' | 'portfolio' | 'event' | 'party' | 'travel' | 'cube' | 'gym' | 'dumbbell' | 'app'; badge?: string; desc: string; href: string };
-export type ServiceMenuGroup = { id: string; label: string; icon: 'landing' | 'event' | 'gym'; items: ServiceMenuItem[] };
+export type ServiceMenuItem = { id: string; label: string; short?: string; icon?: 'quote' | 'web' | 'portfolio' | 'event' | 'party' | 'travel' | 'cube' | 'gym' | 'dumbbell' | 'app' | 'video' | 'ads' | 'social' | 'package' | 'idea' | 'rocket' | 'megaphone'; badge?: string; desc: string; href: string };
+export type ServiceMenuGroup = { id: string; label: string; icon: 'marketing' | 'website' | 'landing' | 'event' | 'gym'; items: ServiceMenuItem[] };
 
 export const SERVICE_MENU: ServiceMenuGroup[] = [
   {
-    id: 'landing', label: 'Báo giá website & landing page', icon: 'landing',
+    id: 'marketing', label: 'Digital Marketing', icon: 'marketing',
     items: [
-      { id: 'pricing', label: 'Bảng giá thiết kế website', short: 'Bảng giá web', icon: 'quote', badge: 'Tối ưu chi phí', desc: 'Ba gói Khởi đầu, Kinh doanh, Thương hiệu — phạm vi và chi phí rõ ràng', href: '/bao-gia-web/' },
-      { id: 'portfolio', label: 'Kho mẫu website', short: 'Mẫu website', icon: 'portfolio', desc: 'Website nhiều trang theo ngành, kèm trọn bộ giao diện quản trị', href: '/mau-website/' },
-      { id: 'quote', label: 'Báo giá landing page', short: 'Báo giá nhanh', icon: 'quote', badge: 'Chat 3 phút', desc: 'Trả lời vài câu hỏi, nhận khoảng giá tham khảo ngay', href: '/bao-gia-web/tro-chuyen/' },
-      { id: 'portfolio-lp', label: 'Kho mẫu landing page', short: 'Mẫu landing', icon: 'web', desc: 'Gym, spa, pilates, hồ bơi, mầm non… — hơn 30 trang chốt đơn chạy thật', href: '/mau-landing-page/' }
+      { id: 'video', label: 'Sản xuất video – Video AI', short: 'Video – Video AI', icon: 'video', desc: 'Quay dựng video, biên tập và Video AI', href: '/giai-phap/digital-marketing/#san-xuat-tai-hien-truong' },
+      { id: 'ads', label: 'Quảng cáo trực tuyến', short: 'Quảng cáo', icon: 'ads', desc: 'Facebook Ads, Google Ads, TikTok Ads', href: '/giai-phap/digital-marketing/#mk-pillars-title' },
+      { id: 'social', label: 'Quản trị mạng xã hội', short: 'Mạng xã hội', icon: 'social', desc: 'Sáng tạo nội dung và xây dựng thương hiệu', href: '/giai-phap/digital-marketing/#mk-pillars-title' },
+      { id: 'package', label: 'Gói Digital Marketing', short: 'Gói Marketing', icon: 'package', desc: 'Marketing tổng thể cho doanh nghiệp', href: '/giai-phap/digital-marketing/' }
     ]
   },
   {
-    id: 'event', label: 'Báo giá tổ chức sự kiện', icon: 'event',
+    id: 'website', label: 'Thiết kế Website', icon: 'website',
     items: [
-      { id: 'quote', label: 'Báo giá tổ chức sự kiện', short: 'Báo giá sự kiện', icon: 'event', badge: 'HOT', desc: 'Kể về sự kiện của bạn, nhận khoảng chi phí tham khảo', href: '/bao-gia-su-kien/' },
-      { id: 'events', label: 'Tổ chức sự kiện', icon: 'party', desc: 'Kịch bản, sân khấu, thiết bị, nhân sự và điều phối trọn gói', href: '/giai-phap/su-kien-truyen-thong/' },
-      { id: 'travel', label: 'Du lịch trải nghiệm', short: 'Du lịch', icon: 'travel', desc: 'Team building, retreat và chuyến đi gắn kết đội ngũ', href: '/giai-phap/du-lich-su-kien/' }
+      { id: 'pricing', label: 'Bảng giá thiết kế Website', short: 'Bảng giá web', icon: 'quote', desc: 'Ba gói rõ phạm vi và chi phí, tối ưu ngân sách', href: '/bao-gia-web/' },
+      { id: 'portfolio', label: 'Kho mẫu Website', short: 'Mẫu website', icon: 'portfolio', desc: 'Website theo ngành, kèm giao diện quản trị', href: '/mau-website/' }
     ]
   },
   {
-    id: 'gym', label: 'Báo giá setup phòng gym', icon: 'gym',
+    id: 'landing', label: 'Thiết kế Landing Page', icon: 'landing',
     items: [
-      { id: 'lab', label: 'Tự thiết kế phòng tập 3D', short: 'Thiết kế phòng tập', icon: 'cube', badge: '3D', desc: 'Nhập diện tích, kéo thả máy móc, xem tổng chi phí ngay', href: '/bao-gia-setup-phong-gym/' },
-      { id: 'setup', label: 'Setup & vận hành phòng gym', short: 'Setup & vận hành', icon: 'gym', badge: 'Mới', desc: 'Trọn gói từ mặt bằng, thiết bị đến hội viên đầu tiên', href: '/giai-phap/setup-van-hanh-phong-gym/' },
-      { id: 'equipment', label: 'Thiết bị phòng gym', short: 'Thiết bị gym', icon: 'dumbbell', desc: 'Máy chạy bộ, giàn tạ, ghế tạ… kèm giá và kích thước', href: '/thiet-bi-gym/' },
-      { id: 'studio', label: 'Phần mềm DANAVA Studio', short: 'DANAVA Studio', icon: 'app', desc: 'Quản lý hội viên, gói tập, lịch PT và check-in QR', href: '/giai-phap/danava-studio/' }
+      { id: 'pricing', label: 'Bảng giá thiết kế Landing Page', short: 'Bảng giá landing', icon: 'quote', desc: 'Trả lời vài câu hỏi, nhận khoảng giá tham khảo ngay', href: '/bao-gia-web/tro-chuyen/' },
+      { id: 'portfolio', label: 'Kho mẫu Landing Page', short: 'Mẫu landing', icon: 'web', desc: 'Hơn 30 mẫu Gym, Spa, Pilates, mầm non… chạy thật', href: '/mau-landing-page/' }
+    ]
+  },
+  {
+    id: 'event', label: 'Tổ chức sự kiện', icon: 'event',
+    items: [
+      { id: 'service', label: 'Dịch vụ tổ chức sự kiện', short: 'Tổ chức sự kiện', icon: 'party', desc: 'Kịch bản, sân khấu, thiết bị và điều phối trọn gói', href: '/giai-phap/su-kien-truyen-thong/' },
+      { id: 'media', label: 'Truyền thông sự kiện', short: 'Truyền thông', icon: 'megaphone', desc: 'Truyền thông trước, trong và sau sự kiện, video recap', href: '/giai-phap/su-kien-truyen-thong/#hang-muc' }
+    ]
+  },
+  {
+    id: 'gym', label: 'Setup phòng Gym', icon: 'gym',
+    items: [
+      { id: 'model', label: 'Tư vấn mô hình kinh doanh', short: 'Mô hình kinh doanh', icon: 'idea', desc: 'Định vị, gói tập, dòng tiền và kế hoạch mở phòng', href: '/giai-phap/setup-van-hanh-phong-gym/#gy-pillars' },
+      { id: 'space', label: 'Thiết kế không gian phòng tập', short: 'Thiết kế không gian', icon: 'cube', desc: 'Dựng phòng 3D, bố trí khu tập theo diện tích', href: '/bao-gia-setup-phong-gym/' },
+      { id: 'equipment', label: 'Cung cấp, lắp đặt thiết bị', short: 'Thiết bị gym', icon: 'dumbbell', desc: 'Máy chạy bộ, giàn tạ… kèm giá và lắp đặt tận nơi', href: '/thiet-bi-gym/' },
+      { id: 'operate', label: 'Giải pháp quản lý và vận hành', short: 'Quản lý vận hành', icon: 'app', desc: 'Phần mềm DANAVA Studio, quy trình và nhân sự', href: '/giai-phap/danava-studio/' },
+      { id: 'launch', label: 'Marketing khai trương phòng tập', short: 'Marketing khai trương', icon: 'rocket', desc: 'Chiến dịch ra mắt, thu hút hội viên đầu tiên', href: '/giai-phap/setup-van-hanh-phong-gym/#gy-journey' }
     ]
   }
 ];

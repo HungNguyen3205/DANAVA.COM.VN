@@ -8,7 +8,7 @@ import { sortServices, CONTACT, formatPhone } from './site/catalog';
 import { block, safeHref, visibleMenu } from '@/lib/blocks';
 import { HrefIcon, IconBox, type Tone } from './site/icons';
 import { SERVICE_MENU } from '@/lib/services-menu';
-import { LayoutTemplate, PartyPopper, Dumbbell } from 'lucide-react';
+import { LayoutTemplate, PartyPopper, Dumbbell, Megaphone, Monitor, ChevronRight } from 'lucide-react';
 import { cmsBlock, cmsText, ct } from './site/cms';
 import type { SiteData } from '@/lib/content';
 
@@ -189,7 +189,7 @@ export function Header() {
                   className="s-nav__link"
                   aria-expanded={svc}
                   aria-controls="s-mega-services"
-                  aria-current={['/bao-gia', '/thiet-bi-gym'].some(p => path.startsWith(p)) ? 'page' : undefined}
+                  aria-current={['/bao-gia', '/thiet-bi-gym', '/mau-website', '/mau-landing-page'].some(p => path.startsWith(p)) ? 'page' : undefined}
                   onClick={() => setSvc(v => !v)}
                 >
                   <S data={data} k="nav.services" def="Dịch vụ" label="Menu: Dịch vụ" /> <ChevronDown aria-hidden="true" />
@@ -197,13 +197,13 @@ export function Header() {
                 <div className="s-mega s-svc" id="s-mega-services">
                   <ul className="s-svc__groups" role="tablist" aria-label="Nhóm dịch vụ">
                     {SERVICE_MENU.map(g => {
-                      const Icon = g.icon === 'landing' ? LayoutTemplate : g.icon === 'event' ? PartyPopper : Dumbbell;
+                      const Icon = { marketing: Megaphone, website: Monitor, landing: LayoutTemplate, event: PartyPopper, gym: Dumbbell }[g.icon];
                       const x = ct(data, `nav.svc.${g.id}.label`, g.label, 'Menu Dịch vụ: tên nhóm', { scope: 'global' });
                       return (
                         <li key={g.id} role="presentation">
                           <button type="button" role="tab" aria-selected={svcGroup === g.id} className={`s-svc__group${svcGroup === g.id ? ' is-on' : ''}`}
                             onMouseEnter={() => setSvcGroup(g.id)} onFocus={() => setSvcGroup(g.id)} onClick={() => setSvcGroup(g.id)}>
-                            <Icon aria-hidden="true" /><span {...x.a}>{x.v}</span><ChevronDown className="s-svc__chev" aria-hidden="true" />
+                            <Icon aria-hidden="true" /><span {...x.a}>{x.v}</span><ChevronRight className="s-svc__chev" aria-hidden="true" />
                           </button>
                         </li>
                       );

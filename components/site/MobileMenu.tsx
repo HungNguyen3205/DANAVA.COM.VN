@@ -6,7 +6,7 @@
  */
 import Link from 'next/link';
 import { useEffect } from 'react';
-import { Images, AppWindow, ArrowRight, ArrowUpRight, Box, BriefcaseBusiness, Calculator, ChevronRight, Dumbbell, FolderKanban, Globe, Home, Info, LayoutTemplate, MessageCircle, Network, Newspaper, PartyPopper, Phone, Plane, Ticket, Users, Warehouse, X, type LucideIcon } from 'lucide-react';
+import { Images, AppWindow, Clapperboard, Lightbulb, Megaphone, Monitor, Package, Rocket, Share2, Target, ArrowRight, ArrowUpRight, Box, BriefcaseBusiness, Calculator, ChevronRight, Dumbbell, FolderKanban, Globe, Home, Info, LayoutTemplate, MessageCircle, Network, Newspaper, PartyPopper, Phone, Plane, Ticket, Users, Warehouse, X, type LucideIcon } from 'lucide-react';
 import { MayFigure } from './anna/MayFigure';
 import { useSite } from '../SiteStore';
 import { block, safeHref, visibleMenu } from '@/lib/blocks';
@@ -14,8 +14,8 @@ import { contactChannels } from '@/lib/contact-channels';
 import { CONTACT, formatPhone } from './catalog';
 import { SERVICE_MENU, type ServiceMenuItem } from '@/lib/services-menu';
 
-const SVC_ICON: Record<NonNullable<ServiceMenuItem['icon']>, LucideIcon> = { quote: Calculator, web: Globe, portfolio: LayoutTemplate, event: Ticket, party: PartyPopper, travel: Plane, cube: Box, gym: Warehouse, dumbbell: Dumbbell, app: AppWindow };
-const GROUP_ICON = { landing: Globe, event: PartyPopper, gym: Dumbbell } as const;
+const SVC_ICON: Record<NonNullable<ServiceMenuItem['icon']>, LucideIcon> = { quote: Calculator, web: Globe, portfolio: LayoutTemplate, event: Ticket, party: PartyPopper, travel: Plane, cube: Box, gym: Warehouse, dumbbell: Dumbbell, app: AppWindow, video: Clapperboard, ads: Target, social: Share2, package: Package, idea: Lightbulb, rocket: Rocket, megaphone: Megaphone };
+const GROUP_ICON = { marketing: Megaphone, website: Monitor, landing: LayoutTemplate, event: PartyPopper, gym: Dumbbell } as const;
 
 import { iconFor } from './icons';
 import { useDialog } from './useDialog';

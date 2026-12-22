@@ -71,6 +71,19 @@
 .s-svc__label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: #13244f; font-size: 14.5px; font-weight: 800; line-height: 1.3; }
 .s-svc__badge { padding: 2px 7px; border-radius: 6px; background: #fde8e7; color: #c2410c; font-size: 10.5px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; }
 .s-svc__desc { color: #5b6478; font-size: 12.5px; line-height: 1.45; }
+/* Dịch vụ 12/2026: 5 nhóm (Digital Marketing, Website, Landing Page, Sự kiện, Setup Gym); nhóm đang chọn nền navy, mục con một cột */
+.s-app .s-mega.s-svc { grid-template-columns: 290px minmax(0, 1fr); width: min(860px, calc(100vw - 48px)); padding: 16px; }
+.s-svc__groups { gap: 8px; padding: 2px 16px 2px 0; }
+.s-app .s-svc__group { min-height: 54px; padding: 0 14px; border-radius: 14px; background: #f5f7fb; font-size: 15px; }
+.s-svc__group .s-svc__chev { transform: none; opacity: .45; }
+.s-app .s-svc__group:hover { background: #edf1f8; }
+.s-app .s-svc__group.is-on { background: #13244f; color: #fff; box-shadow: 0 12px 22px -16px rgba(19, 36, 79, .9); }
+.s-app .s-svc__group.is-on > svg:first-child { color: #ff9a5a !important; }
+.s-app .s-svc__group.is-on .s-svc__chev { color: #fff; opacity: .8; }
+.s-svc__items { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 2px 2px 2px 18px; }
+.s-app .s-svc__item { align-items: center; padding: 10px 12px; }
+.s-svc__label { font-size: 15.5px; }
+.s-svc__desc { font-size: 13px; }
 @media (max-width: 1100px) { .s-svc__items { grid-template-columns: 1fr; } .s-app .s-mega.s-svc { width: min(720px, calc(100vw - 32px)); grid-template-columns: 220px minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .s-app .s-mega.s-svc, .s-app .s-nav__item.is-open .s-mega.s-svc { transform: translate(-50%, 0); } }
 /* Menu điện thoại: tiêu đề nhóm nhỏ, mục xếp lưới 2 cột gọn (Giải pháp, Dịch vụ, Về chúng tôi dùng chung) */
