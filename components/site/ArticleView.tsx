@@ -66,42 +66,8 @@ export function ArticleView({ post, data, preview }: { post: Post; data: SiteDat
     <main id="main">
       {preview && <DraftBanner />}
       <article>
-        <header className="s-article-head">
-          <div className="s-container s-container--narrow">
-            <Crumbs items={[{ href: '/', label: 'Trang chủ' }, { href: '/blogs/', label: 'Blogs' }, topicCrumb]} />
-            <p className="s-eyebrow s-article-cat" {...(topic?.name ? topicName(topic) : rec('posts', post.id, 'category', 'Chuyên mục', 'Bài viết này'))}>{topic?.name || post.category}</p>
-            <h1 className="s-h1 s-article-title">{sentenceCase(post.title)}</h1>
-            {post.excerpt && <p className="s-lead" {...cmsText(`rec.posts.${post.id}.excerpt`, 'Tóm tắt bài viết', { multiline: true, scope: 'record', scopeLabel: 'Bài viết này' })}>{post.excerpt}</p>}
-            <div className="s-article-meta">
-              <span>
-                <UserRound aria-hidden="true" />
-                {author ? <Link href={`/doi-ngu/${author.id}/`}><span {...rec('staff', author.id, 'name', 'Tên tác giả', 'Hồ sơ nhân sự')}>{author.name}</span></Link> : <span {...T.author.a}>{T.author.v}</span>}
-              </span>
-              {post.date && <span><CalendarDays aria-hidden="true" /><time dateTime={post.date}>{formatDate(post.date)}</time></span>}
-              {post.updated && post.updated !== post.date && (
-                <span><RefreshCw aria-hidden="true" /><span {...T.updated.a}>{T.updated.v}</span> <time dateTime={post.updated}>{formatDate(post.updated)}</time></span>
-              )}
-              <span><Clock aria-hidden="true" /><span style={INLINE}>{minutes} <span style={INLINE} {...T.minutes.a}>{T.minutes.v}</span></span></span>
-            </div>
-          </div>
-        </header>
-
-        {cover && (
-          <div className="s-container s-article-cover-wrap">
-            <figure className="s-frame s-frame--plain s-article-cover">
-              <img {...cmsImage(`rec.posts.${post.id}`, 'Ảnh bìa bài viết', { scope: 'record', scopeLabel: 'Bài viết này' })} src={cover} alt={post.title} fetchPriority="high" />
-            </figure>
-          </div>
-        )}
-
-        <div className="s-container s-article-layout">
+        <div className="s-container s-article-layout s-article-layout--top">
           <aside className="s-article-toc bl-rail" aria-label="Mục lục và thông tin thêm">
-            {hasToc && (
-              <details className="s-article-toc__mobile">
-                <summary><span {...T.toc.a}>{T.toc.v}</span> <ChevronDown aria-hidden="true" /></summary>
-                <TocList toc={toc} />
-              </details>
-            )}
             <BlogRailTop data={data} sidebar={sidebar} postId={post.id} contactHref={contactHref} />
             {(hasToc || sidebar.ads[1]) && (
               <div className="bl-rail__sticky">
@@ -117,6 +83,35 @@ export function ArticleView({ post, data, preview }: { post: Post; data: SiteDat
           </aside>
 
           <div className="s-article-body">
+            {/* Đầu bài nằm trong cột nội dung (cột bên bắt đầu ngang tiêu đề): tiêu đề → ảnh bìa → tóm tắt → mục lục (điện thoại) → nội dung */}
+            <header className="s-article-head">
+              <Crumbs items={[{ href: '/', label: 'Trang chủ' }, { href: '/blogs/', label: 'Blogs' }, topicCrumb]} />
+              <p className="s-eyebrow s-article-cat" {...(topic?.name ? topicName(topic) : rec('posts', post.id, 'category', 'Chuyên mục', 'Bài viết này'))}>{topic?.name || post.category}</p>
+              <h1 className="s-h1 s-article-title">{sentenceCase(post.title)}</h1>
+              <div className="s-article-meta">
+                <span>
+                  <UserRound aria-hidden="true" />
+                  {author ? <Link href={`/doi-ngu/${author.id}/`}><span {...rec('staff', author.id, 'name', 'Tên tác giả', 'Hồ sơ nhân sự')}>{author.name}</span></Link> : <span {...T.author.a}>{T.author.v}</span>}
+                </span>
+                {post.date && <span><CalendarDays aria-hidden="true" /><time dateTime={post.date}>{formatDate(post.date)}</time></span>}
+                {post.updated && post.updated !== post.date && (
+                  <span><RefreshCw aria-hidden="true" /><span {...T.updated.a}>{T.updated.v}</span> <time dateTime={post.updated}>{formatDate(post.updated)}</time></span>
+                )}
+                <span><Clock aria-hidden="true" /><span style={INLINE}>{minutes} <span style={INLINE} {...T.minutes.a}>{T.minutes.v}</span></span></span>
+              </div>
+            </header>
+            {cover && (
+              <figure className="s-frame s-frame--plain s-article-cover">
+                <img {...cmsImage(`rec.posts.${post.id}`, 'Ảnh bìa bài viết', { scope: 'record', scopeLabel: 'Bài viết này' })} src={cover} alt={post.title} fetchPriority="high" />
+              </figure>
+            )}
+            {post.excerpt && <p className="s-lead s-article-excerpt" {...cmsText(`rec.posts.${post.id}.excerpt`, 'Tóm tắt bài viết', { multiline: true, scope: 'record', scopeLabel: 'Bài viết này' })}>{post.excerpt}</p>}
+            {hasToc && (
+              <details className="s-article-toc__mobile">
+                <summary><span {...T.toc.a}>{T.toc.v}</span> <ChevronDown aria-hidden="true" /></summary>
+                <TocList toc={toc} />
+              </details>
+            )}
             <div className="s-prose">
               {rich2 && <ArticleBlocks blocks={rich2} title={post.title} />}
               {blocks.map((b, i) => {
