@@ -113,7 +113,7 @@ export const BLOCKS: BlockDef[] = [
       image('image', 'Ảnh chính (giao diện sản phẩm)'), image('image2', 'Ảnh phụ (điện thoại)'), lines('facts', 'Thông tin nhanh', 8, 80),
       text('primaryLabel', 'Nút chính: chữ', 40), link('primaryHref', 'Nút chính: đường dẫn'), text('secondaryLabel', 'Nút phụ: chữ', 40), link('secondaryHref', 'Nút phụ: đường dẫn'),
       { key: 'countdown', label: 'Hiện đếm ngược tới buổi webinar gần nhất', kind: 'boolean' },
-      { key: 'layout', label: 'Bố cục', kind: 'select', options: [{ value: 'split', label: 'Chữ trái · ảnh phải' }, { value: 'center', label: 'Căn giữa · ảnh dưới' }] }],
+      { key: 'layout', label: 'Bố cục', kind: 'select', options: [{ value: 'split', label: 'Chữ trái · ảnh phải' }, { value: 'center', label: 'Căn giữa · ảnh dưới' }, { value: 'portrait', label: 'Chữ trái · chân dung diễn giả (ảnh chính)' }] }],
     defaults: { badge: 'Webinar miễn phí', kicker: 'DANAVA WEBINAR SERIES', title: 'Tiêu đề chiến dịch', accent: 'Dòng nhấn', subtitle: '', lead: 'Một câu hỏi chạm đúng vấn đề của khách hàng.', image: '', image2: '', facts: [{ text: '45 phút' }, { text: 'Trực tuyến' }],
       primaryLabel: 'Đăng ký miễn phí', primaryHref: '#dang-ky', secondaryLabel: 'Khám phá nội dung', secondaryHref: '#noi-dung', countdown: true, layout: 'split' }
   },

@@ -115,6 +115,51 @@ function fotgBlocks(): PageBlock[] {
   ];
 }
 
+/**
+ * Webinar xoay quanh diễn giả Lê Tấn Thành: gọn, cá nhân, không phải trang bán sản phẩm.
+ * Thông tin diễn giả chỉ lấy từ hồ sơ đã có trên website (lib/webinar.ts, lib/staff.ts, lib/about-danava.ts).
+ */
+function speakerBlocks(): PageBlock[] {
+  const faq = STUDIO_WEBINAR.faq.filter(f => /mất phí|chưa mở|bao lâu|đổi lịch/i.test(f.q)).map(f => ({ q: f.q, a: f.a }));
+  return [
+    B('ltt-hero', 'cHero', {
+      badge: 'Webinar miễn phí · 45 phút', kicker: 'Trò chuyện cùng Lê Tấn Thành', title: 'Bớt làm thay.', accent: 'Bắt đầu điều hành.',
+      subtitle: '45 phút chia sẻ thẳng thắn dành cho chủ phòng Gym, Yoga, Pilates và Spa.',
+      lead: 'Bạn mở phòng tập để làm điều mình yêu, hay để mỗi ngày chạy theo sổ sách?',
+      image: '/assets/team/cut/le-tan-thanh.webp', image2: '',
+      facts: t('Thứ Bảy & Chủ nhật', '20:30–21:15', 'Google Meet', '20 người mỗi buổi'),
+      primaryLabel: 'Giữ chỗ miễn phí', primaryHref: '#dang-ky', secondaryLabel: 'Về anh Thành', secondaryHref: '#dien-gia', countdown: true, layout: 'portrait'
+    }, { anim: 'fade' }),
+    B('ltt-speaker', 'speakers', {
+      kicker: 'Người dẫn chuyện', title: 'Lê Tấn Thành',
+      items: [{
+        image: '/assets/about/founder.webp', name: 'Lê Tấn Thành', role: 'Founder & CEO', company: 'DANAVA Solutions',
+        bio: ['Founder Yoga Club Vietnam', 'Hơn 10 năm định hướng công nghệ và chuyển đổi số', 'Kinh nghiệm trong lĩnh vực Yoga, truyền thông và công nghệ', 'Trực tiếp đồng hành các phòng tập khi số hóa vận hành'].join('\n'),
+        link: '/doi-ngu/le-tan-thanh/', video: ''
+      }]
+    }, { anim: 'up', bg: 'tint', anchor: 'dien-gia' }),
+    B('ltt-quote', 'statement', {
+      kicker: 'Điều anh Thành tin', title: '“Chuyển đổi số không chỉ là công nghệ —', accent: 'đó là hành trình kiến tạo giá trị bền vững.”', lead: '',
+      buttonLabel: '', buttonHref: '#dang-ky', secondaryLabel: '', secondaryHref: ''
+    }, { anim: 'scale' }),
+    B('ltt-agenda', 'agenda', {
+      kicker: 'Trong 45 phút', title: 'Anh Thành sẽ chia sẻ', lead: '',
+      items: [
+        { time: '5 phút', title: 'Thực trạng vận hành', text: 'Những điểm nghẽn hay gặp ở phòng Gym, Yoga, Pilates, Spa.' },
+        { time: '10 phút', title: 'Số hóa từ đâu', text: 'Việc nào nên làm trước để thấy hiệu quả sớm.' },
+        { time: '20 phút', title: 'Làm thử trên công cụ thật', text: 'Xem trực tiếp quy trình hội viên, lịch lớp, check-in và báo cáo trên DANAVA Studio.' },
+        { time: '10 phút', title: 'Hỏi đáp trực tiếp', text: 'Mang câu hỏi về chính phòng tập của bạn.' }
+      ],
+      total: 'Tổng thời lượng: 45 phút'
+    }, { anim: 'up' }),
+    B('ltt-register', 'register', {
+      kicker: 'Miễn phí', title: 'Giữ một chỗ trong buổi trò chuyện', lead: 'Để lại tên và số điện thoại. Link Google Meet sẽ được gửi qua Zalo / điện thoại trước buổi.',
+      points: t('Miễn phí, 20 người mỗi buổi', 'Hỏi trực tiếp anh Thành', 'Link Google Meet gửi trước buổi'), buttonLabel: 'Giữ chỗ miễn phí'
+    }),
+    B('ltt-faq', 'faq', { title: 'Câu hỏi thường gặp', items: faq }, { anim: 'up' })
+  ];
+}
+
 export type CampaignTemplate = { id: string; label: string; desc: string; category: string; doc: () => CampaignDoc };
 
 export const CAMPAIGN_TEMPLATES: CampaignTemplate[] = [
@@ -125,6 +170,15 @@ export const CAMPAIGN_TEMPLATES: CampaignTemplate[] = [
       ...blankDoc(fotgBlocks()), theme: { ...DEFAULT_THEME },
       seo: { title: 'From Operation to Growth — Webinar vận hành phòng tập thông minh', description: '45 phút webinar miễn phí cho chủ phòng Gym, Yoga, Pilates, Spa & Wellness: thực trạng vận hành, phương pháp số hóa và demo trực tiếp DANAVA Studio. Tặng 14 ngày trải nghiệm.', image: '/assets/studio/dashboard.webp', canonical: '', noindex: false },
       sticky: { label: 'Đăng ký miễn phí', href: '#dang-ky' }
+    })
+  },
+  {
+    id: 'dien-gia', label: 'Webinar cùng diễn giả', category: 'Webinar',
+    desc: 'Gọn, xoay quanh một người: chân dung diễn giả, giới thiệu, câu nói, nội dung 45 phút, form chọn buổi + đăng ký, FAQ.',
+    doc: () => ({
+      ...blankDoc(speakerBlocks()), theme: { ...DEFAULT_THEME, headingFont: 'display' },
+      seo: { title: 'Webinar cùng Lê Tấn Thành — Bớt làm thay, bắt đầu điều hành', description: '45 phút trò chuyện miễn phí cùng Lê Tấn Thành, Founder Yoga Club Vietnam, dành cho chủ phòng Gym, Yoga, Pilates và Spa. Thứ Bảy & Chủ nhật, 20:30–21:15 trên Google Meet.', image: '/assets/about/founder.webp', canonical: '', noindex: false },
+      sticky: { label: 'Giữ chỗ miễn phí', href: '#dang-ky' }
     })
   },
   {
@@ -145,4 +199,7 @@ export const CAMPAIGN_TEMPLATES: CampaignTemplate[] = [
 export const templateById = (id: string) => CAMPAIGN_TEMPLATES.find(x => x.id === id);
 
 /** Chiến dịch đầu tiên (tạo một lần ở dạng NHÁP — người có quyền xuất bản tự duyệt rồi mới chạy) */
+/** Trang webinar xoay quanh diễn giả (tạo một lần ở dạng NHÁP) */
+export const SPEAKER_CAMPAIGN = { slug: 'webinar-le-tan-thanh', name: 'Webinar cùng Lê Tấn Thành', category: 'Webinar', template: 'dien-gia', webinarSlug: 'danava-studio' } as const;
+
 export const FIRST_CAMPAIGN = { slug: 'from-operation-to-growth', name: 'FROM OPERATION TO GROWTH', category: 'Webinar', template: 'webinar', webinarSlug: 'danava-studio' } as const;

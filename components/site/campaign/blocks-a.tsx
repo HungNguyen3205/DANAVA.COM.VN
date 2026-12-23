@@ -46,7 +46,7 @@ const Empty = ({ ctx, field, children }: { ctx?: CampaignCtx; field: string; chi
 
 /* ------------------------------------------------------------ cHero */
 function Hero({ d, ctx }: { d: Item; ctx?: CampaignCtx }) {
-  const layout = s(d.layout) === 'center' ? 'center' : 'split';
+  const layout = s(d.layout) === 'center' ? 'center' : s(d.layout) === 'portrait' ? 'portrait' : 'split';
   const facts = list(d.facts).map(f => s(f.text)).filter(Boolean);
   const img = s(d.image), img2 = s(d.image2);
   const sessions = ctx?.sessions || [];
@@ -74,7 +74,15 @@ function Hero({ d, ctx }: { d: Item; ctx?: CampaignCtx }) {
         </div>
         {showCount && <Countdown sessions={sessions} field="countdown" />}
       </div>
-      {hasVisual ? (
+      {layout === 'portrait' ? (img ? (
+        <div className="cpa-hero__visual cpa-portrait">
+          <i className="cpa-portrait__orbit" aria-hidden="true" />
+          <i className="cpa-portrait__sun" aria-hidden="true" />
+          <figure className="cpa-portrait__frame" data-field="image">
+            <img src={img} alt={s(d.kicker) || s(d.title)} width={800} height={1200} fetchPriority="high" decoding="async" />
+          </figure>
+        </div>
+      ) : <Empty ctx={ctx} field="image">Chọn ảnh chân dung diễn giả</Empty>) : hasVisual ? (
         <div className="cpa-hero__visual">
           <i className="cpa-hero__glow" aria-hidden="true" />
           {img && (

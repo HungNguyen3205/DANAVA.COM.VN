@@ -3,7 +3,7 @@ import { actorOf } from '@/lib/auth';
 import { logAction } from '@/lib/database';
 import { CAMPAIGN_CATEGORIES, slugifyCampaign, validCampaignSlug } from '@/lib/campaign';
 import { createCampaign, duplicateCampaign, listCampaigns } from '@/lib/campaign-db';
-import { ensureFirstCampaign } from '@/lib/campaign-seed';
+import { ensureFirstCampaign, ensureSpeakerCampaign } from '@/lib/campaign-seed';
 import { CAMPAIGN_TEMPLATES, templateById } from '@/lib/campaign-templates';
 import { listWebinars } from '@/lib/webinar-db';
 import { bad, noStore, readJson, requireAny } from '@/lib/webinar-admin';
@@ -22,7 +22,7 @@ const isDup = (e: unknown) => /duplicate|unique|ER_DUP_ENTRY|constraint failed/i
 export async function GET(req: Request) {
   const user = await requireAny(req, ['content.read']);
   if (user instanceof Response) return user;
-  try { await ensureFirstCampaign(); } catch (e) { console.error('[campaign] tạo chiến dịch mẫu lỗi', e); }
+  try { await ensureFirstCampaign(); await ensureSpeakerCampaign(); } catch (e) { console.error('[campaign] tạo chiến dịch mẫu lỗi', e); }
   const webinars = await listWebinars({ all: true }).catch(() => []);
   return NextResponse.json({
     campaigns: await listCampaigns(),
