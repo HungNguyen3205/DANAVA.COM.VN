@@ -501,7 +501,6 @@ function AdminWorkspace({ section }: { section: string }) {
           onExit={() => router.push('/admin/tong-quan/')} />
       ) : <Loading label="Đang mở trình biên tập…" />;
       case 'san-pham': return <ProductsScreen draft={draft} setDraft={setDraft} studioPricing={blockPanel('pricing')} ctaText={pageTextPanel} saveBar={recordSave} />;
-      case 'nhom-loai': return <GroupsScreen draft={draft} setDraft={setDraft} />;
       case 'thiet-bi': return <EquipmentScreen draft={draft} setDraft={setDraft} />;
       case 'kho-mau': return <WebTemplatesScreen draft={draft} setDraft={setDraft} type="website" />;
       case 'danava-news': return <NewsScreen draft={draft} setDraft={setDraft} panel={blockPanel('news')} />;

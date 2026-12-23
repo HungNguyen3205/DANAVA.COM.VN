@@ -3,7 +3,7 @@
  * Giải pháp: danh sách + hồ sơ từng sản phẩm (tab Thông tin chung, Nội dung, Gói & giá, Hiển thị, SEO, Lịch sử).
  * Một nguồn dữ liệu: SiteData.services. Trang chủ, hệ sinh thái, landing page, ANNA đọc bản đã xuất bản của hồ sơ này.
  */
-import { ArrowLeft, ArrowUpDown, ExternalLink, Eye, EyeOff, Pencil, Plus, Star, Trash2 } from 'lucide-react';
+import { ArrowLeft, ArrowUpDown, ExternalLink, Eye, EyeOff, Pencil, Plus, Star, Tags, Trash2 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import MediaPicker from '../MediaPicker';
@@ -52,6 +52,10 @@ function ProductList({ draft, setDraft, open }: Props & { open: (id: string) => 
   // Nút Tạo mới trên thanh trên cùng mở /admin/san-pham/?new=1
   const [fresh, setFresh] = useQueryParam('new');
   useEffect(() => { if (fresh) { setCreating(true); setFresh(''); } }, [fresh, setFresh]);
+  // Nhóm & loại (trước là mục riêng /admin/nhom-loai/) mở ngay trên danh sách; ?nhom=1 mở sẵn
+  const [groupsParam, setGroupsParam] = useQueryParam('nhom');
+  const [showGroups, setShowGroups] = useState(!!groupsParam);
+  useEffect(() => { if (groupsParam) { setShowGroups(true); setGroupsParam(''); } }, [groupsParam, setGroupsParam]);
   const groups = draft.productGroups || [];
   const groupName = (gid?: string) => groups.find(g => g.id === gid)?.name || '';
   // Hiển thị theo đúng thứ tự trên website
@@ -88,9 +92,17 @@ function ProductList({ draft, setDraft, open }: Props & { open: (id: string) => 
     <>
       <PageHeader title="Giải pháp" description={`${draft.services.filter(s => s.published !== false).length} đang hiển thị · ${draft.services.filter(s => s.published === false).length} đang ẩn`}
         actions={<>
+          <Button variant="secondary" onClick={() => setShowGroups(v => !v)} aria-pressed={showGroups}><Tags size={16} /> Nhóm & loại{groups.length ? ` (${groups.length})` : ''}</Button>
           <Button variant="secondary" onClick={() => setSorting(v => !v)} aria-pressed={sorting}><ArrowUpDown size={16} /> {sorting ? 'Xong sắp xếp' : 'Sắp xếp thứ tự'}</Button>
           <Button variant="primary" onClick={() => setCreating(v => !v)}><Plus size={16} /> Thêm giải pháp</Button>
         </>} />
+      <AnimatePresence initial={false}>
+        {showGroups && (
+          <motion.div key="groups" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} style={{ overflow: 'hidden', marginBottom: 16 }}>
+            <GroupsScreen draft={draft} setDraft={setDraft} />
+          </motion.div>
+        )}
+      </AnimatePresence>
       <AnimatePresence initial={false}>
         {creating && (
           <motion.form className="adm-create-row" onSubmit={create} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} style={{ overflow: 'hidden' }}>
@@ -207,7 +219,7 @@ function ProductProfile({ draft, setDraft, product: s, onBack, studioPricing, ct
             </label>
             <label>Nhóm (phân loại, lọc)
               <select value={s.groupId || ''} onChange={e => edit({ groupId: e.target.value || undefined })}><option value="">(chưa phân nhóm)</option>{groups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</select>
-              <small className="field-note">Quản lý nhóm ở Giải pháp → Nhóm & loại.</small>
+              <small className="field-note">Thêm / sửa nhóm: Giải pháp → Danh sách → nút Nhóm & loại.</small>
             </label>
           </div>
           <Text label="Mô tả ngắn (thẻ, menu, kết quả tìm kiếm)" value={s.description} area max={2000} onChange={description => edit({ description })} />

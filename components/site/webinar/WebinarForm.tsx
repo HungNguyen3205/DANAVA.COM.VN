@@ -33,7 +33,7 @@ export function SessionList({ sessions, cta }: { sessions: PublicSession[]; cta:
             <span className="wbn-slot__time"><Clock aria-hidden="true" />{vnRange(s.startsAt, s.endsAt)}</span>
             <span className="wbn-slot__seats">
               <Users aria-hidden="true" />
-              {!s.open ? 'Đóng đăng ký' : full ? 'Đã đủ suất' : <>Còn <b>{s.left}</b>/{s.capacity} suất</>}
+              {!s.open ? 'Đóng đăng ký' : full ? 'Đã đủ suất' : <span>Còn <b>{s.left}</b>/{s.capacity} suất</span>}
               {s.open && <i className="wbn-meter" aria-hidden="true"><i style={{ width: `${Math.round(((s.capacity - s.left) / s.capacity) * 100)}%` }} /></i>}
             </span>
             {s.open && <button type="button" className="s-btn s-btn--secondary wbn-slot__btn" onClick={() => pickSession(s.id)}>{full ? 'Vào danh sách chờ' : cta}</button>}

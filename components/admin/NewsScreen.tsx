@@ -8,6 +8,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { CalendarHeart, Check, ExternalLink, FileText, Gift, Megaphone, Newspaper, PenLine, Plus, Search } from 'lucide-react';
 import { postPhotos } from '@/lib/media';
+import { Switch } from '../AdminContentEditors';
 import { fold } from './ui';
 import type { SiteData } from '@/lib/content';
 import { block, withBlock } from '@/lib/blocks';
@@ -34,6 +35,8 @@ export function NewsScreen({ draft, setDraft, panel }: { draft: SiteData; setDra
   const shownCount = news.items.filter(x => x.visible).length;
   const hrefOk = !href.trim() || safeHref(href.trim());
 
+  const setNews = (p: Partial<typeof news>) => setDraft(withBlock(draft, 'news', { ...news, ...p }));
+  const allOk = !news.allHref.trim() || safeHref(news.allHref.trim());
   const push = (item: (typeof news.items)[number]) => setDraft(withBlock(draft, 'news', { ...news, items: [item, ...news.items] }));
   const addPost = () => {
     if (!post || full) return;
@@ -113,6 +116,39 @@ export function NewsScreen({ draft, setDraft, panel }: { draft: SiteData; setDra
           {!hrefOk && mode === 'new' && <p className="nws__err">Link phải bắt đầu bằng / (trang trong website) hoặc https://</p>}
           {full && <p className="nws__err">Đã đủ {NEWS_MAX_ITEMS} tin: xoá hoặc ẩn bớt tin cũ ở danh sách bên dưới để thêm tin mới.</p>}
           {mode === 'new' && !full && <p className="nws__hint">Ảnh và mô tả ngắn thêm sau ở danh sách tin bên dưới.</p>}
+        </div>
+      </section>
+
+      <section className="admin-panel nws-set" aria-labelledby="nws-set-title">
+        <div className="nws-set__head">
+          <div>
+            <h2 id="nws-set-title">Cài đặt nút loa</h2>
+            <p>Chữ hiện trên nút và bảng tin ngoài website.</p>
+          </div>
+          <div className="nws-set__preview" aria-hidden="true">
+            <span className="nws-set__fab"><Megaphone size={16} /></span>
+            <span className="nws-set__pill">{news.label || 'DANAVA NEWS'}</span>
+          </div>
+        </div>
+        <div className="nws-set__switch">
+          <Switch on={news.enabled} title="Hiện nút loa trên website" sub="Tắt để ẩn nút và bảng tin ở mọi trang." onChange={v => setNews({ enabled: v })} accent />
+        </div>
+        <div className="ldp-form nws-set__grid">
+          <label className="ldp-field"><span>Chú thích cạnh nút</span>
+            <input value={news.label} maxLength={40} placeholder="DANAVA NEWS" onChange={e => setNews({ label: e.target.value })} />
+            <small>Hiện khi rê chuột vào nút · {news.label.length}/40</small>
+          </label>
+          <label className="ldp-field"><span>Tiêu đề bảng tin</span>
+            <input value={news.heading} maxLength={60} placeholder="Sự kiện nổi bật" onChange={e => setNews({ heading: e.target.value })} />
+            <small>Dòng đầu bảng tin khi khách bấm nút · {news.heading.length}/60</small>
+          </label>
+          <label className="ldp-field"><span>Chữ liên kết cuối bảng</span>
+            <input value={news.allLabel} maxLength={30} placeholder="Xem tất cả" onChange={e => setNews({ allLabel: e.target.value })} />
+          </label>
+          <label className="ldp-field"><span>Liên kết tới</span>
+            <input value={news.allHref} placeholder="/blogs/" aria-invalid={!allOk} onChange={e => setNews({ allHref: e.target.value })} />
+            <small className={allOk ? '' : 'nws__err'}>{allOk ? 'Vd. /blogs/ hoặc trang chuyên mục sự kiện.' : 'Bắt đầu bằng / (trang trong website) hoặc https://'}</small>
+          </label>
         </div>
       </section>
       {panel}

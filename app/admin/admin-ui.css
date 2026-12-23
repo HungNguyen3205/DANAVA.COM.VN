@@ -144,7 +144,7 @@
 .ax-scope .ax-content { width: 100%; max-width: 1440px; margin: 0 auto; padding: var(--s5) var(--s5) 96px; }
 .ax-scope .ax-intro { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s3) var(--s4); margin-bottom: var(--s5); }
 .ax-scope .ax-intro h1, .ax-scope .ax-intro h2 { margin: 0 0 var(--s1); font-size: 22px; font-weight: 800; letter-spacing: -.01em; }
-.ax-scope .ax-intro p { margin: 0; color: var(--ax-muted); max-width: 760px; }
+.ax-scope .ax-intro p { margin: 0; color: var(--ax-muted); max-width: none; }
 .ax-scope .ax-intro__actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .ax-scope .ax-screen-tabs { margin: 0 0 var(--s5); }
 
@@ -2682,6 +2682,16 @@ a.ax-kpi:hover { border-color: var(--ax-border-strong); box-shadow: var(--ax-sha
 }
 
 /* DANAVA NEWS: hai cách thêm tin (bài Blogs có sẵn / tự tạo) */
+.nws-set__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+.nws-set__head h2 { margin: 0; font-size: 18px; }
+.nws-set__head p { margin: 4px 0 0; color: var(--ax-muted, #6b7690); font-size: 13.5px; }
+.nws-set__preview { display: inline-flex; flex: none; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border: 1px dashed #f3c6a6; border-radius: 999px; background: #fff8f2; }
+.nws-set__fab { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #ff8a2a, #f26b1d); color: #fff; box-shadow: 0 6px 14px -6px rgba(242, 107, 29, .8); }
+.nws-set__pill { color: #13244f; font-size: 13px; font-weight: 800; letter-spacing: .02em; white-space: nowrap; }
+.nws-set__switch { margin-bottom: 16px; }
+.ax .ax-content .nws-set__grid input { min-height: 42px; }
+.nws-set__grid input[aria-invalid="true"] { border-color: #dc2626 !important; }
+@media (max-width: 720px) { .nws-set__head { flex-direction: column; align-items: flex-start; } }
 .nws__head { display: flex; align-items: center; gap: 14px; }
 .nws__head > div { flex: 1 1 auto; min-width: 0; }
 .nws__head h2 { margin: 0; font-size: 18px; }

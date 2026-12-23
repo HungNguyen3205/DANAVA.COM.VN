@@ -57,9 +57,11 @@ export const BLOCK_META: Record<BlockKey, { title: string; desc: string; config:
     }
   },
   news: {
-    title: 'Cài đặt nút & danh sách tin',
-    desc: `Bật/tắt nút loa, chữ trên bảng tin và từng tin (ảnh, tiêu đề, mô tả, link, ẩn/hiện, thứ tự). Chưa có tin nào = tự hiện ${NEWS_AUTO_POSTS} bài Blogs mới nhất.`,
+    title: 'Danh sách tin',
+    desc: `Sửa từng tin: ảnh, tiêu đề, mô tả, link, ẩn/hiện, thứ tự. Chưa có tin nào = tự hiện ${NEWS_AUTO_POSTS} bài Blogs mới nhất.`,
     config: {
+      // Nút loa + chữ trên bảng tin sửa ở khung "Cài đặt nút" (components/admin/NewsScreen.tsx)
+      hidden: ['enabled', 'label', 'heading', 'allLabel', 'allHref'],
       labels: { ...COMMON, enabled: 'Hiện nút trên website', label: 'Chú thích cạnh nút', heading: 'Tiêu đề bảng tin', allLabel: 'Chữ liên kết "Xem tất cả"', allHref: 'Đường dẫn "Xem tất cả"',
         items: 'Các tin nổi bật', kind: 'Loại tin', text: 'Mô tả ngắn (1 dòng)', image: 'Ảnh (ngang, nhỏ)', href: 'Đường dẫn khi bấm', visible: 'Hiển thị' },
       enums: { kind: NEWS_KINDS.map(k => ({ value: k.value, label: k.label })) },

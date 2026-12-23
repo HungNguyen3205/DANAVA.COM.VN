@@ -126,6 +126,12 @@
 .wbn-slot__btn { grid-column: 1 / -1; justify-self: start; }
 .wbn-slot.is-full .wbn-slot__seats { color: #c2410c; font-weight: 600; }
 .wbn-slot.is-off { opacity: .55; }
+/* Điện thoại: ngày, giờ, suất xếp dọc — không để ngày bị bẻ đôi dòng; nút chọn buổi rộng hết thẻ cho dễ bấm */
+@media (max-width: 759px) {
+  .wbn-slot { grid-template-columns: 1fr; gap: 8px; }
+  .wbn-slot__date, .wbn-slot__time { white-space: nowrap; }
+  .wbn-slot__btn { justify-self: stretch; text-align: center; }
+}
 @media (min-width: 760px) {
   .wbn-slot { grid-template-columns: 230px 130px 1fr auto; }
   .wbn-slot__seats, .wbn-slot__btn { grid-column: auto; }
