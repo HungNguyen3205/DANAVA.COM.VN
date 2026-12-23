@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
+import { mainWebinarLanding } from '@/lib/webinar-main';
 import '../site-webinar.css';
 import { seo } from '@/lib/seo';
 import { getSiteContent } from '@/lib/database';
@@ -16,6 +17,9 @@ export async function generateMetadata() {
 }
 
 export default async function Page() {
+  // Một webinar duy nhất: landing xoay quanh Lê Tấn Thành đang chạy → dẫn thẳng về đó
+  const main = await mainWebinarLanding();
+  if (main) redirect(main);
   const gate = await webinarGate();
   if (!gate.show) notFound();
   const [{ data }, cards] = await Promise.all([getSiteContent(), webinarCards()]);

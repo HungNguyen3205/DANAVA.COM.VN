@@ -39,8 +39,8 @@ const ABOUT_PAGES: { href: string; label: string; icon: LucideIcon }[] = [
   { href: '/tuyen-dung/', label: 'Tuyển dụng', icon: BriefcaseBusiness }
 ];
 
-/** Webinar & Workshop nằm trong nhóm Về chúng tôi (chỉ khi phân hệ Webinar bật) */
-const WEBINAR_PAGE = { href: '/webinar/', label: 'Webinar & Workshop', icon: MonitorPlay };
+/** Webinar nằm trong nhóm Về chúng tôi (chỉ khi phân hệ Webinar bật); /webinar/ dẫn về landing Lê Tấn Thành khi đang chạy */
+const WEBINAR_PAGE = { href: '/webinar/', label: 'Webinar', icon: MonitorPlay };
 
 /** Khách yêu cầu "01. VẬN HÀNH"; menu máy tính vẫn giữ "Vận hành DANAVA". */
 const groupTitle = (title: string) => (title === 'Vận hành DANAVA' ? 'Vận hành' : title);

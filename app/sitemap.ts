@@ -5,6 +5,7 @@ import { siteURL, indexable } from '@/lib/seo';
 import { DICH_VU } from '@/lib/dich-vu';
 import { publishedTemplates, templateHref } from '@/lib/web-templates';
 import { listWebinars, webinarSettings } from '@/lib/webinar-db';
+import { mainWebinarLanding } from '@/lib/webinar-main';
 import { liveCampaigns } from '@/lib/campaign-db';
 import { showcaseCaseStudies, publishedProjects, publishedSubServices, subServiceHref, topicHasPage, topicHref, postsForTopic } from '@/lib/site-queries';
 
@@ -29,7 +30,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const projects = publishedProjects(data);
   const topics = (data.topics || []).filter(t => topicHasPage(data, t));
   // Webinar: chỉ khi phân hệ đã bật, chỉ webinar đang hiện cho khách. Lỗi database không làm hỏng cả sitemap.
-  const webinars = await webinarSettings().then(async st => (st.enabled ? (await listWebinars()).filter(w => w.live) : [])).catch(() => []);
+  // Landing webinar chính đang chạy → /webinar/* chỉ còn là đường chuyển hướng, không đưa vào sitemap
+  const webinars = (await mainWebinarLanding()) ? [] : await webinarSettings().then(async st => (st.enabled ? (await listWebinars()).filter(w => w.live) : [])).catch(() => []);
   const campaigns = (await liveCampaigns().catch(() => [])).filter(c => !c.doc.seo.noindex && (!c.doc.seo.canonical || c.doc.seo.canonical === `/campaign/${c.slug}/` || c.doc.seo.canonical === `${siteURL}/campaign/${c.slug}/`));
   const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
