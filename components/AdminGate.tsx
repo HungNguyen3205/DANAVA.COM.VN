@@ -64,7 +64,7 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
     [expired, setExpired] = useState(false);
 
   /*
-   * Phiên hết hạn giữa chừng (tab mở lâu quá 8 giờ…): API trả 401 → kiểm tra lại phiên; hết thật thì hiện hộp đăng nhập
+   * Phiên hết hạn giữa chừng (quá 360 ngày, đăng xuất ở máy khác, tài khoản bị khóa…): API trả 401 → kiểm tra lại phiên; hết thật thì hiện hộp đăng nhập
    * NỔI trên màn hình đang làm (không mất nội dung đang soạn), thay vì mỗi mục tự báo "Không tải được dữ liệu".
    */
   useEffect(() => {

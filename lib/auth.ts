@@ -59,11 +59,15 @@ export async function session() {
   }
 }
 
+/** Thời hạn phiên đăng nhập quản trị: 360 ngày (theo yêu cầu 23/12/2026, không phải đăng nhập lại liên tục). Đăng xuất / khóa tài khoản vẫn hủy phiên ngay. */
+export const SESSION_DAYS = 360;
+export const SESSION_SECONDS = SESSION_DAYS * 86_400;
+
 /** Ném lỗi khi không ghi được database: không phát cookie mà máy chủ sẽ không nhận. */
 export async function newSession(user: SessionUser = OWNER) {
   const token = randomBytes(32).toString('hex');
   const csrf = randomBytes(16).toString('hex');
-  const expires = Date.now() + 8 * 3600_000;
+  const expires = Date.now() + SESSION_SECONDS * 1000;
   const sql = await db();
   await sql.run('DELETE FROM sessions WHERE expires<?', [Date.now()]);
   await sql.run('INSERT INTO sessions(token,csrf,expires,user_id,role,name) VALUES(?,?,?,?,?,?)', [digest(token), csrf, expires, user.id, user.role, user.name.slice(0, 150)]);

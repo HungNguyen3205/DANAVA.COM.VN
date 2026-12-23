@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { configured, session, sameOrigin, passwordMatches, newSession, logout, loginAllowed, clearLoginAttempts, OWNER, actorOf, type SessionUser } from '@/lib/auth';
+import { configured, session, sameOrigin, passwordMatches, newSession, logout, loginAllowed, clearLoginAttempts, OWNER, actorOf, SESSION_SECONDS, type SessionUser } from '@/lib/auth';
 import { logAction } from '@/lib/database';
 import { verifyLogin, USERNAME } from '@/lib/users';
 
@@ -49,7 +49,7 @@ export async function POST(req: Request) {
   if (!s) return NextResponse.json({ error: 'Chưa đăng nhập được vì máy chủ không ghi được phiên. Hãy thử lại sau ít phút.' }, { status: 503 });
   await logAction(actorOf(user), 'dang-nhap');
   const response = NextResponse.json({ authenticated: true, csrf: s.csrf, user: publicUser(user) });
-  response.cookies.set('danava_session', s.token, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 8 * 3600 });
+  response.cookies.set('danava_session', s.token, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: SESSION_SECONDS });
   return response;
 }
 
