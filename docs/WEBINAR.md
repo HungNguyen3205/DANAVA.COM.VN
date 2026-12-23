@@ -1,6 +1,6 @@
 # DANAVA WEBINAR & WORKSHOP — hướng dẫn vận hành và bật chính thức
 
-Phân hệ đã có trên website nhưng **mặc định TẮT**. Khi tắt, khách không thấy menu, trang `/webinar/` trả 404 và trang không có trong sitemap. Người đăng nhập quản trị vẫn xem trước được.
+Phân hệ **đã bật** từ bản cập nhật 23/12/2026 (email tự động vẫn tắt). Muốn tạm ẩn: tab *Cài đặt* → tắt **Bật phân hệ Webinar**. Khi tắt, khách không thấy menu, trang `/webinar/` trả 404 và trang không có trong sitemap; người đăng nhập quản trị vẫn xem trước được.
 
 ## 1. Trước khi bật (làm một lần)
 

@@ -35,10 +35,13 @@ const parse = <T>(s: string | null | undefined, def: T): T => { try { return s ?
 
 /** mail: tự gửi email xác nhận / nhắc lịch / cảm ơn (lib/webinar-mail-run.ts), mặc định TẮT */
 export type WebinarSettings = { enabled: boolean; home: boolean; mail: boolean };
-const DEFAULT_SETTINGS: WebinarSettings = { enabled: false, home: true, mail: false };
+const DEFAULT_SETTINGS: WebinarSettings = { enabled: true, home: true, mail: false };
 let cached: { at: number; v: WebinarSettings } | null = null;
 
-/** Phân hệ mặc định TẮT: trang trả 404, menu và khối trang chủ ẩn (quản trị vẫn xem trước được). */
+/**
+ * Phân hệ mặc định BẬT (chủ website yêu cầu 23/12/2026). Admin tắt ở tab Cài đặt → lưu '0', giữ nguyên qua các lần cập nhật.
+ * Khi tắt: trang trả 404, menu và khối trang chủ ẩn (quản trị vẫn xem trước được). Lỗi database → coi như tắt.
+ */
 export async function webinarSettings(): Promise<WebinarSettings> {
   if (cached && Date.now() - cached.at < 15_000) return cached.v;
   try {
@@ -47,7 +50,7 @@ export async function webinarSettings(): Promise<WebinarSettings> {
     const v = { enabled: m.enabled ? m.enabled === '1' : DEFAULT_SETTINGS.enabled, home: m.home ? m.home === '1' : DEFAULT_SETTINGS.home, mail: m.mail === '1' };
     cached = { at: Date.now(), v };
     return v;
-  } catch { return DEFAULT_SETTINGS; }
+  } catch { return { ...DEFAULT_SETTINGS, enabled: false }; }
 }
 export async function setWebinarSetting(name: 'enabled' | 'home' | 'seeded' | 'mail' | 'mail-run', value: string, by = '') {
   const s = await sql();

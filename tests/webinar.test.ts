@@ -57,8 +57,11 @@ test('ICS và link Google Calendar', () => {
   assert.match(W.googleCalendarUrl(e), /dates=20261226T133000Z%2F20261226T141500Z/);
 });
 
-test('mặc định phân hệ tắt; webinar DANAVA Studio được tạo một lần', async () => {
-  assert.deepEqual(await D.webinarSettings(), { enabled: false, home: true, mail: false });
+test('mặc định phân hệ bật, email tắt; tắt thì giữ tắt; webinar DANAVA Studio được tạo một lần', async () => {
+  assert.deepEqual(await D.webinarSettings(), { enabled: true, home: true, mail: false });
+  await D.setWebinarSetting('enabled', '0');
+  assert.equal((await D.webinarSettings()).enabled, false);
+  await D.setWebinarSetting('enabled', '1');
   const list = await D.listWebinars();
   assert.equal(list.length, 1);
   assert.equal(list[0].slug, 'danava-studio');
