@@ -35,3 +35,15 @@ export const WEBINAR_SLOT_COLUMN = {
   mysql: ['ALTER TABLE webinar_sessions ADD COLUMN slot_at BIGINT NULL', 'ALTER TABLE webinars ADD COLUMN publish_at BIGINT NULL'],
   sqlite: ['ALTER TABLE webinar_sessions ADD COLUMN slot_at INTEGER', 'ALTER TABLE webinars ADD COLUMN publish_at INTEGER']
 };
+
+/**
+ * Migration 18: thư tự động đã gửi (lib/webinar-mail-run.ts). UNIQUE(registration_id, kind, channel) → mỗi loại thư
+ * gửi tối đa một lần cho một người, kể cả khi cron và tiến trình web chạy cùng lúc. Không lưu nội dung thư.
+ */
+export const WEBINAR_MAIL_TABLE = {
+  mysql: [`CREATE TABLE IF NOT EXISTS webinar_messages (id VARCHAR(40) PRIMARY KEY, registration_id VARCHAR(40) NOT NULL, kind VARCHAR(20) NOT NULL, channel VARCHAR(10) NOT NULL DEFAULT 'email', status VARCHAR(10) NOT NULL, attempts INT NOT NULL DEFAULT 1, error VARCHAR(300) NULL, created_at BIGINT NOT NULL, updated_at BIGINT NOT NULL, UNIQUE KEY webinar_msg_once (registration_id, kind, channel), INDEX webinar_msg_status (status, updated_at), CONSTRAINT fk_webinar_msg_reg FOREIGN KEY (registration_id) REFERENCES webinar_registrations(id) ON DELETE CASCADE) ${UTF8}`],
+  sqlite: [
+    `CREATE TABLE IF NOT EXISTS webinar_messages (id TEXT PRIMARY KEY, registration_id TEXT NOT NULL REFERENCES webinar_registrations(id) ON DELETE CASCADE, kind TEXT NOT NULL, channel TEXT NOT NULL DEFAULT 'email', status TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 1, error TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, UNIQUE(registration_id, kind, channel))`,
+    'CREATE INDEX IF NOT EXISTS webinar_msg_status ON webinar_messages(status, updated_at)'
+  ]
+};

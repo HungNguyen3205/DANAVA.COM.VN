@@ -15,9 +15,10 @@ import { errText, money, pct, wapi } from './api';
 import { WebinarRegistrations } from './WebinarRegistrations';
 import { WebinarSessions } from './WebinarSessions';
 import { WebinarContentScreen } from './WebinarContentScreen';
+import { MailCard } from './WebinarMail';
 
 export type AdminWebinar = Webinar & { upcoming: number; taken: number };
-export type WebinarList = { settings: { enabled: boolean; home: boolean }; webinars: AdminWebinar[] };
+export type WebinarList = { settings: { enabled: boolean; home: boolean; mail: boolean }; webinars: AdminWebinar[] };
 
 export function useWebinars() {
   const [data, setData] = useState<WebinarList | null>(null);
@@ -141,11 +142,11 @@ function WebinarSettings({ list }: { list: ReturnType<typeof useWebinars> }) {
         {msg && <p className="wa-hint" role="status">{msg}</p>}
         <a className="admin-secondary wa-view" href="/webinar/" target="_blank" rel="noopener"><ExternalLink size={15} /> Xem trang /webinar/</a>
       </Card>
-      <Card title="Tự động nhắc lịch" description="Chưa kết nối — làm ở giai đoạn 5.">
+      <MailCard webinars={list.data!.webinars} enabled={s.mail} onToggle={v => save({ mail: v })} busy={busy} />
+      <Card title="Kênh khác">
         <ul className="wa-todo">
-          <li><StatusBadge tone="warning">Chưa kết nối</StatusBadge> Email xác nhận và nhắc lịch (trước 1 ngày, trước 1 giờ) qua hộp thư SMTP của website.</li>
-          <li><StatusBadge tone="warning">Chưa kết nối</StatusBadge> Zalo OA / ZNS: cần tài khoản Zalo OA đã xác thực và mẫu tin được duyệt.</li>
-          <li><StatusBadge tone="success">Đang chạy</StatusBadge> Người đăng ký tự vào <b>Khách hàng mới</b> (CRM) với nguồn “Webinar”.</li>
+          <li><StatusBadge tone="warning">Chưa kết nối</StatusBadge> Zalo OA / ZNS: cần tài khoản Zalo OA đã xác thực và mẫu tin được Zalo duyệt. Khi có, DANAVA sẽ nối vào cùng lịch gửi với email.</li>
+          <li><StatusBadge tone="success">Đang chạy</StatusBadge> Người đăng ký tự vào <b>Khách hàng mới</b> (CRM). Điểm danh / huỷ được ghi vào nhật ký chăm sóc của khách.</li>
         </ul>
       </Card>
     </div>

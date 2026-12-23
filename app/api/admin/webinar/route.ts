@@ -3,6 +3,7 @@ import { actorOf } from '@/lib/auth';
 import { logAction } from '@/lib/database';
 import { BLANK_WEBINAR, WEBINAR_STATUS, cleanWebinarInput, slugify, validSlug, type WebinarStatus } from '@/lib/webinar';
 import { createWebinar, deleteWebinar, duplicateWebinar, getWebinarById, listSessions, listWebinars, setWebinarSetting, updateWebinar, webinarSettings } from '@/lib/webinar-db';
+import { ensureMailTimer } from '@/lib/webinar-mail-run';
 import { bad, noStore, readJson, requireAny, userCan } from '@/lib/webinar-admin';
 
 /**
@@ -11,7 +12,7 @@ import { bad, noStore, readJson, requireAny, userCan } from '@/lib/webinar-admin
  * POST { action:'create', title }       → tạo nháp từ mẫu trống
  * POST { action:'duplicate', id }       → nhân bản (nháp)
  * PUT  { id, base, slug, status, publishAt, content } → lưu (xuất bản / hẹn giờ cần quyền xuất bản)
- * PATCH { enabled?, home? }             → bật/tắt phân hệ, khối trang chủ (quyền xuất bản)
+ * PATCH { enabled?, home?, mail? }      → bật/tắt phân hệ, khối trang chủ (quyền xuất bản), email tự động
  * DELETE ?id=                           → xoá webinar chưa có người đăng ký
  */
 export const runtime = 'nodejs';
@@ -20,6 +21,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(req: Request) {
   const user = await requireAny(req, ['content.read', 'reports.read', 'leads.read']);
   if (user instanceof Response) return user;
+  ensureMailTimer();
   const list = await listWebinars({ all: true });
   const sessions = await listSessions(list.map(w => w.id), Date.now());
   return NextResponse.json({
@@ -79,14 +81,17 @@ export async function PUT(req: Request) {
 }
 
 export async function PATCH(req: Request) {
-  const user = await requireAny(req, ['content.publish']);
+  const user = await requireAny(req, ['content.publish', 'leads.write']);
   if (user instanceof Response) return user;
   const v = await readJson(req, 2_000);
   if (!v) return bad('Không đọc được dữ liệu gửi lên.');
-  for (const k of ['enabled', 'home'] as const) {
+  // Bật phân hệ / khối trang chủ: quyền xuất bản. Email tự động: quyền khách hàng hoặc xuất bản.
+  if ((typeof v.enabled === 'boolean' || typeof v.home === 'boolean') && !userCan(user, 'content.publish')) return bad('Chỉ người có quyền xuất bản bật/tắt được phân hệ.', 403);
+  const ACTION = { enabled: 'bat-tat-webinar', home: 'webinar-khoi-trang-chu', mail: 'webinar-email-tu-dong' } as const;
+  for (const k of ['enabled', 'home', 'mail'] as const) {
     if (typeof v[k] !== 'boolean') continue;
     await setWebinarSetting(k, v[k] ? '1' : '0', user.name);
-    await logAction(actorOf(user), k === 'enabled' ? (v[k] ? 'bat-webinar' : 'tat-webinar') : 'webinar-khoi-trang-chu', '', v[k] ? 'Bật' : 'Tắt');
+    await logAction(actorOf(user), ACTION[k], '', v[k] ? 'Bật' : 'Tắt');
   }
   return NextResponse.json({ settings: await webinarSettings() }, { headers: noStore });
 }

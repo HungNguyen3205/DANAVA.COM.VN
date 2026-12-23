@@ -3,7 +3,7 @@ import {resolve} from 'node:path';
 import {initial,validateContent,siteView,type SiteData} from './content.ts';
 import {normalizeContent} from './content-defaults.ts';
 import {MAX_TRANSLATIONS,textHash,type ForeignLocale} from './i18n.ts';
-import {WEBINAR_SLOT_COLUMN,WEBINAR_TABLES} from './webinar-tables.ts';
+import { WEBINAR_MAIL_TABLE, WEBINAR_SLOT_COLUMN, WEBINAR_TABLES } from './webinar-tables.ts';
 
 /*
  * Lớp lưu trữ dùng chung cho hai môi trường:
@@ -330,6 +330,13 @@ const MIGRATIONS: Migration[] = [
     name: 'webinar-slot-goc',
     mysql: WEBINAR_SLOT_COLUMN.mysql,
     sqlite: WEBINAR_SLOT_COLUMN.sqlite
+  },
+  {
+    // Email tự động của webinar: nhớ thư đã gửi để không gửi trùng (lib/webinar-tables.ts WEBINAR_MAIL_TABLE)
+    version: 18,
+    name: 'webinar-email-tu-dong',
+    mysql: WEBINAR_MAIL_TABLE.mysql,
+    sqlite: WEBINAR_MAIL_TABLE.sqlite
   }
 ];
 

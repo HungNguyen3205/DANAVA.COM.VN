@@ -58,7 +58,7 @@ test('ICS và link Google Calendar', () => {
 });
 
 test('mặc định phân hệ tắt; webinar DANAVA Studio được tạo một lần', async () => {
-  assert.deepEqual(await D.webinarSettings(), { enabled: false, home: true });
+  assert.deepEqual(await D.webinarSettings(), { enabled: false, home: true, mail: false });
   const list = await D.listWebinars();
   assert.equal(list.length, 1);
   assert.equal(list[0].slug, 'danava-studio');
@@ -157,4 +157,51 @@ test('CSV xuất Excel chặn công thức', async () => {
   const out = W.csv([['=HYPERLINK("x")', 'a,b', '+84 9']]);
   assert.ok(out.startsWith('\uFEFF'));
   assert.match(out, /"'=HYPERLINK\(""x""\)","a,b",'\+84 9/);
+});
+
+test('email tự động: đúng thời điểm, mỗi loại một lần', async () => {
+  const M = await import('../lib/webinar-mail.ts');
+  const H = 3600_000, start = NOW + 3 * 24 * H, end = start + 45 * 60_000;
+  const base = { email: 'a@b.vn', status: 'registered' as const, createdAt: NOW, startsAt: start, endsAt: end, sessionStatus: 'open' as const, hasReplay: false };
+  assert.deepEqual(M.dueMails(base, NOW), ['confirm']);
+  assert.deepEqual(M.dueMails({ ...base, email: '' }, NOW), [], 'không email → không gửi');
+  assert.deepEqual(M.dueMails({ ...base, sessionStatus: 'cancelled' }, NOW), [], 'buổi huỷ → không gửi');
+  const early = { ...base, createdAt: NOW - 5 * 24 * H };
+  assert.deepEqual(M.dueMails(early, start - 20 * H), ['remind-1d']);
+  assert.deepEqual(M.dueMails(early, start - 60 * 60_000), ['remind-1h']);
+  assert.deepEqual(M.dueMails(base, start - 20 * H), ['confirm', 'remind-1d'], 'thư xác nhận chưa gửi được vẫn còn hạn 3 ngày');
+  assert.deepEqual(M.dueMails({ ...base, createdAt: start - 30 * 60_000 }, start - 20 * 60_000), ['confirm'], 'đăng ký sát giờ: chỉ thư xác nhận');
+  assert.deepEqual(M.dueMails({ ...early, status: 'waitlist' }, start - 60 * 60_000), [], 'danh sách chờ không nhận nhắc lịch');
+  assert.deepEqual(M.dueMails({ ...base, status: 'attended' }, end + H), ['thanks']);
+  assert.deepEqual(M.dueMails({ ...base, status: 'no_show' }, end + H), [], 'vắng mặt + chưa có video → không gửi');
+  assert.deepEqual(M.dueMails({ ...base, status: 'no_show', hasReplay: true }, end + H), ['missed']);
+  const mail = M.composeWebinarMail('remind-1h', { name: 'Nguyễn <b>An</b>', code: 'WB-ABCDEF', title: 'Webinar & "Studio"', format: 'Google Meet', startsAt: start, endsAt: end, pageUrl: 'https://danava.com.vn/webinar/x/', meetUrl: 'https://meet.google.com/abc-defg-hij', recordingUrl: '', documents: [], waitlist: false, brand: { name: 'DANAVA', phone: '0909', email: 'x@danava.com.vn' } });
+  assert.ok(!mail.html.includes('<b>An</b>'), 'tên khách được thoát HTML');
+  assert.ok(mail.text.includes('https://meet.google.com/abc-defg-hij') && mail.subject.includes('1 giờ'));
+});
+
+test('email tự động: tắt thì không gửi; gửi lỗi không gửi lại ngay, thử lại sau 10 phút; điểm danh ghi vào CRM', async () => {
+  Object.assign(process.env, { DANAVA_SMTP_HOST: '127.0.0.1', DANAVA_SMTP_PORT: '1', DANAVA_SMTP_USER: 'test@danava.local', DANAVA_SMTP_PASS: 'x' });
+  const R = await import('../lib/webinar-mail-run.ts');
+  const w = (await D.getWebinar('danava-studio'))!;
+  const s = (await D.listSessions([w.id], NOW))[1];
+  const r = await D.registerWebinar({ name: 'Khách Email', phone: '0988000111', email: 'khach@vidu.vn', sessionId: s.id, extra: { company: '', model: '', province: '', branches: '', members: '', software: '', need: '' }, utm: {}, waitlist: false }, NOW);
+  assert.ok(r.ok);
+  const off = await R.runWebinarMail({ now: NOW });
+  assert.equal(off.sent + off.failed, 0);
+  await D.setWebinarSetting('mail', '1');
+  const one = await R.runWebinarMail({ regId: r.id, now: NOW });
+  assert.equal(one.failed, 1, 'máy chủ email không kết nối được → báo lỗi, không giả lập thành công');
+  assert.equal((await R.runWebinarMail({ regId: r.id, now: NOW + 60_000 })).failed, 0, 'không gửi lại ngay');
+  assert.equal((await R.runWebinarMail({ regId: r.id, now: NOW + 11 * 60_000 })).failed, 1, 'thử lại sau 10 phút');
+  const sql = await db();
+  const m = await sql.get<{ status: string; attempts: number }>("SELECT status, attempts FROM webinar_messages WHERE registration_id=? AND kind='confirm'", [r.id]);
+  assert.deepEqual({ ...m, attempts: Number(m!.attempts) }, { status: 'failed', attempts: 2 });
+  assert.ok((await D.registrationActivities(r.id)).some(a => a.kind === 'mail' && a.text.includes('KHÔNG gửi được')));
+  // Điểm danh → nhật ký chăm sóc CRM
+  assert.equal(await D.updateRegistration(r.id, { status: 'attended' }, 'Lan'), 'ok');
+  const crmId = (await sql.get<{ crm_id: string }>('SELECT crm_id FROM webinar_registrations WHERE id=?', [r.id]))!.crm_id;
+  const { getCustomer } = await import('../lib/crm-db.ts');
+  assert.ok((await getCustomer(crmId))!.notes.some(n => n.text.includes('Đã tham dự') && n.by === 'Lan'));
+  await D.setWebinarSetting('mail', '0');
 });

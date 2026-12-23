@@ -129,6 +129,14 @@ curl -s -H "x-cron-key: <DANAVA_CRON_SECRET>" https://danava.com.vn/api/cron/pub
 
 Nút **Hẹn giờ** trong trình soạn bài chỉ hiện khi cron này đã gọi tới trong 20 phút gần nhất. Giờ hẹn luôn là giờ Việt Nam. Hướng dẫn viết bài: [BLOG-2026-12.md](BLOG-2026-12.md).
 
+**Webinar — email tự động**: dùng chung hộp thư gửi với Nhắc gia hạn (hộp thư Gmail *Mặc định* trong CRM, không có thì `DANAVA_SMTP_*`). Bật ở Quản trị → Khách hàng → Webinar & Workshop → **Cài đặt** → *Tự động gửi email*, bấm *Gửi thử* để kiểm tra. Hệ thống gửi: xác nhận ngay khi đăng ký, nhắc trước 24 giờ, nhắc trước 1 giờ (kèm link Google Meet nếu đã nhập ở tab Lịch buổi), cảm ơn người *Đã tham dự* và gửi video cho người *Không tham dự*; mỗi loại một lần, lỗi thì thử lại tối đa 3 lần. Để nhắc đúng giờ, thêm Cron Job `*/10 * * * *`:
+
+```bash
+curl -s -H "x-cron-key: <DANAVA_CRON_SECRET>" https://danava.com.vn/api/cron/webinar-mail/ >/dev/null 2>&1
+```
+
+Chưa cài cron thì tiến trình web vẫn tự kiểm tra mỗi 5 phút khi đang chạy. Zalo OA / ZNS **chưa kết nối**.
+
 **Đổi mật khẩu admin**: trên máy có mã nguồn, chạy `npm run admin:password`, gõ mật khẩu mới (≥ 12 ký tự), bấm Enter rồi bấm `Ctrl+D` (Windows: `Ctrl+Z` rồi Enter). Chép chuỗi in ra vào `DANAVA_ADMIN_PASSWORD_HASH`, rồi RESTART.
 
 **Đổi mật khẩu MySQL**: cPanel → *MySQL Databases* → *Current Users* → `khoaluan_danava` → *Change Password*; sau đó cập nhật `DANAVA_DB_PASSWORD` và RESTART.

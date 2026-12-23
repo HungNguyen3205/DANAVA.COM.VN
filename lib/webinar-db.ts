@@ -8,51 +8,57 @@
  */
 import { randomBytes } from 'node:crypto';
 import { db, saveLead, type Sql } from './database.ts';
-import { getCustomer, upsertFromLead } from './crm-db.ts';
-import { stageOf } from './crm.ts';
-import { WEBINAR_TABLES } from './webinar-tables.ts';
+import { getCustomer, updateCustomer, upsertFromLead } from './crm-db.ts';
+import { CRM_LIMITS, newSubId, stageOf } from './crm.ts';
+import { WEBINAR_MAIL_TABLE, WEBINAR_TABLES } from './webinar-tables.ts';
 import {
   HOLDS_SEAT, REG_STATUS, STUDIO_WEBINAR, STUDIO_WEBINAR_SLUG, WEBINAR_STATUS, isLive, normalizeWebinar, recurringStarts, regCode, sourceLabel, vnDate, vnRange,
   type RegExtra, type RegInput, type RegStatus, type SessionStatus, type Webinar, type WebinarContent, type WebinarSession, type WebinarStatus
 } from './webinar.ts';
 
 let ready = false;
-async function sql(): Promise<Sql> {
+export async function sql(): Promise<Sql> {
   const s = await db();
   if (!ready) {
     // Migration 16/17 đã tạo bảng; chạy lại CREATE IF NOT EXISTS phòng khi database cũ chưa chạy migration
-    for (const q of s.kind === 'mysql' ? WEBINAR_TABLES.mysql : WEBINAR_TABLES.sqlite) { try { await s.run(q); } catch { /* đã có */ } }
+    for (const q of s.kind === 'mysql' ? [...WEBINAR_TABLES.mysql, ...WEBINAR_MAIL_TABLE.mysql] : [...WEBINAR_TABLES.sqlite, ...WEBINAR_MAIL_TABLE.sqlite]) { try { await s.run(q); } catch { /* đã có */ } }
     ready = true;
   }
   return s;
 }
-const newId = (p: string) => `${p}_${randomBytes(8).toString('hex')}`;
+export const newId = (p: string) => `${p}_${randomBytes(8).toString('hex')}`;
 const HOLD_SQL = HOLDS_SEAT.map(x => `'${x}'`).join(',');
 const isDup = (e: unknown) => /duplicate|unique|ER_DUP_ENTRY|constraint failed/i.test(e instanceof Error ? e.message : String(e));
 const parse = <T>(s: string | null | undefined, def: T): T => { try { return s ? JSON.parse(s) as T : def; } catch { return def; } };
 
 /* ───────────── Cài đặt ───────────── */
 
-export type WebinarSettings = { enabled: boolean; home: boolean };
-const DEFAULT_SETTINGS: WebinarSettings = { enabled: false, home: true };
+/** mail: tự gửi email xác nhận / nhắc lịch / cảm ơn (lib/webinar-mail-run.ts), mặc định TẮT */
+export type WebinarSettings = { enabled: boolean; home: boolean; mail: boolean };
+const DEFAULT_SETTINGS: WebinarSettings = { enabled: false, home: true, mail: false };
 let cached: { at: number; v: WebinarSettings } | null = null;
 
 /** Phân hệ mặc định TẮT: trang trả 404, menu và khối trang chủ ẩn (quản trị vẫn xem trước được). */
 export async function webinarSettings(): Promise<WebinarSettings> {
   if (cached && Date.now() - cached.at < 15_000) return cached.v;
   try {
-    const rows = await (await sql()).all<{ name: string; value: string }>("SELECT name, value FROM webinar_settings WHERE name IN ('enabled','home')");
+    const rows = await (await sql()).all<{ name: string; value: string }>("SELECT name, value FROM webinar_settings WHERE name IN ('enabled','home','mail')");
     const m = Object.fromEntries(rows.map(r => [r.name, r.value]));
-    const v = { enabled: m.enabled ? m.enabled === '1' : DEFAULT_SETTINGS.enabled, home: m.home ? m.home === '1' : DEFAULT_SETTINGS.home };
+    const v = { enabled: m.enabled ? m.enabled === '1' : DEFAULT_SETTINGS.enabled, home: m.home ? m.home === '1' : DEFAULT_SETTINGS.home, mail: m.mail === '1' };
     cached = { at: Date.now(), v };
     return v;
   } catch { return DEFAULT_SETTINGS; }
 }
-export async function setWebinarSetting(name: 'enabled' | 'home' | 'seeded', value: string, by = '') {
+export async function setWebinarSetting(name: 'enabled' | 'home' | 'seeded' | 'mail' | 'mail-run', value: string, by = '') {
   const s = await sql();
   const up = s.kind === 'mysql' ? 'ON DUPLICATE KEY UPDATE value=VALUES(value), updated_at=VALUES(updated_at), updated_by=VALUES(updated_by)' : 'ON CONFLICT(name) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at, updated_by=excluded.updated_by';
   await s.run(`INSERT INTO webinar_settings(name, value, updated_at, updated_by) VALUES(?,?,?,?) ${up}`, [name, value, Date.now(), by]);
   cached = null;
+}
+
+/** Giá trị thô của một cài đặt (vd. 'mail-run': JSON lần chạy email gần nhất). */
+export async function webinarSettingValue(name: string): Promise<string> {
+  try { return (await (await sql()).get<{ value: string }>('SELECT value FROM webinar_settings WHERE name=?', [name]))?.value || ''; } catch { return ''; }
 }
 
 /* ───────────── Webinar ───────────── */
@@ -354,9 +360,11 @@ export type RegPatch = { status?: RegStatus; owner?: string; note?: string; sess
 /** Cập nhật người đăng ký; vào lại suất (từ chờ / huỷ, hoặc đổi buổi) thì kiểm tra sức chứa trong transaction. */
 export async function updateRegistration(id: string, p: RegPatch, actor: string): Promise<'ok' | 'notfound' | 'full' | 'dup' | 'closed'> {
   const s = await sql();
+  let crm: { id: string; from: string; to: RegStatus } | null = null;
+  let r: 'ok' | 'notfound' | 'full' | 'dup' | 'closed';
   try {
-    return await s.tx(async t => {
-      const cur = await t.get<{ session_id: string; status: string; owner: string | null; note: string | null; phone: string }>('SELECT session_id, status, owner, note, phone FROM webinar_registrations WHERE id=?', [id]);
+    r = await s.tx(async t => {
+      const cur = await t.get<{ session_id: string; status: string; owner: string | null; note: string | null; phone: string; crm_id: string | null }>('SELECT session_id, status, owner, note, phone, crm_id FROM webinar_registrations WHERE id=?', [id]);
       if (!cur) return 'notfound';
       const sessionId = p.sessionId || cur.session_id;
       const status = p.status || cur.status as RegStatus;
@@ -380,9 +388,33 @@ export async function updateRegistration(id: string, p: RegPatch, actor: string)
       if (owner !== (cur.owner || '')) logs.push(['owner', owner ? `Phân công: ${owner}` : 'Bỏ phân công']);
       if (p.log?.trim()) logs.push(['note', p.log.trim().slice(0, 1000)]);
       for (const [kind, text] of logs) await t.run('INSERT INTO webinar_registration_activities(id, registration_id, kind, text, actor, created_at) VALUES(?,?,?,?,?,?)', [newId('wa'), id, kind, text, actor, now]);
+      if (status !== cur.status && cur.crm_id && CRM_SYNC.includes(status)) crm = { id: cur.crm_id, from: cur.status, to: status };
       return 'ok';
     });
   } catch (e) { if (isDup(e)) return 'dup'; throw e; }
+  if (r === 'ok' && crm) await crmWebinarNote(id, crm, actor);
+  return r;
+}
+
+/** Điểm danh / huỷ được ghi vào nhật ký chăm sóc của khách trong CRM (Hồ sơ khách hàng). */
+const CRM_SYNC: RegStatus[] = ['attended', 'no_show', 'cancelled', 'confirmed'];
+async function crmWebinarNote(regId: string, x: { id: string; to: RegStatus }, actor: string) {
+  try {
+    const row = await (await sql()).get<{ json: string; starts_at: number; ends_at: number; code: string }>(
+      'SELECT w.json, s.starts_at, s.ends_at, r.code FROM webinar_registrations r JOIN webinar_sessions s ON s.id=r.session_id JOIN webinars w ON w.id=r.webinar_id WHERE r.id=?', [regId]);
+    if (!row) return;
+    const title = normalizeWebinar(parse(row.json, {})).title;
+    const text = `Webinar "${title}" buổi ${vnDate(Number(row.starts_at))} ${vnRange(Number(row.starts_at), Number(row.ends_at))} (mã ${row.code}): ${REG_STATUS[x.to]}.`;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const c = await getCustomer(x.id);
+      if (!c) return;
+      const { id, createdAt: _c, updatedAt, updatedBy: _b, ...data } = c;
+      const u = await updateCustomer(id, { ...data, notes: [{ id: newSubId('nt'), at: Date.now(), by: actor, text }, ...data.notes].slice(0, CRM_LIMITS.notes) }, actor, updatedAt);
+      if (u !== 'conflict') return;
+    }
+  } catch (e) {
+    console.error('[webinar] ghi CRM lỗi:', e instanceof Error ? e.message : 'không rõ');
+  }
 }
 
 /* ───────────── Số liệu ───────────── */
