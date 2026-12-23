@@ -27,11 +27,11 @@ Tab *Cài đặt* → bật **Bật phân hệ Webinar**. Muốn trang chủ b�
 
 Sau khi bật, tự kiểm tra:
 - [ ] Mục *Webinar & Workshop* trong menu *Về chúng tôi → Hoạt động* (máy tính và điện thoại), trỏ về trang /webinar/.
-- [ ] `/webinar/` hiện danh sách, lọc được theo nhóm và chủ đề.
-- [ ] `/webinar/danava-studio/` → đăng ký bằng số điện thoại của bạn, nhận mã `WB-…`, trang cảm ơn hiện đúng buổi.
+- [ ] `/webinar/` là trang hồ sơ Lê Tấn Thành (giới thiệu, lĩnh vực, dự án, hoạt động) kèm form đăng ký webinar chính ở `#dang-ky`. Webinar chính = webinar *nổi bật* còn mở đăng ký (không có thì webinar còn mở bất kỳ); các webinar khác hiện ở cuối trang, lọc được theo nhóm và chủ đề.
+- [ ] `/webinar/danava-studio/` (trang của webinar chính) tự chuyển về `/webinar/#dang-ky`. Đăng ký bằng số điện thoại của bạn, nhận mã `WB-…`, trang cảm ơn hiện đúng buổi.
 - [ ] Người vừa đăng ký có trong tab *Người đăng ký* và trong *Khách hàng mới* (CRM).
 - [ ] Nếu đã bật email: nhật ký của người đăng ký có dòng "Đã gửi email xác nhận đăng ký".
-- [ ] Google Search Console → *Sitemaps* → gửi lại `https://danava.com.vn/sitemap.xml`. Có thể dùng *Rich Results Test* cho `/webinar/danava-studio/` (mục Event).
+- [ ] Google Search Console → *Sitemaps* → gửi lại `https://danava.com.vn/sitemap.xml`. Rich Results Test (mục Event) chỉ áp dụng cho trang chi tiết của các webinar *không phải* webinar chính.
 
 ## 3. Vận hành mỗi buổi
 
@@ -47,7 +47,7 @@ Muốn huỷ một buổi: đổi trạng thái buổi sang *Đã huỷ*. Buổi
 
 ## 4. Đo lường (GA4 / Meta Pixel đang có)
 
-`webinar_view`, `webinar_cta_click` (kèm vị trí nút), `webinar_form_start`, `webinar_session_select`, `webinar_register` (+ `generate_lead` / Pixel *Lead*), `webinar_register_error` (kèm lý do: hết suất, trùng…), `webinar_add_calendar` (google / ics). Không sự kiện nào chứa tên, số điện thoại hay email. Link đăng ký nên gắn UTM, ví dụ `https://danava.com.vn/webinar/danava-studio/?utm_source=facebook&utm_campaign=webinar-t1`. Nguồn và chiến dịch hiện ở tab *Tổng quan* và trong CSV.
+`webinar_view`, `webinar_cta_click` (kèm vị trí nút), `webinar_form_start`, `webinar_session_select`, `webinar_register` (+ `generate_lead` / Pixel *Lead*), `webinar_register_error` (kèm lý do: hết suất, trùng…), `webinar_add_calendar` (google / ics). Không sự kiện nào chứa tên, số điện thoại hay email. Link đăng ký nên gắn UTM, ví dụ `https://danava.com.vn/webinar/?utm_source=facebook&utm_campaign=webinar-t1#dang-ky`. Nguồn và chiến dịch hiện ở tab *Tổng quan* và trong CSV.
 
 ## 5. Chưa có / cần quyết định
 
