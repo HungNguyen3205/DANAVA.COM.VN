@@ -4,6 +4,7 @@ import {initial,validateContent,siteView,type SiteData} from './content.ts';
 import {normalizeContent} from './content-defaults.ts';
 import {MAX_TRANSLATIONS,textHash,type ForeignLocale} from './i18n.ts';
 import { WEBINAR_MAIL_TABLE, WEBINAR_SLOT_COLUMN, WEBINAR_TABLES } from './webinar-tables.ts';
+import { CAMPAIGN_TABLES } from './campaign-tables.ts';
 
 /*
  * Lớp lưu trữ dùng chung cho hai môi trường:
@@ -337,6 +338,13 @@ const MIGRATIONS: Migration[] = [
     name: 'webinar-email-tu-dong',
     mysql: WEBINAR_MAIL_TABLE.mysql,
     sqlite: WEBINAR_MAIL_TABLE.sqlite
+  },
+  {
+    // DANAVA CAMPAIGN PLATFORM: chiến dịch (nháp / xuất bản tách nhau), lịch sử phiên bản, cài đặt (lib/campaign-tables.ts)
+    version: 19,
+    name: 'campaign-platform',
+    mysql: CAMPAIGN_TABLES.mysql,
+    sqlite: CAMPAIGN_TABLES.sqlite
   }
 ];
 
