@@ -135,7 +135,7 @@ Nút **Hẹn giờ** trong trình soạn bài chỉ hiện khi cron này đã g�
 curl -s -H "x-cron-key: <DANAVA_CRON_SECRET>" https://danava.com.vn/api/cron/webinar-mail/ >/dev/null 2>&1
 ```
 
-Chưa cài cron thì tiến trình web vẫn tự kiểm tra mỗi 5 phút khi đang chạy. Zalo OA / ZNS **chưa kết nối**.
+Chưa cài cron thì tiến trình web vẫn tự kiểm tra mỗi 5 phút khi đang chạy. Zalo OA / ZNS **chưa kết nối**. Hướng dẫn bật và vận hành webinar: [WEBINAR.md](WEBINAR.md).
 
 **Đổi mật khẩu admin**: trên máy có mã nguồn, chạy `npm run admin:password`, gõ mật khẩu mới (≥ 12 ký tự), bấm Enter rồi bấm `Ctrl+D` (Windows: `Ctrl+Z` rồi Enter). Chép chuỗi in ra vào `DANAVA_ADMIN_PASSWORD_HASH`, rồi RESTART.
 
