@@ -139,7 +139,7 @@ function WebinarEditor({ w, onBack, onSaved, reload }: { w: AdminWebinar; onBack
           </fieldset>
           <Area label="Mô tả ngắn trên thẻ danh sách" value={c.summary} max={300} rows={2} onChange={v => up({ summary: v })} />
           <ImageField label="Ảnh thẻ (danh sách)" value={c.thumb} onChange={v => up({ thumb: v })} />
-          <div className="ldp-field"><Switch on={c.featured} title="Webinar nổi bật" sub="Ưu tiên ở đầu danh sách và khối trang chủ" onChange={v => up({ featured: v })} /></div>
+          <div className="ldp-field"><Switch on={c.featured} title="Webinar nổi bật" sub="Ưu tiên ở đầu danh sách và popup trang chủ" onChange={v => up({ featured: v })} /></div>
         </div>
       </FormSection>
 

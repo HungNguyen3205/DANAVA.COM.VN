@@ -2902,3 +2902,9 @@ a.ax-kpi:hover { border-color: var(--ax-border-strong); box-shadow: var(--ax-sha
   .ax-scope .wa-mailtest > svg { display: none; }
   .ax-scope .wa-mailtest :is(input, select) { flex: none; width: 100%; }
 }
+
+/* Webinar → Email tự động: hộp thư gửi (components/admin/webinar/WebinarMail.tsx) */
+.ax-scope .wa-sender { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 12px 0; padding: 12px 16px; border: 1px solid #dbe7f5; border-radius: 14px; background: #f5f9ff; }
+.ax-scope .wa-sender p { flex: 1 1 320px; margin: 0; font-size: 14px; line-height: 1.55; }
+.ax-scope .wa-sender.is-missing { border-color: #fecaca; background: #fef2f2; }
+.ax-scope .wa-sender.is-missing b { color: #b91c1c; }

@@ -8,6 +8,7 @@ import { useCan } from '../ui';
 import { Switch } from '../../AdminContentEditors';
 import { errText, wapi } from './api';
 import type { AdminWebinar } from './WebinarAdmin';
+import { SenderMailboxButton } from '../CrmScreen';
 
 type Info = {
   enabled: boolean; sender: { ready: boolean; label: string; error: string };
@@ -37,7 +38,15 @@ export function MailCard({ webinars, enabled, onToggle, busy }: { webinars: Admi
       <div className="wa-switches">
         <Switch on={enabled} title="Tự động gửi email cho người đăng ký" sub={info?.sender.ready ? `Gửi từ ${info.sender.label}` : 'Cần hộp thư gửi trước khi bật'} onChange={v => canWrite && !busy && (!v || info?.sender.ready) && onToggle(v)} accent />
       </div>
-      {info && !info.sender.ready && <p className="ldp-err">{info.sender.error} Hộp thư dùng chung với Nhắc gia hạn (Hồ sơ khách hàng → Nhắc gia hạn → Hộp thư gửi) hoặc biến DANAVA_SMTP_* trên cPanel.</p>}
+      {info && (
+        <div className={`wa-sender${info.sender.ready ? '' : ' is-missing'}`}>
+          <p>{info.sender.ready
+            ? <>Gửi từ <b>{info.sender.label}</b> (hộp thư mặc định).</>
+            : <><b>Chưa có hộp thư gửi email.</b> Thêm một Gmail (dùng Mật khẩu ứng dụng của Google) để hệ thống gửi thư.</>}
+            {' '}<span className="wa-muted">Hộp thư dùng chung với Nhắc gia hạn ở Hồ sơ khách hàng.</span></p>
+          <SenderMailboxButton onChanged={load} />
+        </div>
+      )}
       {info && (
         <>
           <div className="ax-table-wrap wa-mailtable">

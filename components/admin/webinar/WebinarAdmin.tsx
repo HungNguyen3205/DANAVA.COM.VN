@@ -136,7 +136,7 @@ function WebinarSettings({ list }: { list: ReturnType<typeof useWebinars> }) {
       <Card title="Hiển thị trên website" description="Chỉ người có quyền xuất bản đổi được.">
         <div className="wa-switches" aria-busy={busy}>
           <Switch on={s.enabled} title="Bật phân hệ Webinar" sub="Hiện menu Webinar, trang /webinar/ và form đăng ký cho khách." onChange={v => canPublish && !busy && save({ enabled: v })} accent />
-          <Switch on={s.home} title="Khối webinar trên trang chủ" sub="Hiện webinar nổi bật sắp diễn ra ngay dưới phần Giải pháp (cần bật phân hệ)." onChange={v => canPublish && !busy && save({ home: v })} />
+          <Switch on={s.home} title="Popup webinar trên trang chủ" sub="Bật lên sau vài giây ở trang chủ, mời đăng ký webinar nổi bật sắp diễn ra. Khách đóng thì 3 ngày sau mới hiện lại (cần bật phân hệ)." onChange={v => canPublish && !busy && save({ home: v })} />
         </div>
         {!canPublish && <p className="wa-hint">Tài khoản của bạn chỉ xem được phần này.</p>}
         {msg && <p className="wa-hint" role="status">{msg}</p>}

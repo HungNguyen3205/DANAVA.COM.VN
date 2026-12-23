@@ -8,7 +8,7 @@ import { Button, EmptyState, ErrorState, FilterBar, LoadingState, TabBar } from 
 
 export type AdminUser = { id: string; name: string; role: Role };
 
-const SessionContext = createContext<AdminUser>({ id: 'owner', name: 'Chủ website', role: 'owner' });
+const SessionContext = createContext<AdminUser>({ id: 'owner', name: 'Super Admin', role: 'owner' });
 
 export function AdminSessionProvider({ user, children }: { user: AdminUser; children: ReactNode }) {
   return <SessionContext.Provider value={user}>{children}</SessionContext.Provider>;

@@ -21,7 +21,7 @@ export type Role = 'owner' | 'admin' | 'editor' | 'writer' | 'sales' | 'staff';
 
 export const ROLES: Record<Role, { label: string; desc: string; perms: Permission[] }> = {
   owner: {
-    label: 'Chủ website',
+    label: 'Super Admin',
     desc: 'Đăng nhập bằng mật khẩu quản trị trên máy chủ. Toàn quyền, không xóa được.',
     perms: ['content.read', 'content.draft', 'content.publish', 'media.read', 'media.write', 'leads.read', 'leads.write', 'reports.read', 'integrations.read', 'profile.self', 'users.manage', 'system.manage']
   },

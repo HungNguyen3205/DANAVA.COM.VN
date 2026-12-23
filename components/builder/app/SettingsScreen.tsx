@@ -100,7 +100,7 @@ export function SettingsScreen() {
 
       <section className="bd-card" aria-labelledby="st-members">
         <div className="bd-card__head"><h2 id="st-members">Thành viên</h2>{manager && <button className="bd-btn bd-btn--sm" onClick={() => setAdding(true)} disabled={!candidates.length}><Plus aria-hidden="true" /> Thêm</button>}</div>
-        <p className="bd-muted">Quản trị và Chủ website DANAVA luôn có quyền Quản lý ở mọi không gian, không cần thêm vào đây.</p>
+        <p className="bd-muted">Quản trị và Super Admin DANAVA luôn có quyền Quản lý ở mọi không gian, không cần thêm vào đây.</p>
         {!members ? <p className="bd-muted" role="status">Đang tải…</p> : !members.length ? <p className="bd-muted">Chưa có thành viên riêng.</p> : (
           <ul className="bd-members">
             {members.map(m => (

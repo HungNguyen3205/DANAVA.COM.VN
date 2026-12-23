@@ -7,7 +7,7 @@ import { AdminProviders } from './admin/kit';
 import AdminBoot from './admin/AdminBoot';
 import { isRole } from '@/lib/permissions';
 
-const OWNER: AdminUser = { id: 'owner', name: 'Chủ website', role: 'owner' };
+const OWNER: AdminUser = { id: 'owner', name: 'Super Admin', role: 'owner' };
 /** Người đang đăng nhập theo phản hồi /api/admin/session/ */
 function userOf(s: { user?: { id?: unknown; name?: unknown; role?: unknown } }): AdminUser {
   const u = s.user;

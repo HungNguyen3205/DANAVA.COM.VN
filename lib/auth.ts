@@ -18,7 +18,7 @@ export function passwordMatches(password: string) {
 
 /** Người đang đăng nhập. Chủ website (mật khẩu máy chủ) có id 'owner'. */
 export type SessionUser = { id: string; name: string; role: Role };
-export const OWNER: SessionUser = { id: 'owner', name: 'Chủ website', role: 'owner' };
+export const OWNER: SessionUser = { id: 'owner', name: 'Super Admin', role: 'owner' };
 
 /*
  * Nguồn sự thật DUY NHẤT của phiên là bảng sessions: có dòng thì còn đăng nhập, xóa dòng là hết ngay.

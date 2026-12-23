@@ -1388,8 +1388,27 @@ async function boxCall<T>(method: string, body?: unknown, query = ''): Promise<T
 
 const emptyBox = (): MailboxInput => ({ name: '', email: '', host: GMAIL_HOST, port: 465, phone: '', replyTo: '', isDefault: false });
 
-function MailboxManager({ info, canManage, onClose }: { info: RemindInfo; canManage: boolean; onClose: () => void }) {
-  const [edit, setEdit] = useState<{ id: string; value: MailboxInput } | null>(null);
+/** Nút "Hộp thư gửi" dùng ở nơi khác (Webinar → Cài đặt → Email tự động): cùng danh sách hộp thư với Nhắc gia hạn.
+ *  Chưa có hộp thư nào → nút mở thẳng form thêm Gmail (đặt làm mặc định). onChanged chạy sau khi đóng hộp thoại. */
+export function SenderMailboxButton({ onChanged }: { onChanged?: () => void }) {
+  const canManage = useCan('system.manage');
+  const { info, error } = useSenders();
+  const [open, setOpen] = useState(false);
+  if (!info) return error ? <span className="crm-hint--warn">{error}</span> : null;
+  const none = !info.mailboxes.length;
+  if (!canManage && none) return <span className="crm-hint">Nhờ quản trị hệ thống thêm hộp thư Gmail gửi email.</span>;
+  return (
+    <>
+      <Button size="sm" variant={none ? 'primary' : 'secondary'} onClick={() => setOpen(true)}>
+        {none ? <><Plus size={14} /> Thêm hộp thư Gmail</> : <><Inbox size={14} /> Hộp thư gửi ({info.mailboxes.length})</>}
+      </Button>
+      {open && <MailboxManager info={info} canManage={canManage} startAdding={none && canManage} onClose={() => { setOpen(false); onChanged?.(); }} />}
+    </>
+  );
+}
+
+function MailboxManager({ info, canManage, onClose, startAdding = false }: { info: RemindInfo; canManage: boolean; onClose: () => void; startAdding?: boolean }) {
+  const [edit, setEdit] = useState<{ id: string; value: MailboxInput } | null>(startAdding ? { id: '', value: { ...emptyBox(), isDefault: !info.mailboxes.length && !info.env } } : null);
   const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null);
   const boxes = useSenders().info?.mailboxes || info.mailboxes;
   async function remove(m: Mailbox) {
@@ -1433,7 +1452,7 @@ function MailboxManager({ info, canManage, onClose }: { info: RemindInfo; canMan
         {!canManage && <p className="crm-hint">Chỉ quản trị hệ thống được thêm, sửa hoặc xoá hộp thư gửi.</p>}
       </div>
       {edit && <MailboxForm id={edit.id} value={edit.value} onClose={() => setEdit(null)}
-        onSaved={m => { setEdit(null); setMsg({ text: edit.id ? `Đã lưu ${m.email}.` : `Đã thêm ${m.email}. Nên bấm “Gửi thử” trong ô Nhắc gia hạn để kiểm tra.` }); refreshSenders(); }} />}
+        onSaved={m => { setEdit(null); setMsg({ text: edit.id ? `Đã lưu ${m.email}.` : `Đã thêm ${m.email}. Nên bấm “Gửi thử” để kiểm tra.` }); refreshSenders(); }} />}
     </Modal>
   );
 }

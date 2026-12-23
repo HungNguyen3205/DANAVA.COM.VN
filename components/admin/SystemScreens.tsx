@@ -70,7 +70,7 @@ export function UsersScreen() {
       <section className="admin-panel">
         <h2>Tài khoản đăng nhập admin</h2>
         <p className="field-note">
-          Tài khoản admin tách biệt với hồ sơ nhân sự hiển thị trên website. Chủ website luôn đăng nhập được bằng mật khẩu đặt trên máy chủ.
+          Tài khoản admin tách biệt với hồ sơ nhân sự hiển thị trên website. Super Admin luôn đăng nhập được bằng mật khẩu đặt trên máy chủ.
           Đổi vai trò, khóa tài khoản hay đặt lại mật khẩu có hiệu lực ngay (người đó bị đăng xuất khi bị khóa hoặc đổi mật khẩu).
         </p>
         {msg && <p className="adm-inline-msg" role="status">{msg}</p>}

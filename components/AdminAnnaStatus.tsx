@@ -116,7 +116,7 @@ function KeyRow({ k, manage, onSaved }: { k: KeyStatus; manage: boolean; onSaved
           {k.source === 'admin' && <button type="button" className="ax-btn ax-btn--secondary ax-btn--sm st-key__del" disabled={!!busy}
             onClick={async () => { if (await ask(`Xoá khóa ${info.title} đã nhập ở đây?`, { body: 'Website sẽ quay lại dùng biến môi trường trên cPanel (nếu có); không có thì tính năng AI tạm dừng.', confirmLabel: 'Xoá khóa' })) run('del'); }}>Xoá</button>}
         </form>
-      ) : <p className="st-field__hint">Chỉ Chủ website / Quản trị được nhập khóa.</p>}
+      ) : <p className="st-field__hint">Chỉ Super Admin / Quản trị được nhập khóa.</p>}
       {msg && <p className={`st-msg ${msg.ok ? 'is-on' : 'is-bad'}`} role="status">{msg.text}</p>}
       <small className="st-field__hint">Lấy khóa: <a className="text-link" href={info.href} target="_blank" rel="noopener noreferrer">{info.get} ↗</a></small>
     </div>

@@ -256,7 +256,7 @@ export default function HomePage({ data }: { data: SiteData }) {
         </div>
       </section>
 
-      {/* Webinar sắp diễn ra: chỉ hiện khi phân hệ Webinar bật và có buổi còn suất (components/site/webinar/WebinarHome.tsx) */}
+      {/* Popup "Webinar sắp diễn ra": chỉ hiện khi phân hệ Webinar bật và có buổi còn suất (components/site/webinar/WebinarHome.tsx → WebinarPopup) */}
       <WebinarHome />
 
       {/* Số liệu DANAVA — nằm dưới phần giải pháp; các con số đếm lên khi cuộn tới (CountUp) */}

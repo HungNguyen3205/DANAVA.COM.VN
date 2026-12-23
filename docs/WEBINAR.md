@@ -23,7 +23,7 @@ Phân hệ **đã bật** từ bản cập nhật 23/12/2026 (email tự động
 
 ## 2. Bật
 
-Tab *Cài đặt* → bật **Bật phân hệ Webinar**. Muốn hiện khối webinar trên trang chủ thì bật thêm **Khối webinar trên trang chủ**. Website cập nhật trong khoảng 15 giây.
+Tab *Cài đặt* → bật **Bật phân hệ Webinar**. Muốn trang chủ bật popup mời đăng ký thì bật thêm **Popup webinar trên trang chủ** (hiện sau ~4 giây hoặc khi cuộn 30% trang; khách đóng thì 3 ngày sau mới hiện lại, đã bấm đăng ký thì không hiện lại cho buổi đó). Website cập nhật trong khoảng 15 giây.
 
 Sau khi bật, tự kiểm tra:
 - [ ] Menu *Webinar* trên máy tính và điện thoại.

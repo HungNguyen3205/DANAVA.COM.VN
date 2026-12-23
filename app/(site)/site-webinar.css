@@ -1,4 +1,4 @@
-/* DANAVA WEBINAR & WORKSHOP — trang danh sách (.wbl), trang webinar (.wbn), cảm ơn (.wbt), khối trang chủ (.wbh).
+/* DANAVA WEBINAR & WORKSHOP — trang danh sách (.wbl), trang webinar (.wbn), cảm ơn (.wbt), popup trang chủ (.wbp).
    Sáng, navy #13244f + cam #f26b1d, thẻ bo góc như các trang báo giá; ưu tiên điện thoại. */
 .wbn { --wb-navy: #13244f; --wb-orange: #f26b1d; --wb-ink: #2d3654; --wb-muted: #5d6780; --wb-line: #e5e9f2; --wb-soft: #f6f8fc; color: var(--wb-ink); }
 .wbn h1, .wbn h2, .wbn h3 { color: var(--wb-navy); letter-spacing: -.01em; }
@@ -308,21 +308,6 @@
 @media (max-width: 560px) { .wbt-info > div { grid-template-columns: 1fr; gap: 2px; } .wbt-actions .s-btn { width: 100%; justify-content: center; } }
 
 /* ───────── Khối trang chủ ───────── */
-.wbh { padding: clamp(40px, 6vw, 72px) 0; background: linear-gradient(180deg, #fff, #f6f8fc); }
-.wbh__in { display: grid; gap: 22px; align-items: center; padding: clamp(16px, 2.4vw, 26px); border: 1px solid #e5e9f2; border-radius: 24px; background: #fff; box-shadow: 0 30px 60px -44px rgba(19, 36, 79, .5); }
-@media (min-width: 900px) { .wbh__in { grid-template-columns: 1fr 1.05fr; } }
-.wbh__img img { display: block; width: 100%; height: auto; border-radius: 16px; border: 1px solid #e5e9f2; }
-.wbh h2 { margin: 0 0 12px; font-size: clamp(22px, 2.8vw, 32px); line-height: 1.25; font-weight: 800; }
-.wbh h2 a { color: #13244f; text-decoration: none; }
-.wbh__meta { display: grid; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; color: #2d3654; font-size: 15px; }
-.wbh__meta li { display: flex; align-items: center; gap: 8px; }
-.wbh__meta svg { flex: none; width: 18px; height: 18px; color: #f26b1d; }
-.wbh__meta b { color: #16a34a; }
-.wbh__hl { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; padding: 0; list-style: none; }
-.wbh__hl li { padding: 7px 12px; border-radius: 999px; background: #fff3ea; color: #c2410c; font-size: 13px; font-weight: 700; }
-.wbh__cta { display: flex; flex-wrap: wrap; gap: 10px; }
-.wbh__cta svg { width: 18px; height: 18px; }
-.wbh .wbn-eyebrow { color: #f26b1d; font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; margin: 0 0 8px; }
 
 /* Trang webinar trên điện thoại: nút đăng ký dính đáy → nâng nút loa NEWS, nút liên hệ và ANNA lên trên nó */
 @media (max-width: 860px) {
@@ -338,3 +323,44 @@
 .wbb__title a:hover { color: #f26b1d; }
 .wbb__meta { margin: 0 0 12px; color: #5b6680; font-size: 14px; }
 @media (max-width: 600px) { .wbb { grid-template-columns: 1fr; } .wbb img { aspect-ratio: 16 / 7; } .wbb .s-btn { width: 100%; justify-content: center; } }
+
+/* Trang chủ: popup webinar (components/site/webinar/WebinarPopup.tsx) */
+.wbp { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 16px; background: rgba(11, 19, 43, .55); backdrop-filter: blur(4px); animation: wbp-fade .25s ease-out; }
+.wbp__box { position: relative; display: grid; width: min(860px, 100%); max-height: calc(100dvh - 32px); overflow: auto; border-radius: 24px; background: #fff; box-shadow: 0 40px 80px -30px rgba(11, 19, 43, .6); animation: wbp-pop .35s cubic-bezier(.2, .9, .3, 1.15); }
+@media (min-width: 760px) { .wbp__box { grid-template-columns: 1.15fr 1fr; width: min(940px, 100%); } }
+.wbp__img { position: relative; display: grid; place-items: center; padding: 64px 22px 24px; background: radial-gradient(120% 90% at 0% 0%, #2a4a94 0%, #13244f 60%, #0b132b 100%); }
+.wbp__img img { display: block; width: 100%; height: auto; border-radius: 12px; box-shadow: 0 24px 40px -22px rgba(0, 0, 0, .7); }
+@media (max-width: 759px) { .wbp__img { padding: 56px 18px 0; overflow: hidden; } .wbp__img img { max-height: 150px; object-fit: cover; object-position: top; border-radius: 12px 12px 0 0; } }
+.wbp__live { position: absolute; left: 14px; top: 14px; display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; background: #fff; color: #13244f; font-size: 13px; font-weight: 800; box-shadow: 0 6px 16px -8px rgba(11, 19, 43, .5); }
+.wbp__live i { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 0 0 rgba(239, 68, 68, .6); animation: wbp-dot 1.6s infinite; }
+.wbp__body { padding: clamp(20px, 3vw, 32px); }
+.wbp .wbn-eyebrow { margin: 0 0 8px; color: #f26b1d; font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.wbp h2 { margin: 0 0 14px; color: #13244f; font-size: clamp(21px, 2.6vw, 28px); line-height: 1.25; font-weight: 800; }
+.wbp__meta { display: grid; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; color: #2d3654; font-size: 15px; }
+.wbp__meta li { display: flex; align-items: center; gap: 8px; }
+.wbp__meta svg { flex: none; width: 18px; height: 18px; color: #f26b1d; }
+.wbp__meta b { color: #16a34a; }
+.wbp__hl { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; padding: 0; list-style: none; }
+.wbp__hl li { padding: 6px 11px; border-radius: 999px; background: #fff3ea; color: #c2410c; font-size: 13px; font-weight: 700; }
+.wbp__cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.wbp__cta .s-btn svg { width: 18px; height: 18px; }
+.wbp__later { padding: 10px 6px; border: 0; background: none; color: #5b6478; font: inherit; font-weight: 600; cursor: pointer; }
+.wbp__later:hover { color: #13244f; }
+.wbp__x { position: absolute; right: 12px; top: 12px; z-index: 1; display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .92); color: #13244f; cursor: pointer; box-shadow: 0 6px 16px -8px rgba(11, 19, 43, .5); }
+.wbp__x svg { width: 20px; height: 20px; }
+.wbp__x:focus-visible, .wbp__later:focus-visible { outline: 3px solid #f26b1d; outline-offset: 2px; }
+@media (max-width: 759px) {
+  .wbp { align-items: end; padding: 10px; }
+  .wbp__box { max-height: calc(100dvh - 20px); border-radius: 22px; }
+  .wbp h2 { font-size: 20px; margin-bottom: 10px; }
+  .wbp__meta { font-size: 14px; gap: 6px; }
+  .wbp__hl { margin-bottom: 16px; }
+  .wbp__hl li:nth-child(n+2) { display: none; }
+  .wbp__cta { gap: 4px; }
+  .wbp__cta .s-btn { flex: 1 1 100%; justify-content: center; }
+  .wbp__later { flex: 1 1 100%; }
+}
+@keyframes wbp-fade { from { opacity: 0; } }
+@keyframes wbp-pop { from { opacity: 0; transform: translateY(24px) scale(.96); } }
+@keyframes wbp-dot { 70% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+@media (prefers-reduced-motion: reduce) { .wbp, .wbp__box, .wbp__live i { animation: none; } }
