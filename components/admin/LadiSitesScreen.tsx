@@ -514,7 +514,7 @@ function SiteForm({ value, set, clients, owners }: { value: LadiInput; set: (p: 
         <span>{client ? 'Link web (tên miền của khách)' : 'Link landing'} <i aria-hidden="true">*</i></span>
         <span className="ldp-urlbox">
           <Globe size={18} aria-hidden="true" />
-          <input value={value.url} maxLength={300} required placeholder={client ? 'https://tenmienkhach.vn' : 'Dán link landing, vd. https://tenlanding.ladi.site/'} autoFocus inputMode="url" spellCheck={false}
+          <input value={value.url} maxLength={300} required placeholder={client ? 'https://tenmienkhach.vn' : 'Dán link landing, vd. https://tenlanding.ladi.site/'} autoFocus={!value.url} inputMode="url" spellCheck={false}
             onChange={e => set({ url: e.target.value })}
             onBlur={e => { const u = normalizeUrl(e.target.value); if (u) set({ url: u, ...(value.name || client ? {} : { name: nameFromUrl(u) }) }); }} />
           {link && <a className="ldp-urlbox__open" href={link} target="_blank" rel="noopener" title="Mở trang"><ExternalLink size={16} /></a>}

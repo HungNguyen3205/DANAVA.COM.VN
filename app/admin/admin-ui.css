@@ -2667,3 +2667,14 @@ a.ax-kpi:hover { border-color: var(--ax-border-strong); box-shadow: var(--ax-sha
 /* quy tắc chung .ax .ax-content :is(input…) có độ ưu tiên cao hơn → giữ chỗ cho biểu tượng */
 .ax-scope .ldp-urlbox input { padding-left: 44px !important; padding-right: 48px !important; }
 .ax-scope .ldp-pass input { padding-left: 40px !important; padding-right: 44px !important; }
+/* Điện thoại: thanh trên của trang sửa landing — nút quay lại + nút lưu một hàng, tiêu đề xuống hàng riêng full ngang */
+@media (max-width: 600px) {
+  .ax-scope .ldp-page__bar { gap: 10px; }
+  .ax-scope .ldp-page__actions { margin-left: auto; }
+  .ax-scope .ldp-page__title { order: 3; flex: 1 1 100%; }
+  .ax-scope .ldp-page__title h2 { white-space: normal; font-size: 16px; }
+  .ax-scope .ldp-kindpick--lite { display: grid; grid-template-columns: 1fr 1fr; width: 100%; border-radius: 14px; }
+  .ax-scope .ldp-kindpick--lite button { justify-content: center; padding: 9px 8px; border-radius: 10px; }
+  .ax-scope .ldp-kindpick--lite button b { font-size: 13px; }
+  .ax-scope .ldp-field .ldp-urlbox input { font-size: 14.5px; }
+}
