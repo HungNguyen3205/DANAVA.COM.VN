@@ -35,6 +35,7 @@ import { markOf } from '@/lib/partner-marks';
 import { contactChannels } from '@/lib/contact-channels';
 import { cmsBlock, cmsLink, cmsLinkText, cmsSkip, cmsText, ct } from './cms';
 import { rich } from './rich';
+import { WebinarHome } from './webinar/WebinarHome';
 
 type TextFn = ReturnType<typeof textFn>;
 /** Chữ cố định của trang chủ sửa được trong trình biên tập (khóa home.*, lib/site-text.ts). */
@@ -254,6 +255,9 @@ export default function HomePage({ data }: { data: SiteData }) {
           </ul>
         </div>
       </section>
+
+      {/* Webinar sắp diễn ra: chỉ hiện khi phân hệ Webinar bật và có buổi còn suất (components/site/webinar/WebinarHome.tsx) */}
+      <WebinarHome />
 
       {/* Số liệu DANAVA — nằm dưới phần giải pháp; các con số đếm lên khi cuộn tới (CountUp) */}
       <section className="hb-numbers" aria-labelledby="t-num">

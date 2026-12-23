@@ -422,3 +422,7 @@ html.is-cine .s-app .nd, html.has-modal .s-app .nd, body:has(aside.consent-banne
   .s-app .nd__item { grid-template-columns: 72px minmax(0, 1fr) auto; gap: 10px; }
   .s-app .nd__thumb { width: 72px; height: 50px; }
 }
+
+/* Menu Webinar & Workshop: một cột */
+.s-app .s-mega--webinar { width: min(400px, calc(100vw - 48px)); }
+.s-app .s-mega--webinar .s-mega__cols { grid-template-columns: minmax(0, 1fr) !important; }

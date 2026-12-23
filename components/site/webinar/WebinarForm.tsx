@@ -1,0 +1,210 @@
+'use client';
+/**
+ * Form đăng ký webinar + danh sách buổi (chọn buổi ở phần Lịch sẽ điền sẵn vào form).
+ * Gửi tới /api/webinar/register; chỉ chuyển sang trang cảm ơn khi máy chủ báo đã lưu.
+ * Thông tin hiển thị ở trang cảm ơn đi qua sessionStorage, KHÔNG nằm trên URL.
+ */
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useRouter } from 'next/navigation';
+import { CalendarDays, Check, ChevronDown, Clock, Loader2, ShieldCheck, Users } from 'lucide-react';
+import { BRANCH_COUNTS, BUSINESS_MODELS, MEMBER_SIZES, normalizePhone, vnDate, vnRange } from '@/lib/webinar';
+import type { PublicSession } from '@/lib/webinar-view';
+
+export const REG_STORE = 'danava-webinar-reg';
+const PICK = 'danava-webinar-pick';
+
+/** Nút "Chọn buổi này" ở phần Lịch: chọn buổi trong form và cuộn tới form */
+export function pickSession(id: string) {
+  window.dispatchEvent(new CustomEvent(PICK, { detail: id }));
+  document.getElementById('dang-ky')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+export function SessionList({ sessions, cta }: { sessions: PublicSession[]; cta: string }) {
+  if (!sessions.length) return <p className="wbn-empty">Chưa có lịch mới. Để lại thông tin ở form bên dưới, DANAVA sẽ báo bạn khi mở buổi tiếp theo.</p>;
+  return (
+    <ul className="wbn-slots">
+      {sessions.map(s => {
+        const full = s.left <= 0;
+        return (
+          <li key={s.id} className={`wbn-slot${!s.open ? ' is-off' : full ? ' is-full' : ''}`}>
+            <span className="wbn-slot__date"><CalendarDays aria-hidden="true" />{vnDate(s.startsAt)}</span>
+            <span className="wbn-slot__time"><Clock aria-hidden="true" />{vnRange(s.startsAt, s.endsAt)}</span>
+            <span className="wbn-slot__seats">
+              <Users aria-hidden="true" />
+              {!s.open ? 'Đóng đăng ký' : full ? 'Đã đủ suất' : <>Còn <b>{s.left}</b>/{s.capacity} suất</>}
+              {s.open && <i className="wbn-meter" aria-hidden="true"><i style={{ width: `${Math.round(((s.capacity - s.left) / s.capacity) * 100)}%` }} /></i>}
+            </span>
+            {s.open && <button type="button" className="s-btn s-btn--secondary wbn-slot__btn" onClick={() => pickSession(s.id)}>{full ? 'Vào danh sách chờ' : cta}</button>}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+type Status = { kind: 'idle' } | { kind: 'sending' } | { kind: 'error'; text: string; full?: boolean };
+
+function utmNow(): Record<string, string> {
+  const out: Record<string, string> = {};
+  try {
+    const q = new URLSearchParams(location.search);
+    for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'ref']) { const v = q.get(k); if (v) out[k] = v.slice(0, 120); }
+    if (q.has('gclid')) out.gclid = '1';
+    if (q.has('fbclid')) out.fbclid = '1';
+    // Nguồn vào trang đầu tiên của phiên (components/Analytics.tsx lưu)
+    const first = JSON.parse(sessionStorage.getItem('danava-src') || 'null') as { c?: string; r?: string } | null;
+    if (first?.c && !out.utm_source) out.utm_source = first.c.slice(0, 120);
+    const ref = first?.r || document.referrer;
+    if (ref) { try { const u = new URL(ref); if (u.host !== location.host) out.referrer = u.origin + u.pathname; } catch { /* bỏ qua */ } }
+    out.landing = location.pathname;
+  } catch { /* trình duyệt chặn storage */ }
+  return out;
+}
+
+export function WebinarForm({ slug, title, initial, cta }: { slug: string; title: string; initial: PublicSession[]; cta: string }) {
+  const router = useRouter();
+  const [sessions, setSessions] = useState(initial);
+  const firstOpen = useMemo(() => initial.find(s => s.open && s.left > 0)?.id || '', [initial]);
+  const [sessionId, setSessionId] = useState(firstOpen);
+  const [f, setF] = useState({ name: '', phone: '', email: '', model: '', company: '', province: '', branches: '', members: '', software: '', need: '' });
+  const [consent, setConsent] = useState(false);
+  const [trap, setTrap] = useState('');
+  const [status, setStatus] = useState<Status>({ kind: 'idle' });
+  const [touched, setTouched] = useState(false);
+  const nameRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const on = (e: Event) => { const id = (e as CustomEvent<string>).detail; setSessionId(id); setTimeout(() => nameRef.current?.focus({ preventScroll: true }), 450); };
+    window.addEventListener(PICK, on);
+    return () => window.removeEventListener(PICK, on);
+  }, []);
+
+  const picked = sessions.find(s => s.id === sessionId);
+  const waitlist = !!picked && picked.left <= 0;
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF(v => ({ ...v, [k]: e.target.value }));
+  const errs = {
+    name: f.name.trim().length < 2 ? 'Nhập họ và tên' : '',
+    phone: !normalizePhone(f.phone) ? 'Số điện thoại / Zalo 10 số' : '',
+    email: f.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim()) ? 'Email chưa đúng' : '',
+    session: !picked || !picked.open ? 'Chọn một buổi còn mở' : '',
+    consent: !consent ? 'Cần đồng ý để DANAVA liên hệ xác nhận' : ''
+  };
+  const invalid = Object.values(errs).some(Boolean);
+
+  const reload = async () => {
+    try {
+      const r = await fetch(`/api/webinar/sessions/?slug=${encodeURIComponent(slug)}`, { cache: 'no-store' });
+      if (r.ok) setSessions(((await r.json()) as { sessions: PublicSession[] }).sessions);
+    } catch { /* giữ danh sách cũ */ }
+  };
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setTouched(true);
+    if (invalid || status.kind === 'sending') return;
+    setStatus({ kind: 'sending' });
+    try {
+      const r = await fetch('/api/webinar/register/', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: f.name, phone: f.phone, email: f.email, sessionId, consent, waitlist, website_trap: trap, utm: utmNow(),
+          extra: { company: f.company, model: f.model, province: f.province, branches: f.branches, members: f.members, software: f.software, need: f.need }
+        })
+      });
+      const j = await r.json().catch(() => ({})) as { ok?: boolean; error?: string; reason?: string; code?: string; waitlist?: boolean; webinar?: { title: string; slug: string; format: string }; session?: { startsAt: number; endsAt: number } };
+      if (!r.ok || !j.ok) {
+        if (j.reason === 'full' || j.reason === 'closed') await reload();
+        setStatus({ kind: 'error', text: j.error || 'Chưa gửi được. Vui lòng thử lại.', full: j.reason === 'full' });
+        return;
+      }
+      if (j.code) {
+        try { sessionStorage.setItem(REG_STORE, JSON.stringify({ name: f.name.trim(), code: j.code, waitlist: !!j.waitlist, webinar: j.webinar, session: j.session, at: Date.now() })); } catch { /* vẫn chuyển trang */ }
+      }
+      router.push('/webinar/cam-on/');
+    } catch {
+      setStatus({ kind: 'error', text: 'Mất kết nối. Kiểm tra mạng rồi bấm gửi lại.' });
+    }
+  };
+
+  const show = (k: keyof typeof errs) => touched && errs[k] ? <span className="wbn-err" role="alert">{errs[k]}</span> : null;
+  const sending = status.kind === 'sending';
+
+  return (
+    <form className="wbn-form" onSubmit={submit} noValidate aria-label={`Đăng ký ${title}`}>
+      <fieldset className="wbn-form__slots">
+        <legend>Chọn buổi webinar <b>*</b></legend>
+        {sessions.length === 0 && <p className="wbn-empty">Chưa có buổi đang mở. Vui lòng quay lại sau hoặc liên hệ hotline DANAVA.</p>}
+        <div className="wbn-pick">
+          {sessions.map(s => {
+            const full = s.left <= 0;
+            return (
+              <label key={s.id} className={`wbn-pick__opt${sessionId === s.id ? ' is-on' : ''}${!s.open ? ' is-off' : ''}`}>
+                <input type="radio" name="session" value={s.id} checked={sessionId === s.id} disabled={!s.open} onChange={() => setSessionId(s.id)} />
+                <span className="wbn-pick__date">{vnDate(s.startsAt)}</span>
+                <span className="wbn-pick__meta">{vnRange(s.startsAt, s.endsAt)} · {!s.open ? 'đóng đăng ký' : full ? 'đủ suất · danh sách chờ' : `còn ${s.left}/${s.capacity} suất`}</span>
+                {sessionId === s.id && <Check className="wbn-pick__tick" aria-hidden="true" />}
+              </label>
+            );
+          })}
+        </div>
+        {show('session')}
+      </fieldset>
+
+      <div className="wbn-form__grid">
+        <label className="wbn-field">
+          <span>Họ và tên <b>*</b></span>
+          <input ref={nameRef} value={f.name} onChange={set('name')} autoComplete="name" maxLength={150} placeholder="Nguyễn Văn A" aria-invalid={touched && !!errs.name} />
+          {show('name')}
+        </label>
+        <label className="wbn-field">
+          <span>Số điện thoại / Zalo <b>*</b></span>
+          <input value={f.phone} onChange={set('phone')} type="tel" inputMode="tel" autoComplete="tel" maxLength={20} placeholder="0935 917 677" aria-invalid={touched && !!errs.phone} />
+          {show('phone')}
+        </label>
+        <label className="wbn-field">
+          <span>Email</span>
+          <input value={f.email} onChange={set('email')} type="email" autoComplete="email" maxLength={200} placeholder="ban@phongtap.vn" aria-invalid={touched && !!errs.email} />
+          {show('email')}
+        </label>
+        <label className="wbn-field">
+          <span>Mô hình kinh doanh</span>
+          <select value={f.model} onChange={set('model')}>
+            <option value="">— Chọn mô hình —</option>
+            {BUSINESS_MODELS.map(x => <option key={x}>{x}</option>)}
+          </select>
+        </label>
+      </div>
+
+      <details className="wbn-more">
+        <summary><ChevronDown aria-hidden="true" /> Thêm thông tin để được tư vấn sát hơn <small>(không bắt buộc)</small></summary>
+        <div className="wbn-form__grid">
+          <label className="wbn-field"><span>Tên phòng tập / doanh nghiệp</span><input value={f.company} onChange={set('company')} maxLength={150} autoComplete="organization" /></label>
+          <label className="wbn-field"><span>Tỉnh / thành phố</span><input value={f.province} onChange={set('province')} maxLength={80} autoComplete="address-level1" /></label>
+          <label className="wbn-field"><span>Số lượng cơ sở</span>
+            <select value={f.branches} onChange={set('branches')}><option value="">— Chọn —</option>{BRANCH_COUNTS.map(x => <option key={x}>{x}</option>)}</select>
+          </label>
+          <label className="wbn-field"><span>Quy mô hội viên</span>
+            <select value={f.members} onChange={set('members')}><option value="">— Chọn —</option>{MEMBER_SIZES.map(x => <option key={x}>{x}</option>)}</select>
+          </label>
+          <label className="wbn-field wbn-field--wide"><span>Phần mềm đang sử dụng</span><input value={f.software} onChange={set('software')} maxLength={150} placeholder="Excel, sổ sách, phần mềm khác…" /></label>
+          <label className="wbn-field wbn-field--wide"><span>Vấn đề cần tư vấn</span><textarea value={f.need} onChange={set('need')} maxLength={1000} rows={3} placeholder="Ví dụ: quản lý gói tập hết hạn, check-in, mở thêm chi nhánh…" /></label>
+        </div>
+      </details>
+
+      <label className="wbn-trap" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" value={trap} onChange={e => setTrap(e.target.value)} /></label>
+
+      <label className="wbn-consent">
+        <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} />
+        <span>Tôi đồng ý với <a href="/chinh-sach-rieng-tu/" target="_blank" rel="noopener">chính sách bảo mật</a> và cho phép DANAVA dùng thông tin này để xác nhận, gửi link tham gia và tư vấn. <b>*</b></span>
+      </label>
+      {show('consent')}
+
+      {status.kind === 'error' && <p className="wbn-alert" role="alert">{status.text}{status.full && ' Danh sách buổi đã được cập nhật.'}</p>}
+
+      <button type="submit" className="s-btn s-btn--primary wbn-submit" disabled={sending} aria-busy={sending}>
+        {sending ? <><Loader2 className="wbn-spin" aria-hidden="true" /> Đang gửi…</> : waitlist ? 'Đăng ký danh sách chờ' : cta}
+      </button>
+      <p className="wbn-safe"><ShieldCheck aria-hidden="true" /> Miễn phí · không cần tạo tài khoản · thông tin chỉ dùng để liên hệ về webinar</p>
+    </form>
+  );
+}

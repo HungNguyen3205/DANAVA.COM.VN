@@ -13,6 +13,9 @@ import { block, safeHref, visibleMenu } from '@/lib/blocks';
 import { contactChannels } from '@/lib/contact-channels';
 import { CONTACT, formatPhone } from './catalog';
 import { SERVICE_MENU, type ServiceMenuItem } from '@/lib/services-menu';
+import { WEBINAR_MENU } from '@/lib/webinar';
+import { CalendarClock, ClipboardPen, History, MonitorPlay, Presentation } from 'lucide-react';
+const WEBINAR_ICONS: Record<string, LucideIcon> = { upcoming: CalendarClock, studio: MonitorPlay, workshop: Presentation, past: History, register: ClipboardPen };
 
 const SVC_ICON: Record<NonNullable<ServiceMenuItem['icon']>, LucideIcon> = { quote: Calculator, web: Globe, portfolio: LayoutTemplate, event: Ticket, party: PartyPopper, travel: Plane, cube: Box, gym: Warehouse, dumbbell: Dumbbell, app: AppWindow, video: Clapperboard, ads: Target, social: Share2, package: Package, idea: Lightbulb, rocket: Rocket, megaphone: Megaphone };
 const GROUP_ICON = { marketing: Megaphone, website: Monitor, landing: LayoutTemplate, event: PartyPopper, gym: Dumbbell } as const;
@@ -41,7 +44,7 @@ const ABOUT_PAGES: { href: string; label: string; icon: LucideIcon }[] = [
 /** Khách yêu cầu "01. VẬN HÀNH"; menu máy tính vẫn giữ "Vận hành DANAVA". */
 const groupTitle = (title: string) => (title === 'Vận hành DANAVA' ? 'Vận hành' : title);
 
-export function MobileMenu({ open, onClose, path }: { open: boolean; onClose: () => void; path: string }) {
+export function MobileMenu({ open, onClose, path, webinar = false }: { open: boolean; onClose: () => void; path: string; webinar?: boolean }) {
   const { data } = useSite();
   const ref = useDialog(open, onClose);
   const columns = visibleMenu(block(data, 'menu'));
@@ -152,6 +155,25 @@ export function MobileMenu({ open, onClose, path }: { open: boolean; onClose: ()
               </ul>
             </section>
           ); })}
+
+          {webinar && (() => {
+            const t = m('groups.webinar', 'Webinar & Workshop', 'Tên nhóm (menu điện thoại)');
+            return (
+              <section className="sm__group" style={{ ['--i' as string]: columns.length }} aria-labelledby="sm-group-webinar">
+                <div className="sm__sec"><h2 className="sm__sectitle" id="sm-group-webinar" {...t.a}>{t.v}</h2></div>
+                <ul className="sm__svc">
+                  {WEBINAR_MENU.map(it => { const Icon = WEBINAR_ICONS[it.id]; const x = m(`webinar.${it.id}`, it.label, 'Mục menu điện thoại'); return (
+                    <li key={it.id}>
+                      <Link className="sm__tile" href={it.href} onClick={onClose} aria-current={current(it.href)}>
+                        <span className="sm__tileicon sm__tileicon--blue"><Icon aria-hidden="true" strokeWidth={1.9} /></span>
+                        <span className="sm__tilelabel" {...x.a}>{x.v}</span>
+                      </Link>
+                    </li>
+                  ); })}
+                </ul>
+              </section>
+            );
+          })()}
 
           {([['about', tAbout, ABOUT_PAGES], ['pages', tMore, PAGES]] as const).map(([k, title, pages]) => {
             const shown = pages.filter(p => !inGroups.has(p.href));

@@ -11,11 +11,12 @@ import { NavSkeleton } from './NavSkeleton';
 import { ct } from './cms';
 import { getSiteContent } from '@/lib/database';
 import { LocaleLinks } from './LangSwitch';
+import { webinarSettings } from '@/lib/webinar-db';
 
 /** Khung chung của website công khai: skip link, header, nội dung, footer. */
 /** Khung chung (máy chủ): tự đọc dữ liệu trang vì layout được render song song với layout gốc (không chờ kho của yêu cầu). */
 export async function SiteFrame({ children }: { children: ReactNode }) {
-  const { data } = await getSiteContent();
+  const [{ data }, webinar] = await Promise.all([getSiteContent(), webinarSettings()]);
   const skip = ct(data, 'shared.skip', 'Đến nội dung chính', 'Liên kết bỏ qua menu (bàn phím)', { scope: 'global' });
   const news = block(data, 'news');
   const nd = (k: string, def: string, label: string) => ct(data, `newsdock.${k}`, def, label, { scope: 'global' }).v;
@@ -24,7 +25,7 @@ export async function SiteFrame({ children }: { children: ReactNode }) {
       <div className="s-blobs" aria-hidden="true"><span /><span /><span /></div>
       <a className="s-skip" href="#main" data-lang-keep><span {...skip.a}>{skip.v}</span></a>
       <AnnaProvider>
-        <Header />
+        <Header webinar={webinar.enabled} />
         {children}
         <Footer />
         <MobileBar />

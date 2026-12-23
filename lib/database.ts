@@ -3,6 +3,7 @@ import {resolve} from 'node:path';
 import {initial,validateContent,siteView,type SiteData} from './content.ts';
 import {normalizeContent} from './content-defaults.ts';
 import {MAX_TRANSLATIONS,textHash,type ForeignLocale} from './i18n.ts';
+import {WEBINAR_TABLES} from './webinar-tables.ts';
 
 /*
  * Lớp lưu trữ dùng chung cho hai môi trường:
@@ -315,6 +316,13 @@ const MIGRATIONS: Migration[] = [
       'CREATE TABLE IF NOT EXISTS post_audits (id TEXT PRIMARY KEY, url TEXT NOT NULL, tool TEXT NOT NULL, status TEXT NOT NULL, requested_at INTEGER NOT NULL, requested_by TEXT, started_at INTEGER, finished_at INTEGER, result TEXT, error TEXT)',
       'CREATE INDEX IF NOT EXISTS post_audits_url ON post_audits(url, requested_at)'
     ]
+  },
+  {
+    // DANAVA WEBINAR: webinar, buổi, người đăng ký, nhật ký, cài đặt (lib/webinar-db.ts — giữ câu lệnh giống WEBINAR_TABLES ở đó)
+    version: 16,
+    name: 'webinar',
+    mysql: WEBINAR_TABLES.mysql,
+    sqlite: WEBINAR_TABLES.sqlite
   }
 ];
 
@@ -413,15 +421,21 @@ async function openSqlite(): Promise<Sql> {
     'ALTER TABLE leads ADD COLUMN assigned_note TEXT'
   ]) { try { d.exec(alter); } catch {} }
   type P = Parameters<ReturnType<typeof d.prepare>['all']>;
+  let txQueue: Promise<void> = Promise.resolve();
   const sql: Sql = {
     kind: 'sqlite',
     all: async (s, params = []) => d.prepare(s).all(...(params as P)) as never,
     get: async (s, params = []) => d.prepare(s).get(...(params as P)) as never,
     run: async (s, params = []) => { d.prepare(s).run(...(params as P)); },
-    tx: async fn => {
-      d.exec('BEGIN IMMEDIATE');
-      try { const out = await fn(sql); d.exec('COMMIT'); return out; }
-      catch (e) { try { d.exec('ROLLBACK'); } catch {} throw e; }
+    // Một kết nối dùng chung: transaction xếp hàng lần lượt (hai yêu cầu cùng lúc không lồng BEGIN vào nhau)
+    tx: fn => {
+      const run = txQueue.then(async () => {
+        d.exec('BEGIN IMMEDIATE');
+        try { const out = await fn(sql); d.exec('COMMIT'); return out; }
+        catch (e) { try { d.exec('ROLLBACK'); } catch {} throw e; }
+      });
+      txQueue = run.then(() => undefined, () => undefined);
+      return run;
     }
   };
   g.__danavaClose = async () => d.close();
