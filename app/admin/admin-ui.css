@@ -2626,3 +2626,44 @@ a.ax-kpi:hover { border-color: var(--ax-border-strong); box-shadow: var(--ax-sha
   .ax-scope .crm-stat__icon { width: 36px; height: 36px; }
   .ax-scope .crm-filters .fm-btn { flex: 1 1 140px; }
 }
+
+/* ── Sổ landing / web khách: form thông tin rút gọn (23/12/2026) ── */
+.ax-scope .ldp-form--lite { gap: 16px 18px; }
+.ax-scope .ldp-kindpick--lite { display: inline-flex; flex-wrap: wrap; gap: 6px; width: fit-content; padding: 4px; border: 1px solid var(--ax-border); border-radius: 999px; background: var(--ax-surface-2, #f4f6fb); }
+.ax-scope .ldp-kindpick--lite button { display: inline-flex; align-items: center; gap: 7px; padding: 8px 16px; border: 0; border-radius: 999px; background: transparent; }
+.ax-scope .ldp-kindpick--lite button svg { grid-row: auto; }
+.ax-scope .ldp-kindpick--lite button b { font-size: 13.5px; color: var(--ax-text-2); }
+.ax-scope .ldp-kindpick--lite button.is-on { background: #fff; box-shadow: 0 2px 8px -3px rgba(19, 36, 79, .25); }
+.ax-scope .ldp-kindpick--lite button.is-on b { color: var(--ax-text); }
+.ax-scope .ldp-field > span i { color: var(--ax-accent); font-style: normal; }
+.ax-scope .ldp-opt { margin-left: 6px; font-weight: 400; }
+/* ô link lớn có biểu tượng và nút mở */
+.ax-scope .ldp-urlbox, .ax-scope .ldp-pass { position: relative; display: flex; align-items: center; }
+.ax-scope .ldp-urlbox > svg, .ax-scope .ldp-pass > svg { position: absolute; left: 14px; color: var(--ax-muted); pointer-events: none; }
+.ax-scope .ldp-field .ldp-urlbox input { width: 100%; min-height: 50px; padding-left: 44px; padding-right: 48px; font-size: 15.5px; }
+.ax-scope .ldp-field .ldp-pass input { width: 100%; padding-left: 40px; padding-right: 44px; letter-spacing: .04em; }
+.ax-scope .ldp-urlbox__open, .ax-scope .ldp-pass button { position: absolute; right: 8px; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 10px; background: transparent; color: var(--ax-muted); cursor: pointer; }
+.ax-scope .ldp-urlbox__open:hover, .ax-scope .ldp-pass button:hover { background: var(--ax-accent-soft); color: var(--ax-accent); }
+/* trạng thái dạng nút chọn */
+.ax-scope .ldp-statuspick { display: flex; flex-wrap: wrap; gap: 8px; }
+.ax-scope .ldp-statuspick button { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border: 1.5px solid var(--ax-border); border-radius: 999px; background: #fff; color: var(--ax-text-2); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: border-color .15s, background .15s; }
+.ax-scope .ldp-statuspick button i { width: 9px; height: 9px; border-radius: 50%; background: #9aa3b8; }
+.ax-scope .ldp-statuspick__success i { background: #16a36a !important; }
+.ax-scope .ldp-statuspick__warning i { background: #f59e0b !important; }
+.ax-scope .ldp-statuspick__danger i { background: #e5273b !important; }
+.ax-scope .ldp-statuspick button.is-on { border-color: var(--ax-accent); background: var(--ax-accent-soft); color: var(--ax-text); }
+.ax-scope .ldp-statuspick button:focus-visible { outline: none; box-shadow: var(--ax-focus); }
+/* dữ liệu cũ (ghi chú, hạn) và phần thêm chi tiết */
+.ax-scope .ldp-legacy { display: flex; gap: 8px; align-items: flex-start; }
+.ax-scope .ldp-legacy > :first-child { flex: 1; min-width: 0; }
+.ax-scope .ldp-legacy button { flex: none; padding: 8px 12px; border: 1px solid var(--ax-border); border-radius: 10px; background: #fff; color: var(--ax-text-2); font: inherit; font-size: 13px; cursor: pointer; }
+.ax-scope .ldp-legacy button:hover { border-color: #e5273b; color: #e5273b; }
+.ax-scope .ldp-more { border: 1px dashed var(--ax-border); border-radius: 12px; padding: 0 14px; }
+.ax-scope .ldp-more > summary { padding: 12px 0; color: var(--ax-text-2); font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.ax-scope .ldp-more[open] > summary { border-bottom: 1px dashed var(--ax-border); margin-bottom: 14px; }
+.ax-scope .ldp-more > .ldp-form { padding-bottom: 14px; }
+.ax-scope .ldp-more--card { margin-top: 18px; background: var(--ax-surface-2, #f7f9fd); }
+.ax-scope .ldp-more--card > summary { display: flex; align-items: center; gap: 8px; }
+/* quy tắc chung .ax .ax-content :is(input…) có độ ưu tiên cao hơn → giữ chỗ cho biểu tượng */
+.ax-scope .ldp-urlbox input { padding-left: 44px !important; padding-right: 48px !important; }
+.ax-scope .ldp-pass input { padding-left: 40px !important; padding-right: 44px !important; }

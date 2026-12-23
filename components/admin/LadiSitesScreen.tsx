@@ -447,17 +447,22 @@ function DomainForm({ domain, timeline, setDomain, setTimeline }: { domain: Ladi
       <Field label="Tên miền">
         <input value={domain.name} maxLength={120} placeholder="vd. gymthanhcong.vn" spellCheck={false} onChange={e => setDomain({ name: e.target.value })} onBlur={e => setDomain({ name: cleanDomain(e.target.value) })} />
       </Field>
-      <Field label="Mua ở đâu / tài khoản quản lý">
-        <input value={domain.provider} maxLength={80} placeholder="vd. Mắt Bão (tài khoản DANAVA)" onChange={e => setDomain({ provider: e.target.value })} />
-      </Field>
       <Field label="Hạn tên miền" hint="Nhắc khi còn ≤ 30 ngày."><input type="date" value={domain.expires} onChange={e => setDomain({ expires: e.target.value })} /></Field>
       <Field label="Hạn hosting / gói LadiPage" hint="Nhắc khi còn ≤ 30 ngày."><input type="date" value={domain.hostingExpires} onChange={e => setDomain({ hostingExpires: e.target.value })} /></Field>
-      <Field label="Phí gia hạn tên miền / năm"><MoneyInput value={domain.domainFee} onChange={domainFee => setDomain({ domainFee })} /></Field>
-      <Field label="Phí hosting / năm"><MoneyInput value={domain.hostingFee} onChange={hostingFee => setDomain({ hostingFee })} /></Field>
-      <p className="ldp-form__group ldp-field--wide"><CalendarClock size={15} aria-hidden="true" />Thời gian làm web (không bắt buộc)</p>
-      <Field label="Ngày bắt đầu"><input type="date" value={timeline.start} onChange={e => setTimeline({ start: e.target.value })} /></Field>
-      <Field label="Hạn bàn giao"><input type="date" value={timeline.deadline} onChange={e => setTimeline({ deadline: e.target.value })} /></Field>
-      <Field label="Ngày bàn giao thực tế" hint="Trống = chưa bàn giao (sẽ nhắc khi trễ hạn)."><input type="date" value={timeline.delivered} onChange={e => setTimeline({ delivered: e.target.value })} /></Field>
+      <details className="ldp-more ldp-field--wide">
+        <summary>Thêm chi tiết (không bắt buộc): nơi mua, phí gia hạn, thời gian làm web</summary>
+        <div className="ldp-form">
+          <Field label="Mua ở đâu / tài khoản quản lý">
+            <input value={domain.provider} maxLength={80} placeholder="vd. Mắt Bão (tài khoản DANAVA)" onChange={e => setDomain({ provider: e.target.value })} />
+          </Field>
+          <Field label="Phí gia hạn tên miền / năm"><MoneyInput value={domain.domainFee} onChange={domainFee => setDomain({ domainFee })} /></Field>
+          <Field label="Phí hosting / năm"><MoneyInput value={domain.hostingFee} onChange={hostingFee => setDomain({ hostingFee })} /></Field>
+          <p className="ldp-form__group ldp-field--wide"><CalendarClock size={15} aria-hidden="true" />Thời gian làm web</p>
+          <Field label="Ngày bắt đầu"><input type="date" value={timeline.start} onChange={e => setTimeline({ start: e.target.value })} /></Field>
+          <Field label="Hạn bàn giao"><input type="date" value={timeline.deadline} onChange={e => setTimeline({ deadline: e.target.value })} /></Field>
+          <Field label="Ngày bàn giao thực tế" hint="Trống = chưa bàn giao (sẽ nhắc khi trễ hạn)."><input type="date" value={timeline.delivered} onChange={e => setTimeline({ delivered: e.target.value })} /></Field>
+        </div>
+      </details>
     </div>
   );
 }
@@ -485,59 +490,82 @@ function InvoiceForm({ value, set }: { value: LadiInvoice; set: (p: Partial<Ladi
   );
 }
 
+/**
+ * Form thông tin (23/12/2026, rút gọn theo góp ý): link, tên, mật khẩu, khách hàng, người phụ trách, trạng thái.
+ * Bỏ "Ghi chú" và "Hạn chạy" khỏi form; bản ghi cũ đã có thì vẫn hiện để sửa/xoá, không mất dữ liệu.
+ */
 function SiteForm({ value, set, clients, owners }: { value: LadiInput; set: (p: Partial<LadiInput>) => void; clients: string[]; owners: string[] }) {
+  const [show, setShow] = useState(false);
+  const client = value.kind === 'client';
+  const link = normalizeUrl(value.url);
   return (
-    <div className="ldp-form">
-      <div className="ldp-field ldp-field--wide">
-        <span>Loại</span>
-        <div className="ldp-kindpick" role="radiogroup" aria-label="Loại landing">
-          {(Object.keys(LADI_KIND) as LadiKind[]).map(k => (
-            <button key={k} type="button" role="radio" aria-checked={value.kind === k} className={value.kind === k ? 'is-on' : ''} onClick={() => set({ kind: k })}>
-              {k === 'auto' ? <Sparkles size={16} /> : <Briefcase size={16} />}
-              <b>{LADI_KIND[k].label}</b>
-              <small>{k === 'auto' ? 'Hệ thống tự tạo, chỉ cần link + mật khẩu' : 'Bàn giao cho khách: tên miền, hosting, gia hạn, báo giá, hợp đồng'}</small>
-            </button>
-          ))}
-        </div>
+    <div className="ldp-form ldp-form--lite">
+      <div className="ldp-kindpick ldp-kindpick--lite ldp-field--wide" role="radiogroup" aria-label="Loại">
+        {(Object.keys(LADI_KIND) as LadiKind[]).map(k => (
+          <button key={k} type="button" role="radio" aria-checked={value.kind === k} className={value.kind === k ? 'is-on' : ''} onClick={() => set({ kind: k })}>
+            {k === 'auto' ? <Sparkles size={16} /> : <Briefcase size={16} />}
+            <b>{LADI_KIND[k].label}</b>
+          </button>
+        ))}
       </div>
       <datalist id="ldp-clients">{clients.map(c => <option key={c} value={c} />)}</datalist>
       <datalist id="ldp-owners">{owners.map(c => <option key={c} value={c} />)}</datalist>
-      <Field label={value.kind === 'client' ? 'Link web * (tên miền của khách)' : 'Link landing *'} wide>
-        <input value={value.url} maxLength={300} required placeholder={value.kind === 'client' ? 'https://tenmienkhach.vn' : 'https://tenlanding.ladi.site/'} autoFocus inputMode="url"
-          onChange={e => set({ url: e.target.value })}
-          onBlur={e => { const u = normalizeUrl(e.target.value); if (u) set({ url: u, ...(value.name || value.kind === 'client' ? {} : { name: nameFromUrl(u) }) }); }} />
-      </Field>
-      {value.kind === 'client' && (
+      <label className="ldp-field ldp-field--wide ldp-field--hero">
+        <span>{client ? 'Link web (tên miền của khách)' : 'Link landing'} <i aria-hidden="true">*</i></span>
+        <span className="ldp-urlbox">
+          <Globe size={18} aria-hidden="true" />
+          <input value={value.url} maxLength={300} required placeholder={client ? 'https://tenmienkhach.vn' : 'Dán link landing, vd. https://tenlanding.ladi.site/'} autoFocus inputMode="url" spellCheck={false}
+            onChange={e => set({ url: e.target.value })}
+            onBlur={e => { const u = normalizeUrl(e.target.value); if (u) set({ url: u, ...(value.name || client ? {} : { name: nameFromUrl(u) }) }); }} />
+          {link && <a className="ldp-urlbox__open" href={link} target="_blank" rel="noopener" title="Mở trang"><ExternalLink size={16} /></a>}
+        </span>
+        {!client && <small>Tên landing tự điền theo link, sửa lại nếu cần.</small>}
+      </label>
+      {client && (
         <Field label="Mã nguồn (link GitHub)" wide hint="Không bắt buộc. Dán link repo để lưu kèm và tự lấy ngày bắt đầu.">
           <input value={value.repo} maxLength={200} placeholder="https://github.com/danava/web-khach" inputMode="url" spellCheck={false}
             onChange={e => set({ repo: e.target.value })} onBlur={e => set({ repo: cleanRepo(e.target.value) || e.target.value.trim() })} />
         </Field>
       )}
-      {value.kind === 'auto' && <Field label="Mật khẩu xem">
-        <input value={value.password} maxLength={60} placeholder="vd. 500447" autoComplete="off" spellCheck={false} onChange={e => set({ password: e.target.value })} />
-      </Field>}
-      <Field label={value.kind === 'client' ? 'Tên web' : 'Tên landing'}>
+      <Field label={client ? 'Tên web' : 'Tên landing'}>
         <input value={value.name} maxLength={120} placeholder="vd. Khai trương CN Hải Châu" onChange={e => set({ name: e.target.value })} />
       </Field>
+      {!client && (
+        <label className="ldp-field">
+          <span>Mật khẩu xem <small className="ldp-opt">không bắt buộc</small></span>
+          <span className="ldp-pass">
+            <KeyRound size={16} aria-hidden="true" />
+            <input type={show ? 'text' : 'password'} value={value.password} maxLength={60} placeholder="vd. 500447" autoComplete="off" spellCheck={false} onChange={e => set({ password: e.target.value })} />
+            <button type="button" onClick={() => setShow(v => !v)} aria-label={show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}>{show ? <EyeOff size={16} /> : <Eye size={16} />}</button>
+          </span>
+        </label>
+      )}
       <Field label="Khách hàng / dự án">
-        <input value={value.client} maxLength={120} list="ldp-clients" placeholder="vd. Gym Thành Công" onChange={e => set({ client: e.target.value })} />
+        <input value={value.client} maxLength={120} list="ldp-clients" placeholder="Chọn hoặc gõ tên" onChange={e => set({ client: e.target.value })} />
       </Field>
       <Field label="Người phụ trách">
-        <input value={value.owner} maxLength={80} list="ldp-owners" placeholder="vd. Lê Tấn Thành" onChange={e => set({ owner: e.target.value })} />
+        <input value={value.owner} maxLength={80} list="ldp-owners" placeholder="Chọn hoặc gõ tên" onChange={e => set({ owner: e.target.value })} />
       </Field>
-      <Field label="Trạng thái">
-        <select value={value.status} onChange={e => set({ status: e.target.value as LadiStatus })}>
-          {(Object.keys(LADI_STATUS) as LadiStatus[]).map(k => <option key={k} value={k}>{LADI_STATUS[k].label}</option>)}
-        </select>
-      </Field>
-      {value.kind === 'auto' && (
-        <Field label="Hạn chạy / hạn gói" hint="Trống = không có hạn. Sắp hết hạn (≤ 7 ngày) sẽ được nhắc.">
-          <input type="date" value={value.expires} onChange={e => set({ expires: e.target.value })} />
+      <div className="ldp-field ldp-field--wide">
+        <span>Trạng thái</span>
+        <div className="ldp-statuspick" role="radiogroup" aria-label="Trạng thái">
+          {(Object.keys(LADI_STATUS) as LadiStatus[]).map(k => (
+            <button key={k} type="button" role="radio" aria-checked={value.status === k} className={`ldp-statuspick__${LADI_STATUS[k].tone}${value.status === k ? ' is-on' : ''}`} onClick={() => set({ status: k })}>
+              <i aria-hidden="true" />{LADI_STATUS[k].label}
+            </button>
+          ))}
+        </div>
+      </div>
+      {!client && value.expires && (
+        <Field label="Hạn chạy (đã nhập trước đây)">
+          <span className="ldp-legacy"><input type="date" value={value.expires} onChange={e => set({ expires: e.target.value })} /><button type="button" onClick={() => set({ expires: '' })}>Bỏ hạn</button></span>
         </Field>
       )}
-      <Field label="Ghi chú" wide>
-        <textarea rows={3} value={value.note} maxLength={1000} placeholder="Mục đích, kênh quảng cáo, form nối về đâu…" onChange={e => set({ note: e.target.value })} />
-      </Field>
+      {value.note && (
+        <Field label="Ghi chú (đã nhập trước đây)" wide>
+          <span className="ldp-legacy"><textarea rows={2} value={value.note} maxLength={1000} onChange={e => set({ note: e.target.value })} /><button type="button" onClick={() => set({ note: '' })}>Xoá</button></span>
+        </Field>
+      )}
     </div>
   );
 }
@@ -929,11 +957,10 @@ export function LadiSitesScreen() {
     // Cập nhật một phần (tên miền, báo giá…) trên dữ liệu mới nhất — file tải lên xong muộn không ghi đè chữ vừa gõ
     const part = <K extends 'domain' | 'timeline' | 'quote' | 'contract' | 'invoice'>(k: K) => (p: Partial<LadiInput[K]>) =>
       setEditing(e => e && { ...e, value: linkParts({ ...e.value, [k]: { ...e.value[k], ...p } }) });
-    const nav = cl ? [
-      { id: 'info', label: 'Thông tin', icon: <Pencil size={15} /> }, { id: 'domain', label: 'Tên miền & hosting', icon: <Globe size={15} /> },
-      { id: 'quote', label: 'Báo giá', icon: <Receipt size={15} /> }, { id: 'contract', label: 'Hợp đồng', icon: <FileSignature size={15} /> },
-      { id: 'invoice', label: 'Hoá đơn', icon: <Banknote size={15} /> }
-    ] : undefined;
+    // Báo giá / hợp đồng / hoá đơn quản lý ở hồ sơ khách hàng (CRM): form web chỉ giữ thông tin và tên miền.
+    // Bản ghi cũ đã nhập các phần này thì vẫn hiện trong một mục gọn để xem / sửa, không mất dữ liệu.
+    const oldMoney = cl && (v.quote.status !== 'none' || !!v.quote.amount || !!v.quote.files.length || v.contract.status !== 'none' || !!v.contract.value || !!v.contract.files.length || v.invoice.status !== 'none' || !!v.invoice.amount || !!v.invoice.files.length);
+    const nav = undefined;
     const title = editing.id ? (cl && v.domain.name ? v.domain.name : v.name || 'Sửa landing') : cl ? 'Thêm web làm cho khách' : 'Thêm landing tự sinh';
     if (cl && !editing.id && !details) return (
       <PageShell title={title} sub="Chỉ cần dán 1 link — hệ thống tự lấy thông tin, kiểm tra lại rồi bấm Thêm vào sổ." onBack={closeEdit}
@@ -955,9 +982,14 @@ export function LadiSitesScreen() {
           <Section id="domain" icon={<Globe size={17} />} title="Tên miền & hosting" desc="Hạn tên miền / hosting dùng để nhắc gia hạn (≤ 30 ngày).">
             <DomainForm domain={v.domain} timeline={v.timeline} setDomain={part('domain')} setTimeline={part('timeline')} />
           </Section>
-          <Section id="quote" icon={<Receipt size={17} />} title="Báo giá"><QuoteForm value={v.quote} set={part('quote')} /></Section>
-          <Section id="contract" icon={<FileSignature size={17} />} title="Hợp đồng"><ContractForm value={v.contract} set={part('contract')} /></Section>
-          <Section id="invoice" icon={<Banknote size={17} />} title="Hoá đơn & thanh toán"><InvoiceForm value={v.invoice} set={part('invoice')} /></Section>
+          {oldMoney && (
+            <details className="ldp-more ldp-more--card">
+              <summary><Receipt size={16} aria-hidden="true" /> Báo giá, hợp đồng, hoá đơn đã nhập trước đây (nay quản lý ở hồ sơ khách hàng)</summary>
+              <Section id="quote" icon={<Receipt size={17} />} title="Báo giá"><QuoteForm value={v.quote} set={part('quote')} /></Section>
+              <Section id="contract" icon={<FileSignature size={17} />} title="Hợp đồng"><ContractForm value={v.contract} set={part('contract')} /></Section>
+              <Section id="invoice" icon={<Banknote size={17} />} title="Hoá đơn & thanh toán"><InvoiceForm value={v.invoice} set={part('invoice')} /></Section>
+            </details>
+          )}
         </>}
       </PageShell>
     );
@@ -968,17 +1000,13 @@ export function LadiSitesScreen() {
     ...(over.length ? [{ id: 'over', label: 'Quá hạn', n: over.length, tone: 'red' }] : []),
     { id: 'due30', label: 'Hết hạn ≤ 30 ngày', n: due30.length, tone: due30.length ? 'amber' : undefined },
     { id: 'due90', label: '31–90 ngày', n: due90.length },
-    ...(noDate.length ? [{ id: 'nodate', label: 'Chưa nhập hạn', n: noDate.length }] : []),
-    ...(noContract.length ? [{ id: 'nocontract', label: 'Chưa ký HĐ', n: noContract.length }] : []),
-    ...(unpaid.length ? [{ id: 'unpaid', label: 'Còn phải thu', n: unpaid.length }] : [])
+    ...(noDate.length ? [{ id: 'nodate', label: 'Chưa nhập hạn', n: noDate.length }] : [])
   ] : [
     { id: '', label: 'Tất cả', n: all.length },
     { id: 'live', label: 'Đang chạy', n: counts.live, tone: 'green' },
     { id: 'draft', label: 'Đang làm', n: counts.draft, tone: 'amber' },
     { id: 'paused', label: 'Tạm dừng', n: counts.paused },
     { id: 'ended', label: 'Đã kết thúc', n: counts.ended },
-    ...(noContract.length ? [{ id: 'nocontract', label: 'Chưa ký hợp đồng', n: noContract.length, tone: 'amber' }] : []),
-    ...(unpaid.length ? [{ id: 'unpaid', label: 'Còn phải thu', n: unpaid.length, tone: 'amber' }] : []),
     ...(soon.length ? [{ id: 'soon', label: isClient ? 'Cần xử lý (hạn / trễ)' : 'Sắp / đã hết hạn', n: soon.length, tone: 'red' }] : [])
   ];
 
