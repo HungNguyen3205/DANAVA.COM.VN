@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { CalendarPlus, CheckCircle2, Download, Hourglass, MessageCircle, MonitorPlay, Rocket } from 'lucide-react';
 import { googleCalendarUrl, icsFile, vnDate, vnRange } from '@/lib/webinar';
 import { REG_STORE } from './WebinarForm';
+import { trackEvent } from '../track';
 
 type Reg = { name: string; code: string; waitlist: boolean; webinar?: { title: string; slug: string; format: string }; session?: { startsAt: number; endsAt: number } };
 
@@ -24,6 +25,7 @@ export function WebinarThanks({ zalo, siteUrl }: { zalo: string; siteUrl: string
   const ev = s && w ? { uid: reg!.code, title: `Webinar DANAVA: ${w.title}`, startsAt: s.startsAt, endsAt: s.endsAt, details, url } : null;
   const downloadIcs = () => {
     if (!ev) return;
+    trackEvent('webinar_add_calendar', { type: 'ics' });
     const blob = new Blob([icsFile(ev)], { type: 'text/calendar;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -59,7 +61,7 @@ export function WebinarThanks({ zalo, siteUrl }: { zalo: string; siteUrl: string
           </div>
           {ev && !reg.waitlist && (
             <div className="wbt-actions">
-              <a className="s-btn s-btn--primary" href={googleCalendarUrl(ev)} target="_blank" rel="noopener"><CalendarPlus aria-hidden="true" /> Thêm vào Google Calendar</a>
+              <a className="s-btn s-btn--primary" href={googleCalendarUrl(ev)} target="_blank" rel="noopener" onClick={() => trackEvent('webinar_add_calendar', { type: 'google' })}><CalendarPlus aria-hidden="true" /> Thêm vào Google Calendar</a>
               <button type="button" className="s-btn s-btn--secondary" onClick={downloadIcs}><Download aria-hidden="true" /> Tải lịch (.ics)</button>
             </div>
           )}

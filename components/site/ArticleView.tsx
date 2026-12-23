@@ -5,6 +5,7 @@
 import Link from 'next/link';
 import { ArrowLeft, CalendarDays, Clock, ChevronDown, ListOrdered } from 'lucide-react';
 import type { Post, SiteData } from '@/lib/content';
+import type { ReactNode } from 'react';
 import { authorOf, relatedPosts, servicesForPost, topicHasPage, topicHref, topicOf } from '@/lib/site-queries';
 import { Crumbs, CtaBand } from './ui';
 import { ArticleReading } from './ArticleReading';
@@ -35,7 +36,7 @@ function TocList({ toc }: { toc: TocItem[] }) {
   );
 }
 
-export function ArticleView({ post, data, preview }: { post: Post; data: SiteData; preview?: boolean }) {
+export function ArticleView({ post, data, preview, after }: { post: Post; data: SiteData; preview?: boolean; after?: ReactNode }) {
   // Bài cũ (không có format) đọc và dựng như trước; bài soạn bằng khối dùng ArticleBlocks
   const rich2 = post.format === 2 ? parseBlocks(post.body || '') : null;
   const { blocks, toc, wordCount } = rich2 ? { blocks: [], toc: tocOf(rich2) as TocItem[], wordCount: countWords(plainBody(post)) } : parseArticleBody(post.body || '');
@@ -145,6 +146,8 @@ export function ArticleView({ post, data, preview }: { post: Post; data: SiteDat
                 </div>
               </aside>
             )}
+
+            {after}
 
             <section className="s-article-bio" aria-label={T.authorKicker.v}>
               <img src={author?.image || '/assets/danava-mark.png'} alt="" width={72} height={72} className={author?.image ? '' : 's-article-author__logo'} />

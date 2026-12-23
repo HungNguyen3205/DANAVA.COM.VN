@@ -9,12 +9,14 @@ import { useRouter } from 'next/navigation';
 import { CalendarDays, Check, ChevronDown, Clock, Loader2, ShieldCheck, Users } from 'lucide-react';
 import { BRANCH_COUNTS, BUSINESS_MODELS, MEMBER_SIZES, normalizePhone, vnDate, vnRange } from '@/lib/webinar';
 import type { PublicSession } from '@/lib/webinar-view';
+import { trackEvent } from '../track';
 
 export const REG_STORE = 'danava-webinar-reg';
 const PICK = 'danava-webinar-pick';
 
 /** Nút "Chọn buổi này" ở phần Lịch: chọn buổi trong form và cuộn tới form */
 export function pickSession(id: string) {
+  trackEvent('webinar_session_select', { location: 'lich' });
   window.dispatchEvent(new CustomEvent(PICK, { detail: id }));
   document.getElementById('dang-ky')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -72,6 +74,7 @@ export function WebinarForm({ slug, title, initial, cta }: { slug: string; title
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
   const [touched, setTouched] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
+  const started = useRef(false);
 
   useEffect(() => {
     const on = (e: Event) => { const id = (e as CustomEvent<string>).detail; setSessionId(id); setTimeout(() => nameRef.current?.focus({ preventScroll: true }), 450); };
@@ -113,6 +116,7 @@ export function WebinarForm({ slug, title, initial, cta }: { slug: string; title
       });
       const j = await r.json().catch(() => ({})) as { ok?: boolean; error?: string; reason?: string; code?: string; waitlist?: boolean; webinar?: { title: string; slug: string; format: string }; session?: { startsAt: number; endsAt: number } };
       if (!r.ok || !j.ok) {
+        trackEvent('webinar_register_error', { webinar: slug, reason: j.reason || String(r.status) });
         if (j.reason === 'full' || j.reason === 'closed') await reload();
         setStatus({ kind: 'error', text: j.error || 'Chưa gửi được. Vui lòng thử lại.', full: j.reason === 'full' });
         return;
@@ -120,6 +124,9 @@ export function WebinarForm({ slug, title, initial, cta }: { slug: string; title
       if (j.code) {
         try { sessionStorage.setItem(REG_STORE, JSON.stringify({ name: f.name.trim(), code: j.code, waitlist: !!j.waitlist, webinar: j.webinar, session: j.session, at: Date.now() })); } catch { /* vẫn chuyển trang */ }
       }
+      // Chỉ gửi mã webinar + loại đăng ký, không gửi tên / số điện thoại / email
+      trackEvent('webinar_register', { webinar: slug, waitlist: j.waitlist ? 1 : 0 });
+      trackEvent('generate_lead', { source: 'webinar', webinar: slug });
       router.push('/webinar/cam-on/');
     } catch {
       setStatus({ kind: 'error', text: 'Mất kết nối. Kiểm tra mạng rồi bấm gửi lại.' });
@@ -130,7 +137,8 @@ export function WebinarForm({ slug, title, initial, cta }: { slug: string; title
   const sending = status.kind === 'sending';
 
   return (
-    <form className="wbn-form" onSubmit={submit} noValidate aria-label={`Đăng ký ${title}`}>
+    <form className="wbn-form" onSubmit={submit} noValidate aria-label={`Đăng ký ${title}`}
+      onFocusCapture={() => { if (!started.current) { started.current = true; trackEvent('webinar_form_start', { webinar: slug }); } }}>
       <fieldset className="wbn-form__slots">
         <legend>Chọn buổi webinar <b>*</b></legend>
         {sessions.length === 0 && <p className="wbn-empty">Chưa có buổi đang mở. Vui lòng quay lại sau hoặc liên hệ hotline DANAVA.</p>}

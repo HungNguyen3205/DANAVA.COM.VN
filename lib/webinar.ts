@@ -445,3 +445,29 @@ export function vnDay(v: string | null, end = false): number | undefined {
   const [y, m, d] = v.split('-').map(Number);
   return Date.UTC(y, m - 1, d + (end ? 1 : 0)) - 7 * 3600_000 - (end ? 1 : 0);
 }
+
+/* ───────────────────────── SEO: dữ liệu có cấu trúc schema.org/Event ───────────────────────── */
+
+/** Mốc ms → ISO 8601 theo giờ Việt Nam (+07:00), vd. 2026-12-26T20:30:00+07:00 */
+export const vnIso = (ms: number) => new Date(ms + VN_OFFSET_MS).toISOString().replace(/\.\d{3}Z$/, '+07:00');
+
+/**
+ * Một Event cho mỗi buổi sắp tới còn mở (trực tuyến, miễn phí). Chỉ dùng dữ liệu thật: giờ buổi, số suất còn lại → InStock / SoldOut.
+ * `site` = địa chỉ gốc (https://danava.com.vn). Không có buổi → mảng rỗng (không khai báo sự kiện không tồn tại).
+ */
+export function webinarEventsLD(w: { slug: string; content: WebinarContent }, sessions: { startsAt: number; endsAt: number; left: number; open: boolean }[], site: string, org: { name: string; url: string }) {
+  const c = w.content, url = `${site}/webinar/${w.slug}/`;
+  const image = [c.seo.image, c.thumb, c.hero.image].filter(Boolean).map(x => `${site}${x}`);
+  return sessions.filter(s => s.open).slice(0, 8).map(s => ({
+    '@context': 'https://schema.org', '@type': 'Event',
+    name: c.title, description: c.seo.description || c.summary || c.hero.sub,
+    startDate: vnIso(s.startsAt), endDate: vnIso(s.endsAt),
+    eventAttendanceMode: 'https://schema.org/OnlineEventAttendanceMode', eventStatus: 'https://schema.org/EventScheduled',
+    location: { '@type': 'VirtualLocation', url },
+    ...(image.length ? { image } : {}),
+    organizer: { '@type': 'Organization', name: org.name, url: org.url },
+    ...(c.speakers.length ? { performer: c.speakers.map(p => ({ '@type': 'Person', name: p.name })) } : {}),
+    offers: { '@type': 'Offer', price: 0, priceCurrency: 'VND', url: `${url}#dang-ky`, availability: s.left > 0 ? 'https://schema.org/InStock' : 'https://schema.org/SoldOut' },
+    isAccessibleForFree: true, inLanguage: 'vi'
+  }));
+}

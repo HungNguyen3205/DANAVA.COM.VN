@@ -54,10 +54,10 @@ export async function webinarCards(now = Date.now()): Promise<WebinarCard[]> {
   });
 }
 
-/** Khối "Webinar sắp diễn ra" trên trang chủ: webinar nổi bật (rồi tới webinar bất kỳ) có buổi gần nhất còn mở. */
-export async function homeWebinar(now = Date.now()) {
+/** Khối "Webinar sắp diễn ra" trên trang chủ (place 'blog': cuối bài Blogs, không phụ thuộc công tắc trang chủ): webinar nổi bật (rồi tới webinar bất kỳ) có buổi gần nhất còn mở. */
+export async function homeWebinar(now = Date.now(), opts: { place?: 'home' | 'blog' } = {}) {
   const s = await webinarSettings();
-  if (!s.enabled || !s.home) return null;
+  if (!s.enabled || ((opts.place || 'home') === 'home' && !s.home)) return null;
   const list = await listWebinars();
   for (const w of list) await ensureSessions(w);
   const sessions = await listSessions(list.map(w => w.id));

@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { ArticleView } from '@/components/site/ArticleView';
+import { WebinarBlogCta } from '@/components/site/webinar/WebinarHome';
 import { JsonLd, postCover } from '@/components/site/blocks';
 import { getSiteContent } from '@/lib/database';
 import { canPreview } from '@/lib/auth';
@@ -79,7 +80,7 @@ export default async function Page({ params }: Params) {
           <JsonLd value={breadcrumbLD(crumbs)} />
         </>
       )}
-      <ArticleView post={p} data={data} preview={r.preview} />
+      <ArticleView post={p} data={data} preview={r.preview} after={<WebinarBlogCta />} />
     </>
   );
 }

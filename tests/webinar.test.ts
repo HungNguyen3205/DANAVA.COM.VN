@@ -205,3 +205,17 @@ test('email tự động: tắt thì không gửi; gửi lỗi không gửi lạ
   assert.ok((await getCustomer(crmId))!.notes.some(n => n.text.includes('Đã tham dự') && n.by === 'Lan'));
   await D.setWebinarSetting('mail', '0');
 });
+
+test('SEO: Event schema chỉ cho buổi đang mở, giờ Việt Nam, miễn phí, hết suất → SoldOut', () => {
+  const start = Date.UTC(2026, 11, 26, 13, 30), end = start + 45 * 60_000;
+  assert.equal(W.vnIso(start), '2026-12-26T20:30:00+07:00');
+  const ld = W.webinarEventsLD({ slug: 'danava-studio', content: W.STUDIO_WEBINAR }, [
+    { startsAt: start, endsAt: end, left: 0, open: true }, { startsAt: start + 86_400_000, endsAt: end + 86_400_000, left: 5, open: true }, { startsAt: start + 2 * 86_400_000, endsAt: end, left: 5, open: false }
+  ], 'https://danava.com.vn', { name: 'DANAVA Solutions', url: 'https://danava.com.vn' });
+  assert.equal(ld.length, 2, 'buổi đóng đăng ký không khai báo');
+  assert.equal(ld[0].offers.availability, 'https://schema.org/SoldOut');
+  assert.equal(ld[1].offers.availability, 'https://schema.org/InStock');
+  assert.equal(ld[0].offers.price, 0);
+  assert.equal(ld[0].location.url, 'https://danava.com.vn/webinar/danava-studio/');
+  assert.equal(ld[0].eventAttendanceMode, 'https://schema.org/OnlineEventAttendanceMode');
+});

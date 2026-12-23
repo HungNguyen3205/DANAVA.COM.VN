@@ -4,6 +4,7 @@ import { getSiteContent } from '@/lib/database';
 import { siteURL, indexable } from '@/lib/seo';
 import { DICH_VU } from '@/lib/dich-vu';
 import { publishedTemplates, templateHref } from '@/lib/web-templates';
+import { listWebinars, webinarSettings } from '@/lib/webinar-db';
 import { showcaseCaseStudies, publishedProjects, publishedSubServices, subServiceHref, topicHasPage, topicHref, postsForTopic } from '@/lib/site-queries';
 
 export const dynamic = 'force-dynamic';
@@ -26,6 +27,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const posts = data.posts.filter(p => p.published && !p.noindex && !p.canonical);
   const projects = publishedProjects(data);
   const topics = (data.topics || []).filter(t => topicHasPage(data, t));
+  // Webinar: chỉ khi phân hệ đã bật, chỉ webinar đang hiện cho khách. Lỗi database không làm hỏng cả sitemap.
+  const webinars = await webinarSettings().then(async st => (st.enabled ? (await listWebinars()).filter(w => w.live) : [])).catch(() => []);
 
   return [
     entry('/'),
@@ -67,6 +70,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     entry('/blogs/', latest(...posts.map(p => p.updated || p.date))),
     ...topics.map(t => entry(topicHref(t), latest(...postsForTopic(data, t.id).map(p => p.updated || p.date)))),
     ...posts.map(p => entry(`/blogs/${p.slug}/`, p.updated || p.date || undefined)),
+    ...(webinars.length ? [entry('/webinar/', new Date(Math.max(...webinars.map(w => w.updatedAt))).toISOString().slice(0, 10)), ...webinars.map(w => entry(`/webinar/${w.slug}/`, new Date(w.updatedAt).toISOString().slice(0, 10)))] : []),
     entry('/hinh-anh-video/'),
     entry('/tuyen-dung/'),
     entry('/lien-he/'),

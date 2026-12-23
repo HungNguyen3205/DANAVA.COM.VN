@@ -13,6 +13,7 @@ import { scheduleText, vnDate, vnRange, type Webinar, type WebinarOffer } from '
 import type { PublicSession } from '@/lib/webinar-view';
 import { Crumbs } from '../ui';
 import { SessionList, WebinarForm } from './WebinarForm';
+import { WebinarTracker } from './WebinarTracker';
 
 const HIGHLIGHT_ICONS = [Clock, Users, Gift, Video];
 
@@ -35,6 +36,7 @@ export function WebinarLanding({ webinar, sessions, data, preview }: { webinar: 
   const cta = c.hero.primary || 'Đăng ký tham gia miễn phí';
   return (
     <main id="main" className="wbn">
+      <WebinarTracker slug={webinar.slug} preview={preview} />
       {preview && <p className="wbn-preview" role="status">Đang xem trước: mục Webinar đang TẮT, khách chưa thấy trang này.</p>}
 
       {/* 1 · Hero */}

@@ -322,3 +322,13 @@
 @media (max-width: 860px) {
   .s-app:has(.wbn-sticky) .nd, .s-app:has(.wbn-sticky) .cd, .s-app:has(.wbn-sticky) .an-launch { translate: 0 -74px; }
 }
+
+/* Cuối bài Blogs: lời mời webinar (components/site/webinar/WebinarHome.tsx WebinarBlogCta) */
+.wbb { --wb-orange: #f26b1d; display: grid; grid-template-columns: 180px 1fr; gap: 18px; align-items: center; margin-top: 28px; padding: 16px; border: 1px solid #f3d3bd; border-radius: 18px; background: linear-gradient(135deg, #fff8f2, #fff); }
+.wbb img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 12px; border: 1px solid #e5e9f2; }
+.wbb .wbn-eyebrow { margin: 0 0 4px; }
+.wbb__title { margin: 0 0 4px; font-size: 18px; font-weight: 800; line-height: 1.35; }
+.wbb__title a { color: #13244f; text-decoration: none; }
+.wbb__title a:hover { color: #f26b1d; }
+.wbb__meta { margin: 0 0 12px; color: #5b6680; font-size: 14px; }
+@media (max-width: 600px) { .wbb { grid-template-columns: 1fr; } .wbb img { aspect-ratio: 16 / 7; } .wbb .s-btn { width: 100%; justify-content: center; } }

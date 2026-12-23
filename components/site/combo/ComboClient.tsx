@@ -11,16 +11,8 @@ import { Check, Mail, MessageCircle, Phone } from 'lucide-react';
 import { useSubmitLock } from '../useSubmitLock';
 import { COMBO_FORM_SIZES, COMBO_FORM_TYPES, type ComboFormKey, type ComboFormText } from '@/lib/combo-gym';
 
-type Win = { gtag?: (...a: unknown[]) => void; fbq?: (...a: unknown[]) => void };
-/** Gửi một sự kiện tới GA4 và Meta Pixel nếu trang đã nạp (khách chưa đồng ý cookie → GA4 chạy chế độ ẩn danh, Pixel chưa nạp). */
-export function trackEvent(name: string, params: Record<string, string | number> = {}) {
-  const w = window as unknown as Win;
-  try { w.gtag?.('event', name, params); } catch {}
-  try {
-    if (name === 'generate_lead') w.fbq?.('track', 'Lead', params);
-    else w.fbq?.('trackCustom', name, params);
-  } catch {}
-}
+import { trackEvent } from '../track';
+export { trackEvent };
 
 const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign'] as const;
 const UTM_STORE = 'danava-combo-utm';
