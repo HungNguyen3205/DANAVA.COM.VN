@@ -500,7 +500,7 @@ function AdminWorkspace({ section }: { section: string }) {
       case 'san-pham': return <ProductsScreen draft={draft} setDraft={setDraft} studioPricing={blockPanel('pricing')} ctaText={pageTextPanel} saveBar={recordSave} />;
       case 'nhom-loai': return <GroupsScreen draft={draft} setDraft={setDraft} />;
       case 'thiet-bi': return <EquipmentScreen draft={draft} setDraft={setDraft} />;
-      case 'kho-mau': return <WebTemplatesScreen draft={draft} setDraft={setDraft} />;
+      case 'kho-mau': return <WebTemplatesScreen draft={draft} setDraft={setDraft} type="website" />;
       case 'danava-news': return <NewsScreen draft={draft} setDraft={setDraft} panel={blockPanel('news')} />;
       case 'trang-website': return <SiteTree draft={draft} setDraft={setDraft} />;
       case 'menu-dieu-huong': return tab === 'dau-trang' ? <MenuEditor draft={draft} setDraft={setDraft} /> : <FooterMenuEditor draft={draft} setDraft={setDraft} />;
@@ -526,7 +526,7 @@ function AdminWorkspace({ section }: { section: string }) {
       case 'doi-tac': return <ProofEditor draft={draft} setDraft={setDraft} part="clients" />;
       case 'nhan-xet': return <ProofEditor draft={draft} setDraft={setDraft} part="testimonials" />;
       case 'thu-vien': return <MediaLibrary data={draft} />;
-      case 'landing-ladi': return <LadiSitesScreen />;
+      case 'landing-ladi': return tab === 'kho-mau' ? <WebTemplatesScreen draft={draft} setDraft={setDraft} type="landing" /> : <LadiSitesScreen />;
       case 'kho-tri-thuc': return tab === 'tai-lieu' ? <AnnaDocsScreen /> : tab === 'cau-hoi' ? <AnnaGapsScreen /> : <AnnaKbScreen />;
       case 'thong-ke': return <AnalyticsDashboard />;
       case 'nguon-truy-cap': return <TrafficSources />;

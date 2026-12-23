@@ -3,7 +3,7 @@ import type { BlockEditorConfig } from './AdminBlockEditor';
 import type { BlockKey } from '@/lib/blocks';
 import { JOB_TYPES, TEAMS } from '@/lib/careers';
 import { MEDIA_ALBUMS, MEDIA_VIDEO_CATEGORIES } from '@/lib/media-library';
-import { NEWS_AUTO_POSTS, NEWS_KINDS, NEWS_MAX_ITEMS } from '@/lib/news-dock';
+import { NEWS_AUTO_POSTS, NEWS_KINDS } from '@/lib/news-dock';
 
 const COMMON: Record<string, string> = {
   title: 'Tiêu đề', text: 'Nội dung', name: 'Tên', label: 'Nhãn', description: 'Mô tả', badge: 'Nhãn nổi bật', href: 'Đường dẫn',
@@ -56,8 +56,8 @@ export const BLOCK_META: Record<BlockKey, { title: string; desc: string; config:
     }
   },
   news: {
-    title: 'Nút DANAVA NEWS – Sự kiện & Ưu đãi',
-    desc: `Nút loa nổi ở góc trái mọi trang (đối xứng nút Liên hệ). Bấm vào mở bảng tin nổi bật; chấm đỏ đếm số tin, khách mở xem rồi thì ẩn tới khi có tin mới. Mỗi tin có ảnh, tiêu đề, mô tả ngắn và đường dẫn tới bài Blogs, trang sự kiện hoặc bất kỳ link https nào. Chưa nhập tin nào = tự hiện ${NEWS_AUTO_POSTS} bài Blogs mới nhất. Tối đa ${NEWS_MAX_ITEMS} tin.`,
+    title: 'Cài đặt nút & danh sách tin',
+    desc: `Bật/tắt nút loa, chữ trên bảng tin và từng tin (ảnh, tiêu đề, mô tả, link, ẩn/hiện, thứ tự). Chưa có tin nào = tự hiện ${NEWS_AUTO_POSTS} bài Blogs mới nhất.`,
     config: {
       labels: { ...COMMON, enabled: 'Hiện nút trên website', label: 'Chú thích cạnh nút', heading: 'Tiêu đề bảng tin', allLabel: 'Chữ liên kết "Xem tất cả"', allHref: 'Đường dẫn "Xem tất cả"',
         items: 'Các tin nổi bật', kind: 'Loại tin', text: 'Mô tả ngắn (1 dòng)', image: 'Ảnh (ngang, nhỏ)', href: 'Đường dẫn khi bấm', visible: 'Hiển thị' },

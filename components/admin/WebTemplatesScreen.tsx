@@ -11,7 +11,7 @@ import type { SiteData } from '@/lib/content';
 import { TEMPLATE_INDUSTRIES, TEMPLATE_LIBS, TEMPLATE_SEEDS, templateType, webTemplatesOf, type TemplateIndustry, type TemplateType, type WebTemplate } from '@/lib/web-templates';
 import { LibraryButton, uploadMedia } from '../MediaPicker';
 import { PF, Switch } from '../AdminContentEditors';
-import { matches, useQueryParam } from './ui';
+import { matches } from './ui';
 
 function TemplateCard({ x, set, remove, move, first, last, fresh }: { x: WebTemplate; set: (p: Partial<WebTemplate>) => void; remove: () => void; move: (d: -1 | 1) => void; first: boolean; last: boolean; fresh?: boolean }) {
   const [busy, setBusy] = useState(false), [err, setErr] = useState('');
@@ -111,45 +111,36 @@ function TemplateCard({ x, set, remove, move, first, last, fresh }: { x: WebTemp
   );
 }
 
-export function WebTemplatesScreen({ draft, setDraft }: { draft: SiteData; setDraft: (d: SiteData) => void }) {
+export function WebTemplatesScreen({ draft, setDraft, type }: { draft: SiteData; setDraft: (d: SiteData) => void; type: TemplateType }) {
   const list = webTemplatesOf(draft);
   const [q, setQ] = useState('');
   const setList = (next: WebTemplate[]) => setDraft({ ...draft, webTemplates: next });
-  // Hai tab tách riêng: Website (trang /mau-website/) và Landing page (trang /mau-landing-page/)
-  const [kho, setKho] = useQueryParam('kho');
-  const tab: TemplateType = kho === 'landing' ? 'landing' : 'website';
+  // Mỗi màn hình chỉ một kho: Giải pháp → Kho mẫu website (/mau-website/), Landing LadiPage → Kho mẫu landing (/mau-landing-page/)
+  const tab = type;
+  const landing = tab === 'landing';
   const inTab = list.filter(x => templateType(x) === tab);
   const shown = inTab.filter(x => matches(q, x.name, x.brand, x.desc));
   const [fresh, setFresh] = useState('');
   // Mục mới thêm vào ĐẦU danh sách và mở sẵn để thấy ngay, không phải cuộn xuống cuối
-  const add = (type: TemplateType) => {
+  const add = () => {
     const id = 'du-an-' + Math.random().toString(36).slice(2, 8);
     setQ('');
     setFresh(id);
     setList([{
-      id, kind: 'live', type, name: '', brand: '', industryId: 'other', style: 'Dự án thật đã bàn giao', badge: 'Dự án thật',
+      id, kind: 'live', type: tab, name: '', brand: '', industryId: 'other', style: 'Dự án thật đã bàn giao', badge: 'Dự án thật',
       desc: '', sections: [], palette: ['#13244f', '#f26b1d'], fonts: '', fit: '', thumb: '', live: '', caseHref: '', published: false
     }, ...list]);
   };
+  const path = TEMPLATE_LIBS[tab].path;
   return (
     <div className="pf-page">
       <section className="admin-panel">
         <div className="panel-heading">
-          <h2>Kho mẫu website & landing page</h2>
-          <button type="button" className="admin-primary" onClick={() => add(tab)}><Plus size={15} /> {tab === 'landing' ? 'Thêm landing page' : 'Thêm website'}</button>
+          <h2>{landing ? 'Kho mẫu landing page' : 'Kho mẫu website'}</h2>
+          <button type="button" className="admin-primary" onClick={add}><Plus size={15} /> {landing ? 'Thêm landing page' : 'Thêm website'}</button>
         </div>
-        <div className="tpl-tabs" role="tablist" aria-label="Kho mẫu">
-          {(['website', 'landing'] as TemplateType[]).map(k => {
-            const n = list.filter(x => templateType(x) === k);
-            return (
-              <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'is-on' : ''} onClick={() => { setKho(k === 'landing' ? 'landing' : ''); setQ(''); }}>
-                {k === 'landing' ? 'Landing page' : 'Website'} <small>{n.filter(x => x.published).length}/{n.length}</small>
-              </button>
-            );
-          })}
-        </div>
-        <p className="adm-home-count" role="status"><b>{inTab.filter(x => x.published).length}</b>/{inTab.length} mẫu {tab === 'landing' ? 'landing page' : 'website'} đang hiện ở <a href={TEMPLATE_LIBS[tab].path} target="_blank" rel="noopener">{TEMPLATE_LIBS[tab].path}</a></p>
-        <p className="field-note">Thẻ mẫu ở hai trang <a href="/mau-website/" target="_blank" rel="noopener">/mau-website/</a> và <a href="/mau-landing-page/" target="_blank" rel="noopener">/mau-landing-page/</a> (chọn ở ô <b>Kho mẫu</b>): tên, mô tả, ngành, nhãn, bảng màu, ảnh và thứ tự. <b>Mẫu demo</b> có sẵn trong mã (chỉ ẩn, không xoá); <b>dự án thật</b> thêm/xoá tự do. Bấm <b>Xuất bản</b> để áp dụng.</p>
+        <p className="adm-home-count" role="status"><b>{inTab.filter(x => x.published).length}</b>/{inTab.length} mẫu {landing ? 'landing page' : 'website'} đang hiện ở <a href={path} target="_blank" rel="noopener">{path}</a></p>
+        <p className="field-note">Thẻ mẫu ở trang <a href={path} target="_blank" rel="noopener">{path}</a>: tên, mô tả, ngành, nhãn, bảng màu, ảnh và thứ tự. <b>Mẫu demo</b> có sẵn trong mã (chỉ ẩn, không xoá); <b>dự án thật</b> thêm/xoá tự do. {landing ? <>Mẫu website nằm ở <b>Giải pháp → Kho mẫu website</b>.</> : <>Mẫu landing page nằm ở <b>Giải pháp → Landing LadiPage → Kho mẫu landing</b>.</>} Bấm <b>Xuất bản</b> để áp dụng.</p>
         <p className="field-note">Chữ bên trong từng trang demo (tiêu đề, giá, lịch, form…) sửa ở <b>Chỉnh sửa website</b> → chọn trang demo (nút “Sửa chữ trong demo”). Bản dịch EN/JA sửa ngay trong trình biên tập (đổi ngôn ngữ trên thanh công cụ), như các trang khác.</p>
         <div className="adm-listbar">
           <input type="search" className="adm-listbar__search" placeholder={tab === 'landing' ? 'Tìm landing page…' : 'Tìm website…'} value={q} onChange={e => setQ(e.target.value)} aria-label="Tìm mẫu" />

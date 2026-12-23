@@ -42,9 +42,10 @@ export const adminNav: { group: string; items: AdminItem[] }[] = [
     items: [
       { slug: 'san-pham', label: 'Danh sách', perm: 'content.read', desc: 'Mỗi giải pháp có một hồ sơ. Trang chủ, hệ sinh thái, landing page và ANNA dùng lại dữ liệu đã xuất bản từ hồ sơ này.' },
       { slug: 'nhom-loai', label: 'Nhóm & loại', perm: 'content.read', desc: 'Loại quyết định các trường cần nhập; nhóm dùng để phân loại và lọc.' },
-      { slug: 'kho-mau', label: 'Kho mẫu website', perm: 'content.read', desc: 'Mẫu ở trang /mau-website/ và /mau-landing-page/: kho, tên, mô tả, ngành, ảnh, bảng màu, thứ tự, ẩn/hiện; thêm dự án thật đã bàn giao.' },
+      { slug: 'kho-mau', label: 'Kho mẫu website', perm: 'content.read', desc: 'Mẫu ở trang /mau-website/: tên, link, ngành, ảnh, bảng màu, thứ tự, ẩn/hiện; thêm website thật đã bàn giao. Mẫu landing page nằm ở Landing LadiPage.' },
       { slug: 'danava-news', label: 'DANAVA NEWS', perm: 'content.read', desc: 'Nút loa nổi góc trái website: sự kiện, tin tức, ưu đãi. Thêm nhanh từ bài Blogs hoặc link bất kỳ, ảnh, thứ tự, ẩn/hiện.' },
-      { slug: 'landing-ladi', label: 'Landing LadiPage', perm: 'content.read', desc: 'Landing tự sinh (link + mật khẩu) và web làm cho khách (tên miền, hosting, nhắc gia hạn, báo giá, hợp đồng, hoá đơn). Chỉ người đăng nhập admin xem được.' },
+      { slug: 'landing-ladi', label: 'Landing LadiPage', perm: 'content.read', desc: 'Landing tự sinh (link + mật khẩu) và web làm cho khách (tên miền, hosting, nhắc gia hạn, báo giá, hợp đồng, hoá đơn). Chỉ người đăng nhập admin xem được. Tab Kho mẫu landing: mẫu ở trang /mau-landing-page/.',
+        tabs: [{ id: 'quan-ly', label: 'Landing & web khách' }, { id: 'kho-mau', label: 'Kho mẫu landing' }] },
       { slug: 'thiet-bi', label: 'Thiết bị phòng gym', perm: 'content.read', desc: 'Giá, kích thước, ảnh và mô hình 3D từng máy. Dùng cho trang thiết bị và phòng lab 3D setup phòng tập.' },
     ],
   },
