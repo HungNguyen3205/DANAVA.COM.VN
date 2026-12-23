@@ -55,7 +55,7 @@ function MenuItem({ it, onPick, cms }: { it: MenuItemData; onPick?: () => void; 
 }
 
 /** Mega menu "Về chúng tôi": cùng cấu trúc như menu Giải pháp (cột đánh số, mục có icon, thanh chân) */
-/** Webinar: một mục trong cột "Hoạt động", chỉ khi phân hệ Webinar bật. /webinar/ dẫn thẳng về landing Lê Tấn Thành khi landing đang chạy (lib/webinar-main.ts). */
+/** Webinar: một mục trong cột "Hoạt động", chỉ khi phân hệ Webinar bật. /webinar/ là trang xoay quanh Lê Tấn Thành, kèm các buổi webinar tự tạo. */
 const WEBINAR_ITEM: MenuItemData = { label: 'Webinar', desc: '45 phút trò chuyện cùng Lê Tấn Thành, miễn phí', href: '/webinar/', badge: '', image: '', icon: MonitorPlay, tone: 'blue' };
 const ABOUT_COLS: { title: string; sub: string; items: MenuItemData[] }[] = [
   {
