@@ -55,6 +55,7 @@ import { CompanySettings, LEGACY_SETTING_TABS, SeoHub } from './admin/SiteSettin
 import { SiteTree } from './admin/SiteTree';
 import { EquipmentScreen } from './admin/EquipmentScreen';
 import { WebTemplatesScreen } from './admin/WebTemplatesScreen';
+import { NewsScreen } from './admin/NewsScreen';
 import { LadiSitesScreen } from './admin/LadiSitesScreen';
 import { OverviewTasks } from './admin/OverviewTasks';
 import { HomeHeroEditor } from './admin/HomeHeroEditor';
@@ -500,6 +501,7 @@ function AdminWorkspace({ section }: { section: string }) {
       case 'nhom-loai': return <GroupsScreen draft={draft} setDraft={setDraft} />;
       case 'thiet-bi': return <EquipmentScreen draft={draft} setDraft={setDraft} />;
       case 'kho-mau': return <WebTemplatesScreen draft={draft} setDraft={setDraft} />;
+      case 'danava-news': return <NewsScreen draft={draft} setDraft={setDraft} panel={blockPanel('news')} />;
       case 'trang-website': return <SiteTree draft={draft} setDraft={setDraft} />;
       case 'menu-dieu-huong': return tab === 'dau-trang' ? <MenuEditor draft={draft} setDraft={setDraft} /> : <FooterMenuEditor draft={draft} setDraft={setDraft} />;
       case 'bai-viet': return tab === 'danh-muc' ? <div className="blk-stack"><TaxonomyTool draft={draft} setDraft={setDraft} /><TopicsEditor draft={draft} setDraft={setDraft} /></div>
