@@ -13,7 +13,7 @@ import { LibraryButton, uploadMedia } from '../MediaPicker';
 import { PF, Switch } from '../AdminContentEditors';
 import { matches } from './ui';
 
-function TemplateCard({ x, set, remove, move, first, last }: { x: WebTemplate; set: (p: Partial<WebTemplate>) => void; remove: () => void; move: (d: -1 | 1) => void; first: boolean; last: boolean }) {
+function TemplateCard({ x, set, remove, move, first, last, fresh }: { x: WebTemplate; set: (p: Partial<WebTemplate>) => void; remove: () => void; move: (d: -1 | 1) => void; first: boolean; last: boolean; fresh?: boolean }) {
   const [busy, setBusy] = useState(false), [err, setErr] = useState('');
   const demo = x.kind === 'demo';
   const upload = async (file?: File) => {
@@ -25,7 +25,7 @@ function TemplateCard({ x, set, remove, move, first, last }: { x: WebTemplate; s
   const seed = TEMPLATE_SEEDS.find(s => s.id === x.id);
   const lib = TEMPLATE_LIBS[templateType(x)];
   return (
-    <details className="adm-card adm-entity">
+    <details className="adm-card adm-entity" open={fresh || undefined} ref={el => { if (fresh && el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }}>
       <summary>
         <span className="adm-entity__logo" style={{ background: x.thumb ? undefined : x.palette[0], color: '#fff' }}>{x.thumb ? <img src={x.thumb} alt="" width={40} height={40} loading="lazy" style={{ objectFit: 'cover', objectPosition: 'top' }} /> : <LayoutTemplate size={18} />}</span>
         <span className="adm-entity__main">
@@ -36,29 +36,15 @@ function TemplateCard({ x, set, remove, move, first, last }: { x: WebTemplate; s
         <span className={`adm-pill ${x.published ? 'adm-pill--green' : 'adm-pill--muted'}`}>{x.published ? 'Đang hiện' : 'Ẩn'}</span>
       </summary>
       <div className="pf">
+        {/* Thêm nhanh: tên, link, ngành, bảng màu. Phần còn lại không bắt buộc, gọn trong "Thêm chi tiết" */}
         <div className="pf-grid">
           <PF label="Tên mẫu" value={x.name} max={120} placeholder="vd. Mẫu phòng gym & fitness" onChange={name => set({ name })} />
-          <PF label={demo ? 'Thương hiệu minh hoạ' : 'Khách hàng'} value={x.brand} max={80} onChange={brand => set({ brand })} />
+          {!demo && <PF label="Link website (https://…)" value={x.live} max={300} placeholder="https://…" onChange={live => set({ live: live.trim() })} />}
           <label className="pf-field">
-            <span>Kho mẫu</span>
-            <select value={templateType(x)} onChange={e => set({ type: e.target.value as TemplateType })}>
-              {(Object.keys(TEMPLATE_LIBS) as TemplateType[]).map(k => <option key={k} value={k}>{TEMPLATE_LIBS[k].label} ({TEMPLATE_LIBS[k].path})</option>)}
-            </select>
-          </label>
-          <label className="pf-field">
-            <span>Ngành (bộ lọc)</span>
+            <span>Ngành</span>
             <select value={x.industryId} onChange={e => set({ industryId: e.target.value as TemplateIndustry })}>
               {TEMPLATE_INDUSTRIES.map(i => <option key={i.id} value={i.id}>{i.label}</option>)}
             </select>
-          </label>
-          <PF label="Phong cách" value={x.style} max={60} placeholder="vd. Rêu & vàng ánh kim" onChange={style => set({ style })} />
-          <PF label="Nhãn góc ảnh (trống = không có)" value={x.badge} max={24} placeholder="vd. Mới" onChange={badge => set({ badge })} />
-          <PF label="Cặp chữ" value={x.fonts} max={80} placeholder="vd. Playfair Display · Great Vibes" onChange={fonts => set({ fonts })} />
-          <PF label="Mô tả trên thẻ" value={x.desc} max={600} area wide onChange={desc => set({ desc })} />
-          <PF label="Phù hợp với" value={x.fit} max={200} wide onChange={fit => set({ fit })} />
-          <label className="pf-field pf-field--wide">
-            <span>Các khối trong mẫu (mỗi dòng một khối, tối đa 16)</span>
-            <textarea rows={4} value={x.sections.join('\n')} onChange={e => set({ sections: e.target.value.split('\n').map(v => v.slice(0, 80)).slice(0, 16) })} onBlur={e => set({ sections: e.target.value.split('\n').map(v => v.trim()).filter(Boolean).slice(0, 16) })} />
           </label>
           <div className="pf-field pf-field--wide">
             <span>Bảng màu (2–6 màu)</span>
@@ -73,22 +59,42 @@ function TemplateCard({ x, set, remove, move, first, last }: { x: WebTemplate; s
               {x.palette.length < 6 && <button type="button" className="ps-libbtn" onClick={() => set({ palette: [...x.palette, '#cccccc'] })}>+ Màu</button>}
             </span>
           </div>
-          <div className="pf-field pf-field--wide eq-files">
-            <div className="eq-file">
-              <span>Ảnh thẻ (ảnh chụp toàn trang, tự cuộn khi rê chuột)</span>
-              {x.thumb && <img src={x.thumb} alt="" style={{ maxHeight: 160, objectFit: 'cover', objectPosition: 'top' }} />}
-              <div className="eq-file__btns">
-                <LibraryButton className="ps-libbtn" value={x.thumb} onPick={thumb => set({ thumb })}>▦ Chọn từ thư viện</LibraryButton>
-                <label className="ps-libbtn">{busy ? 'Đang tải…' : '↑ Tải ảnh'}<input type="file" hidden accept="image/png,image/jpeg,image/webp" onChange={e => { void upload(e.target.files?.[0]); e.target.value = ''; }} /></label>
-                {seed && seed.thumb !== x.thumb && <button type="button" className="ps-libbtn" onClick={() => set({ thumb: seed.thumb })}>↺ Ảnh mặc định</button>}
-                {x.thumb && <button type="button" className="pf-delete" onClick={() => set({ thumb: '' })}>Gỡ</button>}
-              </div>
-              {demo && <small className="eq-hint">Sau khi sửa giao diện demo trong mã, chụp lại ảnh bằng <code>node scripts/mau-thumbs.mjs</code>.</small>}
-            </div>
-          </div>
-          {!demo && <PF label="Link trang thật của khách (https://…)" value={x.live} max={300} placeholder="https://…" onChange={live => set({ live: live.trim() })} />}
-          {!demo && <PF label="Trang dự án trên website (trống = mở trang thật)" value={x.caseHref} max={200} placeholder="/du-an/ten-du-an/" onChange={caseHref => set({ caseHref: caseHref.trim() })} />}
         </div>
+        <details className="pf-more">
+          <summary>Thêm chi tiết (không bắt buộc): ảnh thẻ, mô tả, khách hàng, kho mẫu…</summary>
+          <div className="pf-grid">
+            <div className="pf-field pf-field--wide eq-files">
+              <div className="eq-file">
+                <span>Ảnh thẻ (ảnh chụp toàn trang, tự cuộn khi rê chuột)</span>
+                {x.thumb && <img src={x.thumb} alt="" style={{ maxHeight: 160, objectFit: 'cover', objectPosition: 'top' }} />}
+                <div className="eq-file__btns">
+                  <LibraryButton className="ps-libbtn" value={x.thumb} onPick={thumb => set({ thumb })}>▦ Chọn từ thư viện</LibraryButton>
+                  <label className="ps-libbtn">{busy ? 'Đang tải…' : '↑ Tải ảnh'}<input type="file" hidden accept="image/png,image/jpeg,image/webp" onChange={e => { void upload(e.target.files?.[0]); e.target.value = ''; }} /></label>
+                  {seed && seed.thumb !== x.thumb && <button type="button" className="ps-libbtn" onClick={() => set({ thumb: seed.thumb })}>↺ Ảnh mặc định</button>}
+                  {x.thumb && <button type="button" className="pf-delete" onClick={() => set({ thumb: '' })}>Gỡ</button>}
+                </div>
+                {demo && <small className="eq-hint">Sau khi sửa giao diện demo trong mã, chụp lại ảnh bằng <code>node scripts/mau-thumbs.mjs</code>.</small>}
+              </div>
+            </div>
+            <PF label={demo ? 'Thương hiệu minh hoạ' : 'Khách hàng'} value={x.brand} max={80} onChange={brand => set({ brand })} />
+            <label className="pf-field">
+              <span>Kho mẫu</span>
+              <select value={templateType(x)} onChange={e => set({ type: e.target.value as TemplateType })}>
+                {(Object.keys(TEMPLATE_LIBS) as TemplateType[]).map(k => <option key={k} value={k}>{TEMPLATE_LIBS[k].label} ({TEMPLATE_LIBS[k].path})</option>)}
+              </select>
+            </label>
+            <PF label="Phong cách" value={x.style} max={60} placeholder="vd. Rêu & vàng ánh kim" onChange={style => set({ style })} />
+            <PF label="Nhãn góc ảnh (trống = không có)" value={x.badge} max={24} placeholder="vd. Mới" onChange={badge => set({ badge })} />
+            <PF label="Cặp chữ" value={x.fonts} max={80} placeholder="vd. Playfair Display · Great Vibes" onChange={fonts => set({ fonts })} />
+            <PF label="Mô tả trên thẻ" value={x.desc} max={600} area wide onChange={desc => set({ desc })} />
+            <PF label="Phù hợp với" value={x.fit} max={200} wide onChange={fit => set({ fit })} />
+            <label className="pf-field pf-field--wide">
+              <span>Các khối trong mẫu (mỗi dòng một khối, tối đa 16)</span>
+              <textarea rows={4} value={x.sections.join('\n')} onChange={e => set({ sections: e.target.value.split('\n').map(v => v.slice(0, 80)).slice(0, 16) })} onBlur={e => set({ sections: e.target.value.split('\n').map(v => v.trim()).filter(Boolean).slice(0, 16) })} />
+            </label>
+            {!demo && <PF label="Trang dự án trên website (trống = mở trang thật)" value={x.caseHref} max={200} placeholder="/du-an/ten-du-an/" onChange={caseHref => set({ caseHref: caseHref.trim() })} />}
+          </div>
+        </details>
         {err && <p className="mb-err" role="alert">{err}</p>}
         <div className="pf-switches">
           <Switch on={x.published} title="Hiện trên website" sub={demo ? `Thẻ ở ${lib.path}, trang xem trước và demo` : `Thẻ ở ${lib.path}`} onChange={published => set({ published })} />
@@ -110,16 +116,26 @@ export function WebTemplatesScreen({ draft, setDraft }: { draft: SiteData; setDr
   const [q, setQ] = useState('');
   const setList = (next: WebTemplate[]) => setDraft({ ...draft, webTemplates: next });
   const shown = list.filter(x => matches(q, x.name, x.brand, x.desc));
-  const add = () => setList([...list, {
-    id: 'du-an-' + Math.random().toString(36).slice(2, 8), kind: 'live', type: 'website', name: '', brand: '', industryId: 'other', style: 'Dự án thật đã bàn giao', badge: 'Dự án thật',
-    desc: '', sections: [], palette: ['#13244f', '#f26b1d'], fonts: '', fit: '', thumb: '', live: '', caseHref: '', published: false
-  }]);
+  const [fresh, setFresh] = useState('');
+  // Mục mới thêm vào ĐẦU danh sách và mở sẵn để thấy ngay, không phải cuộn xuống cuối
+  const add = (type: TemplateType) => {
+    const id = 'du-an-' + Math.random().toString(36).slice(2, 8);
+    setQ('');
+    setFresh(id);
+    setList([{
+      id, kind: 'live', type, name: '', brand: '', industryId: 'other', style: 'Dự án thật đã bàn giao', badge: 'Dự án thật',
+      desc: '', sections: [], palette: ['#13244f', '#f26b1d'], fonts: '', fit: '', thumb: '', live: '', caseHref: '', published: false
+    }, ...list]);
+  };
   return (
     <div className="pf-page">
       <section className="admin-panel">
         <div className="panel-heading">
           <h2>Kho mẫu website & landing page</h2>
-          <button type="button" className="admin-secondary" onClick={add}><Plus size={15} /> Thêm dự án thật</button>
+          <span style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <button type="button" className="admin-secondary" onClick={() => add('website')}><Plus size={15} /> Thêm website</button>
+            <button type="button" className="admin-secondary" onClick={() => add('landing')}><Plus size={15} /> Thêm landing page</button>
+          </span>
         </div>
         <p className="adm-home-count" role="status"><b>{list.filter(x => x.published).length}</b>/{list.length} mẫu đang hiện</p>
         <p className="field-note">Thẻ mẫu ở hai trang <a href="/mau-website/" target="_blank" rel="noopener">/mau-website/</a> và <a href="/mau-landing-page/" target="_blank" rel="noopener">/mau-landing-page/</a> (chọn ở ô <b>Kho mẫu</b>): tên, mô tả, ngành, nhãn, bảng màu, ảnh và thứ tự. <b>Mẫu demo</b> có sẵn trong mã (chỉ ẩn, không xoá); <b>dự án thật</b> thêm/xoá tự do. Bấm <b>Xuất bản</b> để áp dụng.</p>
@@ -130,7 +146,7 @@ export function WebTemplatesScreen({ draft, setDraft }: { draft: SiteData; setDr
         {shown.map(x => {
           const i = list.indexOf(x);
           return (
-            <TemplateCard key={x.id} x={x} first={i === 0} last={i === list.length - 1}
+            <TemplateCard key={x.id} x={x} fresh={x.id === fresh} first={i === 0} last={i === list.length - 1}
               set={p => setList(list.map(y => (y.id === x.id ? { ...y, ...p } : y)))}
               remove={() => setList(list.filter(y => y.id !== x.id))}
               move={d => { const next = [...list]; const j = i + d; [next[i], next[j]] = [next[j], next[i]]; setList(next); }} />

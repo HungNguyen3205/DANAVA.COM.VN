@@ -30,7 +30,7 @@ export const adminNav: { group: string; items: AdminItem[] }[] = [
     items: [
       { slug: 'trang-website', label: 'Trang website', perm: 'content.read', desc: 'Sơ đồ mọi trang theo cấu trúc menu: đường link, trạng thái, sửa nội dung và đổi đường link từng trang.' },
       { slug: 'menu-dieu-huong', label: 'Menu điều hướng', perm: 'content.read', desc: 'Menu đầu trang (Giải pháp) và các cột liên kết ở chân trang: thêm, bớt, đổi tên, đổi đường dẫn, sắp xếp và ẩn/hiện.',
-        tabs: [{ id: 'chan-trang', label: 'Footer (chân trang)' }, { id: 'dau-trang', label: 'Header (Giải pháp)' }] },
+        tabs: [{ id: 'dau-trang', label: 'Header (Giải pháp)' }, { id: 'chan-trang', label: 'Footer (chân trang)' }] },
       { slug: 'bai-viet', label: 'Bài viết', perm: 'content.read', desc: 'Bài viết mục Blogs: nội dung, ảnh, danh mục, thẻ, tác giả, sản phẩm liên quan, SEO và trạng thái.',
         tabs: [{ id: 'bai-viet', label: 'Bài viết' }, { id: 'danh-muc', label: 'Danh mục' }] },
       { slug: 'du-an', label: 'Dự án & Portfolio', perm: 'content.read', desc: 'Hồ sơ dự án đã triển khai, website và landing page đã làm cho khách hàng.',
@@ -43,6 +43,7 @@ export const adminNav: { group: string; items: AdminItem[] }[] = [
       { slug: 'san-pham', label: 'Danh sách', perm: 'content.read', desc: 'Mỗi giải pháp có một hồ sơ. Trang chủ, hệ sinh thái, landing page và ANNA dùng lại dữ liệu đã xuất bản từ hồ sơ này.' },
       { slug: 'nhom-loai', label: 'Nhóm & loại', perm: 'content.read', desc: 'Loại quyết định các trường cần nhập; nhóm dùng để phân loại và lọc.' },
       { slug: 'kho-mau', label: 'Kho mẫu website', perm: 'content.read', desc: 'Mẫu ở trang /mau-website/ và /mau-landing-page/: kho, tên, mô tả, ngành, ảnh, bảng màu, thứ tự, ẩn/hiện; thêm dự án thật đã bàn giao.' },
+      { slug: 'landing-ladi', label: 'Landing LadiPage', perm: 'content.read', desc: 'Landing tự sinh (link + mật khẩu) và web làm cho khách (tên miền, hosting, nhắc gia hạn, báo giá, hợp đồng, hoá đơn). Chỉ người đăng nhập admin xem được.' },
       { slug: 'thiet-bi', label: 'Thiết bị phòng gym', perm: 'content.read', desc: 'Giá, kích thước, ảnh và mô hình 3D từng máy. Dùng cho trang thiết bị và phòng lab 3D setup phòng tập.' },
     ],
   },
@@ -63,7 +64,6 @@ export const adminNav: { group: string; items: AdminItem[] }[] = [
     group: 'Tài nguyên',
     items: [
       { slug: 'thu-vien', label: 'Thư viện ảnh', perm: 'media.read', desc: 'Mọi ảnh trên website, chia nhóm theo khu vực. Ảnh tải lên tự xóa EXIF, thu nhỏ và nén WebP.' },
-      { slug: 'landing-ladi', label: 'Landing LadiPage', perm: 'content.read', desc: 'Landing tự sinh (link + mật khẩu) và web làm cho khách (tên miền, hosting, nhắc gia hạn, báo giá, hợp đồng, hoá đơn). Chỉ người đăng nhập admin xem được.' },
     ],
   },
   {
