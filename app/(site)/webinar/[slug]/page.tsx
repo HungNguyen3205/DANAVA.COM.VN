@@ -1,9 +1,9 @@
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import '../../site-webinar.css';
 import { breadcrumbLD, jsonLD, seo, siteURL } from '@/lib/seo';
 import { webinarEventsLD } from '@/lib/webinar';
 import { getSiteContent } from '@/lib/database';
-import { webinarPage } from '@/lib/webinar-view';
+import { pickMainWebinar, webinarCards, webinarPage } from '@/lib/webinar-view';
 import { WebinarLanding } from '@/components/site/webinar/WebinarLanding';
 
 /** Trang một webinar, ví dụ /webinar/danava-studio/. Lịch và số suất đọc trực tiếp từ database mỗi lần tải. */
@@ -23,6 +23,8 @@ export default async function Page({ params }: Props) {
   const { slug } = await params;
   const [p, { data }] = await Promise.all([webinarPage(slug), getSiteContent()]);
   if (!p) notFound();
+  // Webinar chính đã gom vào trang /webinar/ (hồ sơ Lê Tấn Thành + form đăng ký)
+  if (p.webinar.live && pickMainWebinar(await webinarCards())?.slug === p.webinar.slug) redirect('/webinar/#dang-ky');
   const preview = p.gate.preview || !p.webinar.live;
   const c = p.webinar.content;
   // Bản xem trước (phân hệ tắt / nháp) không khai báo sự kiện cho Google

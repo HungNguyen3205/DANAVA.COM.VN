@@ -68,3 +68,8 @@ export async function homeWebinar(now = Date.now(), opts: { place?: 'home' | 'bl
   }
   return null;
 }
+
+/** Webinar chính đặt ngay trên /webinar/ (form #dang-ky): nổi bật còn mở → còn mở bất kỳ → nổi bật → đầu danh sách. Trang /webinar/<slug>/ của nó chuyển về /webinar/#dang-ky. */
+export function pickMainWebinar(cards: WebinarCard[]): WebinarCard | null {
+  return cards.find(c => c.featured && c.status === 'open') || cards.find(c => c.status === 'open') || cards.find(c => c.featured) || cards[0] || null;
+}
