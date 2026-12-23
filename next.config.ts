@@ -24,6 +24,8 @@ const config: NextConfig = {
   async redirects() {
     // Trình duyệt luôn hỏi /favicon.ico; icon thật nằm ở app/icon.png.
     return [
+      // Một tên miền duy nhất: www → danava.com.vn (cookie đăng nhập admin gắn theo tên miền, hai tên miền = phải đăng nhập lại; SEO trùng trang)
+      { source: '/:path*', has: [{ type: 'host', value: 'www.danava.com.vn' }], destination: 'https://danava.com.vn/:path*', permanent: true },
       ...legacyRedirects,
       // Đường dẫn cũ /kien-thuc/ chuyển sang /blogs/ (giữ thứ hạng tìm kiếm)
       { source: '/kien-thuc', destination: '/blogs/', permanent: true },
