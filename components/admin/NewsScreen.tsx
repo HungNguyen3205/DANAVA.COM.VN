@@ -6,7 +6,9 @@
  * Phần sửa chi tiết dùng trình sửa khối chung (truyền vào qua `panel`). Lưu bằng nút Lưu nháp / Xuất bản chung.
  */
 import { useMemo, useState, type ReactNode } from 'react';
-import { CalendarHeart, ExternalLink, FileText, Gift, Megaphone, Newspaper, PenLine, Plus } from 'lucide-react';
+import { CalendarHeart, Check, ExternalLink, FileText, Gift, Megaphone, Newspaper, PenLine, Plus, Search } from 'lucide-react';
+import { postPhotos } from '@/lib/media';
+import { fold } from './ui';
 import type { SiteData } from '@/lib/content';
 import { block, withBlock } from '@/lib/blocks';
 import { safeHref } from '@/lib/blog-layout';
@@ -22,17 +24,20 @@ export function NewsScreen({ draft, setDraft, panel }: { draft: SiteData; setDra
   const [kind, setKind] = useState<NewsKind>('tin-tuc');
   const [title, setTitle] = useState('');
   const [href, setHref] = useState('');
+  const [q, setQ] = useState('');
   const posts = useMemo(() => draft.posts.filter(p => p.published && !p.archived).sort((a, b) => (b.date || '').localeCompare(a.date || '')), [draft.posts]);
   const used = new Set(news.items.map(x => x.href));
   const full = news.items.length >= NEWS_MAX_ITEMS;
   const post = posts.find(x => x.id === postId);
+  const coverOf = (p: (typeof posts)[number]) => { const c = p.image || postPhotos[p.id] || ''; return c.startsWith('/assets/') ? c : ''; };
+  const shown = useMemo(() => { const k = fold(q.trim()); return k ? posts.filter(p => fold(`${p.title} ${p.category || ''}`).includes(k)) : posts; }, [posts, q]);
   const shownCount = news.items.filter(x => x.visible).length;
   const hrefOk = !href.trim() || safeHref(href.trim());
 
   const push = (item: (typeof news.items)[number]) => setDraft(withBlock(draft, 'news', { ...news, items: [item, ...news.items] }));
   const addPost = () => {
     if (!post || full) return;
-    push({ kind, title: sentenceCase(post.title).slice(0, 90), text: (post.category || '').slice(0, 160), image: post.image?.startsWith('/assets/') ? post.image : '', href: `/blogs/${post.slug}/`, visible: true });
+    push({ kind, title: sentenceCase(post.title).slice(0, 90), text: (post.category || '').slice(0, 160), image: coverOf(post), href: `/blogs/${post.slug}/`, visible: true });
     setPostId('');
   };
   const addNew = () => {
@@ -79,16 +84,24 @@ export function NewsScreen({ draft, setDraft, panel }: { draft: SiteData; setDra
           </div>
 
           {mode === 'blog' ? (
-            <div className="nws__row">
-              {post?.image?.startsWith('/assets/') ? <img className="nws__thumb" src={post.image} alt="" width={64} height={44} /> : <span className="nws__thumb nws__thumb--empty" aria-hidden="true"><FileText size={18} /></span>}
-              <select value={postId} onChange={e => setPostId(e.target.value)} aria-label="Bài viết Blogs">
-                <option value="">— Chọn bài viết ({posts.length} bài) —</option>
-                {posts.map(p => {
-                  const has = used.has(`/blogs/${p.slug}/`);
-                  return <option key={p.id} value={p.id} disabled={has}>{sentenceCase(p.title)}{has ? ' (đã có)' : ''}</option>;
+            <div className="nws__pick">
+              <div className="nws__pickbar">
+                <label className="nws__search"><Search size={15} aria-hidden="true" /><input type="search" value={q} placeholder={`Tìm trong ${posts.length} bài viết…`} onChange={e => setQ(e.target.value)} aria-label="Tìm bài viết" /></label>
+                <button type="button" className="admin-primary" disabled={!post || full} onClick={addPost}><Plus size={15} /> {post ? 'Thêm bài đã chọn' : 'Chọn một bài bên dưới'}</button>
+              </div>
+              <div className="nws__cards" role="listbox" aria-label="Bài viết Blogs">
+                {shown.map(p => {
+                  const has = used.has(`/blogs/${p.slug}/`), on = p.id === postId, img = coverOf(p);
+                  return (
+                    <button key={p.id} type="button" role="option" aria-selected={on} disabled={has} className={`nws__card${on ? ' is-on' : ''}`} onClick={() => setPostId(on ? '' : p.id)}>
+                      <span className="nws__cardimg">{img ? <img src={img} alt="" loading="lazy" /> : <FileText size={20} aria-hidden="true" />}{on && <i className="nws__tick" aria-hidden="true"><Check size={14} /></i>}{has && <em>Đã có</em>}</span>
+                      <b>{sentenceCase(p.title)}</b>
+                      <small>{[p.category, p.date ? p.date.split('-').reverse().join('/') : ''].filter(Boolean).join(' · ')}</small>
+                    </button>
+                  );
                 })}
-              </select>
-              <button type="button" className="admin-primary" disabled={!post || full} onClick={addPost}><Plus size={15} /> Thêm vào bảng tin</button>
+                {!shown.length && <p className="nws__err">Không có bài nào khớp “{q}”.</p>}
+              </div>
             </div>
           ) : (
             <div className="nws__row nws__row--new">

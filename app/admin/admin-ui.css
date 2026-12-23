@@ -2708,6 +2708,24 @@ a.ax-kpi:hover { border-color: var(--ax-border-strong); box-shadow: var(--ax-sha
 .ax .ax-content .nws__row input[aria-invalid="true"] { border-color: #dc2626; }
 .nws__row--new input:first-child { flex-basis: 55%; }
 .nws__row button { flex: none; min-height: 42px; display: inline-flex; align-items: center; gap: 6px; }
+.nws__pick { display: grid; gap: 10px; }
+.nws__pickbar { display: flex; align-items: center; gap: 10px; }
+.nws__pickbar button { flex: none; min-height: 42px; display: inline-flex; align-items: center; gap: 6px; }
+.nws__search { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--ax-border, #e3e8f2); border-radius: 10px; background: #fff; color: #8a94aa; }
+.ax .ax-content .nws__search input { flex: 1; min-width: 0; min-height: 40px; padding: 0 !important; border: 0 !important; background: none; font: inherit; font-size: 14px; outline: none; box-shadow: none !important; }
+.ax .ax-content label.nws__search { display: flex; flex-direction: row; align-items: center; gap: 8px; margin: 0; }
+.nws__search:focus-within { border-color: var(--ax-accent, #f26b1d); box-shadow: 0 0 0 3px rgba(242, 107, 29, .2); }
+.nws__cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; max-height: 420px; overflow-y: auto; padding: 2px 4px 4px 2px; overscroll-behavior: contain; }
+.nws__card { display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 1.5px solid var(--ax-border, #e3e8f2); border-radius: 12px; background: #fff; text-align: left; font: inherit; cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.nws__card:hover:not(:disabled) { border-color: #f6b48a; box-shadow: 0 8px 18px -12px rgba(19, 36, 79, .45); transform: translateY(-1px); }
+.nws__card.is-on { border-color: var(--ax-accent, #f26b1d); box-shadow: 0 0 0 3px rgba(242, 107, 29, .18); }
+.nws__card:disabled { opacity: .5; cursor: not-allowed; }
+.nws__cardimg { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 8px; background: #eef1f7; color: #9aa4b8; }
+.nws__cardimg img { width: 100%; height: 100%; object-fit: cover; }
+.nws__cardimg em { position: absolute; top: 6px; left: 6px; padding: 2px 8px; border-radius: 999px; background: rgba(17, 26, 51, .78); color: #fff; font-size: 11px; font-style: normal; font-weight: 700; }
+.nws__tick { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--ax-accent, #f26b1d); color: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .25); }
+.nws__card b { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: #111a33; font-size: 13.5px; font-weight: 650; line-height: 1.35; }
+.nws__card small { overflow: hidden; color: #8a94aa; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .nws__thumb { flex: none; width: 64px; height: 44px; border-radius: 8px; object-fit: cover; background: #fff; }
 .nws__thumb--empty { display: grid; place-items: center; border: 1px dashed var(--ax-border, #d6ddea); color: #9aa4b8; }
 .nws__err { margin: 8px 0 0; font-size: 13px; color: #b91c1c; }
@@ -2720,6 +2738,8 @@ a.ax-kpi:hover { border-color: var(--ax-border-strong); box-shadow: var(--ax-sha
   .nws__row :is(select, input) { flex-basis: 100% !important; }
   .nws__row button { width: 100%; justify-content: center; }
   .nws__thumb { display: none; }
+  .nws__pickbar { flex-direction: column; align-items: stretch; }
+  .nws__cards { grid-template-columns: 1fr 1fr; max-height: 380px; }
 }
 
 /* Tab viên thuốc gọn (dùng trong ngăn Thiết lập trang) */
