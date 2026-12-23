@@ -26,7 +26,7 @@ Phân hệ **đã bật** từ bản cập nhật 23/12/2026 (email tự động
 Tab *Cài đặt* → bật **Bật phân hệ Webinar**. Muốn trang chủ bật popup mời đăng ký thì bật thêm **Popup webinar trên trang chủ** (hiện sau ~4 giây hoặc khi cuộn 30% trang; khách đóng thì 3 ngày sau mới hiện lại, đã bấm đăng ký thì không hiện lại cho buổi đó). Website cập nhật trong khoảng 15 giây.
 
 Sau khi bật, tự kiểm tra:
-- [ ] Menu *Webinar* trên máy tính và điện thoại.
+- [ ] Mục *Webinar & Workshop* trong menu *Về chúng tôi → Hoạt động* (máy tính và điện thoại), trỏ về trang /webinar/.
 - [ ] `/webinar/` hiện danh sách, lọc được theo nhóm và chủ đề.
 - [ ] `/webinar/danava-studio/` → đăng ký bằng số điện thoại của bạn, nhận mã `WB-…`, trang cảm ơn hiện đúng buổi.
 - [ ] Người vừa đăng ký có trong tab *Người đăng ký* và trong *Khách hàng mới* (CRM).

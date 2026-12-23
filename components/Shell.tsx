@@ -8,9 +8,7 @@ import { sortServices, CONTACT, formatPhone } from './site/catalog';
 import { block, safeHref, visibleMenu } from '@/lib/blocks';
 import { HrefIcon, IconBox, type Tone } from './site/icons';
 import { SERVICE_MENU } from '@/lib/services-menu';
-import { WEBINAR_MENU } from '@/lib/webinar';
-import { CalendarClock, ClipboardPen, History, MonitorPlay, Presentation } from 'lucide-react';
-const WEBINAR_ICONS: Record<string, LucideIcon> = { upcoming: CalendarClock, studio: MonitorPlay, workshop: Presentation, past: History, register: ClipboardPen };
+import { MonitorPlay } from 'lucide-react';
 import { LayoutTemplate, PartyPopper, Dumbbell, Megaphone, Monitor, ChevronRight } from 'lucide-react';
 import { cmsBlock, cmsText, ct } from './site/cms';
 import type { SiteData } from '@/lib/content';
@@ -57,6 +55,8 @@ function MenuItem({ it, onPick, cms }: { it: MenuItemData; onPick?: () => void; 
 }
 
 /** Mega menu "Về chúng tôi": cùng cấu trúc như menu Giải pháp (cột đánh số, mục có icon, thanh chân) */
+/** Webinar & Workshop: một mục trong cột "Hoạt động", chỉ khi phân hệ Webinar đang bật (trang /webinar/ gom mọi buổi, lọc, đăng ký). */
+const WEBINAR_ITEM: MenuItemData = { label: 'Webinar & Workshop', desc: 'Buổi miễn phí cho chủ phòng tập: lịch, đăng ký, xem lại', href: '/webinar/', badge: '', image: '', icon: MonitorPlay, tone: 'blue' };
 const ABOUT_COLS: { title: string; sub: string; items: MenuItemData[] }[] = [
   {
     title: 'Giới thiệu', sub: 'Câu chuyện & con người',
@@ -84,8 +84,6 @@ export function Header({ webinar = false }: { webinar?: boolean } = {}) {
   const closeMenu = useCallback(() => setOpen(false), []);
   const [mega, setMega] = useState(false);
   const [about, setAbout] = useState(false);
-  const [web, setWeb] = useState(false);
-  const webRef = useRef<HTMLLIElement | null>(null);
   const aboutRef = useRef<HTMLLIElement | null>(null);
   const [svc, setSvc] = useState(false);
   const [svcGroup, setSvcGroup] = useState(SERVICE_MENU[0].id);
@@ -95,23 +93,14 @@ export function Header({ webinar = false }: { webinar?: boolean } = {}) {
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const menu = block(data, 'menu');
   const menuCols = visibleMenu(menu);
+  const aboutCols = webinar ? ABOUT_COLS.map((c, i) => (i === 1 ? { ...c, items: [...c.items, WEBINAR_ITEM] } : c)) : ABOUT_COLS;
 
   useEffect(() => {
     setOpen(false);
     setMega(false);
     setAbout(false);
     setSvc(false);
-    setWeb(false);
   }, [path]);
-
-  useEffect(() => {
-    if (!web) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setWeb(false); };
-    const onClick = (e: MouseEvent) => { if (webRef.current && !webRef.current.contains(e.target as Node)) setWeb(false); };
-    window.addEventListener('keydown', onKey);
-    document.addEventListener('mousedown', onClick);
-    return () => { window.removeEventListener('keydown', onKey); document.removeEventListener('mousedown', onClick); };
-  }, [web]);
 
   useEffect(() => {
     if (!about) return;
@@ -244,38 +233,20 @@ export function Header({ webinar = false }: { webinar?: boolean } = {}) {
               <li className="s-nav__item">
                 <Link className="s-nav__link" href="/he-sinh-thai/" aria-current={active('/he-sinh-thai/') ? 'page' : undefined}><S data={data} k="nav.ecosystem" def="Hệ sinh thái" label="Menu: Hệ sinh thái" /></Link>
               </li>
-              {/* Webinar & Workshop (lib/webinar.ts WEBINAR_MENU) — chỉ khi phân hệ Webinar đang bật */}
-              {webinar && (
-                <li ref={webRef} className={`s-nav__item s-nav__item--mega${web ? ' is-open' : ''}`} onPointerEnter={hover(() => setWeb(true))} onPointerLeave={hover(() => setWeb(false))}>
-                  <button type="button" className="s-nav__link" aria-expanded={web} aria-controls="s-mega-webinar" aria-current={active('/webinar/') ? 'page' : undefined} onClick={() => setWeb(v => !v)}>
-                    <S data={data} k="nav.webinar" def="Webinar" label="Menu: Webinar" /> <ChevronDown aria-hidden="true" />
-                  </button>
-                  <div className="s-mega s-mega--cols s-mega--about s-mega--webinar" id="s-mega-webinar">
-                    <div className="s-mega__cols">
-                      <div className="s-mega__col">
-                        {(() => { const t = ct(data, 'shell.webinar.title', 'Webinar & Workshop', 'Tên cột menu', { scope: 'global' }), u = ct(data, 'shell.webinar.sub', 'Miễn phí cho chủ phòng tập', 'Dòng phụ cột menu', { scope: 'global' }); return <p className="s-mega__head"><span className="s-mega__no">01</span><span><span {...t.a}>{t.v}</span><small {...u.a}>{u.v}</small></span></p>; })()}
-                        <ul>
-                          {WEBINAR_MENU.map(it => { const l = ct(data, `shell.webinar.${it.id}.label`, it.label, 'Tên mục menu', { scope: 'global' }), d = ct(data, `shell.webinar.${it.id}.desc`, it.desc, 'Mô tả mục menu', { scope: 'global' }); return <li key={it.id}><MenuItem it={{ label: l.v, desc: d.v, href: it.href, badge: '', image: '', icon: WEBINAR_ICONS[it.id] }} onPick={() => setWeb(false)} cms={{ label: l.a, desc: d.a }} /></li>; })}
-                        </ul>
-                      </div>
-                    </div>
-                  </div>
-                </li>
-              )}
               <li ref={aboutRef} className={`s-nav__item s-nav__item--mega${about ? ' is-open' : ''}`} onPointerEnter={hover(() => setAbout(true))} onPointerLeave={hover(() => setAbout(false))}>
                 <button
                   type="button"
                   className="s-nav__link"
                   aria-expanded={about}
                   aria-controls="s-mega-about"
-                  aria-current={ABOUT_COLS.some(c => c.items.some(x => active(x.href))) ? 'page' : undefined}
+                  aria-current={aboutCols.some(c => c.items.some(x => active(x.href))) ? 'page' : undefined}
                   onClick={() => setAbout(v => !v)}
                 >
                   <S data={data} k="nav.about" def="Về chúng tôi" label="Menu: Về chúng tôi" /> <ChevronDown aria-hidden="true" />
                 </button>
                 <div className="s-mega s-mega--cols s-mega--about" id="s-mega-about">
                   <div className="s-mega__cols">
-                    {ABOUT_COLS.map((col, ci) => (
+                    {aboutCols.map((col, ci) => (
                       <div key={col.title} className="s-mega__col">
                         <p className="s-mega__head"><span className="s-mega__no">{String(ci + 1).padStart(2, '0')}</span>{(() => { const t = ct(data, `shell.about.cols.${ci}.title`, col.title, 'Tên cột menu', { scope: 'global' }), u = ct(data, `shell.about.cols.${ci}.sub`, col.sub, 'Dòng phụ cột menu', { scope: 'global' }); return <span><span {...t.a}>{t.v}</span><small {...u.a}>{u.v}</small></span>; })()}</p>
                         <ul>

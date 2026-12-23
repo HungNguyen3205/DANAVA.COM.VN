@@ -364,14 +364,6 @@ export function normalizeWebinar(raw: unknown, base: WebinarContent = BLANK_WEBI
   return out;
 }
 
-/** Menu "Webinar & Workshop" (header máy tính + menu điện thoại), chỉ hiện khi phân hệ bật */
-export const WEBINAR_MENU = [
-  { id: 'upcoming', label: 'Webinar sắp diễn ra', desc: 'Lịch các buổi đang mở đăng ký', href: '/webinar/?nhom=sap-dien-ra' },
-  { id: 'studio', label: 'Webinar DANAVA Studio', desc: '45 phút demo phần mềm quản lý phòng tập', href: '/webinar/danava-studio/' },
-  { id: 'workshop', label: 'Workshop chuyển đổi số', desc: 'Workshop chuyên đề cho doanh nghiệp Wellness', href: '/webinar/?nhom=workshop&chu-de=chuyen-doi-so' },
-  { id: 'past', label: 'Webinar đã tổ chức', desc: 'Video xem lại và tài liệu chia sẻ', href: '/webinar/?nhom=da-to-chuc' },
-  { id: 'register', label: 'Đăng ký tham gia', desc: 'Miễn phí, giữ suất trong 1 phút', href: '/webinar/danava-studio/#dang-ky' }
-] as const;
 
 /* ───────────────────────── Webinar mới (admin bấm "Tạo webinar") ───────────────────────── */
 
