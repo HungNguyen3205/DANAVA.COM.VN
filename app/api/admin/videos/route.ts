@@ -50,12 +50,12 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Chỉ nhận file video MP4, WebM hoặc MOV hợp lệ.' }, { status: 400 });
     }
     const dir = await mediaDirectory();
-    const existing = (await readdir(dir)).filter(validVideoName);
+    const existing = (await readdir(/* turbopackIgnore: true */ dir)).filter(validVideoName);
     if (existing.length >= MAX_VIDEOS) {
       return NextResponse.json({ error: `Kho video tải lên đã đạt giới hạn ${MAX_VIDEOS} video.` }, { status: 409 });
     }
     const name = `${randomUUID()}.${ext}`;
-    await writeFile(join(dir, name), input, { flag: 'wx', mode: 0o600 });
+    await writeFile(join(/* turbopackIgnore: true */ dir, name), input, { flag: 'wx', mode: 0o600 });
     await logAction(actorOf(user), 'tai-video', name);
     return NextResponse.json({ url: `/assets/uploads/${name}`, bytes: input.length }, { status: 201 });
   } catch {

@@ -19,9 +19,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ file: st
   if (!validMediaName(file) && !isModel && !isVideo) return new Response(null, { status: 404 });
 
   try {
-    const full = join(await mediaDirectory(), file);
+    const full = join(/* turbopackIgnore: true */ await mediaDirectory(), file);
     if (isVideo) {
-      const info = await stat(full);
+      const info = await stat(/* turbopackIgnore: true */ full);
       const ext = file.split('.').pop()?.toLowerCase() || 'mp4';
       const contentType = VIDEO_MIME[ext] || 'video/mp4';
       const baseHeaders: Record<string, string> = {
@@ -41,7 +41,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ file: st
         }
         const length = end - start + 1;
         const buf = Buffer.allocUnsafe(length);
-        const fh = await open(full, 'r');
+        const fh = await open(/* turbopackIgnore: true */ full, 'r');
         try {
           const { bytesRead } = await fh.read(buf, 0, length, start);
           return new Response(new Uint8Array(buf.buffer, buf.byteOffset, bytesRead), {
@@ -56,13 +56,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ file: st
           await fh.close();
         }
       }
-      const bytes = await readFile(full);
+      const bytes = await readFile(/* turbopackIgnore: true */ full);
       return new Response(new Uint8Array(bytes), {
         headers: { ...baseHeaders, 'Content-Length': String(bytes.byteLength) }
       });
     }
 
-    const bytes = await readFile(full);
+    const bytes = await readFile(/* turbopackIgnore: true */ full);
     return new Response(new Uint8Array(bytes), {
       headers: {
         'Content-Type': isModel ? 'model/gltf-binary' : 'image/webp',
