@@ -5,7 +5,7 @@
  * Mỗi khối: { id ổn định, type, hidden?, data, style? }. Dữ liệu lạ hoặc sai kiểu bị từ chối khi lưu.
  */
 
-export type FieldKind = 'text' | 'textarea' | 'image' | 'link' | 'select' | 'product' | 'boolean' | 'list';
+export type FieldKind = 'text' | 'textarea' | 'image' | 'link' | 'select' | 'product' | 'boolean' | 'list' | 'video';
 export type Field = {
   key: string;
   label: string;
@@ -18,7 +18,12 @@ export type Field = {
   hint?: string;
 };
 
-export type BlockType = 'hero' | 'text' | 'features' | 'imageText' | 'image' | 'gallery' | 'product' | 'pricing' | 'faq' | 'cta' | 'form';
+export type BlockType = 'hero' | 'text' | 'features' | 'imageText' | 'image' | 'gallery' | 'product' | 'pricing' | 'faq' | 'cta' | 'form'
+  // Khối chiến dịch (DANAVA Campaign Platform, components/site/campaign/CampaignBlock.tsx) — dùng được cả ở /lp/
+  | 'cHero' | 'audience' | 'pains' | 'beforeAfter' | 'showcase' | 'agenda' | 'speakers' | 'benefits' | 'gift' | 'journey' | 'logos'
+  | 'statement' | 'video' | 'spacer' | 'divider'
+  // Chỉ có ở trang chiến dịch: cần webinar gắn với chiến dịch (lịch buổi và số suất đọc từ database)
+  | 'schedule' | 'register';
 
 export type BlockDef = {
   type: BlockType;
@@ -26,12 +31,18 @@ export type BlockDef = {
   desc: string;
   fields: Field[];
   defaults: Record<string, unknown>;
+  /** Nhóm trong thư viện khối */
+  group?: 'co-ban' | 'chien-dich' | 'webinar' | 'bo-cuc';
+  /** 'campaign': chỉ hiện trong thư viện của trình dựng chiến dịch */
+  scope?: 'campaign';
 };
 
 const text = (key: string, label: string, max = 200, hint?: string): Field => ({ key, label, kind: 'text', max, hint });
 const area = (key: string, label: string, max = 3000, hint?: string): Field => ({ key, label, kind: 'textarea', max, hint });
 const image = (key = 'image', label = 'Ảnh'): Field => ({ key, label, kind: 'image' });
 const link = (key: string, label: string): Field => ({ key, label, kind: 'link', max: 300, hint: 'Trang trong website (/lien-he/) hoặc https://…' });
+const kicker = (): Field => text('kicker', 'Dòng chữ nhỏ phía trên', 80);
+const lines = (key: string, label: string, maxItems: number, max = 200): Field => ({ key, label, kind: 'list', maxItems, fields: [text('text', 'Nội dung', max)] });
 
 export const BLOCKS: BlockDef[] = [
   {
@@ -92,6 +103,110 @@ export const BLOCKS: BlockDef[] = [
     type: 'form', label: 'Biểu mẫu đăng ký', desc: 'Khách để lại họ tên, số điện thoại, nhu cầu. Yêu cầu về mục Khách hàng, nguồn là landing page này.',
     fields: [text('title', 'Tiêu đề', 150), area('lead', 'Câu dẫn', 500), text('service', 'Dịch vụ quan tâm (ghi vào yêu cầu)', 120), text('buttonLabel', 'Nút gửi: chữ', 40)],
     defaults: { title: 'Đăng ký nhận tư vấn', lead: 'DANAVA liên hệ lại trong ngày làm việc.', service: '', buttonLabel: 'Gửi đăng ký' }
+  }  ,
+  /* ------------------------------------------------ Khối chiến dịch */
+  {
+    type: 'cHero', group: 'chien-dich', label: 'Mở đầu chiến dịch', desc: 'Banner lớn gần hết màn hình: nhãn, tiêu đề chữ lớn, dòng nhấn, câu hỏi, thông tin nhanh, ảnh sản phẩm, đếm ngược tới buổi gần nhất.',
+    fields: [text('badge', 'Nhãn (pill)', 60), kicker(), text('title', 'Tiêu đề lớn (H1)', 120), text('accent', 'Dòng nhấn (màu nhấn)', 120), text('subtitle', 'Thông điệp phụ', 200), area('lead', 'Câu dẫn / câu hỏi', 500),
+      image('image', 'Ảnh chính (giao diện sản phẩm)'), image('image2', 'Ảnh phụ (điện thoại)'), lines('facts', 'Thông tin nhanh', 8, 80),
+      text('primaryLabel', 'Nút chính: chữ', 40), link('primaryHref', 'Nút chính: đường dẫn'), text('secondaryLabel', 'Nút phụ: chữ', 40), link('secondaryHref', 'Nút phụ: đường dẫn'),
+      { key: 'countdown', label: 'Hiện đếm ngược tới buổi webinar gần nhất', kind: 'boolean' },
+      { key: 'layout', label: 'Bố cục', kind: 'select', options: [{ value: 'split', label: 'Chữ trái · ảnh phải' }, { value: 'center', label: 'Căn giữa · ảnh dưới' }] }],
+    defaults: { badge: 'Webinar miễn phí', kicker: 'DANAVA WEBINAR SERIES', title: 'Tiêu đề chiến dịch', accent: 'Dòng nhấn', subtitle: '', lead: 'Một câu hỏi chạm đúng vấn đề của khách hàng.', image: '', image2: '', facts: [{ text: '45 phút' }, { text: 'Trực tuyến' }],
+      primaryLabel: 'Đăng ký miễn phí', primaryHref: '#dang-ky', secondaryLabel: 'Khám phá nội dung', secondaryHref: '#noi-dung', countdown: true, layout: 'split' }
+  },
+  {
+    type: 'audience', group: 'chien-dich', label: 'Đối tượng tham gia', desc: 'Thẻ ảnh cho từng nhóm khách hàng: ảnh, tiêu đề, mô tả.',
+    fields: [kicker(), text('title', 'Tiêu đề', 160), area('lead', 'Câu dẫn', 400),
+      { key: 'items', label: 'Nhóm khách hàng', kind: 'list', maxItems: 8, fields: [image('image', 'Ảnh'), text('title', 'Tiêu đề', 80), area('text', 'Mô tả', 240)] }],
+    defaults: { kicker: 'Dành cho ai', title: 'Chương trình dành cho', lead: '', items: [{ image: '', title: 'Nhóm khách hàng', text: 'Mô tả ngắn.' }] }
+  },
+  {
+    type: 'pains', group: 'chien-dich', label: 'Nỗi đau khách hàng', desc: 'Bố cục editorial: tiêu đề lớn, danh sách vấn đề đánh số, câu chốt.',
+    fields: [kicker(), text('title', 'Tiêu đề', 160), area('lead', 'Câu dẫn', 400),
+      { key: 'items', label: 'Vấn đề', kind: 'list', maxItems: 12, fields: [text('title', 'Vấn đề', 100), area('text', 'Giải thích (tuỳ chọn)', 240)] }, area('message', 'Câu chốt', 300)],
+    defaults: { kicker: 'Vấn đề', title: 'Bạn đang gặp những vấn đề này?', lead: '', items: [{ title: 'Vấn đề 1', text: '' }], message: '' }
+  },
+  {
+    type: 'beforeAfter', group: 'chien-dich', label: 'Trước & sau', desc: 'So sánh hai cột: trước khi thay đổi và sau khi thay đổi.',
+    fields: [kicker(), text('title', 'Tiêu đề', 160), area('lead', 'Câu dẫn', 400), text('beforeTitle', 'Cột trước: tiêu đề', 60), lines('before', 'Cột trước: các ý', 8, 120),
+      text('afterTitle', 'Cột sau: tiêu đề', 60), lines('after', 'Cột sau: các ý', 8, 120)],
+    defaults: { kicker: 'Sự thay đổi', title: 'Trước và sau', lead: '', beforeTitle: 'Trước', before: [{ text: 'Ý 1' }], afterTitle: 'Sau', after: [{ text: 'Ý 1' }] }
+  },
+  {
+    type: 'showcase', group: 'chien-dich', label: 'Giới thiệu sản phẩm (ảnh thật)', desc: 'Lưới bento ảnh chụp màn hình thật: mỗi ô một nhóm tính năng.',
+    fields: [kicker(), text('title', 'Tiêu đề', 160), area('lead', 'Câu dẫn', 400),
+      { key: 'items', label: 'Nhóm tính năng', kind: 'list', maxItems: 12, fields: [image('image', 'Ảnh chụp màn hình thật'), text('title', 'Tiêu đề', 80), area('text', 'Mô tả', 240)] },
+      text('buttonLabel', 'Nút: chữ', 40), link('buttonHref', 'Nút: đường dẫn')],
+    defaults: { kicker: 'Giải pháp', title: 'Sản phẩm', lead: '', items: [{ image: '', title: 'Tính năng', text: 'Mô tả ngắn.' }], buttonLabel: '', buttonHref: '' }
+  },
+  {
+    type: 'agenda', group: 'webinar', label: 'Nội dung chương trình', desc: 'Các khối nội dung đánh số lớn, mỗi khối có thời lượng.',
+    fields: [kicker(), text('title', 'Tiêu đề', 160), area('lead', 'Câu dẫn', 400),
+      { key: 'items', label: 'Phần', kind: 'list', maxItems: 8, fields: [text('time', 'Thời lượng (vd. 10 phút)', 24), text('title', 'Tiêu đề', 120), area('text', 'Mô tả', 300)] }, text('total', 'Tổng thời lượng', 40)],
+    defaults: { kicker: 'Nội dung', title: 'Chương trình', lead: '', items: [{ time: '10 phút', title: 'Phần 1', text: '' }], total: '' }
+  },
+  {
+    type: 'speakers', group: 'webinar', label: 'Diễn giả', desc: 'Thẻ diễn giả: ảnh thật, họ tên, chức danh, đơn vị, tiểu sử, liên kết.',
+    fields: [kicker(), text('title', 'Tiêu đề', 160),
+      { key: 'items', label: 'Diễn giả', kind: 'list', maxItems: 4, fields: [image('image', 'Ảnh thật'), text('name', 'Họ tên', 80), text('role', 'Chức danh', 100), text('company', 'Đơn vị', 100),
+        area('bio', 'Tiểu sử / thành tựu (mỗi dòng một ý)', 800), link('link', 'Liên kết (mạng xã hội, hồ sơ)'), { key: 'video', label: 'Video giới thiệu (YouTube)', kind: 'video' }] }],
+    defaults: { kicker: 'Diễn giả', title: 'Người chia sẻ', items: [{ image: '', name: 'Họ tên', role: 'Chức danh', company: '', bio: '', link: '', video: '' }] }
+  },
+  {
+    type: 'benefits', group: 'chien-dich', label: 'Quyền lợi', desc: 'Lưới quyền lợi khi tham gia.',
+    fields: [kicker(), text('title', 'Tiêu đề', 160), area('lead', 'Câu dẫn', 400), { key: 'items', label: 'Quyền lợi', kind: 'list', maxItems: 9, fields: [text('title', 'Quyền lợi', 100), area('text', 'Mô tả (tuỳ chọn)', 240)] }],
+    defaults: { kicker: 'Quyền lợi', title: 'Bạn nhận được gì', lead: '', items: [{ title: 'Quyền lợi 1', text: '' }] }
+  },
+  {
+    type: 'gift', group: 'chien-dich', label: 'Quà tặng', desc: 'Dải nổi bật nền tối: quà tặng, ảnh, các nhãn nổi và nút.',
+    fields: [text('badge', 'Nhãn', 60), text('title', 'Tiêu đề lớn', 120), area('lead', 'Mô tả', 400), image('image', 'Ảnh'), lines('items', 'Nhãn nổi trên ảnh', 6, 60),
+      text('buttonLabel', 'Nút: chữ', 40), link('buttonHref', 'Nút: đường dẫn')],
+    defaults: { badge: 'Quà tặng', title: 'Quà tặng cho người tham gia', lead: '', image: '', items: [], buttonLabel: 'Đăng ký ngay', buttonHref: '#dang-ky' }
+  },
+  {
+    type: 'journey', group: 'chien-dich', label: 'Hành trình', desc: 'Các bước nối tiếp nhau (chỉ để truyền thông, không có số liệu nội bộ).',
+    fields: [kicker(), text('title', 'Tiêu đề', 160), area('lead', 'Câu dẫn', 400), { key: 'items', label: 'Bước', kind: 'list', maxItems: 8, fields: [text('title', 'Bước', 60), area('text', 'Mô tả', 200)] }],
+    defaults: { kicker: 'Hành trình', title: 'Các bước', lead: '', items: [{ title: 'Bước 1', text: '' }, { title: 'Bước 2', text: '' }] }
+  },
+  {
+    type: 'logos', group: 'chien-dich', label: 'Khách hàng & đối tác', desc: 'Logo và đơn vị đã triển khai thật. Nguồn "DANAVA Studio" lấy từ danh sách dự án đã xác minh.',
+    fields: [kicker(), text('title', 'Tiêu đề', 160), area('lead', 'Câu dẫn', 400),
+      { key: 'source', label: 'Nguồn dữ liệu', kind: 'select', options: [{ value: 'studio', label: 'Đơn vị đang dùng DANAVA Studio (đã xác minh)' }, { value: 'manual', label: 'Tự chọn logo' }] },
+      { key: 'items', label: 'Logo (khi tự chọn)', kind: 'list', maxItems: 24, fields: [image('image', 'Logo'), text('name', 'Tên đơn vị', 80), text('text', 'Mô tả ngắn', 160)] },
+      text('linkLabel', 'Liên kết cuối: chữ', 60), link('linkHref', 'Liên kết cuối: đường dẫn')],
+    defaults: { kicker: 'Khách hàng', title: 'Đơn vị đã đồng hành', lead: '', source: 'studio', items: [], linkLabel: 'Xem dự án đã triển khai', linkHref: '/du-an/' }
+  },
+  {
+    type: 'statement', group: 'chien-dich', label: 'Kêu gọi lớn', desc: 'Chữ cực lớn trên nền tối và nút: dùng làm CTA cuối trang.',
+    fields: [kicker(), text('title', 'Tiêu đề', 120), text('accent', 'Dòng nhấn', 120), area('lead', 'Câu dẫn', 400), text('buttonLabel', 'Nút chính: chữ', 40), link('buttonHref', 'Nút chính: đường dẫn'),
+      text('secondaryLabel', 'Nút phụ: chữ', 40), link('secondaryHref', 'Nút phụ: đường dẫn')],
+    defaults: { kicker: '', title: 'Sẵn sàng bắt đầu?', accent: '', lead: '', buttonLabel: 'Đăng ký ngay', buttonHref: '#dang-ky', secondaryLabel: '', secondaryHref: '' }
+  },
+  {
+    type: 'video', group: 'co-ban', label: 'Video', desc: 'Video YouTube / Vimeo hoặc file MP4 trong thư viện.',
+    fields: [kicker(), text('title', 'Tiêu đề', 160), { key: 'url', label: 'Đường dẫn video', kind: 'video', hint: 'https://www.youtube.com/watch?v=… · https://vimeo.com/… · /assets/…/video.mp4' }, image('poster', 'Ảnh bìa (MP4)'), text('caption', 'Chú thích', 200)],
+    defaults: { kicker: '', title: '', url: '', poster: '', caption: '' }
+  },
+  {
+    type: 'spacer', group: 'bo-cuc', label: 'Khoảng trống', desc: 'Tạo khoảng cách giữa hai khối.',
+    fields: [{ key: 'height', label: 'Chiều cao', kind: 'select', options: [{ value: 's', label: 'Nhỏ (24px)' }, { value: 'm', label: 'Vừa (56px)' }, { value: 'l', label: 'Lớn (96px)' }, { value: 'xl', label: 'Rất lớn (160px)' }] }],
+    defaults: { height: 'm' }
+  },
+  {
+    type: 'divider', group: 'bo-cuc', label: 'Đường kẻ', desc: 'Đường phân cách giữa hai khối.',
+    fields: [{ key: 'look', label: 'Kiểu', kind: 'select', options: [{ value: 'line', label: 'Đường mảnh' }, { value: 'dots', label: 'Chấm' }, { value: 'accent', label: 'Vạch màu nhấn' }] }],
+    defaults: { look: 'line' }
+  },
+  {
+    type: 'schedule', group: 'webinar', scope: 'campaign', label: 'Lịch webinar', desc: 'Các buổi sắp tới của webinar gắn với chiến dịch: ngày, giờ, nền tảng, số suất còn lại (đọc từ database).',
+    fields: [kicker(), text('title', 'Tiêu đề', 160), area('lead', 'Câu dẫn', 400), text('cta', 'Chữ nút chọn buổi', 40)],
+    defaults: { kicker: 'Lịch webinar', title: 'Chọn buổi phù hợp với bạn', lead: '', cta: 'Chọn buổi này' }
+  },
+  {
+    type: 'register', group: 'webinar', scope: 'campaign', label: 'Form đăng ký webinar', desc: 'Form đăng ký thật: lưu vào Webinar & Workshop, kiểm tra suất, chống trùng, ghi nguồn chiến dịch + UTM, đẩy vào Khách hàng mới.',
+    fields: [kicker(), text('title', 'Tiêu đề', 160), area('lead', 'Câu dẫn', 500), lines('points', 'Ý nhấn bên cạnh form', 5, 120), text('buttonLabel', 'Nút gửi: chữ', 40)],
+    defaults: { kicker: 'Miễn phí', title: 'Đăng ký tham gia', lead: 'DANAVA liên hệ qua Zalo / điện thoại để xác nhận và gửi link tham gia trước buổi webinar.', points: [], buttonLabel: 'Đăng ký miễn phí' }
   }
 ];
 
@@ -103,20 +218,40 @@ export type BlockStyle = {
   /** Cỡ chữ: % so với mặc định */
   size?: number;
   color?: 'default' | 'navy' | 'orange' | 'white' | 'muted';
-  bg?: 'none' | 'white' | 'soft' | 'navy' | 'orange';
+  /** dark/primary/accent/tint đi theo màu của theme chiến dịch (mặc định là màu DANAVA); image = ảnh nền + lớp phủ */
+  bg?: 'none' | 'white' | 'soft' | 'navy' | 'orange' | 'dark' | 'primary' | 'accent' | 'tint' | 'image';
+  bgImage?: string;
+  /** Độ tối lớp phủ trên ảnh nền (%) */
+  overlay?: number;
   width?: 'narrow' | 'normal' | 'wide' | 'full';
   /** Chiều cao tối thiểu (px) */
   minHeight?: number;
   padTop?: number;
   padBottom?: number;
+  /** Hiệu ứng khi cuộn tới (tắt khi người xem bật "giảm chuyển động") */
+  anim?: 'none' | 'fade' | 'up' | 'left' | 'right' | 'scale';
+  animDur?: number;
+  animDelay?: number;
+  /** Ẩn theo thiết bị */
+  hideDesktop?: boolean;
+  hideTablet?: boolean;
+  hideMobile?: boolean;
+  /** Điện thoại: cỡ chữ (%) và khoảng cách riêng */
+  mSize?: number;
+  mPadTop?: number;
+  mPadBottom?: number;
+  /** Mã neo (#ma-neo) để nút / menu cuộn tới */
+  anchor?: string;
 };
 
-export const STYLE_LIMITS = { size: [80, 160], minHeight: [0, 900], padTop: [0, 200], padBottom: [0, 200] } as const;
-export const STYLE_STEP = { size: 5, minHeight: 20, padTop: 8, padBottom: 8 } as const;
+export const STYLE_LIMITS = { size: [80, 160], minHeight: [0, 900], padTop: [0, 200], padBottom: [0, 200], overlay: [0, 90], animDur: [200, 1500], animDelay: [0, 1000], mSize: [70, 140], mPadTop: [0, 160], mPadBottom: [0, 160] } as const;
+export const STYLE_STEP = { size: 5, minHeight: 20, padTop: 8, padBottom: 8, overlay: 5, animDur: 100, animDelay: 100, mSize: 5, mPadTop: 8, mPadBottom: 8 } as const;
 export const STYLE_OPTIONS = {
   align: [{ value: 'left', label: 'Trái' }, { value: 'center', label: 'Giữa' }, { value: 'right', label: 'Phải' }],
   color: [{ value: 'default', label: 'Mặc định' }, { value: 'navy', label: 'Xanh navy' }, { value: 'orange', label: 'Cam' }, { value: 'white', label: 'Trắng' }, { value: 'muted', label: 'Xám nhạt' }],
-  bg: [{ value: 'none', label: 'Trong suốt' }, { value: 'white', label: 'Trắng' }, { value: 'soft', label: 'Kem nhạt' }, { value: 'navy', label: 'Navy' }, { value: 'orange', label: 'Cam' }],
+  bg: [{ value: 'none', label: 'Trong suốt' }, { value: 'white', label: 'Trắng' }, { value: 'soft', label: 'Kem nhạt' }, { value: 'navy', label: 'Navy' }, { value: 'orange', label: 'Cam' },
+    { value: 'dark', label: 'Theme: nền tối' }, { value: 'primary', label: 'Theme: màu chính' }, { value: 'accent', label: 'Theme: màu nhấn' }, { value: 'tint', label: 'Theme: nền nhạt' }, { value: 'image', label: 'Ảnh nền' }],
+  anim: [{ value: 'none', label: 'Không' }, { value: 'fade', label: 'Hiện dần' }, { value: 'up', label: 'Trượt lên' }, { value: 'left', label: 'Trượt từ trái' }, { value: 'right', label: 'Trượt từ phải' }, { value: 'scale', label: 'Phóng to nhẹ' }],
   width: [{ value: 'narrow', label: 'Hẹp (720px)' }, { value: 'normal', label: 'Vừa (1040px)' }, { value: 'wide', label: 'Rộng (1240px)' }, { value: 'full', label: 'Tràn màn hình' }]
 } as const;
 
@@ -138,8 +273,24 @@ function okField(f: Field, v: unknown): boolean {
     case 'select': return typeof v === 'string' && !!f.options?.some(o => o.value === v);
     case 'product': return typeof v === 'string' && v.length <= 100;
     case 'boolean': return typeof v === 'boolean';
+    case 'video': return okVideo(v);
     case 'list': return Array.isArray(v) && v.length <= (f.maxItems || 20) && v.every(item => obj(item) && (f.fields || []).every(sf => okField(sf, item[sf.key])) && Object.keys(item).every(k => f.fields!.some(sf => sf.key === k)));
   }
+}
+
+/** Video: YouTube, Vimeo (https) hoặc file MP4 trong thư viện. Không nhận mã nhúng HTML. */
+export const okVideo = (v: unknown) => typeof v === 'string' && v.length <= 300 && (v === ''
+  || /^https:\/\/(www\.)?(youtube\.com\/(watch\?v=|embed\/|shorts\/)|youtu\.be\/)[A-Za-z0-9_-]{6,20}([?&][A-Za-z0-9_=&%.-]*)?$/.test(v)
+  || /^https:\/\/(www\.|player\.)?vimeo\.com\/(video\/)?\d{5,12}$/.test(v)
+  || (/^\/assets\/[a-zA-Z0-9/_.-]+\.mp4$/.test(v) && !v.includes('..')));
+/** Đường dẫn nhúng an toàn cho iframe (YouTube không cookie) hoặc file mp4; '' nếu không hợp lệ. */
+export function videoEmbed(url: string): { kind: 'iframe' | 'file'; src: string } | null {
+  if (!url || !okVideo(url)) return null;
+  if (url.endsWith('.mp4')) return { kind: 'file', src: url };
+  const yt = url.match(/(?:v=|embed\/|shorts\/|youtu\.be\/)([A-Za-z0-9_-]{6,20})/);
+  if (yt) return { kind: 'iframe', src: `https://www.youtube-nocookie.com/embed/${yt[1]}?rel=0` };
+  const vm = url.match(/vimeo\.com\/(?:video\/)?(\d{5,12})/);
+  return vm ? { kind: 'iframe', src: `https://player.vimeo.com/video/${vm[1]}` } : null;
 }
 
 const inRange = (v: unknown, [lo, hi]: readonly [number, number]) => v === undefined || (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi);
@@ -148,10 +299,15 @@ const inOptions = (v: unknown, opts: readonly { value: string }[]) => v === unde
 export function validStyle(s: unknown): boolean {
   if (s === undefined) return true;
   if (!obj(s)) return false;
-  const known = ['align', 'size', 'color', 'bg', 'width', 'minHeight', 'padTop', 'padBottom'];
+  const known = ['align', 'size', 'color', 'bg', 'width', 'minHeight', 'padTop', 'padBottom', 'bgImage', 'overlay', 'anim', 'animDur', 'animDelay', 'hideDesktop', 'hideTablet', 'hideMobile', 'mSize', 'mPadTop', 'mPadBottom', 'anchor'];
+  const bool = (v: unknown) => v === undefined || typeof v === 'boolean';
   return Object.keys(s).every(k => known.includes(k))
-    && inOptions(s.align, STYLE_OPTIONS.align) && inOptions(s.color, STYLE_OPTIONS.color) && inOptions(s.bg, STYLE_OPTIONS.bg) && inOptions(s.width, STYLE_OPTIONS.width)
-    && inRange(s.size, STYLE_LIMITS.size) && inRange(s.minHeight, STYLE_LIMITS.minHeight) && inRange(s.padTop, STYLE_LIMITS.padTop) && inRange(s.padBottom, STYLE_LIMITS.padBottom);
+    && inOptions(s.align, STYLE_OPTIONS.align) && inOptions(s.color, STYLE_OPTIONS.color) && inOptions(s.bg, STYLE_OPTIONS.bg) && inOptions(s.width, STYLE_OPTIONS.width) && inOptions(s.anim, STYLE_OPTIONS.anim)
+    && inRange(s.size, STYLE_LIMITS.size) && inRange(s.minHeight, STYLE_LIMITS.minHeight) && inRange(s.padTop, STYLE_LIMITS.padTop) && inRange(s.padBottom, STYLE_LIMITS.padBottom)
+    && inRange(s.overlay, STYLE_LIMITS.overlay) && inRange(s.animDur, STYLE_LIMITS.animDur) && inRange(s.animDelay, STYLE_LIMITS.animDelay)
+    && inRange(s.mSize, STYLE_LIMITS.mSize) && inRange(s.mPadTop, STYLE_LIMITS.mPadTop) && inRange(s.mPadBottom, STYLE_LIMITS.mPadBottom)
+    && bool(s.hideDesktop) && bool(s.hideTablet) && bool(s.hideMobile)
+    && (s.bgImage === undefined || okImage(s.bgImage)) && (s.anchor === undefined || (typeof s.anchor === 'string' && /^[a-z0-9][a-z0-9-]{0,39}$/.test(s.anchor)));
 }
 
 export function validPageBlock(b: unknown): b is PageBlock {
