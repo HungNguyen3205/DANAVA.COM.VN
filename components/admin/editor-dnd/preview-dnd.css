@@ -1,0 +1,31 @@
+/* Lớp công cụ khối trên khung xem trước (chỉ trang /xem-truoc-landing/ trong iframe của trình chỉnh sửa). */
+.lpdnd { position: fixed; inset: 0; pointer-events: none; z-index: 2147483000; font: 500 12px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.lpdnd-outline { position: fixed; box-sizing: border-box; border: 2px solid #2b4294; border-radius: 2px; pointer-events: none; }
+.lpdnd-outline.is-drag { border-style: dashed; border-color: #f26b1d; background: rgba(242, 107, 29, .08); }
+
+.lpdnd-bar {
+  position: fixed; display: flex; align-items: center; gap: 2px; padding: 3px; pointer-events: auto;
+  background: #fff; color: #1d2a55; border: 1px solid #d5dbeb; border-radius: 8px; box-shadow: 0 4px 14px rgba(18, 30, 70, .18);
+}
+.lpdnd-bar button {
+  display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; margin: 0;
+  border: 0; border-radius: 6px; background: transparent; color: inherit; cursor: pointer;
+}
+.lpdnd-bar button:hover:not(:disabled) { background: #eef1f9; }
+.lpdnd-bar button:focus-visible { outline: 2px solid #f26b1d; outline-offset: 1px; }
+.lpdnd-bar button:disabled { opacity: .35; cursor: default; }
+.lpdnd-bar button.is-danger:hover:not(:disabled) { background: #fdecec; color: #c62828; }
+.lpdnd-name { max-width: 160px; padding: 0 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #56607a; }
+.lpdnd-handle { cursor: grab !important; touch-action: none; }
+html.lpdnd-dragging, html.lpdnd-dragging * { cursor: grabbing !important; user-select: none !important; -webkit-user-select: none !important; }
+
+.lpdnd-line { position: fixed; left: 0; right: 0; height: 4px; background: #f26b1d; border-radius: 2px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .85); pointer-events: none; }
+.lpdnd-line span {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 3px 10px;
+  background: #f26b1d; color: #fff; border-radius: 999px; font-weight: 700; white-space: nowrap;
+}
+
+/* Không dùng transition: viền/vạch bám theo cuộn từng khung hình, hiệu ứng chỉ gây trễ (và tôn trọng giảm chuyển động). */
+@media (max-width: 480px) {
+  .lpdnd-name { display: none; }
+}

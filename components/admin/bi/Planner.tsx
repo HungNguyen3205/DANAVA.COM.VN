@@ -4,12 +4,13 @@
  * bảng kế hoạch – thực tế – % đạt theo tháng. Thực tế = số thật trong hệ thống; ô trống hệ thống không có thì nhập tay (gắn nhãn).
  */
 import { Copy, Plus, Trash2 } from 'lucide-react';
-import { BI_LIMITS, MANUAL_KEYS, MANUAL_LABELS, actualCells, completion, duplicateScenario, funnelRows, monthKey, nextMonths, simulate, type BiActuals, type ManualKey, type MonthPlan } from '@/lib/bi';
+import { BI_LIMITS, MANUAL_KEYS, spendSourceLabel, MANUAL_LABELS, actualCells, completion, duplicateScenario, funnelRows, monthKey, nextMonths, simulate, type BiActuals, type ManualKey, type MonthPlan } from '@/lib/bi';
 import { Button, Card, ask } from '../kit';
 import type { PlanEditor } from './BiScreen';
 import { fmtMoney, fmtNum, fmtPct, monthLabel } from './api';
 import { AssumptionNote, FunnelChart, InputsPanel, ResultCards } from './shared';
-import { setScenarioInput } from './Simulator';
+import { ExportButtons, setScenarioInput } from './Simulator';
+import { plannerTable } from '@/lib/bi-export';
 
 const COLS = [
   { key: 'leads', label: 'Đăng ký', money: false },
@@ -60,7 +61,7 @@ export function PlannerTab({ ed, actuals }: { ed: PlanEditor; actuals: BiActuals
     const s = plans.scenarios.find(x => x.id === m.scenarioId) || plans.scenarios[0];
     const plan = simulate(s.inputs, plans.formulas).values;
     const act = actualCells(actuals.months.find(a => a.month === m.month), m.manual);
-    return { m, plan, act, spend: act.spend?.value ?? null };
+    return { m, plan, act, spend: act.spend?.value ?? null, spendFrom: act.spend ? spendSourceLabel(act.spend) : '' };
   });
   const maxLeads = Math.max(1, ...table.flatMap(r => [r.plan.leads || 0, r.act.leads?.value || 0]));
 
@@ -96,7 +97,10 @@ export function PlannerTab({ ed, actuals }: { ed: PlanEditor; actuals: BiActuals
       <Card title="Kết quả kịch bản (mỗi tháng)"><ResultCards values={values} formulas={plans.formulas} /></Card>
 
       <Card title="Kế hoạch – thực tế theo tháng" description="Mỗi tháng chọn một kịch bản. Thực tế lấy từ hệ thống; “—” = chưa có dữ liệu (không phải 0)."
-        actions={<Button size="sm" onClick={addMonth} disabled={plans.months.length >= BI_LIMITS.months}><Plus size={14} aria-hidden="true" /> Thêm tháng</Button>}>
+        actions={<>
+          <ExportButtons kind="ke-hoach" disabled={!table.length} table={() => plannerTable(plans, actuals)} />
+          <Button size="sm" onClick={addMonth} disabled={plans.months.length >= BI_LIMITS.months}><Plus size={14} aria-hidden="true" /> Thêm tháng</Button>
+        </>}>
         {!table.length ? <p className="bi-muted">Chưa có tháng nào trong kế hoạch. Bấm “Thêm tháng”.</p> : <>
           <div className="ax-table-wrap">
             <table className="ax-table bi-table bi-pva">
@@ -106,7 +110,7 @@ export function PlannerTab({ ed, actuals }: { ed: PlanEditor; actuals: BiActuals
                 <tr>{COLS.map(c => ['KH', 'TT', '% đạt'].map(h => <th key={c.key + h} scope="col" className="num">{h}</th>))}</tr>
               </thead>
               <tbody>
-                {table.map(({ m, plan, act, spend }) => (
+                {table.map(({ m, plan, act, spend, spendFrom }) => (
                   <tr key={m.month}>
                     <th scope="row">{monthLabel(m.month)}</th>
                     <td>
@@ -123,7 +127,7 @@ export function PlannerTab({ ed, actuals }: { ed: PlanEditor; actuals: BiActuals
                         <td key={c.key + 'c'} className="num">{fmtPct(completion(p, a?.value ?? null), 0)}</td>
                       ];
                     })}
-                    <td className="num">{spend === null ? '—' : <>{fmtMoney(spend)}<span className="bi-tag">nhập tay</span></>}</td>
+                    <td className="num">{spend === null ? '—' : <>{fmtMoney(spend)}{spendFrom && <span className="bi-tag">{spendFrom}</span>}</>}</td>
                     <td><Button size="icon" variant="ghost" aria-label={`Bỏ ${monthLabel(m.month)} khỏi kế hoạch`} onClick={() => removeMonth(m.month)}><Trash2 size={14} /></Button></td>
                   </tr>
                 ))}

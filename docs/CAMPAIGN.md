@@ -260,12 +260,39 @@ Muốn có web staging trên cPanel, cần:
 - **database riêng** (nhập từ bản sao lưu) và `DANAVA_DATA_DIR` riêng;
 - lệnh cập nhật: `git fetch origin deploy-staging && git reset --hard origin/deploy-staging && touch tmp/restart.txt`.
 
+## Bổ sung 24/12/2026
+
+**Kéo thả trên khung xem trước** (Thiết kế)
+- Rê chuột vào một khối trong khung xem trước → viền + thanh công cụ góc phải: ⋮⋮ kéo, ↑, ↓, nhân bản, ẩn/hiện, xoá.
+- Giữ ⋮⋮ rồi kéo (chuột hoặc ngón tay); vạch cam "Thả vào đây" là vị trí mới. Kéo sát mép thì tự cuộn, Esc để huỷ.
+- Mọi thao tác hoàn tác được (Ctrl+Z / Ctrl+Shift+Z) như ở cây khối bên trái. Điện thoại/máy tính bảng: chạm chọn khối trước.
+
+**Tổng quan chiến dịch** (Chiến dịch → Tổng quan, `?xem=tong-quan`)
+- Số thật theo 7/30/90 ngày hoặc toàn bộ: lượt xem `/campaign/<slug>/`, đăng ký (số điện thoại khác nhau, chỉ đếm trên máy chủ), tham dự (đã điểm danh), lead `campaign:<slug>`, tiến độ CRM.
+- Tỷ lệ chỉ tính khi mẫu số > 0; thiếu dữ liệu hiện "chưa có dữ liệu". API `GET /api/admin/campaigns/dashboard/?range=7|30|90|all`.
+
+**Sổ chi phí marketing** (Tăng trưởng → Chi phí marketing)
+- Ghi từng khoản: ngày (hoặc tháng), kênh (Facebook Ads, Google Ads, Zalo, TikTok, In ấn/Sự kiện, Khác), chiến dịch (tuỳ chọn), số tiền, ghi chú. Có nhật ký thao tác; sửa trùng người khác → báo tải lại.
+- Lưu trong `campaign_settings`, mỗi tháng một dòng `bi.costs.YYYY-MM` (không migration; tối đa 200 khoản/tháng).
+- Chi phí QC thực tế của tháng = tổng sổ (nhãn "sổ chi phí"); tháng chưa có khoản nào thì dùng ô "nhập tay" ở Kế hoạch kinh doanh.
+- CPL, chi phí/tham dự, /dùng thử, CPA, ROAS chỉ tính từ số thật; thiếu số hoặc mẫu số = 0 → "—".
+
+**Xuất CSV / PDF** (Mô phỏng KPI, Kế hoạch kinh doanh)
+- Xuất CSV: `danava-kpi-NGÀY.csv` / `danava-ke-hoach-NGÀY.csv`, mở thẳng bằng Excel (đúng dấu), số để nguyên.
+- Xuất PDF: mở hộp thoại In → "Lưu dưới dạng PDF"; bảng rộng tự in khổ ngang.
+- Mỗi số ghi rõ nguồn "thực tế (hệ thống)", "thực tế (sổ chi phí)" hoặc "nhập tay"; ô trống = chưa có dữ liệu.
+
+**Thư viện mẫu đủ 10 loại**
+- Webinar, Workshop, Product Launch, DANAVA Studio, Digital Marketing, Website & Landing Page, Setup Gym, AI & Automation, Event Registration, Lead Generation (+ "Webinar cùng diễn giả", "Trang trống").
+- Workshop dùng form đăng ký webinar (tạo buổi loại Workshop rồi gắn). Các mẫu khác dùng biểu mẫu tư vấn → Khách hàng mới, nguồn `campaign:<slug>`.
+- Nội dung lấy từ hồ sơ dịch vụ trên website; ngày, giờ, địa điểm, diễn giả, ưu đãi để dạng "[Điền …]", phải sửa trước khi xuất bản. Không có giá, %, số khách, đánh giá sao (test chặn).
+
+**Email tự động bổ sung** (Webinar & Workshop → Cài đặt → Email tự động)
+- **Nhắc trước 10 phút**: gửi trong 20 phút cuối trước giờ bắt đầu (cron 10 phút luôn bắt được), kèm link Meet nếu đã nhập; chỉ người đăng ký trước hơn 30 phút.
+- **Hỏi thăm sau 7 ngày**: người Đã tham dự, kèm link Liên hệ tư vấn, không ưu đãi; bỏ qua người đã thành khách trong CRM.
+- Từng loại thư bật/tắt riêng (cột "Bật"); hai loại mới mặc định TẮT; công tắc chung tắt thì không gửi gì. Lưu ở `webinar_settings` khoá `mail-kinds`, không migration.
+
 ## Còn lại
 
-- Xuất CSV/PDF cho KPI / Kế hoạch.
-- Bảng chi phí marketing riêng (hiện nhập tay theo tháng).
-- Dashboard chiến dịch tổng hợp.
-- Automation bổ sung: nhắc 10 phút, ngày 7, trước hết hạn dùng thử.
+- Nhắc trước khi hết hạn dùng thử: CRM chưa lưu ngày kết thúc dùng thử (chỉ có lúc chuyển sang bước "Dùng thử"). Cần thêm trường ngày hết hạn trên hồ sơ khách, hoặc chốt số ngày dùng thử cố định.
 - Bản dịch EN/JA cho nội dung chiến dịch.
-- Kéo thả trực tiếp trên khung xem trước.
-- 7 mẫu chiến dịch còn lại. Hiện có 3: Webinar, Thu khách, Trang trống.

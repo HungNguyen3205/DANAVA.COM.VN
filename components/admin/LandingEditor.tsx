@@ -6,11 +6,14 @@
  * Dữ liệu khối được kiểm tra hợp lệ khi lưu (lib/page-blocks.ts); giới hạn hiển thị giữ bố cục responsive.
  * Dùng chung cho /lp/ (scope 'landing') và trang chiến dịch (scope 'campaign': thêm khối chỉ dành cho chiến dịch, theme gửi kèm xem trước).
  * Hoàn tác / làm lại: Ctrl+Z · Ctrl+Shift+Z (hoặc Ctrl+Y), lưu tối đa 50 bước.
+ * Kéo thả / thanh công cụ ngay trên khung xem trước: iframe gửi 'danava-lp:reorder' · 'danava-lp:action' (lib/preview-dnd.ts),
+ * được áp dụng qua CÙNG các hàm move / duplicate / update / remove với cây khối → hoàn tác được như thường.
  */
 import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, Monitor, Palette, Plus, Redo2, RotateCcw, Smartphone, Tablet, Trash2, Undo2, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import MediaPicker from '../MediaPicker';
 import { SortableList, ask } from './kit';
+import { parseAction, parseReorder } from '@/lib/preview-dnd';
 import type { Service } from '@/lib/content';
 import type { PreviewRender } from '@/components/site/campaign/contract';
 import '@/app/admin/campaign-editor.css';
@@ -139,6 +142,8 @@ export function LandingEditor({ blocks, services, slug, onChange, scope = 'landi
     return () => removeEventListener('keydown', onKey);
   }, [undo, redo]);
 
+  /** Tin nhắn kéo thả / thanh công cụ từ khung xem trước → dùng bản mới nhất của các hàm thao tác khối (tránh closure cũ). */
+  const previewOps = useRef<(data: unknown) => void>(() => {});
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       if (e.origin !== location.origin || e.source !== frame.current?.contentWindow) return;
@@ -146,6 +151,7 @@ export function LandingEditor({ blocks, services, slug, onChange, scope = 'landi
       if (e.data?.type === 'danava-lp:select') { setSelected(String(e.data.id)); setFocusField(String(e.data.field || '')); setPanel('noi-dung'); }
       if (e.data?.type === 'danava-lp:undo') undo();
       if (e.data?.type === 'danava-lp:redo') redo();
+      if (e.data?.type === 'danava-lp:reorder' || e.data?.type === 'danava-lp:action') previewOps.current(e.data);
     };
     addEventListener('message', onMessage);
     return () => removeEventListener('message', onMessage);
@@ -202,6 +208,31 @@ export function LandingEditor({ blocks, services, slug, onChange, scope = 'landi
     setSelected(id);
     setFocusField('');
     frame.current?.contentWindow?.postMessage({ type: 'danava-lp:scroll', id }, location.origin);
+  };
+  previewOps.current = data => {
+    const ids = blocks.map(b => b.id);
+    const r = parseReorder(data, ids);
+    if (r) {
+      const id = ids[r.from];
+      move(r.from, r.to);
+      setSelected(id);
+      setFocusField('');
+      // chờ khung xem trước vẽ lại thứ tự mới rồi mới cuộn tới khối vừa kéo
+      setTimeout(() => frame.current?.contentWindow?.postMessage({ type: 'danava-lp:scroll', id }, location.origin), 120);
+      return;
+    }
+    const a = parseAction(data, ids);
+    if (!a) return;
+    const i = ids.indexOf(a.id);
+    const b = blocks[i];
+    switch (a.action) {
+      case 'up': move(i, i - 1); setSelected(b.id); break;
+      case 'down': move(i, i + 1); setSelected(b.id); break;
+      case 'duplicate': duplicate(b); break;
+      case 'toggle-hidden': update(b.id, { hidden: b.hidden ? undefined : true }); break;
+      case 'remove': void remove(b); break;
+      case 'select': setSelected(b.id); setFocusField(''); setPanel('noi-dung'); break;
+    }
   };
 
   return (
@@ -264,7 +295,7 @@ export function LandingEditor({ blocks, services, slug, onChange, scope = 'landi
               <d.Icon size={15} /> <span>{d.label}</span>
             </button>
           ))}
-          <small className="field-note">Bấm vào khối hoặc chữ trong bản xem trước để chỉnh.</small>
+          <small className="field-note">Bấm vào khối hoặc chữ trong bản xem trước để chỉnh · kéo ⋮⋮ trên khối để đổi chỗ.</small>
         </div>
         <div className="lpe-canvas" ref={canvas}>
           <div className="lpe-frame" style={{ width: Math.round(deviceWidth * scale) }}>

@@ -1,0 +1,33 @@
+/* DANAVA CAMPAIGN → Tổng quan chiến dịch (components/admin/campaign/CampaignDashboard.tsx). Tiền tố .cpd-* */
+.ax-scope .cpd { display: grid; gap: 16px; }
+.ax-scope .cpd-switch { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.ax-scope .cpd-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.ax-scope .cpd-kpi { display: grid; gap: 4px; padding: 14px 16px; border: 1px solid var(--ax-border); border-radius: var(--ax-radius); background: var(--ax-surface); }
+.ax-scope .cpd-kpi span { color: var(--ax-muted); font-size: 12.5px; font-weight: 600; }
+.ax-scope .cpd-kpi b { color: var(--ax-navy); font-size: 24px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.ax-scope .cpd-kpi b.is-empty { color: var(--ax-muted); font-size: 14px; font-weight: 600; }
+.ax-scope .cpd-kpi small { color: var(--ax-muted); font-size: 12px; }
+
+.ax-scope .cpd-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
+.ax-scope .cpd-chart { display: grid; gap: 6px; margin: 0; padding: 14px 16px; border: 1px solid var(--ax-border); border-radius: var(--ax-radius); background: var(--ax-surface); }
+.ax-scope .cpd-chart figcaption { display: flex; justify-content: space-between; gap: 8px; color: var(--ax-text-2); font-size: 13px; font-weight: 700; }
+.ax-scope .cpd-chart figcaption small { color: var(--ax-muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+.ax-scope .cpd-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.ax-scope .cpd-chart .cpd-axis { fill: var(--ax-muted); font-size: 10px; font-variant-numeric: tabular-nums; }
+.ax-scope .cpd-chart .cpd-grid { stroke: var(--ax-border); stroke-width: 1; }
+.ax-scope .cpd-chart .cpd-bar { transition: opacity .15s; }
+.ax-scope .cpd-chart .cpd-hit { fill: transparent; }
+.ax-scope .cpd-chart .cpd-col:hover .cpd-bar, .ax-scope .cpd-chart .cpd-col:focus .cpd-bar { opacity: .75; }
+.ax-scope .cpd-chart .cpd-col:focus { outline: none; }
+.ax-scope .cpd-chart .cpd-col:focus-visible .cpd-hit { stroke: var(--ax-navy); stroke-width: 1; }
+.ax-scope .cpd-chart__empty { display: grid; place-items: center; min-height: 120px; color: var(--ax-muted); font-size: 13px; }
+.ax-scope .cpd-chart__tip { min-height: 18px; color: var(--ax-text-2); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+
+.ax-scope .cpd-table td.num, .ax-scope .cpd-table th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ax-scope .cpd-table td small { display: block; color: var(--ax-muted); font-size: 12px; }
+.ax-scope .cpd-table .cpd-na { color: var(--ax-muted); font-size: 12px; white-space: nowrap; }
+.ax-scope .cpd-sort { display: inline-flex; align-items: center; gap: 3px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.ax-scope .cpd-sort:focus-visible { outline: none; box-shadow: var(--ax-focus); border-radius: 4px; }
+.ax-scope .cpd-name { padding: 0; border: 0; background: none; color: var(--ax-navy); font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+.ax-scope .cpd-name:hover { color: var(--ax-accent-text); }
+.ax-scope .cpd-notes { margin: 0; padding-left: 18px; color: var(--ax-muted); font-size: 12.5px; line-height: 1.6; }

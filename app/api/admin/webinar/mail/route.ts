@@ -4,7 +4,7 @@ import { logAction } from '@/lib/database';
 import { senderFor } from '@/lib/crm-mailbox-db';
 import { MAIL_KIND, type MailKind } from '@/lib/webinar-mail';
 import { getWebinarById, webinarSettings } from '@/lib/webinar-db';
-import { lastMailRun, mailCounts, runWebinarMail, sendTestMail } from '@/lib/webinar-mail-run';
+import { lastMailRun, mailCounts, mailKinds, runWebinarMail, sendTestMail, setMailKind } from '@/lib/webinar-mail-run';
 import { bad, noStore, readJson, requireAny } from '@/lib/webinar-admin';
 
 /**
@@ -12,6 +12,7 @@ import { bad, noStore, readJson, requireAny } from '@/lib/webinar-admin';
  * GET  → { enabled, sender (tên + địa chỉ gửi, không có mật khẩu), lastRun, counts (30 ngày) }
  * POST { action:'run' }                       → chạy ngay một lượt
  * POST { action:'test', to, kind, webinarId } → gửi thử một thư mẫu tới địa chỉ admin nhập
+ * POST { action:'kind', kind, on }            → bật / tắt riêng một loại thư
  */
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -24,7 +25,7 @@ export async function GET(req: Request) {
   return NextResponse.json({
     enabled: (await webinarSettings()).mail,
     sender: typeof sender === 'string' ? { ready: false, label: '', error: sender } : { ready: true, label: sender.label, error: '' },
-    lastRun: await lastMailRun(), counts: await mailCounts()
+    lastRun: await lastMailRun(), counts: await mailCounts(), kinds: await mailKinds()
   }, { headers: noStore });
 }
 
@@ -47,6 +48,13 @@ export async function POST(req: Request) {
     await logAction(actorOf(user), 'webinar-email-gui-thu', w.slug, `${MAIL_KIND[kind]}${error ? ' — lỗi' : ''}`);
     if (error) return bad(error, 502);
     return NextResponse.json({ ok: true }, { headers: noStore });
+  }
+  if (v.action === 'kind') {
+    if (typeof v.kind !== 'string' || !(v.kind in MAIL_KIND) || typeof v.on !== 'boolean') return bad('Loại thư không hợp lệ.');
+    const actor = actorOf(user);
+    const kinds = await setMailKind(v.kind as MailKind, v.on, actor.name);
+    await logAction(actor, 'webinar-email-loai', v.kind, `${MAIL_KIND[v.kind as MailKind]} — ${v.on ? 'bật' : 'tắt'}`);
+    return NextResponse.json({ ok: true, kinds }, { headers: noStore });
   }
   return bad('Thao tác không hợp lệ.');
 }

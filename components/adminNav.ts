@@ -85,8 +85,8 @@ export const adminNav: { group: string; items: AdminItem[] }[] = [
     group: 'DANAVA CAMPAIGN',
     items: [
       { slug: 'chien-dich', label: 'Chiến dịch', perm: 'content.read', desc: 'Trang chiến dịch /campaign/{đường-dẫn}/: dựng bằng khối, theme và SEO riêng, gắn webinar, bản nháp tách bản đang chạy, xuất bản / hẹn giờ / khôi phục phiên bản.' },
-      { slug: 'tang-truong', label: 'Tăng trưởng', perm: 'users.manage', desc: 'Phễu chuyển đổi, mô phỏng KPI và kế hoạch kinh doanh (giả định lập kế hoạch, so với số liệu thật). Chỉ quản trị viên.',
-        tabs: [{ id: 'phieu', label: 'Phễu chuyển đổi' }, { id: 'kpi', label: 'Mô phỏng KPI' }, { id: 'ke-hoach', label: 'Kế hoạch kinh doanh' }] },
+      { slug: 'tang-truong', label: 'Tăng trưởng', perm: 'users.manage', desc: 'Phễu chuyển đổi, mô phỏng KPI, kế hoạch kinh doanh và sổ chi phí marketing (giả định lập kế hoạch, so với số liệu thật). Chỉ quản trị viên.',
+        tabs: [{ id: 'phieu', label: 'Phễu chuyển đổi' }, { id: 'kpi', label: 'Mô phỏng KPI' }, { id: 'ke-hoach', label: 'Kế hoạch kinh doanh' }, { id: 'chi-phi', label: 'Chi phí marketing' }] },
     ],
   },
   {

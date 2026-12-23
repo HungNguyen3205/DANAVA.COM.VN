@@ -1,11 +1,47 @@
 'use client';
 /** Tab Mô phỏng KPI: thanh trượt + ô số bên trái, kết quả tính ngay bên phải, công thức (nâng cao) sửa được nhưng được kiểm tra. */
-import { RotateCcw } from 'lucide-react';
+import { Download, Printer, RotateCcw } from 'lucide-react';
 import { BI_INPUTS, BI_OUTPUTS, DEFAULT_FORMULAS, DEFAULT_INPUTS, INPUT_KEYS, OUTPUT_KEYS, simulate, type BiInputs, type InputKey, type OutputKey } from '@/lib/bi';
 import { FORMULA_MAX_LENGTH } from '@/lib/bi-formula';
+import { exportFileName, simulatorTable, toCsv, toPrintHtml, type ExportTable } from '@/lib/bi-export';
 import { Button, Card, FormSection } from '../kit';
 import type { PlanEditor } from './BiScreen';
 import { AssumptionNote, InputsPanel, ResultCards } from './shared';
+
+/** Tải bảng xuống dạng CSV (UTF-8 có BOM) ngay trên trình duyệt. */
+export function downloadCsv(t: ExportTable, kind: 'kpi' | 'ke-hoach') {
+  const url = URL.createObjectURL(new Blob([toCsv(t)], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = exportFileName(kind, 'csv');
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Mở hộp thoại In với bản in sạch của bảng (khung ẩn) — chọn “Lưu dưới dạng PDF” để có tệp PDF. */
+export function printTable(t: ExportTable) {
+  const frame = document.createElement('iframe');
+  frame.setAttribute('aria-hidden', 'true');
+  frame.title = 'Bản in';
+  frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+  frame.onload = () => {
+    const w = frame.contentWindow;
+    if (!w) { frame.remove(); return; }
+    w.addEventListener('afterprint', () => setTimeout(() => frame.remove(), 0));
+    w.focus(); w.print();
+    setTimeout(() => frame.remove(), 60_000);
+  };
+  frame.srcdoc = toPrintHtml(t);
+  document.body.appendChild(frame);
+}
+
+export function ExportButtons({ table, kind, disabled }: { table: () => ExportTable; kind: 'kpi' | 'ke-hoach'; disabled?: boolean }) {
+  return (
+    <>
+      <Button size="sm" variant="ghost" disabled={disabled} onClick={() => downloadCsv(table(), kind)} title="Tải tệp CSV mở bằng Excel / Google Sheets"><Download size={14} aria-hidden="true" /> Xuất CSV</Button>
+      <Button size="sm" variant="ghost" disabled={disabled} onClick={() => printTable(table())} title="Mở bản in, chọn “Lưu dưới dạng PDF”"><Printer size={14} aria-hidden="true" /> Xuất PDF</Button>
+    </>
+  );
+}
 
 export function setScenarioInput(ed: PlanEditor, id: string, k: InputKey, v: number) {
   ed.update(p => ({ ...p, scenarios: p.scenarios.map(s => (s.id === id ? { ...s, inputs: { ...s.inputs, [k]: v } } : s)) }));
@@ -28,7 +64,8 @@ export function SimulatorTab({ ed }: { ed: PlanEditor }) {
           actions={<Button size="sm" variant="ghost" onClick={() => setScenarioInputs(ed, sc.id, DEFAULT_INPUTS)}><RotateCcw size={14} aria-hidden="true" /> Giả định ban đầu</Button>}>
           <InputsPanel inputs={sc.inputs} onChange={(k, v) => setScenarioInput(ed, sc.id, k, v)} />
         </Card>
-        <Card title="Kết quả mỗi tháng" description="Tính ngay khi đổi giả định. Dòng nhỏ dưới mỗi số là công thức bằng lời.">
+        <Card title="Kết quả mỗi tháng" description="Tính ngay khi đổi giả định. Dòng nhỏ dưới mỗi số là công thức bằng lời."
+          actions={<ExportButtons kind="kpi" table={() => simulatorTable(sc.name, sc.inputs, plans.formulas)} />}>
           <ResultCards values={values} formulas={plans.formulas} />
         </Card>
       </div>

@@ -9,6 +9,8 @@
  *  - Kết quả là các công thức có tên, tính bằng lib/bi-formula.ts (không eval), sửa được nhưng được kiểm tra.
  */
 import { evaluateSet, parseFormula, FORMULA_MAX_LENGTH, type FormulaError } from './bi-formula.ts';
+import { SPEND_SOURCE_LABEL } from './bi-costs.ts';
+export { COST_CHANNELS, COST_CHANNEL_KEYS, SPEND_SOURCE_LABEL, costRatios, costsByMonth, monthlyCostTotals, safeRatio, summarizeCosts, sumActual, withLedgerSpend, type CostChannel, type CostEntry, type CostRatios, type CostSummary } from './bi-costs.ts';
 
 /* ------------------------------------------------------------ Đầu vào */
 export const BI_INPUTS = {
@@ -78,7 +80,7 @@ export const DEFAULT_TIER_LABELS: Record<TierKey, string> = {
   views: 'Lượt xem trang', leads: 'Đăng ký', attendees: 'Tham dự', trials: 'Dùng thử 14 ngày', contracts: 'Ký hợp đồng', renewals: 'Gia hạn'
 };
 export type Tier = { key: TierKey; label: string; /** Kế hoạch nhập tay (chỉ dùng cho tầng không lấy từ mô phỏng) */ plan: number | null };
-export type FunnelRow = { key: TierKey; label: string; plan: number | null; planFrom: 'sim' | 'manual'; actual: number | null; actualFrom: 'data' | 'manual' | null };
+export type FunnelRow = { key: TierKey; label: string; plan: number | null; planFrom: 'sim' | 'manual'; actual: number | null; actualFrom: ActualCell['from'] | null };
 
 export function funnelRows(tiers: Tier[], sim: BiOutputs, actual: Partial<Record<TierKey, ActualCell>>): FunnelRow[] {
   return TIER_KEYS.map(k => {
@@ -108,7 +110,8 @@ export type BiPlans = {
   updatedAt: number;
   updatedBy: string;
 };
-export type ActualCell = { value: number; from: 'data' | 'manual' };
+/** from: 'data' = đếm trong hệ thống · 'ledger' = tổng Sổ chi phí marketing (chỉ chi phí QC) · 'manual' = ô nhập tay */
+export type ActualCell = { value: number; from: 'data' | 'ledger' | 'manual' };
 
 export const BI_LIMITS = { scenarios: 10, months: 24, name: 60, note: 300, label: 60 } as const;
 const ASSUMPTION = 'Giả định lập kế hoạch — chỉnh lại theo thực tế.';
@@ -234,7 +237,11 @@ export function duplicateScenario(list: Scenario[], id: string): Scenario[] | st
 
 /* ------------------------------------------------------------ Thực tế (máy chủ trả về) */
 /** Số thật theo tháng. null = hệ thống không có dữ liệu cho chỉ số đó (không phải 0). */
-export type MonthActual = { month: string; views: number | null; leads: number; attendees: number | null; trials: number | null; contracts: number | null; revenue: number | null };
+export type MonthActual = {
+  month: string; views: number | null; leads: number; attendees: number | null; trials: number | null; contracts: number | null; revenue: number | null;
+  /** Tổng Sổ chi phí marketing của tháng; null/không có = sổ chưa có khoản nào tháng đó (dùng ô nhập tay nếu có) */
+  spend?: number | null;
+};
 export type CampaignActual = { slug: string; name: string; views: number | null; leads: number; attendees: number | null };
 export type BiActuals = { months: MonthActual[]; campaigns: CampaignActual[]; notes: string[] };
 
@@ -244,11 +251,14 @@ export function actualCells(data: MonthActual | undefined, manual: Partial<Recor
   const keys = ['views', 'leads', 'attendees', 'trials', 'contracts', 'renewals', 'revenue', 'spend'] as const;
   for (const k of keys) {
     const d = data && k in data ? (data as unknown as Record<string, number | null>)[k] : null;
-    if (typeof d === 'number') out[k] = { value: d, from: 'data' };
+    if (typeof d === 'number') out[k] = { value: d, from: k === 'spend' ? 'ledger' : 'data' };
     else if (manual && typeof manual[k] === 'number') out[k] = { value: manual[k]!, from: 'manual' };
   }
   return out;
 }
+
+/** Nhãn nguồn chi phí quảng cáo của một ô thực tế: "sổ chi phí" / "nhập tay" (null nếu chưa có số) */
+export const spendSourceLabel = (c: ActualCell | undefined): string | null => (!c ? null : c.from === 'manual' ? SPEND_SOURCE_LABEL.manual : SPEND_SOURCE_LABEL.ledger);
 
 /** % hoàn thành = thực tế / kế hoạch */
 export const completion = (plan: number | null, actual: number | null) => (plan === null || actual === null || plan === 0 ? null : actual / plan);

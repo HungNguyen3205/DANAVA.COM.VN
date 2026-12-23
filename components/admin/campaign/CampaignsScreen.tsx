@@ -1,6 +1,6 @@
 'use client';
 /**
- * DANAVA CAMPAIGN → Chiến dịch: danh sách (lọc, tìm, nhân bản, xem trước, xoá bản chưa từng xuất bản) và trình sửa từng chiến dịch (?id=).
+ * DANAVA CAMPAIGN → Chiến dịch: Tổng quan (?xem=tong-quan, CampaignDashboard) · danh sách (lọc, tìm, nhân bản, xem trước, xoá bản chưa từng xuất bản) và trình sửa từng chiến dịch (?id=).
  * Dữ liệu thật từ /api/admin/campaigns (components/site/campaign/contract.ts); không lưu chung với nháp website.
  */
 import '../../../app/admin/campaign-admin.css';
@@ -9,11 +9,14 @@ import { Copy, ExternalLink, Eye, Pencil, Plus, Trash2, Users } from 'lucide-rea
 import type { Service } from '@/lib/content';
 import { CAMPAIGN_CATEGORIES, CAMPAIGN_STATUS, hasUnpublished, publicState, type CampaignStatus } from '@/lib/campaign';
 import type { CampaignListItem } from '@/lib/campaign-db';
-import { Button, ErrorState, LoadingState, PageHeader, StatusBadge, ask, type Tone } from '../kit';
+import { Button, ErrorState, LoadingState, PageHeader, StatusBadge, TabBar, ask, type Tone } from '../kit';
 import { Empty, SearchBar, matches, useCan, usePaged, useQueryParam } from '../ui';
 import { campaignApi, errText, fmtTime, type CampaignListResponse } from './api';
 import CreateCampaignModal from './CreateCampaignModal';
 import CampaignEditorScreen from './CampaignEditorScreen';
+import CampaignDashboard from './CampaignDashboard';
+
+const VIEWS = [{ id: 'tong-quan', label: 'Tổng quan' }, { id: 'danh-sach', label: 'Danh sách' }];
 
 export const statusTone = (s: CampaignStatus) => CAMPAIGN_STATUS[s].tone as Tone;
 
@@ -43,6 +46,7 @@ function CampaignList({ data, reload, open }: { data: CampaignListResponse; relo
   const [status, setStatus] = useState('');
   const [category, setCategory] = useState('');
   const [creating, setCreating] = useState(false);
+  const [view, setView] = useQueryParam('xem', 'danh-sach');
   const [busy, setBusy] = useState(false), [msg, setMsg] = useState('');
   const all = data.campaigns;
   const shown = all.filter(c => matches(q, c.name, c.slug, c.category, c.owner, c.description)
@@ -63,6 +67,8 @@ function CampaignList({ data, reload, open }: { data: CampaignListResponse; relo
     <div className="wa-stack cpx">
       <PageHeader title="Chiến dịch" description="Trang chiến dịch tại /campaign/{đường-dẫn}/: dựng bằng khối, theme và SEO riêng, gắn webinar để nhận đăng ký thật. Sửa bản nháp không ảnh hưởng trang đang chạy."
         actions={canDraft && <Button variant="primary" onClick={() => setCreating(true)}><Plus size={16} /> Tạo chiến dịch</Button>} />
+      <TabBar tabs={VIEWS} value={view === 'tong-quan' ? 'tong-quan' : 'danh-sach'} onChange={id => setView(id === 'danh-sach' ? '' : id)} label="Cách xem chiến dịch" />
+      {view === 'tong-quan' ? <CampaignDashboard open={open} /> : <>
       <SearchBar value={q} onChange={setQ} placeholder="Tìm theo tên, đường dẫn, người phụ trách…">
         <select aria-label="Lọc theo trạng thái" value={status} onChange={e => setStatus(e.target.value)}>
           <option value="">Mọi trạng thái (trừ lưu trữ)</option>
@@ -113,6 +119,7 @@ function CampaignList({ data, reload, open }: { data: CampaignListResponse; relo
         </Empty>
       )}
       {pager}
+      </>}
       <CreateCampaignModal open={creating} onOpenChange={setCreating} templates={data.templates} onCreated={cid => { reload(); open(cid); }} />
     </div>
   );

@@ -1,12 +1,17 @@
 /**
  * Email tự động của DANAVA WEBINAR — phần thuần (không đụng database / SMTP), dùng cho lib/webinar-mail-run.ts và test.
- * Năm loại thư, mỗi người mỗi loại tối đa MỘT lần (bảng webinar_messages, UNIQUE(registration_id, kind, channel)):
+ * Bảy loại thư, mỗi người mỗi loại tối đa MỘT lần (bảng webinar_messages, UNIQUE(registration_id, kind, channel)):
  *   confirm    — ngay sau khi đăng ký (kể cả danh sách chờ)
  *   remind-1d  — khoảng 24 giờ trước buổi (chỉ người đăng ký trước đó hơn 1 ngày)
  *   remind-1h  — khoảng 1 giờ trước buổi (chỉ người đăng ký trước đó hơn 3 giờ, tránh 2 thư liền nhau)
+ *   remind-10m — trong 20 phút cuối trước giờ bắt đầu, kèm link Meet nếu đã nhập (chỉ người đăng ký trước đó hơn 30 phút;
+ *                bỏ qua nếu thư nhắc 1 giờ vừa gửi chưa tới 20 phút). Cửa sổ 20 phút để cron 10 phút luôn bắt được ít nhất 1 lượt.
  *   thanks     — sau buổi, người được điểm danh "Đã tham dự"
  *   missed     — sau buổi, người "Không tham dự", chỉ khi đã có video xem lại hoặc tài liệu
+ *   day-7      — 7 ngày sau buổi (trong 2 ngày), người "Đã tham dự": hỏi thăm ngắn + link liên hệ tư vấn (không kèm ưu đãi).
+ *                Người đã thành khách (CRM bước "Đã chốt" trở đi) → bỏ qua (kiểm tra ở lib/webinar-mail-run.ts).
  * Buổi đã huỷ, người đã huỷ, người không để lại email → không gửi gì.
+ * Từng loại bật/tắt riêng (cài đặt 'mail-kinds'); hai loại mới (remind-10m, day-7) mặc định TẮT. Công tắc chung 'mail' vẫn quyết định tất cả.
  */
 import { vnDate, vnRange, googleCalendarUrl, type RegStatus, type SessionStatus } from './webinar.ts';
 
@@ -14,28 +19,55 @@ export const MAIL_KIND = {
   confirm: 'Email xác nhận đăng ký',
   'remind-1d': 'Email nhắc trước 1 ngày',
   'remind-1h': 'Email nhắc trước 1 giờ',
+  'remind-10m': 'Email nhắc trước 10 phút',
   thanks: 'Email cảm ơn sau buổi',
-  missed: 'Email gửi người vắng mặt'
+  missed: 'Email gửi người vắng mặt',
+  'day-7': 'Email hỏi thăm sau 7 ngày'
 } as const;
 export type MailKind = keyof typeof MAIL_KIND;
+export const MAIL_KINDS = Object.keys(MAIL_KIND) as MailKind[];
 
-const H = 3600_000, D = 24 * H;
+/** Loại thư mặc định khi admin chưa chỉnh: 5 loại cũ bật (giữ hành vi cũ), 2 loại mới tắt cho tới khi admin bật. */
+export const MAIL_KIND_DEFAULT: Record<MailKind, boolean> = { confirm: true, 'remind-1d': true, 'remind-1h': true, 'remind-10m': false, thanks: true, missed: true, 'day-7': false };
+
+/** Đọc cài đặt 'mail-kinds' (JSON { loại: true/false }); thiếu / hỏng → mặc định. */
+export function parseMailKinds(raw: string): Record<MailKind, boolean> {
+  let v: unknown = null;
+  try { v = raw ? JSON.parse(raw) : null; } catch { v = null; }
+  const o = v && typeof v === 'object' ? (v as Record<string, unknown>) : {};
+  return Object.fromEntries(MAIL_KINDS.map(k => [k, typeof o[k] === 'boolean' ? o[k] : MAIL_KIND_DEFAULT[k]])) as Record<MailKind, boolean>;
+}
+
+const M = 60_000, H = 3600_000, D = 24 * H;
 const GOING: RegStatus[] = ['registered', 'confirmed'];
 
-export type MailTarget = { email: string; status: RegStatus; createdAt: number; startsAt: number; endsAt: number; sessionStatus: SessionStatus; hasReplay: boolean };
+export type MailTarget = {
+  email: string; status: RegStatus; createdAt: number; startsAt: number; endsAt: number; sessionStatus: SessionStatus; hasReplay: boolean;
+  /** Lúc đã gửi THÀNH CÔNG từng loại thư (để giãn cách nhắc 1 giờ ↔ 10 phút) */
+  sentAt?: Partial<Record<MailKind, number>>;
+};
 
-/** Loại thư đang tới lúc gửi cho một người (chưa trừ thư đã gửi). */
-export function dueMails(x: MailTarget, now = Date.now()): MailKind[] {
+/**
+ * Loại thư đang tới lúc gửi cho một người (chưa trừ thư đã gửi, chưa lọc loại đang tắt).
+ * off: các loại admin tắt — chỉ dùng để giữ nhắc 1 giờ được gửi bù tới sát giờ khi nhắc 10 phút đang tắt.
+ */
+export function dueMails(x: MailTarget, now = Date.now(), off: ReadonlySet<MailKind> = new Set()): MailKind[] {
   if (!x.email || x.sessionStatus === 'cancelled' || x.status === 'cancelled') return [];
   const out: MailKind[] = [];
   if ((GOING.includes(x.status) || x.status === 'waitlist') && now < x.startsAt && now - x.createdAt < 3 * D) out.push('confirm');
   if (GOING.includes(x.status)) {
     if (now >= x.startsAt - D && now < x.startsAt - 2 * H && x.createdAt <= x.startsAt - D) out.push('remind-1d');
-    if (now >= x.startsAt - 75 * 60_000 && now < x.startsAt + 10 * 60_000 && x.createdAt <= x.startsAt - 3 * H) out.push('remind-1h');
+    // Nhắc 10 phút đang bật thì nhắc 1 giờ dừng ở mốc 20 phút trước giờ (nhường cho thư 10 phút); tắt thì gửi bù tới 10 phút sau giờ bắt đầu như cũ
+    const lastCall = off.has('remind-10m') ? x.startsAt + 10 * M : x.startsAt - 20 * M;
+    if (now >= x.startsAt - 75 * M && now < lastCall && x.createdAt <= x.startsAt - 3 * H) out.push('remind-1h');
+    // Cửa sổ 20 phút (cron 10 phút + hẹn giờ 5 phút luôn có lượt chạy trong đó); đăng ký sát giờ dưới 30 phút thì không nhắc
+    const h1 = x.sentAt?.['remind-1h'];
+    if (now >= x.startsAt - 20 * M && now < x.startsAt && x.createdAt < x.startsAt - 30 * M && !(h1 && now - h1 < 20 * M)) out.push('remind-10m');
   }
-  const after = now >= x.endsAt + 30 * 60_000 && now < x.endsAt + 7 * D;
+  const after = now >= x.endsAt + 30 * M && now < x.endsAt + 7 * D;
   if (after && x.status === 'attended') out.push('thanks');
   if (after && x.status === 'no_show' && x.hasReplay) out.push('missed');
+  if (x.status === 'attended' && now >= x.endsAt + 7 * D && now < x.endsAt + 9 * D) out.push('day-7');
   return out;
 }
 
@@ -75,6 +107,18 @@ export function composeWebinarMail(kind: MailKind, c: MailContext): WebinarMail 
       subject = `[DANAVA] 1 giờ nữa bắt đầu: ${c.title}`;
       lines = [`Chào ${first},`, `Buổi "${c.title}" sẽ bắt đầu lúc ${vnRange(c.startsAt, c.endsAt).split('–')[0]} hôm nay.`, meet, 'Bạn nên vào sớm 5 phút để kiểm tra micro và kết nối.'];
       if (c.meetUrl) links.push({ label: 'Vào phòng Google Meet', href: c.meetUrl });
+      break;
+    case 'remind-10m':
+      subject = `[DANAVA] Sắp bắt đầu lúc ${vnRange(c.startsAt, c.endsAt).split('–')[0]}: ${c.title}`;
+      lines = [`Chào ${first},`, `Buổi "${c.title}" sắp bắt đầu lúc ${vnRange(c.startsAt, c.endsAt).split('–')[0]} hôm nay.`,
+        c.meetUrl ? `Link tham gia: ${c.meetUrl}` : 'Nếu bạn chưa có link tham gia, hãy trả lời email này hoặc gọi hotline để DANAVA hỗ trợ ngay.'];
+      if (c.meetUrl) links.push({ label: 'Vào phòng Google Meet', href: c.meetUrl });
+      break;
+    case 'day-7':
+      subject = `[DANAVA] Một tuần sau buổi: ${c.title}`;
+      lines = [`Chào ${first},`, `Đã một tuần kể từ buổi "${c.title}". DANAVA mong nội dung buổi hôm đó hữu ích với công việc của bạn.`,
+        'Nếu bạn đang cân nhắc áp dụng cho doanh nghiệp mình và muốn trao đổi cụ thể, chỉ cần trả lời email này hoặc để lại thông tin để DANAVA liên hệ tư vấn.'];
+      links.push({ label: 'Liên hệ tư vấn', href: abs('/lien-he/', c.pageUrl) });
       break;
     case 'thanks':
       subject = `[DANAVA] Cảm ơn bạn đã tham gia: ${c.title}`;

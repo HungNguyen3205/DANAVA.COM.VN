@@ -4,12 +4,14 @@ import { logAction } from '@/lib/database';
 import { campaignSetting, setCampaignSetting, sql } from '@/lib/campaign-db';
 import { listCustomers } from '@/lib/crm-db';
 import { stageOf } from '@/lib/crm';
-import { cleanPlans, monthKey, parsePlans, type BiActuals, type CampaignActual, type MonthActual } from '@/lib/bi';
+import { cleanPlans, monthKey, monthlyCostTotals, parsePlans, withLedgerSpend, type BiActuals, type CampaignActual, type MonthActual } from '@/lib/bi';
+import { loadAllCosts } from './costs/store';
 import { bad, noStore, readJson, requireAny } from '@/lib/webinar-admin';
 
 /**
  * Quản trị → Tăng trưởng (Phễu chuyển đổi · Mô phỏng KPI · Kế hoạch kinh doanh). Mặc định CHỈ quản trị (users.manage — Super Admin / Quản trị).
  * GET               → { plans, actuals } — actuals đếm thật trong database, null = hệ thống không có dữ liệu chỉ số đó.
+ *                     actuals.months[].spend = tổng Sổ chi phí marketing của tháng (costs/route.ts), null = sổ chưa có khoản nào.
  * PUT { plans, base } → lưu kế hoạch (đã kiểm tra công thức, giới hạn); base = updatedAt đang sửa, khác → 409.
  */
 export const runtime = 'nodejs';
@@ -120,7 +122,11 @@ async function actuals(now = Date.now()): Promise<BiActuals> {
       notes.push('Dùng thử = khách CRM (liên kết từ đăng ký webinar) đang ở bước Dùng thử, theo tháng chuyển bước; hợp đồng = hợp đồng Đã ký/Đã thanh lý của các khách này, theo ngày ký.');
     } catch { notes.push('Không đọc được CRM.'); }
   } else notes.push('Chưa có người đăng ký nào liên kết CRM nên chưa có số dùng thử / hợp đồng thật.');
-  notes.push('Gia hạn và chi phí quảng cáo: hệ thống chưa ghi, nhập tay theo tháng ở Kế hoạch kinh doanh.');
+  notes.push('Gia hạn: hệ thống chưa ghi, nhập tay theo tháng ở Kế hoạch kinh doanh.');
+  const costTotals = monthlyCostTotals(await loadAllCosts());
+  notes.push(Object.keys(costTotals).length
+    ? 'Chi phí quảng cáo = tổng Sổ chi phí marketing của tháng (nhãn “sổ chi phí”); tháng sổ chưa có khoản nào thì dùng ô nhập tay ở Kế hoạch kinh doanh.'
+    : 'Chi phí quảng cáo: Sổ chi phí marketing chưa có khoản nào, dùng ô nhập tay ở Kế hoạch kinh doanh.');
 
   try {
     const names = await s.all<{ slug: string; name: string }>('SELECT slug, name FROM campaigns LIMIT 500');
@@ -129,7 +135,7 @@ async function actuals(now = Date.now()): Promise<BiActuals> {
   for (const slug of campPhones.keys()) if (!campChecked.has(slug)) crow(slug).attendees = null;
 
   return {
-    months: [...months.values()].sort((a, b) => a.month.localeCompare(b.month)),
+    months: withLedgerSpend([...months.values()].sort((a, b) => a.month.localeCompare(b.month)), costTotals),
     campaigns: [...camp.values()].sort((a, b) => b.leads - a.leads).slice(0, 100),
     notes
   };

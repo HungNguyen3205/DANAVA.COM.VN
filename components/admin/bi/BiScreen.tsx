@@ -1,26 +1,29 @@
 'use client';
 /**
- * Tăng trưởng: Phễu chuyển đổi · Mô phỏng KPI · Kế hoạch kinh doanh. Mặc định chỉ quản trị (API kiểm tra users.manage, cùng quyền với mục trong menu).
- * Ba tab dùng chung một bản kế hoạch đang sửa; nút Lưu gửi cả bản lên /api/admin/bi.
+ * Tăng trưởng: Phễu chuyển đổi · Mô phỏng KPI · Kế hoạch kinh doanh · Chi phí marketing. Mặc định chỉ quản trị (API kiểm tra users.manage, cùng quyền với mục trong menu).
+ * Ba tab đầu dùng chung một bản kế hoạch đang sửa; nút Lưu gửi cả bản lên /api/admin/bi.
+ * Tab Chi phí marketing lưu từng khoản ngay qua /api/admin/bi/costs (không qua nút Lưu kế hoạch).
  * Số thực tế lấy thật từ database; ô nhập tay luôn gắn nhãn "nhập tay". Không có số minh hoạ.
  */
 import '@/app/admin/bi.css';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Save } from 'lucide-react';
-import { actualCells, funnelRows, monthKey, simulate, type BiPlans, type Tier, type TierKey } from '@/lib/bi';
+import { actualCells, funnelRows, monthKey, simulate, withLedgerSpend, type BiPlans, type Tier, type TierKey } from '@/lib/bi';
 import { Button, Card, DataTable, ErrorState, LoadingState } from '../kit';
 import { errText, fmtNum, loadBi, monthLabel, saveBi, type BiData } from './api';
 import { FunnelChart } from './shared';
 import { SimulatorTab } from './Simulator';
 import { PlannerTab } from './Planner';
+import { CostLedgerTab } from './CostLedger';
 
-/** Tab do AdminShell vẽ (mục 'tang-truong'): phieu · kpi · ke-hoach. BiScreen không tự vẽ thanh tab. */
-const TAB_IDS = ['phieu', 'kpi', 'ke-hoach'] as const;
+/** Tab do AdminShell vẽ (mục 'tang-truong' trong components/adminNav.ts): phieu · kpi · ke-hoach · chi-phi. BiScreen không tự vẽ thanh tab. */
+const TAB_IDS = ['phieu', 'kpi', 'ke-hoach', 'chi-phi'] as const;
 const pickTab = (t?: string) => (TAB_IDS as readonly string[]).includes(t || '') ? t! : 'phieu';
 const TITLES: Record<string, [string, string]> = {
   phieu: ['Phễu chuyển đổi', 'Sáu tầng từ lượt xem trang tới gia hạn: kế hoạch theo Mô phỏng KPI, thực tế đếm từ dữ liệu hệ thống.'],
   kpi: ['Mô phỏng KPI', 'Đổi giả định, xem ngay số lead, tham dự, dùng thử, hợp đồng và chi phí. Đây là giả định lập kế hoạch.'],
-  'ke-hoach': ['Kế hoạch kinh doanh', 'Kịch bản Thận trọng / Cơ sở / Tăng tốc, phễu kế hoạch và bảng kế hoạch – thực tế theo tháng.']
+  'ke-hoach': ['Kế hoạch kinh doanh', 'Kịch bản Thận trọng / Cơ sở / Tăng tốc, phễu kế hoạch và bảng kế hoạch – thực tế theo tháng.'],
+  'chi-phi': ['Chi phí marketing', 'Sổ ghi từng khoản chi theo kênh và chiến dịch, tổng theo tháng và chi phí trên mỗi đăng ký / hợp đồng thật.']
 };
 
 export type PlanEditor = { plans: BiPlans; update: (fn: (p: BiPlans) => BiPlans) => void };
@@ -46,6 +49,10 @@ export default function BiScreen({ tab }: { tab?: string }) {
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
 
+  /** Sổ chi phí đổi → cập nhật chi phí QC thực tế theo tháng (không tải lại, giữ kế hoạch đang sửa) */
+  const onCostTotals = useCallback((totals: Record<string, number>) => {
+    setData(d => (d ? { ...d, actuals: { ...d.actuals, months: withLedgerSpend(d.actuals.months, totals) } } : d));
+  }, []);
   const update = useCallback((fn: (p: BiPlans) => BiPlans) => { setPlans(p => (p ? fn(p) : p)); setDirty(true); setMsg(''); }, []);
 
   async function save() {
@@ -67,14 +74,15 @@ export default function BiScreen({ tab }: { tab?: string }) {
         <div className="bi-head"><h2>{TITLES[cur][0]}</h2><p>{TITLES[cur][1]}</p></div>
         <div className="bi-save" aria-live="polite">
           {msg && <span className="bi-muted" role="status">{msg}</span>}
-          {!msg && plans.updatedAt > 0 && !dirty && <span className="bi-muted">Lưu lần cuối {new Date(plans.updatedAt).toLocaleString('vi-VN')}{plans.updatedBy ? ` · ${plans.updatedBy}` : ''}</span>}
+          {cur !== 'chi-phi' && !msg && plans.updatedAt > 0 && !dirty && <span className="bi-muted">Lưu lần cuối {new Date(plans.updatedAt).toLocaleString('vi-VN')}{plans.updatedBy ? ` · ${plans.updatedBy}` : ''}</span>}
           {dirty && <span className="bi-muted">Có thay đổi chưa lưu</span>}
-          <Button variant="primary" onClick={save} loading={saving} disabled={!dirty}><Save size={15} aria-hidden="true" /> Lưu kế hoạch</Button>
+          {(cur !== 'chi-phi' || dirty) && <Button variant="primary" onClick={save} loading={saving} disabled={!dirty}><Save size={15} aria-hidden="true" /> Lưu kế hoạch</Button>}
         </div>
       </div>
       {cur === 'phieu' && <FunnelTab ed={ed} data={data} />}
       {cur === 'kpi' && <SimulatorTab ed={ed} />}
       {cur === 'ke-hoach' && <PlannerTab ed={ed} actuals={data.actuals} />}
+      {cur === 'chi-phi' && <CostLedgerTab actuals={data.actuals} onTotals={onCostTotals} />}
     </div>
   );
 }

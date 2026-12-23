@@ -4,12 +4,15 @@
  * Nhận khối từ cửa sổ cha CÙNG NGUỒN qua postMessage, hiển thị bằng đúng component trang thật,
  * báo lại khối/trường được bấm. Không đọc dữ liệu từ máy chủ → không lộ gì khi mở trực tiếp.
  * Tin nhắn có theme (trang chiến dịch) → bọc trong CampaignShell và truyền ngữ cảnh chiến dịch cho khối.
+ * Rê chuột vào khối → viền + thanh công cụ (kéo ⋮⋮ để đổi chỗ, lên/xuống, nhân bản, ẩn, xoá): PreviewBlockTools,
+ * gửi 'danava-lp:reorder' / 'danava-lp:action' cho trình chỉnh sửa (giao thức: lib/preview-dnd.ts).
  */
 import { useEffect, useState } from 'react';
 import type { Service, SiteData } from '@/lib/content';
 import { LandingBlocks } from './LandingBlocks';
 import { CampaignShell } from './campaign/CampaignShell';
 import type { PreviewRender } from './campaign/contract';
+import { PreviewBlockTools } from '@/components/admin/editor-dnd/PreviewBlockTools';
 
 type Render = PreviewRender & { services: Service[] };
 
@@ -20,7 +23,10 @@ export function LandingPreview() {
     const onMessage = (e: MessageEvent) => {
       if (e.origin !== location.origin || e.source !== window.parent) return;
       if (e.data?.type === 'danava-lp:render') setState(e.data as Render);
-      if (e.data?.type === 'danava-lp:scroll') document.querySelector(`[data-block-id="${CSS.escape(String(e.data.id))}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (e.data?.type === 'danava-lp:scroll') {
+        const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+        document.querySelector(`[data-block-id="${CSS.escape(String(e.data.id))}"]`)?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'center' });
+      }
     };
     addEventListener('message', onMessage);
     document.documentElement.dataset.lpPreview = '1';
@@ -71,6 +77,7 @@ export function LandingPreview() {
             </CampaignShell>
           )
           : <LandingBlocks blocks={state.blocks} data={{ services: state.services } as SiteData} slug={state.slug} showHidden />}
+      {state.blocks.length > 0 && <PreviewBlockTools blocks={state.blocks} selected={state.selected} />}
     </main>
   );
 }

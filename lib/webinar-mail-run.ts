@@ -5,11 +5,16 @@
  * Hộp thư gửi: hộp thư mặc định của CRM (Nhắc gia hạn → Hộp thư gửi) hoặc hộp thư cPanel (DANAVA_SMTP_*).
  * Chạy khi: (1) ngay sau khi có người đăng ký, (2) cron cPanel gọi /api/cron/webinar-mail/ mỗi 10 phút,
  * (3) bộ hẹn giờ trong tiến trình web mỗi 5 phút (dự phòng khi chưa cài cron). Cài đặt "mail" tắt → không gửi gì.
+ * Từng loại thư bật/tắt riêng: cài đặt 'mail-kinds' (JSON, không cần migration) — mailKinds() / setMailKind().
+ * Nhắc 10 phút: cửa sổ gửi là 20 phút cuối trước giờ bắt đầu → cron 10 phút luôn có ít nhất 1 lượt rơi vào.
+ * Hỏi thăm 7 ngày: bỏ qua người đã thành khách trong CRM (bước "Đã chốt" trở đi, theo crm_id của lượt đăng ký).
  */
 import { logAction } from './database.ts';
 import { sendWith } from './crm-mail.ts';
 import { senderFor, type Sender } from './crm-mailbox-db.ts';
-import { MAIL_KIND, composeWebinarMail, dueMails, type MailKind } from './webinar-mail.ts';
+import { getCustomer } from './crm-db.ts';
+import { CRM_STAGE, stageOf } from './crm.ts';
+import { MAIL_KIND, MAIL_KINDS, composeWebinarMail, dueMails, parseMailKinds, type MailKind } from './webinar-mail.ts';
 import { getWebinarById, newId, setWebinarSetting, sql, webinarSettingValue, webinarSettings } from './webinar-db.ts';
 import { REG_STATUS, type RegStatus, type SessionStatus, type Webinar } from './webinar.ts';
 
@@ -20,7 +25,27 @@ const SYSTEM = { id: 'system', name: 'Hệ thống' };
 
 export type MailRun = { at: number; sent: number; failed: number; error?: string };
 
-type Row = { id: string; code: string; name: string; email: string; status: string; created_at: number; webinar_id: string; starts_at: number; ends_at: number; s_status: string; meet_url: string | null };
+type Row = { id: string; code: string; name: string; email: string; status: string; created_at: number; webinar_id: string; starts_at: number; ends_at: number; s_status: string; meet_url: string | null; crm_id?: string | null };
+
+/** Loại thư nào đang bật (cài đặt 'mail-kinds'; chưa chỉnh → MAIL_KIND_DEFAULT). */
+export async function mailKinds(): Promise<Record<MailKind, boolean>> {
+  return parseMailKinds(await webinarSettingValue('mail-kinds'));
+}
+
+/** Bật/tắt một loại thư. Ghi thẳng bảng webinar_settings (khoá 'mail-kinds'), không cần migration. */
+export async function setMailKind(kind: MailKind, on: boolean, by = ''): Promise<Record<MailKind, boolean>> {
+  const next = { ...(await mailKinds()), [kind]: on };
+  const s = await sql();
+  const up = s.kind === 'mysql' ? 'ON DUPLICATE KEY UPDATE value=VALUES(value), updated_at=VALUES(updated_at), updated_by=VALUES(updated_by)' : 'ON CONFLICT(name) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at, updated_by=excluded.updated_by';
+  await s.run(`INSERT INTO webinar_settings(name, value, updated_at, updated_by) VALUES(?,?,?,?) ${up}`, ['mail-kinds', JSON.stringify(next), Date.now(), by.slice(0, 150)]);
+  return next;
+}
+
+/** Người đăng ký đã thành khách trong CRM (bước "Đã chốt" trở đi) → không gửi thư hỏi thăm 7 ngày. Lỗi đọc CRM → coi như chưa (không chặn). */
+async function becameCustomer(crmId: string | null | undefined): Promise<boolean> {
+  if (!crmId) return false;
+  try { const c = await getCustomer(crmId); return !!c && CRM_STAGE[stageOf(c)].phase !== 'truoc'; } catch { return false; }
+}
 
 const siteOrigin = () => { try { return new URL(process.env.SITE_URL || 'https://danava.com.vn').origin; } catch { return 'https://danava.com.vn'; } };
 
@@ -73,17 +98,21 @@ export function runWebinarMail(opts: { regId?: string; now?: number } = {}): Pro
     if (!(await webinarSettings()).mail) return { ...out, error: 'Chưa bật gửi email tự động.' };
     const sender = await senderFor('');
     if (typeof sender === 'string') return { ...out, error: sender };
+    const enabled = await mailKinds();
+    const off = new Set(MAIL_KINDS.filter(k => !enabled[k]));
     const s = await sql();
     const rows = await s.all<Row>(
-      `SELECT r.id, r.code, r.name, r.email, r.status, r.created_at, r.webinar_id, s.starts_at, s.ends_at, s.status AS s_status, s.meet_url
+      `SELECT r.id, r.code, r.name, r.email, r.status, r.created_at, r.webinar_id, r.crm_id, s.starts_at, s.ends_at, s.status AS s_status, s.meet_url
        FROM webinar_registrations r JOIN webinar_sessions s ON s.id=r.session_id
        WHERE r.email IS NOT NULL AND r.email<>'' AND s.starts_at>=? AND (s.starts_at<=? OR r.created_at>=?) ${opts.regId ? 'AND r.id=?' : ''} ORDER BY s.starts_at LIMIT 2000`,
-      // buổi trong 8 ngày qua → 2 ngày tới (nhắc lịch, cảm ơn) + mọi người mới đăng ký 3 ngày gần đây (xác nhận, kể cả buổi xa)
-      [now - 8 * D, now + 2 * D, now - 3 * D, ...(opts.regId ? [opts.regId] : [])]);
+      // buổi trong 10 ngày qua → 2 ngày tới (nhắc lịch, cảm ơn, hỏi thăm 7 ngày) + mọi người mới đăng ký 3 ngày gần đây (xác nhận, kể cả buổi xa)
+      [now - 10 * D, now + 2 * D, now - 3 * D, ...(opts.regId ? [opts.regId] : [])]);
     if (!rows.length) return out;
-    const done = new Set((await s.all<{ registration_id: string; kind: string; status: string; attempts: number }>(
-      `SELECT registration_id, kind, status, attempts FROM webinar_messages WHERE channel='email' AND created_at>=?`, [now - 15 * D]))
-      .filter(m => m.status === 'sent' || Number(m.attempts) >= 3).map(m => `${m.registration_id}|${m.kind}`));
+    const msgs = await s.all<{ registration_id: string; kind: string; status: string; attempts: number; updated_at: number }>(
+      `SELECT registration_id, kind, status, attempts, updated_at FROM webinar_messages WHERE channel='email' AND created_at>=?`, [now - 15 * D]);
+    const done = new Set(msgs.filter(m => m.status === 'sent' || Number(m.attempts) >= 3).map(m => `${m.registration_id}|${m.kind}`));
+    const sentAt = new Map<string, Partial<Record<MailKind, number>>>();
+    for (const m of msgs) if (m.status === 'sent' && m.kind in MAIL_KIND) sentAt.set(m.registration_id, { ...sentAt.get(m.registration_id), [m.kind]: Number(m.updated_at) });
     const webinars = new Map<string, Webinar | null>();
     for (const r of rows) {
       if (out.sent + out.failed >= MAX_PER_RUN) break;
@@ -93,9 +122,10 @@ export function runWebinarMail(opts: { regId?: string; now?: number } = {}): Pro
       const status = (r.status in REG_STATUS ? r.status : 'registered') as RegStatus;
       const kinds = dueMails({
         email: r.email, status, createdAt: Number(r.created_at), startsAt: Number(r.starts_at), endsAt: Number(r.ends_at),
-        sessionStatus: r.s_status as SessionStatus, hasReplay: !!(w.content.recordingUrl || w.content.documents.length)
-      }, now).filter(k => !done.has(`${r.id}|${k}`));
+        sessionStatus: r.s_status as SessionStatus, hasReplay: !!(w.content.recordingUrl || w.content.documents.length), sentAt: sentAt.get(r.id)
+      }, now, off).filter(k => !off.has(k) && !done.has(`${r.id}|${k}`));
       for (const kind of kinds) {
+        if (kind === 'day-7' && await becameCustomer(r.crm_id)) continue;
         if (!(await claim(r.id, kind, now))) continue;
         const error = await sendKind(sender, w, r, kind);
         await finish(r.id, kind, error, r.email, now);
