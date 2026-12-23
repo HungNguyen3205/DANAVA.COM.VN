@@ -35,6 +35,8 @@ export const adminNav: { group: string; items: AdminItem[] }[] = [
         tabs: [{ id: 'bai-viet', label: 'Bài viết' }, { id: 'danh-muc', label: 'Danh mục' }] },
       { slug: 'du-an', label: 'Dự án & Portfolio', perm: 'content.read', desc: 'Hồ sơ dự án đã triển khai, website và landing page đã làm cho khách hàng.',
         tabs: [{ id: 'du-an', label: 'Dự án' }, { id: 'portfolio', label: 'Portfolio' }] },
+      { slug: 'hinh-anh-video', label: 'Hình ảnh & Video', perm: 'content.read', desc: 'Thêm và quản lý video (YouTube, Facebook, TikTok), album ảnh và chữ trên trang /hinh-anh-video/.',
+        tabs: [{ id: 'video', label: 'Video' }, { id: 'hinh-anh', label: 'Hình ảnh' }, { id: 'trang', label: 'Tiêu đề & chữ trên trang' }] },
     ],
   },
   {

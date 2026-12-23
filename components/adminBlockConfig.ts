@@ -2,7 +2,7 @@
 import type { BlockEditorConfig } from './AdminBlockEditor';
 import type { BlockKey } from '@/lib/blocks';
 import { JOB_TYPES, TEAMS } from '@/lib/careers';
-import { MEDIA_ALBUMS, MEDIA_VIDEO_CATEGORIES } from '@/lib/media-library';
+import { MEDIA_ALBUMS, MEDIA_DISPLAY_SIZES, MEDIA_VIDEO_CATEGORIES } from '@/lib/media-library';
 import { NEWS_AUTO_POSTS, NEWS_KINDS } from '@/lib/news-dock';
 
 const COMMON: Record<string, string> = {
@@ -36,13 +36,14 @@ export const BLOCK_META: Record<BlockKey, { title: string; desc: string; config:
     desc: 'Chọn nhóm cho từng ảnh và video. Video hiện theo ngày đăng mới nhất trước. Dùng mũi tên để sắp ảnh hoặc video cùng thời điểm hay chưa có ngày. Dán link video từ YouTube, Facebook hoặc TikTok.',
     config: {
       labels: { ...COMMON, kicker: 'Dòng chữ nhỏ phía trên', title: 'Tiêu đề trang (*phần nhấn mạnh*)', lead: 'Câu dẫn', videoTitle: 'Phần video: tiêu đề', videoLead: 'Phần video: câu dẫn', videoEmpty: 'Khi chưa có video: lời nhắn',
-        videos: 'Video', category: 'Nhóm video', date: 'Ngày đăng video', place: 'Dòng nhỏ phía trên (địa điểm, chương trình)', url: 'Link video (YouTube, Facebook hoặc TikTok)', cover: 'Ảnh bìa riêng (nên chọn cho video Facebook, TikTok)', link: 'Liên kết "Xem thêm" (tùy chọn)',
+        videos: 'Video', category: 'Nhóm video', date: 'Ngày đăng video', place: 'Dòng nhỏ phía trên (địa điểm, chương trình)', url: 'Link hoặc file video', cover: 'Ảnh bìa riêng (nên chọn cho video Facebook, TikTok)', link: 'Liên kết "Xem thêm" (tùy chọn)', size: 'Kích cỡ hiển thị',
         photos: 'Ảnh', caption: 'Chú thích', alt: 'Mô tả ảnh cho người khiếm thị và Google', album: 'Nhóm ảnh', focus: 'Phần cần giữ khi ảnh bị cắt', visible: 'Hiển thị' },
       long: ['lead', 'videoLead', 'videoEmpty'],
       dates: ['date'],
       enums: {
         album: MEDIA_ALBUMS.map(a => ({ value: a.value, label: a.label })),
         category: [{ value: '', label: 'Tự xếp theo liên kết, hoặc DANAVA' }, ...MEDIA_VIDEO_CATEGORIES.map(c => ({ value: c.value, label: c.label }))],
+        size: MEDIA_DISPLAY_SIZES.map(s => ({ value: s.value, label: s.label })),
         focus: [{ value: '', label: 'Giữa ảnh (mặc định)' }, { value: 'top', label: 'Phía trên' }, { value: 'bottom', label: 'Phía dưới' }, { value: 'left', label: 'Bên trái' }, { value: 'right', label: 'Bên phải' }]
       },
       hints: { url: 'Ví dụ https://www.youtube.com/shorts/… · https://www.facebook.com/reel/… · https://www.tiktok.com/@tanthanhdanava/video/…. Mở video trên nền tảng → Chia sẻ → Sao chép liên kết.', date: 'Để trống để dùng ngày gốc nếu đã có trong danh mục. Video chưa rõ ngày sẽ nằm cuối nhóm.', cover: 'YouTube tự có ảnh bìa. Facebook và TikTok không cho lấy ảnh bìa nên trang hiện thẻ màu nếu để trống.', link: 'Đường dẫn trong website (/du-an/…/) hoặc https://…' },

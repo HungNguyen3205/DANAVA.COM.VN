@@ -430,12 +430,19 @@ function templates(): Partial<Record<BlockKey, Tpl>> {
   TPL.careers = tplOf(CAREERS_SAMPLE)!;
   TPL.footer = tplOf(FOOTER_SAMPLE)!;
   const media = tplOf(MEDIA_SAMPLE)!;
-  if (media.kind === 'obj' && media.keys.videos.kind === 'arr') {
-    media.keys.videos.max = MEDIA_MAX_VIDEOS;
-    const item = media.keys.videos.item;
-    if (item?.kind === 'obj') {
-      item.required.delete('category');
-      item.required.delete('date');
+  if (media.kind === 'obj') {
+    if (media.keys.videos.kind === 'arr') {
+      media.keys.videos.max = MEDIA_MAX_VIDEOS;
+      const item = media.keys.videos.item;
+      if (item?.kind === 'obj') {
+        item.required.delete('category');
+        item.required.delete('date');
+        item.required.delete('size');
+      }
+    }
+    if (media.keys.photos.kind === 'arr') {
+      const pItem = media.keys.photos.item;
+      if (pItem?.kind === 'obj') pItem.required.delete('size');
     }
   }
   TPL.media = media;

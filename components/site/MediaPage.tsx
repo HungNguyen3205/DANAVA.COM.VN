@@ -8,7 +8,7 @@ import { block, pageCopy } from '@/lib/blocks';
 import { MEDIA_ALBUMS, MEDIA_VIDEO_CATEGORIES, visibleMedia } from '@/lib/media-library';
 import type { SiteData } from '@/lib/content';
 import { Crumbs, CtaBand } from './ui';
-import { ct } from './cms';
+import { cmsBlock, cmsText, ct } from './cms';
 import { rich } from './rich';
 import { MediaGallery, MediaHeroStrip, type GalleryText } from './MediaGallery';
 import { MediaPageMotion } from './MediaPageMotion';
@@ -17,39 +17,61 @@ export function MediaPage({ data }: { data: SiteData }) {
   const media = block(data, 'media');
   const { photos, videos } = visibleMedia(media);
   const company = block(data, 'company');
-  const t = (k: string, def: string, label: string) => ct(data, `media.${k}`, def, label).v;
-  const albums = MEDIA_ALBUMS.map(a => ({
-    id: a.value,
-    label: t(`album.${a.value}`, a.label, 'Tên nhóm ảnh'),
-    filterLabel: t(`filter.album.${a.value}`, `Ảnh ${a.label.toLocaleLowerCase('vi')}`, 'Nút lọc nhóm ảnh'),
-    count: photos.filter(p => p.album === a.value).length
-  }));
+  const t = (k: string, def: string, label: string) => ct(data, `media.${k}`, def, label);
+  const albums = MEDIA_ALBUMS.map(a => {
+    const label = t(`album.${a.value}`, a.label, 'Tên nhóm ảnh');
+    const filter = t(`filter.album.${a.value}`, `Ảnh ${a.label.toLocaleLowerCase('vi')}`, 'Nút lọc nhóm ảnh');
+    return {
+      id: a.value,
+      label: label.v,
+      labelCms: label.a,
+      filterLabel: filter.v,
+      filterCms: filter.a,
+      count: photos.filter(p => p.album === a.value).length
+    };
+  });
   const categoriesInOrder = [...new Set(videos.map(video => video.category))];
   const videoGroups = categoriesInOrder.map(id => {
     const category = MEDIA_VIDEO_CATEGORIES.find(group => group.value === id)!;
+    const label = t(`video.category.${id}`, category.label, 'Tên nhóm video');
     return {
       id: `video-${id}`,
-      label: t(`video.category.${id}`, category.label, 'Tên nhóm video'),
+      label: label.v,
+      labelCms: label.a,
       videos: videos.filter(video => video.category === id)
     };
   });
+  const fVideo = t('filter.video', 'Video', 'Bộ lọc: Video');
+  const fPhoto = t('filter.photo', 'Ảnh', 'Bộ lọc: Ảnh');
+  const fAllVideos = t('video.all', 'Tất cả video', 'Bộ lọc nhóm video');
+  const fAllPhotos = t('photo.all', 'Tất cả ảnh', 'Bộ lọc nhóm ảnh');
+  const fChannel = t('video.channel', 'Xem kênh YouTube DANAVA', 'Liên kết kênh YouTube');
+  const factsPhotos = t('facts.photos', 'Hình ảnh', 'Nhãn số liệu');
+  const factsVideos = t('facts.videos', 'Video', 'Nhãn số liệu');
+  const factsAlbums = t('facts.albums', 'Nhóm ảnh', 'Nhãn số liệu');
   const text: GalleryText = {
-    all: t('filter.all', 'Tất cả', 'Bộ lọc'),
-    video: t('filter.video', 'Video', 'Bộ lọc'),
-    filterLabel: t('filter.label', 'Chọn nội dung thư viện', 'Nhãn bộ lọc (trình đọc màn hình)'),
-    photoCount: t('count.photos', 'ảnh', 'Đơn vị đếm'),
-    more: t('more', 'Xem thêm ảnh', 'Nút xem thêm'),
-    allVideos: t('video.all', 'Tất cả video', 'Bộ lọc nhóm video'),
-    videoFilterLabel: t('video.filter-label', 'Chọn nhóm video', 'Nhãn bộ lọc nhóm video'),
-    openVideoGroup: t('video.open-group', 'Xem cả nhóm', 'Nút mở nhóm video'),
-    moreVideos: t('video.more', 'Xem thêm video', 'Nút xem thêm video'),
-    play: t('video.play', 'Xem video', 'Nút phát video'),
-    close: t('viewer.close', 'Đóng', 'Nút đóng'),
-    prev: t('viewer.prev', 'Ảnh trước', 'Nút ảnh trước'),
-    next: t('viewer.next', 'Ảnh sau', 'Nút ảnh sau'),
-    openOn: t('video.open-on', 'Mở trên', 'Liên kết mở video trên nền tảng gốc'),
-    seeMore: t('link', 'Xem thêm', 'Liên kết của ảnh/video'),
-    channel: t('video.channel', 'Xem kênh YouTube DANAVA', 'Liên kết kênh YouTube'),
+    video: fVideo.v,
+    videoCms: fVideo.a,
+    photo: fPhoto.v,
+    photoCms: fPhoto.a,
+    filterLabel: t('filter.label', 'Chọn nội dung thư viện', 'Nhãn bộ lọc (trình đọc màn hình)').v,
+    photoCount: t('count.photos', 'ảnh', 'Đơn vị đếm').v,
+    more: t('more', 'Xem thêm ảnh', 'Nút xem thêm').v,
+    allPhotos: fAllPhotos.v,
+    allPhotosCms: fAllPhotos.a,
+    allVideos: fAllVideos.v,
+    allVideosCms: fAllVideos.a,
+    videoFilterLabel: t('video.filter-label', 'Chọn nhóm video', 'Nhãn bộ lọc nhóm video').v,
+    openVideoGroup: t('video.open-group', 'Xem cả nhóm', 'Nút mở nhóm video').v,
+    moreVideos: t('video.more', 'Xem thêm video', 'Nút xem thêm video').v,
+    play: t('video.play', 'Xem video', 'Nút phát video').v,
+    close: t('viewer.close', 'Đóng', 'Nút đóng').v,
+    prev: t('viewer.prev', 'Ảnh trước', 'Nút ảnh trước').v,
+    next: t('viewer.next', 'Ảnh sau', 'Nút ảnh sau').v,
+    openOn: t('video.open-on', 'Mở trên', 'Liên kết mở video trên nền tảng gốc').v,
+    seeMore: t('link', 'Xem thêm', 'Liên kết của ảnh/video').v,
+    channel: fChannel.v,
+    channelCms: fChannel.a,
     videoTitle: media.videoTitle,
     videoLead: media.videoLead,
     videoEmpty: media.videoEmpty
@@ -59,19 +81,19 @@ export function MediaPage({ data }: { data: SiteData }) {
   return (
     <main id="main" className="md">
       <MediaPageMotion />
-      <section className="md-hero" aria-labelledby="md-title">
+      <section className="md-hero" aria-labelledby="md-title" {...cmsBlock('Đầu trang Hình ảnh & Video', 'media-hero', { panel: 'page:noi-dung' })}>
         <div className="s-container">
           <Crumbs data={data} items={[{ href: '/', label: 'Trang chủ' }, { href: '/about/', label: 'Về DANAVA' }, { label: 'Hình ảnh & Video' }]} />
           <div className="md-hero__grid">
             <div>
-              <p className="md-kicker">{media.kicker}</p>
-              <h1 className="md-title" id="md-title">{rich(media.title)}</h1>
-              <p className="md-lead">{media.lead}</p>
+              <p className="md-kicker" {...cmsText('block.media.kicker', 'Dòng chữ nhỏ phía trên')}>{media.kicker}</p>
+              <h1 className="md-title" id="md-title" {...cmsText('block.media.title', 'Tiêu đề trang', { rich: true })}>{rich(media.title)}</h1>
+              <p className="md-lead" {...cmsText('block.media.lead', 'Câu dẫn đầu trang', { multiline: true })}>{media.lead}</p>
             </div>
             <dl className="md-facts" data-n={videos.length ? 3 : 2}>
-              <div><dt>{t('facts.photos', 'Hình ảnh', 'Nhãn số liệu')}</dt><dd>{photos.length}</dd></div>
-              {videos.length > 0 && <div><dt>{t('facts.videos', 'Video', 'Nhãn số liệu')}</dt><dd>{videos.length}</dd></div>}
-              <div><dt>{t('facts.albums', 'Nhóm ảnh', 'Nhãn số liệu')}</dt><dd>{albums.filter(a => a.count).length}</dd></div>
+              <div><dt {...factsPhotos.a}>{factsPhotos.v}</dt><dd>{photos.length}</dd></div>
+              {videos.length > 0 && <div><dt {...factsVideos.a}>{factsVideos.v}</dt><dd>{videos.length}</dd></div>}
+              <div><dt {...factsAlbums.a}>{factsAlbums.v}</dt><dd>{albums.filter(a => a.count).length}</dd></div>
             </dl>
           </div>
           {photos.length > 0 && <MediaHeroStrip photos={photos} />}

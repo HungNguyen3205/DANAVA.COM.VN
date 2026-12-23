@@ -437,6 +437,7 @@ function ImagePicker({ label, current, pageImages, onPick, onClose }: { label: s
   const [items, setItems] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const [original, setOriginal] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     fetch('/api/admin/media/', { cache: 'no-store' })
@@ -446,11 +447,12 @@ function ImagePicker({ label, current, pageImages, onPick, onClose }: { label: s
   }, []);
   async function upload(file?: File) {
     if (!file) return;
-    if (file.size > 6 * 1024 * 1024) { setMsg('Ảnh tối đa 6 MB.'); return; }
+    const maxMb = original ? 15 : 6;
+    if (file.size > maxMb * 1024 * 1024) { setMsg(`Ảnh tối đa ${maxMb} MB.`); return; }
     setBusy(true); setMsg('');
     try {
       const { csrf } = await fetch('/api/admin/session/').then(r => r.json());
-      const r = await fetch('/api/admin/media/', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'x-csrf-token': csrf }, body: file });
+      const r = await fetch(`/api/admin/media/${original ? '?original=1' : ''}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'x-csrf-token': csrf }, body: file });
       const v = await r.json();
       if (!r.ok) throw Error(v.error || 'Không tải được ảnh.');
       onPick(v.url);
@@ -463,6 +465,9 @@ function ImagePicker({ label, current, pageImages, onPick, onClose }: { label: s
       description="Chọn ảnh trong thư viện hoặc tải ảnh mới. Ảnh mới được xóa thông tin EXIF và nén sang WebP."
       footer={<>
         <input ref={input} hidden type="file" accept="image/png,image/jpeg,image/webp" onChange={e => upload(e.target.files?.[0])} />
+        <label className="toggle-label" style={{ marginRight: 'auto', fontSize: 13 }}>
+          <input type="checkbox" checked={original} onChange={e => setOriginal(e.target.checked)} /> Giữ kích cỡ gốc
+        </label>
         <Button variant="secondary" onClick={() => input.current?.click()} loading={busy}><Upload size={15} /> Tải ảnh mới</Button>
         <Button variant="ghost" onClick={onClose}>Đóng</Button>
       </>}>

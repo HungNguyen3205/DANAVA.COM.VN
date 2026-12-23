@@ -90,7 +90,10 @@ export async function POST(req: Request) {
   const user = await requirePermission(req, 'media.write', true);
   // Chưa đăng nhập cũng trả 403 như trước (không tiết lộ thêm)
   if (user instanceof Response) return user.status === 401 ? new Response(null, { status: 403 }) : user;
-  if (Number(req.headers.get('content-length') || 0) > limit) return NextResponse.json({ error: 'Ảnh tối đa 6 MB.' }, { status: 413 });
+  const original = new URL(req.url).searchParams.get('original') === '1';
+  const maxBytes = original ? 15 * 1024 * 1024 : limit;
+  const maxLabel = original ? '15 MB' : '6 MB';
+  if (Number(req.headers.get('content-length') || 0) > maxBytes) return NextResponse.json({ error: `Ảnh tối đa ${maxLabel}.` }, { status: 413 });
   try {
     const reader = req.body?.getReader();
     if (!reader) return new Response(null, { status: 400 });
@@ -100,7 +103,7 @@ export async function POST(req: Request) {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.length;
-      if (size > limit) { await reader.cancel(); return NextResponse.json({ error: 'Ảnh tối đa 6 MB.' }, { status: 413 }); }
+      if (size > maxBytes) { await reader.cancel(); return NextResponse.json({ error: `Ảnh tối đa ${maxLabel}.` }, { status: 413 }); }
       chunks.push(value);
     }
     const input = Buffer.concat(chunks);
@@ -108,11 +111,13 @@ export async function POST(req: Request) {
       isJPEG = input[0] === 255 && input[1] === 216 && input[2] === 255,
       isWebP = input.toString('ascii', 0, 4) === 'RIFF' && input.toString('ascii', 8, 12) === 'WEBP';
     if (!isPNG && !isJPEG && !isWebP) return NextResponse.json({ error: 'Chỉ nhận ảnh PNG, JPG hoặc WebP hợp lệ.' }, { status: 400 });
-    const processor = sharp(input, { limitInputPixels: 16_000_000, failOn: 'error' });
+    const processor = sharp(input, { limitInputPixels: original ? 64_000_000 : 16_000_000, failOn: 'error' });
     const info = await processor.metadata();
     if (!['png', 'jpeg', 'webp'].includes(info.format || '') || (info.pages || 1) > 1) throw Error('Ảnh tĩnh không hợp lệ');
     if ((await listMedia()).length >= 500) return NextResponse.json({ error: 'Kho ảnh đã đạt giới hạn 500 ảnh.' }, { status: 409 });
-    const output = await processor.rotate().resize({ width: 2400, height: 2400, fit: 'inside', withoutEnlargement: true }).webp({ quality: 90 }).toBuffer();
+    const rotated = processor.rotate();
+    const resized = original ? rotated : rotated.resize({ width: 2400, height: 2400, fit: 'inside', withoutEnlargement: true });
+    const output = await resized.webp({ quality: original ? 95 : 90 }).toBuffer();
     const name = randomUUID() + '.webp';
     await writeFile(join(await mediaDirectory(), name), output, { flag: 'wx', mode: 0o600 });
     await logAction(actorOf(user), 'tai-anh', name);

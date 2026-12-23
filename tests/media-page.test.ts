@@ -136,3 +136,72 @@ test('hình ảnh & video: link Facebook, TikTok chỉ nhúng trình phát của
   const d = withBlock(base(), 'media', { ...MEDIA, videos: [video({ url: 'https://www.tiktok.com/@tanthanhdanava/video/7412345678901234567' }), video({ url: 'https://www.facebook.com/reel/1234567890123456' })] });
   assert.ok(validateContent(d), contentError(d) ?? '');
 });
+
+test('hình ảnh & video: chỉnh trực tiếp (block.media.*) và giữ chỉ số gốc khi lọc/sắp xếp', async () => {
+  const { readCms, writeCms } = await import('../lib/cms-paths.ts');
+  assert.match(fs.readFileSync('components/adminNav.ts', 'utf8'), /slug:\s*'hinh-anh-video'/, 'có mục Hình ảnh & Video trong menu admin');
+
+  let d = base();
+  d = writeCms(d, 'block.media.title', 'Khoảnh khắc *mới*');
+  d = writeCms(d, 'block.media.photos.0.caption', 'Phòng họp mới tại Đà Nẵng');
+  d = writeCms(d, 'block.media.videos.0.title', 'Sự kiện mới');
+  assert.equal(readCms(d, 'block.media.title'), 'Khoảnh khắc *mới*');
+  assert.equal(readCms(d, 'block.media.photos.0.caption'), 'Phòng họp mới tại Đà Nẵng');
+  assert.equal(readCms(d, 'block.media.videos.0.title'), 'Sự kiện mới');
+  assert.ok(validateContent(d), contentError(d) ?? '');
+
+  // Mục đầu bị ẩn → mục thứ hai vẫn giữ at = 1 để sửa đúng phần tử trong SiteData.media
+  const m = block(d, 'media');
+  const vis = visibleMedia({ ...m, photos: [{ ...m.photos[0], visible: false }, m.photos[1]] });
+  assert.equal(vis.photos[0].at, 1);
+});
+
+test('hình ảnh & video: hỗ trợ video tải lên (.mp4, .webm, .mov) và tùy chọn hiện kích cỡ gốc', async () => {
+  const { validVideoName } = await import('../lib/media-storage.ts');
+  const mp4 = '/assets/uploads/11111111-2222-3333-4444-555555555555.mp4';
+  const webm = '/assets/uploads/11111111-2222-3333-4444-555555555555.webm';
+  const mov = '/assets/uploads/11111111-2222-3333-4444-555555555555.mov';
+
+  assert.equal(validVideoName('11111111-2222-3333-4444-555555555555.mp4'), true);
+  assert.equal(validVideoName('11111111-2222-3333-4444-555555555555.webm'), true);
+  assert.equal(validVideoName('11111111-2222-3333-4444-555555555555.mov'), true);
+  assert.equal(validVideoName('../11111111-2222-3333-4444-555555555555.mp4'), false);
+  assert.equal(validVideoName('11111111-2222-3333-4444-555555555555.exe'), false);
+
+  assert.deepEqual(videoSource(mp4), {
+    platform: 'upload',
+    id: '11111111-2222-3333-4444-555555555555.mp4',
+    embed: mp4,
+    watch: mp4,
+    vertical: false,
+    thumb: ''
+  });
+  assert.equal(videoSource(webm)?.platform, 'upload');
+  assert.equal(videoSource(mov)?.platform, 'upload');
+  assert.equal(videoSource('/assets/uploads/../secret.mp4'), null);
+  assert.equal(videoSource('https://evil.com/video.mp4'), null);
+
+  // Lưu được size: 'original' và 'ratio' cho cả ảnh lẫn video; từ chối giá trị lạ
+  const okData = withBlock(base(), 'media', {
+    ...MEDIA,
+    photos: [
+      { ...MEDIA.photos[0], size: 'original' as const },
+      { ...MEDIA.photos[1], size: 'ratio' as const },
+      MEDIA.photos[2]
+    ],
+    videos: [
+      video({ url: mp4, title: 'Video gốc tải lên', size: 'original' }),
+      video({ size: 'ratio' })
+    ]
+  });
+  assert.ok(validateContent(okData), contentError(okData) ?? '');
+  const vis = visibleMedia(block(okData, 'media'));
+  assert.equal(vis.photos[0].size, 'original');
+  assert.equal(vis.videos[0].size, 'original');
+  assert.equal(vis.videos[0].platform, 'upload');
+
+  const badPhotoSize = withBlock(base(), 'media', { ...MEDIA, photos: [{ ...MEDIA.photos[0], size: 'bad' as never }] });
+  const badVideoSize = withBlock(base(), 'media', { ...MEDIA, videos: [video({ size: 'bad' as never })] });
+  assert.equal(validateContent(badPhotoSize), false);
+  assert.equal(validateContent(badVideoSize), false);
+});

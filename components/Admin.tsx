@@ -56,6 +56,7 @@ import { SiteTree } from './admin/SiteTree';
 import { EquipmentScreen } from './admin/EquipmentScreen';
 import { WebTemplatesScreen } from './admin/WebTemplatesScreen';
 import { NewsScreen } from './admin/NewsScreen';
+import { MediaPageScreen } from './admin/MediaPageScreen';
 import { LadiSitesScreen } from './admin/LadiSitesScreen';
 import { OverviewTasks } from './admin/OverviewTasks';
 import { HomeHeroEditor } from './admin/HomeHeroEditor';
@@ -274,6 +275,7 @@ function AdminWorkspace({ section }: { section: string }) {
     if (t.kind === 'hero') return <HomeHeroEditor draft={draft} setDraft={setDraft} />;
     if (t.kind === 'presentation') return <PresentationEditor value={draft.presentation || defaultPresentation} onChange={(presentation) => setDraft({ ...draft, presentation })} />;
     if (t.kind === 'block' && t.block === 'gallery') return <div className="blk-stack"><GalleryOrder draft={draft} setDraft={setDraft} />{blockPanel('gallery')}</div>;
+    if (t.kind === 'block' && t.block === 'media') return <MediaPageScreen draft={draft} setDraft={setDraft} compact />;
     if (t.kind === 'block') return blockPanel(t.block);
     if (t.kind === 'visual') { void exit; return null; }
     return <div className="blk-stack">{t.keys.map(pageTextPanel)}</div>;
@@ -509,6 +511,7 @@ function AdminWorkspace({ section }: { section: string }) {
       case 'du-an': return tab === 'portfolio'
         ? <ShowcaseEditor draft={draft} setDraft={setDraft} />
         : <ProjectManager projects={draft.projects || []} services={draft.services} onChange={(projects) => setDraft({ ...draft, projects })} />;
+      case 'hinh-anh-video': return <MediaPageScreen draft={draft} setDraft={setDraft} tab={tab} saveBar={recordSave} />;
       case 'thuong-hieu':
         switch (tab) {
           case 'nhan-su': return staffDirectory;

@@ -32,6 +32,15 @@ export const MEDIA_VIDEO_CATEGORIES = [
 export type MediaVideoCategory = (typeof MEDIA_VIDEO_CATEGORIES)[number]['value'];
 const isVideoCategory = (value: string): value is MediaVideoCategory => MEDIA_VIDEO_CATEGORIES.some(category => category.value === value);
 
+/** Chế độ khung hiển thị trên /hinh-anh-video/: lưới đồng đều, tỉ lệ gốc trong cột, hoặc đúng kích cỡ gốc. */
+export const MEDIA_DISPLAY_SIZES = [
+  { value: '', label: 'Khung đồng đều của lưới (mặc định)' },
+  { value: 'ratio', label: 'Tỉ lệ gốc trong cột lưới (không cắt khung)' },
+  { value: 'original', label: 'Kích cỡ gốc (đúng kích thước thật, không ép cột)' }
+] as const;
+export type MediaDisplaySize = (typeof MEDIA_DISPLAY_SIZES)[number]['value'];
+const isDisplaySize = (value: string): value is MediaDisplaySize => MEDIA_DISPLAY_SIZES.some(s => s.value === value);
+
 export type MediaVideo = {
   title: string;
   /** Video cũ được xếp nhóm theo link khi chưa chọn. */
@@ -40,15 +49,27 @@ export type MediaVideo = {
   date?: string;
   /** Dòng nhỏ phía trên tiêu đề (địa điểm / chương trình) */
   place: string;
-  /** Link video YouTube (watch, youtu.be, shorts), Facebook (videos, reel, fb.watch) hoặc TikTok (@tên/video/…) */
+  /** Link video YouTube / Facebook / TikTok hoặc đường dẫn video tải lên (/assets/uploads/….mp4) */
   url: string;
-  /** Ảnh bìa riêng (trống = ảnh bìa của YouTube; Facebook/TikTok hiện thẻ màu) */
+  /** Ảnh bìa riêng (trống = ảnh bìa của YouTube / khung đầu video tải lên; Facebook/TikTok hiện thẻ màu) */
   cover: string;
   /** Liên kết "Xem dự án" (tùy chọn) */
   link: string;
   visible: boolean;
+  /** Chế độ kích cỡ hiển thị trên trang */
+  size?: MediaDisplaySize;
 };
-export type MediaPhoto = { image: string; caption: string; alt: string; album: string; focus: string; link: string; visible: boolean };
+export type MediaPhoto = {
+  image: string;
+  caption: string;
+  alt: string;
+  album: string;
+  focus: string;
+  link: string;
+  visible: boolean;
+  /** Chế độ kích cỡ hiển thị trên trang */
+  size?: MediaDisplaySize;
+};
 
 const PF = '/assets/profile/';
 const video = (title: string, place: string, url: string, category: MediaVideoCategory, link = ''): MediaVideo => ({ title, category, place, url, cover: '', link, visible: true });
@@ -120,7 +141,8 @@ export function normalizeMediaVideos(media: MediaBlock, seeded: string[] | undef
 /** Mẫu cấu trúc (mọi danh sách có một phần tử) để kiểm tra dữ liệu lưu và tạo mục mới trong Quản trị. */
 export const MEDIA_SAMPLE: MediaBlock = {
   ...MEDIA,
-  videos: [{ title: '', category: '', date: '', place: '', url: '', cover: '', link: '', visible: true }]
+  videos: [{ title: '', category: '', date: '', place: '', url: '', cover: '', link: '', visible: true, size: '' }],
+  photos: [{ ...MEDIA.photos[0], size: '' }]
 };
 
 export const MEDIA_MAX_PHOTOS = 200;
@@ -144,7 +166,7 @@ export function youtubeId(url: string): string {
 /** Video dọc (YouTube Shorts) hiện khung 9:16. */
 export const isShort = (url: string) => /youtube\.com\/shorts\//i.test(url);
 
-export type VideoPlatform = 'youtube' | 'facebook' | 'tiktok';
+export type VideoPlatform = 'youtube' | 'facebook' | 'tiktok' | 'upload';
 export type VideoSource = {
   platform: VideoPlatform;
   /** Mã video trên nền tảng */
@@ -159,13 +181,19 @@ export type VideoSource = {
   thumb: string;
 };
 
+const LOCAL_VIDEO = /^\/assets\/[a-zA-Z0-9/_.-]+\.(mp4|webm|mov)$/;
+
 /**
- * Nhận link video YouTube / Facebook / TikTok → cách nhúng. '' nếu không nhận ra.
- * Không tải video về máy chủ: trang chỉ nhúng trình phát của chính nền tảng đó.
+ * Nhận link video YouTube / Facebook / TikTok hoặc file video tải lên (/assets/uploads/…) → cách hiển thị.
  */
 export function videoSource(url: string): VideoSource | null {
+  const clean = url.trim();
+  if (LOCAL_VIDEO.test(clean) && !clean.includes('..')) {
+    const id = clean.split('/').pop()!;
+    return { platform: 'upload', id, embed: clean, watch: clean, vertical: false, thumb: '' };
+  }
   let u: URL;
-  try { u = new URL(url.trim()); } catch { return null; }
+  try { u = new URL(clean); } catch { return null; }
   if (u.protocol !== 'https:') return null;
   const host = u.hostname.toLowerCase().replace(/^(www|m|web|mbasic)\./, '');
   const yt = youtubeId(url);
@@ -247,13 +275,15 @@ export function mediaError(v: MediaBlock | undefined): string {
     if (p.visible && !p.image) return `Hình ảnh & Video, ${name}: chưa chọn ảnh (hoặc tắt "Hiển thị").`;
     if (!albums.includes(p.album)) return `Hình ảnh & Video, ${name}: chọn nhóm ảnh.`;
     if (!FOCUS.includes(p.focus)) return `Hình ảnh & Video, ${name}: vị trí giữ khi cắt ảnh không hợp lệ.`;
+    if (p.size && !isDisplaySize(p.size)) return `Hình ảnh & Video, ${name}: chế độ kích cỡ hiển thị không hợp lệ.`;
     if (p.link && !LINK.test(p.link)) return `Hình ảnh & Video, ${name}: đường dẫn phải dạng /trang/ hoặc https://…`;
   }
   for (const [i, x] of v.videos.entries()) {
     const name = `video ${i + 1}${x.title ? ` (“${x.title.slice(0, 40)}”)` : ''}`;
     if (x.date && !validDate(x.date)) return `Hình ảnh & Video, ${name}: ngày đăng không hợp lệ.`;
     if (x.category && !isVideoCategory(x.category)) return `Hình ảnh & Video, ${name}: nhóm video không hợp lệ.`;
-    if (x.url && !videoSource(x.url)) return `Hình ảnh & Video, ${name}: dán link của một video cụ thể trên YouTube (watch, youtu.be, shorts), Facebook (…/videos/…, /reel/…, fb.watch) hoặc TikTok (…/@tên/video/…).`;
+    if (x.size && !isDisplaySize(x.size)) return `Hình ảnh & Video, ${name}: chế độ kích cỡ hiển thị không hợp lệ.`;
+    if (x.url && !videoSource(x.url)) return `Hình ảnh & Video, ${name}: tải file video (.mp4, .webm, .mov) hoặc dán link cụ thể từ YouTube, Facebook, TikTok.`;
     if (x.visible && !x.url) return `Hình ảnh & Video, ${name}: chưa có link video (hoặc tắt "Hiển thị").`;
     if (x.visible && !x.title.trim()) return `Hình ảnh & Video, ${name}: cần tiêu đề.`;
     if (x.cover && !IMAGE.test(x.cover)) return `Hình ảnh & Video, ${name}: ảnh bìa phải chọn từ Thư viện ảnh của website.`;
@@ -264,19 +294,19 @@ export function mediaError(v: MediaBlock | undefined): string {
 
 /** Video mới nhất trước (tính theo timestamp thực), giữ thứ tự quản trị viên khi cùng thời điểm hoặc thiếu ngày. */
 export function visibleMedia(v: MediaBlock) {
-  const videos = v.videos.flatMap(x => {
+  const videos = v.videos.flatMap((x, at) => {
     const src = x.visible && videoSource(x.url);
     if (!src) return [];
     const published = publishedDates.get(videoKey(src)) || (src.platform === 'tiktok' ? tiktokPublishedAt(src.id) : '');
     const fullDate = x.date && !published.startsWith(x.date) ? x.date : published;
     const thumb = src.thumb || DEFAULT_VIDEO_COVERS[videoKey(src)] || '';
     return [{
-      video: { ...x, ...src, thumb, category: categoryFor(x, src), publishedAt: fullDate ? fullDate.slice(0, 10) : '' },
+      video: { ...x, ...src, thumb, at, category: categoryFor(x, src), publishedAt: fullDate ? fullDate.slice(0, 10) : '' },
       time: timeOf(fullDate)
     }];
   });
   return {
-    photos: v.photos.filter(p => p.visible && p.image),
+    photos: v.photos.flatMap((p, at) => (p.visible && p.image ? [{ ...p, at }] : [])),
     videos: videos.sort((a, b) => (a.time === b.time ? 0 : b.time > a.time ? 1 : -1)).map(x => x.video)
   };
 }

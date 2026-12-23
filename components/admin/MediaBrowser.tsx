@@ -67,6 +67,7 @@ export function MediaBrowser({ mode = 'manage', data, onPick, value }: { mode?: 
   const [folders, setFolders] = useState<string[]>([]);
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [newTag, setNewTag] = useState('');
+  const [keepOriginal, setKeepOriginal] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const manage = mode === 'manage';
 
@@ -121,7 +122,7 @@ export function MediaBrowser({ mode = 'manage', data, onPick, value }: { mode?: 
     if (!f) return;
     setBusy(true); setError('');
     try {
-      const url = await uploadMedia(f);
+      const url = await uploadMedia(f, { original: keepOriginal });
       await load();
       setGroup('uploads'); setQ(''); setSel(url);
       if (mode === 'pick') onPick?.(url);
@@ -160,6 +161,9 @@ export function MediaBrowser({ mode = 'manage', data, onPick, value }: { mode?: 
       <div className="mb-main">
         <div className="mb-bar">
           <div className="mb-search"><Search size={16} aria-hidden="true" /><input type="search" value={q} onChange={e => { setQ(e.target.value); setLimit(PAGE); }} placeholder="Tìm theo tên ảnh, thư mục…" aria-label="Tìm ảnh" /></div>
+          <label className="toggle-label" style={{ fontSize: 13, whiteSpace: 'nowrap' }} title="Giữ nguyên độ phân giải gốc của ảnh tải lên (tối đa 15 MB)">
+            <input type="checkbox" checked={keepOriginal} onChange={e => setKeepOriginal(e.target.checked)} /> Giữ kích cỡ gốc
+          </label>
           <button type="button" className="mb-upload" disabled={busy} onClick={() => file.current?.click()}><Upload size={16} /> {busy ? 'Đang tải…' : 'Tải ảnh mới'}</button>
           <input ref={file} type="file" hidden accept="image/png,image/jpeg,image/webp" onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; void upload(f); }} />
         </div>

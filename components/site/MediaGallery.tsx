@@ -9,21 +9,24 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPoi
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, Images, Play, X } from 'lucide-react';
 import type { MediaPhoto, MediaVideo, MediaVideoCategory, VideoPlatform, VideoSource } from '@/lib/media-library';
+import { cmsBlock, cmsImage, cmsText } from './cms';
 
+type CmsAttrs = Record<`data-${string}`, string>;
 export type GalleryText = {
-  all: string; video: string; filterLabel: string; photoCount: string; more: string; play: string; close: string; prev: string; next: string;
-  openOn: string; seeMore: string; channel: string; videoTitle: string; videoLead: string; videoEmpty: string;
-  allVideos: string; videoFilterLabel: string; openVideoGroup: string; moreVideos: string;
+  video: string; videoCms?: CmsAttrs; photo: string; photoCms?: CmsAttrs; filterLabel: string; photoCount: string; more: string; play: string; close: string; prev: string; next: string;
+  openOn: string; seeMore: string; channel: string; channelCms?: CmsAttrs; videoTitle: string; videoLead: string; videoEmpty: string;
+  allPhotos: string; allPhotosCms?: CmsAttrs; allVideos: string; allVideosCms?: CmsAttrs; videoFilterLabel: string; openVideoGroup: string; moreVideos: string;
 };
-type Video = MediaVideo & VideoSource & { category: MediaVideoCategory; publishedAt: string };
-type VideoGroup = { id: string; label: string; videos: Video[] };
-type Album = { id: string; label: string; filterLabel: string; count: number };
+type Photo = MediaPhoto & { at: number };
+type Video = MediaVideo & VideoSource & { at: number; category: MediaVideoCategory; publishedAt: string };
+type VideoGroup = { id: string; label: string; labelCms?: CmsAttrs; videos: Video[] };
+type Album = { id: string; label: string; labelCms?: CmsAttrs; filterLabel: string; filterCms?: CmsAttrs; count: number };
 
 const FIRST = 9;
 const VIDEO_PREVIEW_WIDE = 4;
 const VIDEO_PREVIEW_SHORT = 5;
 const VIDEO_BATCH = 15;
-const PLATFORM_NAMES: Record<VideoPlatform, string> = { youtube: 'YouTube', facebook: 'Facebook', tiktok: 'TikTok' };
+const PLATFORM_NAMES: Record<VideoPlatform, string> = { youtube: 'YouTube', facebook: 'Facebook', tiktok: 'TikTok', upload: 'Video gốc' };
 const isExternal = (href: string) => /^https:\/\//.test(href);
 const MAX_TILT = 9;
 function onTiltMove(e: ReactPointerEvent<HTMLElement>) {
@@ -57,13 +60,13 @@ function MoreLink({ href, label }: { href: string; label: string }) {
     : <Link className="md-more-link" href={href}>{label}<ArrowRight aria-hidden="true" /></Link>;
 }
 
-export function MediaHeroStrip({ photos }: { photos: MediaPhoto[] }) {
+export function MediaHeroStrip({ photos }: { photos: Photo[] }) {
   return (
-    <ul className="md-strip" aria-hidden="true">
+    <ul className="md-strip" aria-label="Ảnh nổi bật">
       {photos.slice(0, 6).map((p, i) => (
         <li key={p.image + i}>
           <span className="md-strip__card" onPointerMove={onTiltMove} onPointerLeave={onTiltLeave}>
-            <img src={p.image} alt="" style={p.focus ? { objectPosition: p.focus } : undefined} loading={i < 3 ? 'eager' : 'lazy'} decoding="async" />
+            <img {...cmsImage(`block.media.photos.${p.at}`, `Ảnh ${p.at + 1}`, { meta: true })} src={p.image} alt={p.alt || p.caption} style={p.focus ? { objectPosition: p.focus } : undefined} loading={i < 3 ? 'eager' : 'lazy'} decoding="async" />
           </span>
         </li>
       ))}
@@ -71,32 +74,33 @@ export function MediaHeroStrip({ photos }: { photos: MediaPhoto[] }) {
   );
 }
 
-export function MediaGallery({ photos, videoGroups, albums, text, channel }: { photos: MediaPhoto[]; videoGroups: VideoGroup[]; albums: Album[]; text: GalleryText; channel: string }) {
+export function MediaGallery({ photos, videoGroups, albums, text, channel }: { photos: Photo[]; videoGroups: VideoGroup[]; albums: Album[]; text: GalleryText; channel: string }) {
   const shown = albums.filter(a => a.count);
   const videoCount = videoGroups.reduce((total, group) => total + group.videos.length, 0);
+  const defaultTab = videoCount > 0 || !photos.length ? 'video' : 'anh';
   const tabs = [
-    { id: 'all', label: text.all, count: photos.length + videoCount },
-    { id: 'video', label: text.video, count: videoCount },
-    ...shown.map(album => ({ id: album.id, label: album.filterLabel, count: album.count }))
+    { id: 'video', label: text.video, cms: text.videoCms, count: videoCount },
+    { id: 'anh', label: text.photo, cms: text.photoCms, count: photos.length }
   ];
-  const [tab, setTab] = useState('all');
+  const [tab, setTab] = useState(defaultTab);
   const [open, setOpen] = useState<Record<string, boolean>>({});
-  const [viewer, setViewer] = useState<{ list: MediaPhoto[]; at: number } | null>(null);
+  const [viewer, setViewer] = useState<{ list: Photo[]; at: number } | null>(null);
   const [player, setPlayer] = useState<Video | null>(null);
   const videoGroupFocus = useRef('');
 
-  // #hash ↔ bộ lọc
+  // #hash ↔ bộ lọc (#video, #video-…, #anh, #van-phong, #su-kien, #workshop)
   useEffect(() => {
     const read = () => {
       const hash = location.hash.slice(1);
       const isGroup = videoGroups.some(group => group.id === hash);
+      const isAlbum = albums.some(album => album.count && album.id === hash);
       if (isGroup) videoGroupFocus.current = hash;
-      setTab(isGroup || hash === 'video' || albums.some(album => album.count && album.id === hash) ? hash : 'all');
+      setTab(isGroup || hash === 'video' || hash === 'anh' || isAlbum ? hash : defaultTab);
     };
     read();
     addEventListener('hashchange', read);
     return () => removeEventListener('hashchange', read);
-  }, [albums, videoGroups]);
+  }, [albums, videoGroups, defaultTab]);
   useEffect(() => {
     if (videoGroupFocus.current !== tab) return;
     videoGroupFocus.current = '';
@@ -106,41 +110,46 @@ export function MediaGallery({ photos, videoGroups, albums, text, channel }: { p
   const pick = (id: string, focusGroup = false) => {
     if (focusGroup) videoGroupFocus.current = id;
     setTab(id);
-    history.replaceState(null, '', id === 'all' ? location.pathname + location.search : `#${id}`);
+    history.replaceState(null, '', id === defaultTab ? location.pathname + location.search : `#${id}`);
   };
 
   const activeGroup = videoGroups.find(group => group.id === tab);
-  const showVideo = tab === 'all' || tab === 'video' || !!activeGroup;
+  const activeAlbum = shown.find(album => album.id === tab);
+  const showPhotos = tab === 'anh' || !!activeAlbum;
+  const showVideo = !showPhotos;
   const visibleGroups = activeGroup ? [activeGroup] : videoGroups;
-  const visibleAlbums = shown.filter(a => tab === 'all' || tab === a.id);
+  const visibleAlbums = activeAlbum ? [activeAlbum] : shown;
 
   return (
     <>
       <nav className="md-filter" aria-label={text.filterLabel}>
         <div className="s-container">
           <div className="md-filter__row">
-            {tabs.map(x => (
-              <button key={x.id} type="button" className="md-chip" aria-pressed={tab === x.id || (x.id === 'video' && !!activeGroup)} onClick={() => pick(x.id)}>
-                {x.label}<span className="md-chip__n">{x.count}</span>
-              </button>
-            ))}
+            {tabs.map(x => {
+              const pressed = x.id === 'video' ? showVideo : showPhotos;
+              return (
+                <button key={x.id} type="button" className="md-chip" aria-pressed={pressed} onClick={() => pick(x.id)}>
+                  <span {...(x.cms || {})}>{x.label}</span><span className="md-chip__n">{x.count}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
       </nav>
 
       {showVideo && (
-        <section className="md-sec md-sec--video" id="video" aria-labelledby="md-video-t">
+        <section className="md-sec md-sec--video" id="video" aria-labelledby="md-video-t" {...cmsBlock('Danh sách Video', 'media-videos', { panel: 'page:noi-dung' })}>
           <div className="s-container">
             <div className="md-head">
               <p className="md-no"><b>01</b>{text.video}</p>
-              <h2 className="md-h2" id="md-video-t">{text.videoTitle}</h2>
-              {text.videoLead && <p className="md-text">{text.videoLead}</p>}
+              <h2 className="md-h2" id="md-video-t" {...cmsText('block.media.videoTitle', 'Tiêu đề phần video')}>{text.videoTitle}</h2>
+              {text.videoLead && <p className="md-text" {...cmsText('block.media.videoLead', 'Câu dẫn phần video', { multiline: true })}>{text.videoLead}</p>}
             </div>
             {videoCount ? (
               <>
                 <nav className="md-video-filter" aria-label={text.videoFilterLabel}>
                   <button type="button" className="md-chip" aria-pressed={!activeGroup} onClick={() => pick('video')}>
-                    {text.allVideos}<span className="md-chip__n">{videoCount}</span>
+                    <span {...(text.allVideosCms || {})}>{text.allVideos}</span><span className="md-chip__n">{videoCount}</span>
                   </button>
                   {videoGroups.map(group => (
                     <button key={group.id} type="button" className="md-chip" aria-pressed={tab === group.id} onClick={() => pick(group.id)}>
@@ -156,32 +165,47 @@ export function MediaGallery({ photos, videoGroups, albums, text, channel }: { p
             ) : (
               <div className="md-empty">
                 <span className="md-empty__icon" aria-hidden="true"><Play /></span>
-                <p>{text.videoEmpty}</p>
-                {channel && <a className="md-btn" href={channel} target="_blank" rel="noopener noreferrer">{text.channel}<ArrowUpRight aria-hidden="true" /></a>}
+                <p {...cmsText('block.media.videoEmpty', 'Lời nhắn khi chưa có video', { multiline: true })}>{text.videoEmpty}</p>
+                {channel && <a className="md-btn" href={channel} target="_blank" rel="noopener noreferrer"><span {...(text.channelCms || {})}>{text.channel}</span><ArrowUpRight aria-hidden="true" /></a>}
               </div>
             )}
           </div>
         </section>
       )}
 
-      {visibleAlbums.map((a, ai) => {
+      {showPhotos && shown.length > 1 && (
+        <div className="s-container md-photo-filter-wrap">
+          <nav className="md-video-filter" aria-label="Chọn nhóm ảnh" style={{ marginTop: 28, marginBottom: 0 }}>
+            <button type="button" className="md-chip" aria-pressed={!activeAlbum} onClick={() => pick('anh')}>
+              <span {...(text.allPhotosCms || {})}>{text.allPhotos}</span><span className="md-chip__n">{photos.length}</span>
+            </button>
+            {shown.map(album => (
+              <button key={album.id} type="button" className="md-chip" aria-pressed={tab === album.id} onClick={() => pick(album.id)}>
+                {album.label}<span className="md-chip__n">{album.count}</span>
+              </button>
+            ))}
+          </nav>
+        </div>
+      )}
+
+      {showPhotos && visibleAlbums.map((a, ai) => {
         const list = photos.filter(p => p.album === a.id);
         const limit = tab === a.id || open[a.id] ? list.length : FIRST;
         return (
-          <section key={a.id} className={`md-sec${ai % 2 === 0 ? ' md-sec--soft' : ''}`} id={a.id} aria-labelledby={`md-${a.id}-t`}>
+          <section key={a.id} className={`md-sec${ai % 2 === 1 ? ' md-sec--soft' : ''}`} id={a.id} aria-labelledby={`md-${a.id}-t`} {...cmsBlock(`Nhóm ảnh · ${a.label}`, `media-album-${a.id}`, { panel: 'page:noi-dung' })}>
             <div className="s-container">
               <div className="md-head md-head--row">
                 <div>
-                  <p className="md-no"><b>{String(shown.findIndex(x => x.id === a.id) + 2).padStart(2, '0')}</b>{a.count} {text.photoCount}</p>
-                  <h2 className="md-h2" id={`md-${a.id}-t`}>{a.label}</h2>
+                  <p className="md-no"><b>{String(shown.findIndex(x => x.id === a.id) + 1).padStart(2, '0')}</b>{a.count} {text.photoCount}</p>
+                  <h2 className="md-h2" id={`md-${a.id}-t`} {...(a.labelCms || {})}>{a.label}</h2>
                 </div>
               </div>
               <ul className="md-grid">
                 {list.slice(0, limit).map((p, i) => (
-                  <li key={p.image + i}>
+                  <li key={p.image + i} className={p.size === 'original' ? 'is-original' : p.size === 'ratio' ? 'is-ratio' : undefined}>
                     <button type="button" className="md-photo" onClick={() => setViewer({ list, at: i })} onPointerMove={onTiltMove} onPointerLeave={onTiltLeave}>
-                      <img src={p.image} alt={p.alt || p.caption} style={p.focus ? { objectPosition: p.focus } : undefined} loading="lazy" decoding="async" />
-                      {p.caption && <span className="md-photo__cap">{p.caption}</span>}
+                      <img {...cmsImage(`block.media.photos.${p.at}`, `Ảnh ${p.at + 1}`, { meta: true })} src={p.image} alt={p.alt || p.caption} style={!p.size && p.focus ? { objectPosition: p.focus } : undefined} loading="lazy" decoding="async" />
+                      {p.caption && <span className="md-photo__cap" {...cmsText(`block.media.photos.${p.at}.caption`, `Chú thích ảnh ${p.at + 1}`)}>{p.caption}</span>}
                     </button>
                   </li>
                 ))}
@@ -205,20 +229,21 @@ export function MediaGallery({ photos, videoGroups, albums, text, channel }: { p
 function VideoGroupSection({ group, expanded, text, onExpand, onPlay }: { group: VideoGroup; expanded: boolean; text: GalleryText; onExpand: () => void; onPlay: (video: Video) => void }) {
   const [limit, setLimit] = useState(VIDEO_BATCH);
   const nextFocus = useRef(-1);
-  // Ưu tiên video đã có ảnh bìa (YouTube, Facebook/TikTok đã có cover) hiện trước; vẫn giữ thứ tự mới nhất trước trong từng phần.
+  // Ưu tiên video đã có hình đại diện (YouTube, video tải lên trực tiếp, Facebook/TikTok đã có cover) hiện trước.
+  const hasVisual = (v: Video) => Boolean(v.cover || v.thumb || v.platform === 'upload');
   const ordered = [
-    ...group.videos.filter(v => v.cover || v.thumb),
-    ...group.videos.filter(v => !v.cover && !v.thumb)
+    ...group.videos.filter(hasVisual),
+    ...group.videos.filter(v => !hasVisual(v))
   ];
   const firstIsVertical = ordered[0]?.vertical ?? false;
-  const previewCount = firstIsVertical && ordered.slice(0, VIDEO_PREVIEW_SHORT).every(v => v.vertical)
+  const previewCount = firstIsVertical && ordered.slice(0, VIDEO_PREVIEW_SHORT).every(v => v.vertical && v.size !== 'original')
     ? VIDEO_PREVIEW_SHORT
     : VIDEO_PREVIEW_WIDE;
   const listed = ordered.slice(0, expanded ? limit : previewCount);
   const remaining = ordered.length - listed.length;
 
-  const shortVideos = listed.map((video, index) => ({ video, index })).filter(x => x.video.vertical);
-  const wideVideos = listed.map((video, index) => ({ video, index })).filter(x => !x.video.vertical);
+  const shortVideos = listed.map((video, index) => ({ video, index })).filter(x => x.video.vertical && x.video.size !== 'original');
+  const wideVideos = listed.map((video, index) => ({ video, index })).filter(x => !x.video.vertical || x.video.size === 'original');
   const buckets = firstIsVertical
     ? [{ kind: 'short' as const, items: shortVideos }, { kind: 'wide' as const, items: wideVideos }]
     : [{ kind: 'wide' as const, items: wideVideos }, { kind: 'short' as const, items: shortVideos }];
@@ -226,7 +251,7 @@ function VideoGroupSection({ group, expanded, text, onExpand, onPlay }: { group:
   return (
     <section className="md-video-group" id={group.id} aria-labelledby={`${group.id}-t`}>
       <div className="md-video-group__head">
-        <h3 id={`${group.id}-t`} tabIndex={-1}>{group.label}</h3>
+        <h3 id={`${group.id}-t`} tabIndex={-1} {...(group.labelCms || {})}>{group.label}</h3>
         {!expanded && remaining > 0 && (
           <button type="button" className="md-more-link" onClick={onExpand} aria-label={`${text.openVideoGroup} ${group.label} (${group.videos.length})`}>
             {text.openVideoGroup} ({group.videos.length})<ArrowRight aria-hidden="true" />
@@ -237,8 +262,25 @@ function VideoGroupSection({ group, expanded, text, onExpand, onPlay }: { group:
         <ul key={bucket.kind} className={`md-reel md-reel--${bucket.kind}`}>
           {bucket.items.map(({ video, index }) => {
             const dateLabel = video.publishedAt ? formatDate(video.publishedAt) : '';
+            const sizeCls = video.size === 'original' ? ' md-vid--original' : video.size === 'ratio' ? ' md-vid--ratio' : '';
+            if (video.size === 'original' && video.platform === 'upload') {
+              return (
+                <li key={`${video.platform}:${video.id}:${index}`} className={`md-vid${sizeCls}`}>
+                  <div className="md-vid__native-wrap">
+                    <video className="md-vid__native" src={video.watch} poster={video.cover || undefined} controls playsInline preload="metadata" />
+                    {dateLabel && (
+                      <span className="md-vid__meta">
+                        <time dateTime={video.publishedAt}>{dateLabel}</time>
+                      </span>
+                    )}
+                    <span className="md-vid__title" title={video.title} {...cmsText(`block.media.videos.${video.at}.title`, `Tiêu đề video ${video.at + 1}`)}>{video.title}</span>
+                    {video.link && <MoreLink href={video.link} label={text.seeMore} />}
+                  </div>
+                </li>
+              );
+            }
             return (
-              <li key={`${video.platform}:${video.id}:${index}`} className="md-vid">
+              <li key={`${video.platform}:${video.id}:${index}`} className={`md-vid${sizeCls}`}>
                 <button type="button" className="md-vid__btn" onClick={() => onPlay(video)} aria-label={`${text.play}: ${video.title}`}
                   ref={node => {
                     if (node && nextFocus.current === index) {
@@ -247,14 +289,16 @@ function VideoGroupSection({ group, expanded, text, onExpand, onPlay }: { group:
                     }
                   }}>
                   <span className="md-vid__thumb" onPointerMove={onTiltMove} onPointerLeave={onTiltLeave}>
-                    {video.cover || video.thumb
-                      ? <img src={video.cover || video.thumb} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" />
-                      : (
-                        <span className={`md-vid__blank md-vid__blank--${video.platform}`} aria-hidden="true">
-                          <span className="md-vid__badge">{PLATFORM_NAMES[video.platform]}</span>
-                          {video.place && <span className="md-vid__place">{video.place}</span>}
-                        </span>
-                      )}
+                    {video.cover || video.thumb ? (
+                      <img src={video.cover || video.thumb} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" />
+                    ) : video.platform === 'upload' ? (
+                      <video src={`${video.watch}#t=0.1`} muted playsInline preload="metadata" aria-hidden="true" />
+                    ) : (
+                      <span className={`md-vid__blank md-vid__blank--${video.platform}`} aria-hidden="true">
+                        <span className="md-vid__badge">{PLATFORM_NAMES[video.platform]}</span>
+                        {video.place && <span className="md-vid__place">{video.place}</span>}
+                      </span>
+                    )}
                     <span className="md-vid__play" aria-hidden="true"><Play /></span>
                   </span>
                   {dateLabel && (
@@ -262,7 +306,7 @@ function VideoGroupSection({ group, expanded, text, onExpand, onPlay }: { group:
                       <time dateTime={video.publishedAt}>{dateLabel}</time>
                     </span>
                   )}
-                  <span className="md-vid__title" title={video.title}>{video.title}</span>
+                  <span className="md-vid__title" title={video.title} {...cmsText(`block.media.videos.${video.at}.title`, `Tiêu đề video ${video.at + 1}`)}>{video.title}</span>
                 </button>
                 {video.link && <MoreLink href={video.link} label={text.seeMore} />}
               </li>
@@ -352,21 +396,30 @@ function PhotoViewer({ list, start, text, onClose }: { list: MediaPhoto[]; start
 function VideoPlayer({ video, text, onClose }: { video: Video; text: GalleryText; onClose: () => void }) {
   const ref = useDialog(onClose);
   const dateLabel = video.publishedAt ? formatDate(video.publishedAt) : '';
+  const isUpload = video.platform === 'upload';
   return (
     <dialog ref={ref} className="md-viewer md-viewer--video" aria-label={video.title} onClick={e => { if (e.target === e.currentTarget) ref.current?.close(); }}>
       <div className="md-viewer__bar">
         <span className="md-viewer__n">{[video.place || text.video, dateLabel].filter(Boolean).join(' · ')}</span>
         <button type="button" className="md-viewer__x" onClick={() => ref.current?.close()} aria-label={text.close}><X aria-hidden="true" /></button>
       </div>
-      <div className={`md-player${video.vertical ? ' md-player--short' : ''}`}>
-        <iframe src={video.embed} title={video.title}
-          allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
-      </div>
+      {isUpload ? (
+        <div className="md-player md-player--native">
+          <video src={video.watch} poster={video.cover || undefined} controls autoPlay playsInline />
+        </div>
+      ) : (
+        <div className={`md-player${video.vertical ? ' md-player--short' : ''}`}>
+          <iframe src={video.embed} title={video.title}
+            allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
+        </div>
+      )}
       <div className="md-viewer__foot">
         <strong>{video.title}</strong>
         <span>
           {video.link && <MoreLink href={video.link} label={text.seeMore} />}
-          <a className="md-more-link" href={video.watch} target="_blank" rel="noopener noreferrer">{text.openOn} {PLATFORM_NAMES[video.platform]}<ArrowUpRight aria-hidden="true" /></a>
+          <a className="md-more-link" href={video.watch} target="_blank" rel="noopener noreferrer">
+            {isUpload ? 'Mở file video gốc' : `${text.openOn} ${PLATFORM_NAMES[video.platform]}`}<ArrowUpRight aria-hidden="true" />
+          </a>
         </span>
       </div>
     </dialog>
