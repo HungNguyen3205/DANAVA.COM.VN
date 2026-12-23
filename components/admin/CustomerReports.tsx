@@ -17,6 +17,7 @@ export const FORMS: { id: string; label: string; where: string; test: (source: s
   { id: 'dich-vu-landing-page', label: 'Form trang Landing page', where: '/dich-vu/landing-page/', test: s => s === 'dich-vu-landing-page' },
   { id: 'tuyen-dung', label: 'Form ứng tuyển', where: '/tuyen-dung/', test: s => s === '/tuyen-dung/' },
   { id: 'landing', label: 'Form trên landing page', where: '', test: s => s.startsWith('lp:') },
+  { id: 'campaign', label: 'Form trên trang chiến dịch', where: '', test: s => s.startsWith('campaign:') },
 ];
 const OTHER = { id: 'khac', label: 'Form trên các trang khác', where: '' };
 
@@ -32,6 +33,7 @@ export function pageOf(source?: string | null) {
   if (!s) return '(không rõ)';
   if (s.startsWith('/')) return s.split('?')[0];
   if (s.startsWith('lp:')) return `/lp/${s.slice(3)}/`;
+  if (s.startsWith('campaign:')) return `/campaign/${s.slice(9)}/`;
   try { return new URL(s).pathname; } catch { return formOf(s).where || s; }
 }
 

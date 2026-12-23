@@ -92,7 +92,7 @@ export function cleanTheme(v: unknown): CampaignTheme | string {
     (t as Record<string, unknown>)[key] = c.toLowerCase();
   }
   for (const k of ['headingFont', 'bodyFont'] as const) if (v[k] !== undefined) {
-    if (typeof v[k] !== 'string' || !(v[k] as string in CAMPAIGN_FONTS)) return 'Font không có trong danh sách.';
+    if (typeof v[k] !== 'string' || !Object.hasOwn(CAMPAIGN_FONTS, v[k] as string)) return 'Font không có trong danh sách.';
     t[k] = v[k] as CampaignFont;
   }
   if (v.headingWeight !== undefined) {

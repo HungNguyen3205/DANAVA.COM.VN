@@ -1,0 +1,131 @@
+# =====================================================================================================
+#  STAGING — build nhánh feature/campaign-platform rồi đẩy vào nhánh `deploy-staging` (KHÔNG BAO GIỜ `deploy`).
+#
+#  !!! QUAN TRỌNG — STAGING PHẢI DÙNG DATABASE / MÔI TRƯỜNG RIÊNG !!!
+#  Bản này chứa migration 19 (campaign-platform: bảng campaigns, campaign_revisions, campaign_settings).
+#  Migration tự chạy ngay lần đầu app mở database. Nếu app staging trỏ vào database production,
+#  migration sẽ chạy THẲNG trên production trước khi được duyệt. Vì vậy trên cPanel:
+#    - Tạo một Node.js App RIÊNG (thư mục riêng, ví dụ ~/staging.danava.com.vn, tên miền phụ staging.…)
+#      clone repo rồi theo dõi nhánh `deploy-staging`:
+#        git fetch origin deploy-staging && git reset --hard origin/deploy-staging && touch tmp/restart.txt
+#      (deploy.sh / auto-deploy.sh hiện chỉ dành cho production: chúng kéo nhánh `deploy` — đừng chạy chúng ở staging.)
+#    - Biến môi trường của app staging: DANAVA_DB_HOST/USER/PASSWORD/NAME trỏ vào một database MySQL KHÁC
+#      (ví dụ <cpaneluser>_danava_staging, nhập từ bản sao lưu mysqldump của production), hoặc bỏ trống
+#      DANAVA_DB_* để dùng SQLite; DANAVA_DATA_DIR KHÁC thư mục production (ví dụ ~/danava-data-staging).
+#    - Không dùng chung khoá thanh toán / email / CRM thật nếu không cần; tắt index (noindex) cho tên miền staging.
+#  Không sửa deploy.yml: production vẫn chỉ build từ `main` → nhánh `deploy`.
+# =====================================================================================================
+name: Build deploy-staging branch
+
+on:
+  push:
+    branches: [feature/campaign-platform]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-staging-branch
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Test
+        run: |
+          set +e
+          npm test > "$RUNNER_TEMP/test.log" 2>&1
+          code=$?
+          cat "$RUNNER_TEMP/test.log"
+          if [ $code -ne 0 ]; then
+            why=$(grep -E -A 16 '^ *not ok|^✖' "$RUNNER_TEMP/test.log" | head -60 | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Kiểm thử hỏng::$why"
+          fi
+          exit $code
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # Cache riêng cho staging để không làm bẩn cache của production
+      - name: Restore Next.js cache
+        uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: next-staging-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: |
+            next-staging-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+
+      - name: Build
+        run: npm run build
+
+      - name: Assemble deploy bundle
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/deploy"
+          mkdir -p "$OUT"
+          test -f .next/standalone/server.js || { echo "::error::Thiếu .next/standalone/server.js"; exit 1; }
+          for bad in .git .github; do
+            if [ -e ".next/standalone/$bad" ]; then echo "::error::.next/standalone chứa $bad: có đường dẫn file động thiếu /* turbopackIgnore: true */"; exit 1; fi
+          done
+          cp -a .next/standalone "$OUT/standalone"
+          printf 'Require all denied\n' > "$OUT/standalone/.htaccess"
+          cat > "$OUT/server.cjs" <<'EOF'
+          // cPanel Application Startup File (nhánh deploy-staging). STAGING: biến môi trường phải trỏ database / DANAVA_DATA_DIR RIÊNG, không dùng của production.
+          const path = require('node:path');
+          process.env.HOSTNAME = process.env.DANAVA_HOSTNAME || '0.0.0.0';
+          process.env.DANAVA_DATA_DIR = process.env.DANAVA_DATA_DIR || path.join(__dirname, '.data');
+          require('./standalone/server.js');
+          EOF
+          printf '{\n  "name": "danava-company-website-deploy-staging",\n  "private": true,\n  "main": "server.cjs"\n}\n' > "$OUT/package.json"
+          printf '.data/\n.env\ntmp/\nnode_modules\n!standalone/node_modules\n' > "$OUT/.gitignore"
+          echo "STAGING built from ${GITHUB_SHA} (${GITHUB_REF_NAME}) at $(date -u +%FT%TZ)" > "$OUT/BUILD.txt"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deploy-staging-bundle
+          path: ${{ runner.temp }}/deploy
+          include-hidden-files: true
+          retention-days: 3
+
+  publish:
+    needs: [test, build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: deploy-staging-bundle
+          path: deploy
+
+      - name: Push to deploy-staging branch
+        run: |
+          set -euo pipefail
+          TARGET=deploy-staging
+          # Chốt chặn: workflow này tuyệt đối không được ghi vào nhánh production
+          [ "$TARGET" != "deploy" ] || { echo "::error::Staging không được đẩy vào nhánh deploy"; exit 1; }
+          cd deploy
+          git init -q
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -f
+          git commit -q -m "deploy-staging: ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" "HEAD:refs/heads/$TARGET"

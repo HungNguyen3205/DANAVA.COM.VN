@@ -273,7 +273,7 @@ const pick = <T extends readonly string[]>(v: unknown, list: T): T[number] | '' 
 export type RegExtra = { company: string; model: string; province: string; branches: string; members: string; software: string; need: string };
 export type RegInput = { name: string; phone: string; email: string; sessionId: string; extra: RegExtra; utm: Record<string, string>; waitlist: boolean };
 
-const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'fbclid', 'ref', 'landing', 'referrer'] as const;
+const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'fbclid', 'ref', 'landing', 'referrer', 'campaign'] as const;
 
 /** Kiểm tra form đăng ký phía máy chủ. Trả về lỗi (chuỗi) hoặc dữ liệu sạch. */
 export function cleanRegistration(b: Record<string, unknown>): RegInput | string {

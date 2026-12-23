@@ -1,0 +1,50 @@
+/* DANAVA CAMPAIGN — màn hình quản trị chiến dịch (components/admin/campaign/*). Tiền tố .cpx-* (khác .cpa-* của khối trang chiến dịch). */
+
+/* Danh sách */
+.ax-scope .cpx-item__thumb { display: block; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 10px; }
+.ax-scope .cpx-item__thumb img, .ax-scope .cpx-item__thumb .wa-item__ph { display: grid; width: 150px; aspect-ratio: 16 / 10; border-radius: 10px; object-fit: cover; background: var(--ax-surface-2); }
+.ax-scope .cpx-item__thumb:focus-visible { outline: none; box-shadow: var(--ax-focus); }
+.ax-scope .cpx-item__name { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ax-scope .cpx-item__name:hover { color: var(--ax-accent-text); }
+.ax-scope .cpx-item .wa-item__body p svg { vertical-align: -2px; }
+.ax-scope .cpx-flag { padding: 2px 8px; border-radius: 999px; background: var(--ax-warning-bg); color: var(--ax-warning); font-size: 12px; font-weight: 700; }
+
+/* Tạo chiến dịch */
+.ax-scope .cpx-create { display: grid; gap: 16px; }
+.ax-scope .cpx-tpls { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; margin: 0; padding: 0; border: 0; }
+.ax-scope .cpx-tpls legend { margin-bottom: 8px; padding: 0; color: var(--ax-text-2); font-size: 13.5px; font-weight: 600; }
+.ax-scope .cpx-tpl { position: relative; display: grid; gap: 4px; align-content: start; padding: 12px 14px; border: 1px solid var(--ax-border); border-radius: var(--ax-radius); background: var(--ax-surface); cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.ax-scope .cpx-tpl:hover { border-color: var(--ax-border-strong); }
+.ax-scope .cpx-tpl.is-on { border-color: var(--ax-accent); box-shadow: 0 0 0 3px var(--ax-accent-soft); }
+.ax-scope .cpx-tpl:has(input:focus-visible) { box-shadow: var(--ax-focus); }
+.ax-scope .cpx-tpl input { position: absolute; opacity: 0; pointer-events: none; }
+.ax-scope .cpx-tpl b { padding-right: 22px; color: var(--ax-navy); font-size: 14px; }
+.ax-scope .cpx-tpl span { color: var(--ax-muted); font-size: 12.5px; line-height: 1.45; }
+.ax-scope .cpx-tpl__check { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--ax-accent); color: #fff; }
+
+/* Trình sửa */
+.ax-scope .cpx-bar__note { display: inline-flex; align-items: center; gap: 4px; color: var(--ax-muted); font-size: 12.5px; }
+.ax-scope .cpx-bar__state { padding: 3px 9px; border-radius: 999px; background: var(--ax-surface-2); color: var(--ax-muted); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.ax-scope .cpx-bar__state.is-dirty { background: var(--ax-warning-bg); color: var(--ax-warning); }
+.ax-scope .cpx-ok { padding: 8px 12px; border-radius: 10px; background: var(--ax-success-bg); color: var(--ax-success); }
+.ax-scope .cpx-editor.is-design { max-width: none; }
+
+/* Xuất bản */
+.ax-scope .cpx-publish { display: grid; gap: 14px; }
+.ax-scope .cpx-radios { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
+.ax-scope .cpx-radios label { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1px solid var(--ax-border); border-radius: 999px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.ax-scope .cpx-radios label.is-on { border-color: var(--ax-accent); background: var(--ax-accent-soft); color: var(--ax-accent-text); }
+
+/* Cài đặt */
+.ax-scope .cpx-count { float: right; color: var(--ax-muted); font-size: 12px; font-style: normal; font-weight: 500; }
+.ax-scope .cpx-warn { display: block; margin-top: 4px; }
+
+/* Phiên bản */
+.ax-scope .cpx-live { color: var(--ax-success) !important; font-weight: 700; }
+.ax-scope .cpx-versions__acts { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+
+@media (max-width: 720px) {
+  .ax-scope .cpx-item__thumb img, .ax-scope .cpx-item__thumb .wa-item__ph { width: 96px; }
+  .ax-scope .cpx-bar .wa-editor__title { flex-basis: 100%; order: -1; }
+  .ax-scope .cpx-versions__acts { justify-content: flex-start; }
+}

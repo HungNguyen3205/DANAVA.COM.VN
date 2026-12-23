@@ -3,13 +3,15 @@
  * Khung xem trước của trình chỉnh sửa landing page (mở trong iframe của admin).
  * Nhận khối từ cửa sổ cha CÙNG NGUỒN qua postMessage, hiển thị bằng đúng component trang thật,
  * báo lại khối/trường được bấm. Không đọc dữ liệu từ máy chủ → không lộ gì khi mở trực tiếp.
+ * Tin nhắn có theme (trang chiến dịch) → bọc trong CampaignShell và truyền ngữ cảnh chiến dịch cho khối.
  */
 import { useEffect, useState } from 'react';
 import type { Service, SiteData } from '@/lib/content';
-import type { PageBlock } from '@/lib/page-blocks';
 import { LandingBlocks } from './LandingBlocks';
+import { CampaignShell } from './campaign/CampaignShell';
+import type { PreviewRender } from './campaign/contract';
 
-type Render = { type: 'danava-lp:render'; blocks: PageBlock[]; services: Service[]; slug: string; selected: string };
+type Render = PreviewRender & { services: Service[] };
 
 export function LandingPreview() {
   const [state, setState] = useState<Render | null>(null);
@@ -23,6 +25,16 @@ export function LandingPreview() {
     addEventListener('message', onMessage);
     document.documentElement.dataset.lpPreview = '1';
     window.parent.postMessage({ type: 'danava-lp:ready' }, location.origin);
+
+    // Ctrl+Z / Ctrl+Shift+Z khi con trỏ đang ở khung xem trước → báo trình chỉnh sửa hoàn tác / làm lại
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const k = e.key.toLowerCase();
+      if (k !== 'z' && k !== 'y') return;
+      e.preventDefault();
+      window.parent.postMessage({ type: k === 'y' || e.shiftKey ? 'danava-lp:redo' : 'danava-lp:undo' }, location.origin);
+    };
+    document.addEventListener('keydown', onKey);
 
     // Bấm vào khối/trường → báo trình chỉnh sửa; không mở liên kết, không gửi form khi đang chỉnh
     const onClick = (e: MouseEvent) => {
@@ -42,6 +54,7 @@ export function LandingPreview() {
       removeEventListener('message', onMessage);
       document.removeEventListener('click', onClick, true);
       document.removeEventListener('submit', onSubmit, true);
+      document.removeEventListener('keydown', onKey);
     };
   }, []);
 
@@ -49,9 +62,15 @@ export function LandingPreview() {
   return (
     <main className="lp-page lp-preview" data-selected={state.selected}>
       <style>{state.selected ? `[data-block-id="${state.selected.replace(/[^a-z0-9_-]/gi, '')}"]{outline:3px solid #f26b1d;outline-offset:-3px}` : ''}</style>
-      {state.blocks.length
-        ? <LandingBlocks blocks={state.blocks} data={{ services: state.services } as SiteData} slug={state.slug} showHidden />
-        : <p className="lp-preview__wait">Trang chưa có khối nào. Bấm “Thêm khối” để bắt đầu.</p>}
+      {!state.blocks.length
+        ? <p className="lp-preview__wait">Trang chưa có khối nào. Bấm “Thêm khối” để bắt đầu.</p>
+        : state.theme
+          ? (
+            <CampaignShell theme={state.theme} sticky={state.sticky} preview campaign={state.ctx?.campaign || state.slug}>
+              <LandingBlocks blocks={state.blocks} data={{ services: state.services } as SiteData} slug={state.slug} ctx={state.ctx && { ...state.ctx, preview: true }} showHidden />
+            </CampaignShell>
+          )
+          : <LandingBlocks blocks={state.blocks} data={{ services: state.services } as SiteData} slug={state.slug} showHidden />}
     </main>
   );
 }

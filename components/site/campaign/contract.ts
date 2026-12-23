@@ -23,7 +23,7 @@ export type CampaignCtx = {
   /** slug chiến dịch, ví dụ 'from-operation-to-growth' — ghi vào utm.campaign khi đăng ký */
   campaign: string;
   /** webinar gắn với chiến dịch (null = chưa gắn hoặc webinar tắt → khối register hiện form thu khách thường /api/landing… — xem LandingForm) */
-  webinar: { id: string; slug: string; title: string } | null;
+  webinar: { id: string; slug: string; title: string; format?: string } | null;
   /** các buổi công khai sắp tới (đọc từ DB, đã có số suất còn lại) */
   sessions: PublicSession[];
   /** true khi đang trong khung xem trước của trình chỉnh sửa hoặc ?ban-nhap=1: không gửi analytics, form không gửi thật */

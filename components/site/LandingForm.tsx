@@ -1,9 +1,10 @@
 'use client';
-/** Biểu mẫu đăng ký trên landing page: gửi về mục Khách hàng với nguồn "lp:{slug}". */
+/** Biểu mẫu đăng ký trên landing page / trang chiến dịch: gửi về mục Khách hàng với nguồn "lp:{slug}" hoặc "campaign:{slug}". */
 import { useState, type FormEvent } from 'react';
 import { useSubmitLock } from './useSubmitLock';
 
-export function LandingForm({ slug, service, buttonLabel }: { slug: string; service: string; buttonLabel: string }) {
+export function LandingForm({ slug, service, buttonLabel, kind = 'lp' }: { slug: string; service: string; buttonLabel: string; kind?: 'lp' | 'campaign' }) {
+  const path = kind === 'campaign' ? `/campaign/${slug}/` : `/lp/${slug}/`;
   const [state, setState] = useState<'idle' | 'busy' | 'done'>('idle');
   const [error, setError] = useState('');
 
@@ -20,7 +21,7 @@ export function LandingForm({ slug, service, buttonLabel }: { slug: string; serv
       const r = await fetch('/api/lead/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, phone, email: String(f.get('email') || ''), service: service || 'Đăng ký từ landing page', message: need || `Đăng ký nhận tư vấn từ landing page /lp/${slug}/`, source: `lp:${slug}`, website_trap: String(f.get('website') || '') })
+        body: JSON.stringify({ name, phone, email: String(f.get('email') || ''), service: service || (kind === 'campaign' ? 'Đăng ký từ chiến dịch' : 'Đăng ký từ landing page'), message: need || `Đăng ký nhận tư vấn từ ${kind === 'campaign' ? 'chiến dịch' : 'landing page'} ${path}`, source: `${kind}:${slug}`, website_trap: String(f.get('website') || '') })
       });
       const v = await r.json().catch(() => ({}));
       if (!r.ok) throw Error(v.error || 'Chưa gửi được. Bạn thử lại nhé.');

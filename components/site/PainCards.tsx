@@ -9,26 +9,17 @@ import {
   ArrowUpRight, BarChart3, Building2, CalendarClock, CalendarDays, CircleAlert, Clock, FileSpreadsheet, HeartHandshake, LineChart,
   Network, QrCode, Receipt, UserCog, Users, Wallet, type LucideIcon
 } from 'lucide-react';
+import { PAIN_ICON_LABELS, PAIN_ICON_OPTIONS, type PainIconKey } from '@/lib/pain-icons';
 import '@/app/(site)/site-pains.css';
 
-export const PAIN_ICONS: Record<string, { label: string; Icon: LucideIcon }> = {
-  excel: { label: 'Bảng tính / Excel', Icon: FileSpreadsheet },
-  renew: { label: 'Gia hạn / hết hạn', Icon: CalendarClock },
-  schedule: { label: 'Lịch lớp', Icon: CalendarDays },
-  checkin: { label: 'Điểm danh / check-in', Icon: QrCode },
-  revenue: { label: 'Doanh thu', Icon: Wallet },
-  debt: { label: 'Công nợ / hoá đơn', Icon: Receipt },
-  staff: { label: 'Nhân viên', Icon: UserCog },
-  members: { label: 'Hội viên / khách hàng', Icon: Users },
-  time: { label: 'Thời gian / có mặt liên tục', Icon: Clock },
-  branches: { label: 'Chi nhánh / nhân rộng', Icon: Building2 },
-  network: { label: 'Đồng bộ / kết nối', Icon: Network },
-  report: { label: 'Báo cáo', Icon: BarChart3 },
-  growth: { label: 'Tăng trưởng', Icon: LineChart },
-  care: { label: 'Chăm sóc / giữ chân', Icon: HeartHandshake },
-  alert: { label: 'Cảnh báo chung', Icon: CircleAlert }
+const ICONS: Record<PainIconKey, LucideIcon> = {
+  excel: FileSpreadsheet, renew: CalendarClock, schedule: CalendarDays, checkin: QrCode, revenue: Wallet, debt: Receipt, staff: UserCog,
+  members: Users, time: Clock, branches: Building2, network: Network, report: BarChart3, growth: LineChart, care: HeartHandshake, alert: CircleAlert
 };
-export const PAIN_ICON_OPTIONS = [{ value: '', label: 'Tự chọn theo nội dung' }, ...Object.entries(PAIN_ICONS).map(([value, x]) => ({ value, label: x.label }))];
+export const PAIN_ICONS: Record<string, { label: string; Icon: LucideIcon }> = Object.fromEntries(
+  (Object.keys(PAIN_ICON_LABELS) as PainIconKey[]).map(k => [k, { label: PAIN_ICON_LABELS[k], Icon: ICONS[k] }])
+);
+export { PAIN_ICON_OPTIONS };
 
 /** Chưa chọn icon → đoán theo chữ của vấn đề */
 const GUESS: [RegExp, string][] = [

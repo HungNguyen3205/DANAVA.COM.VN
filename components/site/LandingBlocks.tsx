@@ -8,9 +8,11 @@ import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import { Check } from 'lucide-react';
 import type { SiteData } from '@/lib/content';
-import type { BlockStyle, PageBlock } from '@/lib/page-blocks';
+import { okImage, type BlockStyle, type PageBlock } from '@/lib/page-blocks';
 import { PackageGrid } from './ProductPackages';
 import { LandingForm } from './LandingForm';
+import type { CampaignCtx } from './campaign/contract';
+import { renderCampaignBlock } from './campaign/CampaignBlock';
 
 const s = (v: unknown) => (typeof v === 'string' ? v : '');
 type Item = Record<string, unknown>;
@@ -31,17 +33,38 @@ function Paragraphs({ text, field }: { text: string; field: string }) {
   return <div className="lpb-body" data-field={field}>{parts.length ? parts.map((p, i) => <p key={i}>{p}</p>) : <p className="lpb-empty">&nbsp;</p>}</div>;
 }
 
-function styleOf(st: BlockStyle = {}): { className: string; style: CSSProperties } {
-  const className = [`lpb--bg-${st.bg || 'none'}`, `lpb--w-${st.width || 'normal'}`, `lpb--a-${st.align || 'default'}`, st.color && st.color !== 'default' ? `lpb--c-${st.color}` : ''].filter(Boolean).join(' ');
+/**
+ * Khung hiển thị chung cho MỌI khối (cũ và chiến dịch). Thuộc tính cũ (bg/width/align/color/size/minHeight/pad) giữ nguyên đầu ra
+ * như trước để /lp/ không đổi; thuộc tính mới chỉ thêm lớp / biến CSS khi được đặt (CSS ở app/(site)/site-campaign.css).
+ */
+function styleOf(st: BlockStyle = {}): { className: string; style: CSSProperties; anim?: string; id?: string } {
+  const bgImage = st.bg === 'image' && st.bgImage && okImage(st.bgImage) ? st.bgImage : '';
+  const className = [
+    `lpb--bg-${st.bg || 'none'}`, `lpb--w-${st.width || 'normal'}`, `lpb--a-${st.align || 'default'}`, st.color && st.color !== 'default' ? `lpb--c-${st.color}` : '',
+    bgImage ? 'has-bg-image' : '',
+    st.hideDesktop ? 'lpb--hide-d' : '', st.hideTablet ? 'lpb--hide-t' : '', st.hideMobile ? 'lpb--hide-m' : '',
+    st.mSize ? 'has-m-size' : '', st.mPadTop !== undefined ? 'has-m-pt' : '', st.mPadBottom !== undefined ? 'has-m-pb' : ''
+  ].filter(Boolean).join(' ');
   const style: CSSProperties & Record<string, string | number> = {};
   if (st.size) style['--lpb-scale'] = st.size / 100;
   if (st.minHeight) style.minHeight = st.minHeight;
   if (st.padTop !== undefined) style.paddingTop = st.padTop;
   if (st.padBottom !== undefined) style.paddingBottom = st.padBottom;
-  return { className, style };
+  if (bgImage) {
+    style.backgroundImage = `url("${bgImage}")`; // okImage: chỉ /assets/… không có ký tự đặc biệt
+    style['--cp-overlay'] = (st.overlay ?? 40) / 100;
+  }
+  if (st.mSize) style['--lpb-mscale'] = st.mSize / 100;
+  if (st.mPadTop !== undefined) style['--lpb-mpt'] = `${st.mPadTop}px`;
+  if (st.mPadBottom !== undefined) style['--lpb-mpb'] = `${st.mPadBottom}px`;
+  const anim = st.anim && st.anim !== 'none' ? st.anim : undefined;
+  if (anim && st.animDur) style['--cp-anim-dur'] = `${st.animDur}ms`;
+  if (anim && st.animDelay) style['--cp-anim-delay'] = `${st.animDelay}ms`;
+  const id = st.anchor && /^[a-z0-9][a-z0-9-]{0,39}$/.test(st.anchor) ? st.anchor : undefined;
+  return { className, style, anim, id };
 }
 
-function Block({ b, data, slug }: { b: PageBlock; data: SiteData; slug: string }) {
+function Block({ b, data, slug, ctx }: { b: PageBlock; data: SiteData; slug: string; ctx?: CampaignCtx }) {
   const d = b.data;
   const product = (b.type === 'product' || b.type === 'pricing') ? data.services.find(x => x.id === s(d.productId)) : undefined;
   let body: ReactNode = null;
@@ -162,20 +185,22 @@ function Block({ b, data, slug }: { b: PageBlock; data: SiteData; slug: string }
         </div>
       );
       break;
+    default:
+      body = renderCampaignBlock(b, ctx);
   }
-  const { className, style } = styleOf(b.style);
+  const { className, style, anim, id } = styleOf(b.style);
   return (
-    <section className={`lpb lpb-${b.type} ${className}`} style={style} data-block-id={b.id} data-block-type={b.type}>
+    <section id={id} className={`lpb lpb-${b.type} ${className}`} style={style} data-block-id={b.id} data-block-type={b.type} data-anim={anim}>
       <div className="lpb__inner">{body}</div>
     </section>
   );
 }
 
-export function LandingBlocks({ blocks, data, slug, showHidden = false }: { blocks: PageBlock[]; data: SiteData; slug: string; showHidden?: boolean }) {
+export function LandingBlocks({ blocks, data, slug, showHidden = false, ctx }: { blocks: PageBlock[]; data: SiteData; slug: string; showHidden?: boolean; ctx?: CampaignCtx }) {
   return (
     <div className="lpb-page">
       {blocks.filter(b => showHidden || !b.hidden).map(b => (
-        <div key={b.id} className={b.hidden ? 'lpb-hidden' : undefined}><Block b={b} data={data} slug={slug} /></div>
+        <div key={b.id} className={b.hidden ? 'lpb-hidden' : undefined}><Block b={b} data={data} slug={slug} ctx={ctx} /></div>
       ))}
     </div>
   );

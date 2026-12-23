@@ -5,6 +5,8 @@
  * Mỗi khối: { id ổn định, type, hidden?, data, style? }. Dữ liệu lạ hoặc sai kiểu bị từ chối khi lưu.
  */
 
+import { PAIN_ICON_OPTIONS } from './pain-icons.ts';
+
 export type FieldKind = 'text' | 'textarea' | 'image' | 'link' | 'select' | 'product' | 'boolean' | 'list' | 'video';
 export type Field = {
   key: string;
@@ -122,10 +124,12 @@ export const BLOCKS: BlockDef[] = [
     defaults: { kicker: 'Dành cho ai', title: 'Chương trình dành cho', lead: '', items: [{ image: '', title: 'Nhóm khách hàng', text: 'Mô tả ngắn.' }] }
   },
   {
-    type: 'pains', group: 'chien-dich', label: 'Nỗi đau khách hàng', desc: 'Bố cục editorial: tiêu đề lớn, danh sách vấn đề đánh số, câu chốt.',
+    type: 'pains', group: 'chien-dich', label: 'Nỗi đau khách hàng', desc: 'Thẻ navy kiểu trang Digital Marketing: icon cam, tiêu đề, mô tả, liên kết, minh hoạ (ảnh 3D hoặc icon lớn); câu chốt chữ lớn ở cuối.',
     fields: [kicker(), text('title', 'Tiêu đề', 160), area('lead', 'Câu dẫn', 400),
-      { key: 'items', label: 'Vấn đề', kind: 'list', maxItems: 12, fields: [text('title', 'Vấn đề', 100), area('text', 'Giải thích (tuỳ chọn)', 240)] }, area('message', 'Câu chốt', 300)],
-    defaults: { kicker: 'Vấn đề', title: 'Bạn đang gặp những vấn đề này?', lead: '', items: [{ title: 'Vấn đề 1', text: '' }], message: '' }
+      { key: 'items', label: 'Vấn đề', kind: 'list', maxItems: 12, fields: [text('title', 'Vấn đề', 100), area('text', 'Giải thích (tuỳ chọn)', 240),
+        { key: 'icon', label: 'Icon', kind: 'select', options: PAIN_ICON_OPTIONS }, image('image', 'Minh hoạ (ảnh 3D, tuỳ chọn)'),
+        text('linkLabel', 'Liên kết: chữ (tuỳ chọn)', 40), link('linkHref', 'Liên kết: đường dẫn')] }, area('message', 'Câu chốt', 300)],
+    defaults: { kicker: 'Vấn đề', title: 'Bạn đang gặp những vấn đề này?', lead: '', items: [{ title: 'Vấn đề 1', text: '', icon: '', image: '', linkLabel: '', linkHref: '' }], message: '' }
   },
   {
     type: 'beforeAfter', group: 'chien-dich', label: 'Trước & sau', desc: 'So sánh hai cột: trước khi thay đổi và sau khi thay đổi.',
@@ -274,7 +278,8 @@ function okField(f: Field, v: unknown): boolean {
     case 'product': return typeof v === 'string' && v.length <= 100;
     case 'boolean': return typeof v === 'boolean';
     case 'video': return okVideo(v);
-    case 'list': return Array.isArray(v) && v.length <= (f.maxItems || 20) && v.every(item => obj(item) && (f.fields || []).every(sf => okField(sf, item[sf.key])) && Object.keys(item).every(k => f.fields!.some(sf => sf.key === k)));
+    // Mục danh sách được thiếu trường (trường thêm sau, dữ liệu cũ / mẫu chưa có) — khi hiển thị coi như trống
+    case 'list': return Array.isArray(v) && v.length <= (f.maxItems || 20) && v.every(item => obj(item) && (f.fields || []).every(sf => item[sf.key] === undefined || okField(sf, item[sf.key])) && Object.keys(item).every(k => f.fields!.some(sf => sf.key === k)));
   }
 }
 

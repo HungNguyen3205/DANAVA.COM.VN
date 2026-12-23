@@ -4,15 +4,19 @@
  * Trái: cây khối (kéo thả, ẩn/hiện, nhân bản, xóa, thêm từ thư viện) · Giữa: xem trước thật (iframe, desktop/tablet/mobile)
  * · Phải: thuộc tính khối đang chọn (Nội dung: chữ, ảnh, liên kết, nút · Hiển thị: cỡ chữ, căn lề, màu, độ rộng, chiều cao, khoảng cách).
  * Dữ liệu khối được kiểm tra hợp lệ khi lưu (lib/page-blocks.ts); giới hạn hiển thị giữ bố cục responsive.
+ * Dùng chung cho /lp/ (scope 'landing') và trang chiến dịch (scope 'campaign': thêm khối chỉ dành cho chiến dịch, theme gửi kèm xem trước).
+ * Hoàn tác / làm lại: Ctrl+Z · Ctrl+Shift+Z (hoặc Ctrl+Y), lưu tối đa 50 bước.
  */
-import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, Monitor, Plus, RotateCcw, Smartphone, Tablet, Trash2, X } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, Monitor, Palette, Plus, Redo2, RotateCcw, Smartphone, Tablet, Trash2, Undo2, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import MediaPicker from '../MediaPicker';
 import { SortableList, ask } from './kit';
 import type { Service } from '@/lib/content';
+import type { PreviewRender } from '@/components/site/campaign/contract';
+import '@/app/admin/campaign-editor.css';
 import {
-  BLOCKS, STYLE_LIMITS, STYLE_OPTIONS, STYLE_STEP, blockDef, cloneBlock, newBlock, okLink,
-  type BlockStyle, type BlockType, type Field, type PageBlock
+  BLOCKS, STYLE_LIMITS, STYLE_OPTIONS, STYLE_STEP, blockDef, cloneBlock, newBlock, okLink, okVideo,
+  type BlockDef, type BlockStyle, type BlockType, type Field, type PageBlock
 } from '@/lib/page-blocks';
 
 type Device = 'desktop' | 'tablet' | 'mobile';
@@ -27,30 +31,113 @@ const summary = (b: PageBlock) => {
   return '';
 };
 
-export function LandingEditor({ blocks, services, slug, onChange }: { blocks: PageBlock[]; services: Service[]; slug: string; onChange: (blocks: PageBlock[]) => void }) {
-  const [selected, setSelected] = useState(blocks[0]?.id || '');
+type Group = NonNullable<BlockDef['group']>;
+const GROUPS: { id: Group; label: string }[] = [
+  { id: 'co-ban', label: 'Cơ bản' }, { id: 'chien-dich', label: 'Chiến dịch' }, { id: 'webinar', label: 'Webinar' }, { id: 'bo-cuc', label: 'Bố cục' }
+];
+const HISTORY_MAX = 50;
+/** Gõ liên tục vào cùng một ô / kéo cùng một thanh trượt trong khoảng này → gộp thành một bước hoàn tác */
+const MERGE_MS = 800;
+
+export type LandingEditorProps = {
+  blocks: PageBlock[];
+  services: Service[];
+  slug: string;
+  onChange: (blocks: PageBlock[]) => void;
+  /** 'landing' (mặc định): ẩn khối chỉ dành cho chiến dịch · 'campaign': hiện tất cả */
+  scope?: 'landing' | 'campaign';
+  /** Gửi kèm tin nhắn xem trước (chỉ trang chiến dịch) */
+  extra?: Pick<PreviewRender, 'theme' | 'ctx' | 'sticky'>;
+  /** Hiện ở cột phải khi chưa chọn khối (ví dụ bảng theme) */
+  sidePanel?: ReactNode;
+  sidePanelLabel?: string;
+};
+
+export function LandingEditor({ blocks, services, slug, onChange, scope = 'landing', extra, sidePanel, sidePanelLabel = 'Giao diện chung' }: LandingEditorProps) {
+  const [selected, setSelected] = useState(sidePanel ? '' : blocks[0]?.id || '');
   const [focusField, setFocusField] = useState('');
   const [device, setDevice] = useState<Device>('desktop');
   const [panel, setPanel] = useState<'noi-dung' | 'hien-thi'>('noi-dung');
   const [library, setLibrary] = useState(false);
+  const library_ = BLOCKS.filter(b => scope === 'campaign' || b.scope !== 'campaign');
+  const groups = GROUPS.filter(g => library_.some(b => (b.group || 'co-ban') === g.id));
+  const [group, setGroup] = useState<Group>('co-ban');
   const frame = useRef<HTMLIFrameElement>(null);
   const propsRef = useRef<HTMLDivElement>(null);
   const current = blocks.find(b => b.id === selected);
 
   const render = useCallback(() => {
-    frame.current?.contentWindow?.postMessage({ type: 'danava-lp:render', blocks, services, slug, selected }, location.origin);
-  }, [blocks, services, slug, selected]);
+    const msg: PreviewRender = { type: 'danava-lp:render', blocks, services, slug, selected, ...extra };
+    frame.current?.contentWindow?.postMessage(msg, location.origin);
+  }, [blocks, services, slug, selected, extra]);
   useEffect(render, [render]);
+
+  /* ---------- Hoàn tác / làm lại: lịch sử các mảng khối ---------- */
+  const hist = useRef<{ past: PageBlock[][]; future: PageBlock[][]; key: string; at: number }>({ past: [], future: [], key: '', at: 0 });
+  const [, setTick] = useState(0);
+  const blocksRef = useRef(blocks);
+  blocksRef.current = blocks;
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  useEffect(() => { hist.current = { past: [], future: [], key: '', at: 0 }; setTick(t => t + 1); }, [slug]);
+  /** Mọi thay đổi khối đi qua đây. mergeKey: cùng khoá trong MERGE_MS → gộp vào bước trước. */
+  const commit = (next: PageBlock[], mergeKey = '') => {
+    const h = hist.current;
+    const now = Date.now();
+    if (!(mergeKey && mergeKey === h.key && now - h.at < MERGE_MS)) {
+      h.past.push(blocks);
+      if (h.past.length > HISTORY_MAX) h.past.shift();
+    }
+    h.future = [];
+    h.key = mergeKey;
+    h.at = now;
+    onChange(next);
+    setTick(t => t + 1);
+  };
+  const undo = useCallback(() => {
+    const h = hist.current;
+    const prev = h.past.pop();
+    if (!prev) return;
+    h.future.push(blocksRef.current);
+    h.key = '';
+    onChangeRef.current(prev);
+    setTick(t => t + 1);
+  }, []);
+  const redo = useCallback(() => {
+    const h = hist.current;
+    const next = h.future.pop();
+    if (!next) return;
+    h.past.push(blocksRef.current);
+    h.key = '';
+    onChangeRef.current(next);
+    setTick(t => t + 1);
+  }, []);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const k = e.key.toLowerCase();
+      if (k !== 'z' && k !== 'y') return;
+      // Đang gõ trong ô chữ: để trình duyệt tự hoàn tác chữ trong ô
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || (t.tagName === 'INPUT' && !['checkbox', 'radio', 'range', 'color'].includes((t as HTMLInputElement).type)) || t.tagName === 'TEXTAREA')) return;
+      e.preventDefault();
+      if (k === 'y' || e.shiftKey) redo(); else undo();
+    };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  }, [undo, redo]);
 
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       if (e.origin !== location.origin || e.source !== frame.current?.contentWindow) return;
       if (e.data?.type === 'danava-lp:ready') render();
       if (e.data?.type === 'danava-lp:select') { setSelected(String(e.data.id)); setFocusField(String(e.data.field || '')); setPanel('noi-dung'); }
+      if (e.data?.type === 'danava-lp:undo') undo();
+      if (e.data?.type === 'danava-lp:redo') redo();
     };
     addEventListener('message', onMessage);
     return () => removeEventListener('message', onMessage);
-  }, [render]);
+  }, [render, undo, redo]);
 
   // Bấm vào chữ/ảnh trong bản xem trước → đưa con trỏ tới đúng ô
   useEffect(() => {
@@ -59,27 +146,27 @@ export function LandingEditor({ blocks, services, slug, onChange }: { blocks: Pa
     if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); (el.querySelector('input,textarea,select,button') as HTMLElement | null)?.focus({ preventScroll: true }); }
   }, [focusField, selected]);
 
-  const update = (id: string, patch: Partial<PageBlock>) => onChange(blocks.map(b => (b.id === id ? { ...b, ...patch } : b)));
-  const setData = (key: string, value: unknown) => current && update(current.id, { data: { ...current.data, [key]: value } });
+  const update = (id: string, patch: Partial<PageBlock>, mergeKey = '') => commit(blocks.map(b => (b.id === id ? { ...b, ...patch } : b)), mergeKey);
+  const setData = (key: string, value: unknown) => current && update(current.id, { data: { ...current.data, [key]: value } }, `d:${current.id}:${key}`);
   const setStyle = (patch: Partial<BlockStyle>) => {
     if (!current) return;
     const style = { ...(current.style || {}), ...patch } as Record<string, unknown>;
     for (const k of Object.keys(style)) if (style[k] === undefined || style[k] === '') delete style[k];
-    update(current.id, { style: Object.keys(style).length ? (style as BlockStyle) : undefined });
+    update(current.id, { style: Object.keys(style).length ? (style as BlockStyle) : undefined }, `s:${current.id}:${Object.keys(patch).join(',')}`);
   };
   const move = (from: number, to: number) => {
     if (to < 0 || to >= blocks.length || from === to) return;
     const next = [...blocks];
     const [b] = next.splice(from, 1);
     next.splice(to, 0, b);
-    onChange(next);
+    commit(next);
   };
   const add = (type: BlockType) => {
     const b = newBlock(type);
     const at = blocks.findIndex(x => x.id === selected);
     const next = [...blocks];
     next.splice(at < 0 ? next.length : at + 1, 0, b);
-    onChange(next);
+    commit(next);
     setSelected(b.id);
     setLibrary(false);
     setTimeout(() => frame.current?.contentWindow?.postMessage({ type: 'danava-lp:scroll', id: b.id }, location.origin), 150);
@@ -89,14 +176,14 @@ export function LandingEditor({ blocks, services, slug, onChange }: { blocks: Pa
     const at = blocks.findIndex(x => x.id === b.id);
     const next = [...blocks];
     next.splice(at + 1, 0, copy);
-    onChange(next);
+    commit(next);
     setSelected(copy.id);
   };
   const remove = async (b: PageBlock) => {
     if (!(await ask(`Xóa khối “${blockDef(b.type)?.label}”?`, { confirmLabel: 'Xóa khối' }))) return;
     const at = blocks.findIndex(x => x.id === b.id);
     const next = blocks.filter(x => x.id !== b.id);
-    onChange(next);
+    commit(next);
     setSelected(next[Math.min(at, next.length - 1)]?.id || '');
   };
   const pick = (id: string) => {
@@ -113,14 +200,28 @@ export function LandingEditor({ blocks, services, slug, onChange }: { blocks: Pa
           <b>Khối ({blocks.length})</b>
           <button type="button" className="admin-secondary" onClick={() => setLibrary(v => !v)} aria-expanded={library}><Plus size={14} /> Thêm khối</button>
         </div>
+        <div className="lpe-history">
+          <button type="button" onClick={undo} disabled={!hist.current.past.length} title="Hoàn tác (Ctrl+Z)"><Undo2 size={14} /> Hoàn tác</button>
+          <button type="button" onClick={redo} disabled={!hist.current.future.length} title="Làm lại (Ctrl+Shift+Z)"><Redo2 size={14} /> Làm lại</button>
+          {sidePanel && <button type="button" className={!current ? 'is-on' : ''} onClick={() => setSelected('')} title={sidePanelLabel}><Palette size={14} /> {sidePanelLabel}</button>}
+        </div>
         {library && (
-          <div className="lpe-library" role="menu" aria-label="Thư viện khối">
-            {BLOCKS.map(b => (
-              <button key={b.type} type="button" role="menuitem" onClick={() => add(b.type)}><b>{b.label}</b><small>{b.desc}</small></button>
-            ))}
+          <div className="lpe-library" aria-label="Thư viện khối">
+            {groups.length > 1 && (
+              <div className="lpe-library__tabs" role="tablist" aria-label="Nhóm khối">
+                {groups.map(g => (
+                  <button key={g.id} type="button" role="tab" aria-selected={group === g.id} className={group === g.id ? 'is-on' : ''} onClick={() => setGroup(g.id)}>{g.label}</button>
+                ))}
+              </div>
+            )}
+            <div role="menu" className="lpe-library__list">
+              {library_.filter(b => groups.length <= 1 || (b.group || 'co-ban') === (groups.some(g => g.id === group) ? group : groups[0].id)).map(b => (
+                <button key={b.type} type="button" role="menuitem" onClick={() => add(b.type)}><b>{b.label}{b.scope === 'campaign' && <em className="lpe-badge">Chiến dịch</em>}</b><small>{b.desc}</small></button>
+              ))}
+            </div>
           </div>
         )}
-        <SortableList className="lpe-list" items={blocks} getId={b => b.id} getLabel={b => blockDef(b.type)?.label || b.type} onReorder={onChange}
+        <SortableList className="lpe-list" items={blocks} getId={b => b.id} getLabel={b => blockDef(b.type)?.label || b.type} onReorder={next => commit(next)}
           render={(b, handle) => {
             const i = blocks.findIndex(x => x.id === b.id);
             return (
@@ -160,11 +261,11 @@ export function LandingEditor({ blocks, services, slug, onChange }: { blocks: Pa
 
       {/* ---------- Thuộc tính ---------- */}
       <aside className="lpe-props" aria-label="Thuộc tính khối" ref={propsRef}>
-        {!current ? <p className="field-note">Chọn một khối để chỉnh.</p> : (
+        {!current ? (sidePanel || <p className="field-note">Chọn một khối để chỉnh.</p>) : (
           <>
             <div className="lpe-props__head">
               <b>{blockDef(current.type)?.label}</b>
-              <button type="button" className="adm-icon-btn" aria-label="Bỏ chọn" onClick={() => setSelected('')}><X size={15} /></button>
+              <button type="button" className="adm-icon-btn" aria-label={sidePanel ? `Bỏ chọn, mở ${sidePanelLabel}` : 'Bỏ chọn'} onClick={() => setSelected('')}><X size={15} /></button>
             </div>
             <div className="adm-tabs" role="tablist" aria-label="Thuộc tính">
               <button type="button" role="tab" aria-selected={panel === 'noi-dung'} className={panel === 'noi-dung' ? 'is-on' : ''} onClick={() => setPanel('noi-dung')}>Nội dung</button>
@@ -181,6 +282,16 @@ export function LandingEditor({ blocks, services, slug, onChange }: { blocks: Pa
 }
 
 /* ---------------------------------------------------------------- Trường nội dung */
+/** Giá trị rỗng hợp lệ cho một trường (mục mới trong danh sách) */
+function blankValue(f: Field): unknown {
+  switch (f.kind) {
+    case 'boolean': return false;
+    case 'list': return [];
+    case 'select': return f.options?.[0]?.value ?? '';
+    default: return '';
+  }
+}
+
 function FieldInput({ field: f, value, services, onChange }: { field: Field; value: unknown; services: Service[]; onChange: (v: unknown) => void }) {
   const str = typeof value === 'string' ? value : '';
   switch (f.kind) {
@@ -198,7 +309,24 @@ function FieldInput({ field: f, value, services, onChange }: { field: Field; val
         </label>
       );
     case 'select':
-      return <label data-key={f.key}>{f.label}<select value={str} onChange={e => onChange(e.target.value)}>{f.options!.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>;
+      return (
+        <label data-key={f.key}>{f.label}
+          <select value={str} onChange={e => onChange(e.target.value)}>
+            {!f.options?.some(o => o.value === str) && <option value={str} disabled>(chọn)</option>}
+            {(f.options || []).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+          {f.hint && <small className="field-note">{f.hint}</small>}
+        </label>
+      );
+    case 'video': {
+      const ok = okVideo(str);
+      return (
+        <label data-key={f.key}>{f.label}
+          <input value={str} maxLength={300} placeholder="https://youtu.be/… · https://vimeo.com/… · /assets/…/video.mp4" onChange={e => onChange(e.target.value.trim())} aria-invalid={!ok || undefined} />
+          <small className={`field-note${ok ? '' : ' is-error'}`}>{ok ? (f.hint || 'Dán liên kết YouTube, Vimeo hoặc file MP4 trong thư viện. Không dán mã nhúng.') : 'Liên kết video không hợp lệ: dùng YouTube, Vimeo (https) hoặc file .mp4 trong thư viện (/assets/…).'}</small>
+        </label>
+      );
+    }
     case 'product':
       return (
         <label data-key={f.key}>{f.label}
@@ -214,7 +342,7 @@ function FieldInput({ field: f, value, services, onChange }: { field: Field; val
     case 'list': {
       const items = Array.isArray(value) ? (value as Record<string, unknown>[]) : [];
       const set = (i: number, k: string, v: unknown) => onChange(items.map((it, j) => (j === i ? { ...it, [k]: v } : it)));
-      const blank = Object.fromEntries((f.fields || []).map(sf => [sf.key, sf.kind === 'boolean' ? false : '']));
+      const blank = Object.fromEntries((f.fields || []).map(sf => [sf.key, blankValue(sf)]));
       return (
         <fieldset className="adm-fieldset" data-key={f.key}>
           <legend>{f.label} ({items.length}/{f.maxItems})</legend>
@@ -245,8 +373,35 @@ function Range({ label, value, min, max, step, unit, onChange }: { label: string
   );
 }
 
+const ANCHOR = /^[a-z0-9][a-z0-9-]{0,39}$/;
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return <div className="lpe-group lpe-section"><span className="lpe-group__title">{title}</span>{children}</div>;
+}
+
+/** Mã neo: chỉ lưu khi đúng mẫu, ô vẫn cho gõ tự do */
+function AnchorInput({ value, onChange }: { value: string | undefined; onChange: (v: string | undefined) => void }) {
+  const [text, setText] = useState(value || '');
+  useEffect(() => setText(value || ''), [value]);
+  const ok = text === '' || ANCHOR.test(text);
+  return (
+    <label>Mã neo
+      <input value={text} maxLength={41} placeholder="dang-ky" aria-invalid={!ok || undefined}
+        onChange={e => {
+          const v = e.target.value.replace(/^#/, '').toLowerCase().replace(/\s+/g, '-');
+          setText(v);
+          if (v === '') onChange(undefined);
+          else if (ANCHOR.test(v)) onChange(v);
+        }} />
+      <small className={`field-note${ok ? '' : ' is-error'}`}>
+        {!ok ? 'Chỉ dùng chữ thường không dấu, số và gạch nối (tối đa 40 ký tự).' : text ? `Nút / menu trỏ tới “#${text}” sẽ cuộn tới khối này.` : 'Ví dụ: #ten-neo — đặt cho nút “Đăng ký” trỏ tới #dang-ky.'}
+      </small>
+    </label>
+  );
+}
+
 function StylePanel({ style, onChange, onReset }: { style: BlockStyle; onChange: (p: Partial<BlockStyle>) => void; onReset: () => void }) {
-  const choose = <K extends 'align' | 'color' | 'bg' | 'width'>(key: K, label: string) => (
+  const choose = <K extends 'align' | 'color' | 'bg' | 'width' | 'anim'>(key: K, label: string) => (
     <label>{label}
       <select value={(style[key] as string) || ''} onChange={e => onChange({ [key]: e.target.value || undefined } as Partial<BlockStyle>)}>
         <option value="">Mặc định</option>
@@ -254,16 +409,57 @@ function StylePanel({ style, onChange, onReset }: { style: BlockStyle; onChange:
       </select>
     </label>
   );
+  type RangeKey = keyof typeof STYLE_LIMITS;
+  const range = (key: RangeKey, label: string, unit: string) => (
+    <Range label={label} value={style[key]} min={STYLE_LIMITS[key][0]} max={STYLE_LIMITS[key][1]} step={STYLE_STEP[key]} unit={unit} onChange={v => onChange({ [key]: v } as Partial<BlockStyle>)} />
+  );
+  const toggle = (key: 'hideDesktop' | 'hideTablet' | 'hideMobile', label: string) => (
+    <label className="toggle-label"><input type="checkbox" checked={style[key] === true} onChange={e => onChange({ [key]: e.target.checked || undefined })} />{label}</label>
+  );
+  const hasAnim = !!style.anim && style.anim !== 'none';
+  const allHidden = style.hideDesktop && style.hideTablet && style.hideMobile;
   return (
     <div className="lpe-fields">
-      {choose('align', 'Căn lề')}
-      <Range label="Cỡ chữ" value={style.size} min={STYLE_LIMITS.size[0]} max={STYLE_LIMITS.size[1]} step={STYLE_STEP.size} unit="%" onChange={size => onChange({ size })} />
-      {choose('color', 'Màu chữ')}
-      {choose('bg', 'Nền')}
-      {choose('width', 'Chiều rộng nội dung')}
-      <Range label="Chiều cao tối thiểu" value={style.minHeight} min={STYLE_LIMITS.minHeight[0]} max={STYLE_LIMITS.minHeight[1]} step={STYLE_STEP.minHeight} unit="px" onChange={minHeight => onChange({ minHeight })} />
-      <Range label="Khoảng cách phía trên" value={style.padTop} min={STYLE_LIMITS.padTop[0]} max={STYLE_LIMITS.padTop[1]} step={STYLE_STEP.padTop} unit="px" onChange={padTop => onChange({ padTop })} />
-      <Range label="Khoảng cách phía dưới" value={style.padBottom} min={STYLE_LIMITS.padBottom[0]} max={STYLE_LIMITS.padBottom[1]} step={STYLE_STEP.padBottom} unit="px" onChange={padBottom => onChange({ padBottom })} />
+      <Section title="Chữ & bố cục">
+        {choose('align', 'Căn lề')}
+        {range('size', 'Cỡ chữ', '%')}
+        {choose('color', 'Màu chữ')}
+        {choose('width', 'Chiều rộng nội dung')}
+        {range('minHeight', 'Chiều cao tối thiểu', 'px')}
+        {range('padTop', 'Khoảng cách phía trên', 'px')}
+        {range('padBottom', 'Khoảng cách phía dưới', 'px')}
+      </Section>
+      <Section title="Nền">
+        {choose('bg', 'Nền khối')}
+        {style.bg === 'image' && (
+          <>
+            <MediaPicker label="Ảnh nền" value={style.bgImage || ''} onChange={url => onChange({ bgImage: url || undefined })} />
+            {range('overlay', 'Lớp phủ tối', '%')}
+            {!style.bgImage && <small className="field-note is-error">Chưa chọn ảnh nền: khối sẽ hiện nền trơn.</small>}
+          </>
+        )}
+        <small className="field-note">Các nền “Theme” đổi màu theo theme của chiến dịch (ở trang /lp/ dùng màu DANAVA).</small>
+      </Section>
+      <Section title="Hiệu ứng">
+        {choose('anim', 'Hiệu ứng khi cuộn tới')}
+        {hasAnim && range('animDur', 'Thời gian', 'ms')}
+        {hasAnim && range('animDelay', 'Độ trễ', 'ms')}
+        <small className="field-note">Tự tắt khi người xem bật chế độ giảm chuyển động.</small>
+      </Section>
+      <Section title="Thiết bị">
+        {toggle('hideDesktop', 'Ẩn trên máy tính')}
+        {toggle('hideTablet', 'Ẩn trên máy tính bảng')}
+        {toggle('hideMobile', 'Ẩn trên điện thoại')}
+        {allHidden && <small className="field-note is-error">Khối đang ẩn trên mọi thiết bị.</small>}
+      </Section>
+      <Section title="Điện thoại">
+        {range('mSize', 'Cỡ chữ trên điện thoại', '%')}
+        {range('mPadTop', 'Khoảng cách trên (điện thoại)', 'px')}
+        {range('mPadBottom', 'Khoảng cách dưới (điện thoại)', 'px')}
+      </Section>
+      <Section title="Neo liên kết">
+        <AnchorInput value={style.anchor} onChange={anchor => onChange({ anchor })} />
+      </Section>
       <p className="field-note">Giá trị bám lưới và có giới hạn để trang luôn hiển thị tốt trên điện thoại. Xem lại ở chế độ Điện thoại sau khi chỉnh.</p>
       <button type="button" className="admin-secondary" onClick={onReset}><RotateCcw size={14} /> Đặt lại hiển thị của khối</button>
     </div>

@@ -14,9 +14,9 @@ import { trackEvent } from '../track';
 export const REG_STORE = 'danava-webinar-reg';
 const PICK = 'danava-webinar-pick';
 
-/** Nút "Chọn buổi này" ở phần Lịch: chọn buổi trong form và cuộn tới form */
-export function pickSession(id: string) {
-  trackEvent('webinar_session_select', { location: 'lich' });
+/** Nút "Chọn buổi này" ở phần Lịch: chọn buổi trong form và cuộn tới form (track=false: bản xem trước, không gửi analytics) */
+export function pickSession(id: string, track = true) {
+  if (track) trackEvent('webinar_session_select', { location: 'lich' });
   window.dispatchEvent(new CustomEvent(PICK, { detail: id }));
   document.getElementById('dang-ky')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -63,7 +63,11 @@ function utmNow(): Record<string, string> {
   return out;
 }
 
-export function WebinarForm({ slug, title, initial, cta }: { slug: string; title: string; initial: PublicSession[]; cta: string }) {
+/**
+ * campaign: slug chiến dịch (trang /campaign/{slug}/) — ghi vào utm.campaign để đếm người đăng ký theo chiến dịch (lib/campaign-db.ts).
+ * preview: khung xem trước của trình chỉnh sửa — form hiện đầy đủ nhưng KHÔNG gửi, không gửi analytics.
+ */
+export function WebinarForm({ slug, title, initial, cta, campaign, preview = false }: { slug: string; title: string; initial: PublicSession[]; cta: string; campaign?: string; preview?: boolean }) {
   const router = useRouter();
   const [sessions, setSessions] = useState(initial);
   const firstOpen = useMemo(() => initial.find(s => s.open && s.left > 0)?.id || '', [initial]);
@@ -104,13 +108,13 @@ export function WebinarForm({ slug, title, initial, cta }: { slug: string; title
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setTouched(true);
-    if (invalid || status.kind === 'sending') return;
+    if (preview || invalid || status.kind === 'sending') return;
     setStatus({ kind: 'sending' });
     try {
       const r = await fetch('/api/webinar/register/', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name: f.name, phone: f.phone, email: f.email, sessionId, consent, waitlist, website_trap: trap, utm: utmNow(),
+          name: f.name, phone: f.phone, email: f.email, sessionId, consent, waitlist, website_trap: trap, utm: campaign ? { ...utmNow(), campaign } : utmNow(),
           extra: { company: f.company, model: f.model, province: f.province, branches: f.branches, members: f.members, software: f.software, need: f.need }
         })
       });
@@ -138,7 +142,7 @@ export function WebinarForm({ slug, title, initial, cta }: { slug: string; title
 
   return (
     <form className="wbn-form" onSubmit={submit} noValidate aria-label={`Đăng ký ${title}`}
-      onFocusCapture={() => { if (!started.current) { started.current = true; trackEvent('webinar_form_start', { webinar: slug }); } }}>
+      onFocusCapture={() => { if (!preview && !started.current) { started.current = true; trackEvent('webinar_form_start', { webinar: slug }); } }}>
       <fieldset className="wbn-form__slots">
         <legend>Chọn buổi webinar <b>*</b></legend>
         {sessions.length === 0 && <p className="wbn-empty">Chưa có buổi đang mở. Vui lòng quay lại sau hoặc liên hệ hotline DANAVA.</p>}
@@ -209,7 +213,8 @@ export function WebinarForm({ slug, title, initial, cta }: { slug: string; title
 
       {status.kind === 'error' && <p className="wbn-alert" role="alert">{status.text}{status.full && ' Danh sách buổi đã được cập nhật.'}</p>}
 
-      <button type="submit" className="s-btn s-btn--primary wbn-submit" disabled={sending} aria-busy={sending}>
+      {preview && <p className="wbn-alert wbn-alert--preview" role="note">Xem trước — không gửi</p>}
+      <button type="submit" className="s-btn s-btn--primary wbn-submit" disabled={sending || preview} aria-busy={sending}>
         {sending ? <><Loader2 className="wbn-spin" aria-hidden="true" /> Đang gửi…</> : waitlist ? 'Đăng ký danh sách chờ' : cta}
       </button>
       <p className="wbn-safe"><ShieldCheck aria-hidden="true" /> Miễn phí · không cần tạo tài khoản · thông tin chỉ dùng để liên hệ về webinar</p>

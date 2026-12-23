@@ -1,0 +1,31 @@
+/* Trình chỉnh sửa khối (LandingEditor) — phần thêm cho DANAVA Campaign Platform: hoàn tác, thư viện theo nhóm, các mục Hiển thị, bảng theme. */
+.ds-root .lpe-history { display: flex; flex-wrap: wrap; gap: 6px; }
+.ds-root .lpe-history button { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; border: 1px solid #e3e7ef; border-radius: 999px; background: #fff; color: #3a4766; font: inherit; font-size: 12.5px; font-weight: 650; cursor: pointer; }
+.ds-root .lpe-history button:hover:not(:disabled) { border-color: #f6c58f; color: var(--lt-orange-dark); }
+.ds-root .lpe-history button:disabled { opacity: .4; cursor: default; }
+.ds-root .lpe-history button.is-on { border-color: var(--lt-orange); background: var(--lt-orange-soft); color: var(--lt-orange-dark); }
+
+.ds-root .lpe-library__tabs { display: flex; flex-wrap: wrap; gap: 4px; padding-bottom: 6px; border-bottom: 1px solid #f6dcc0; }
+.ds-root .lpe-library .lpe-library__tabs button { display: inline-flex; padding: 4px 10px; border: 1px solid transparent; border-radius: 999px; font-size: 12.5px; font-weight: 700; color: #56607a; }
+.ds-root .lpe-library .lpe-library__tabs button.is-on { border-color: var(--lt-orange); background: #fff; color: var(--lt-orange-dark); }
+.ds-root .lpe-library__list { display: grid; gap: 4px; max-height: 360px; overflow: auto; }
+.ds-root .lpe-badge { margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: #13244f; color: #fff; font-size: 10.5px; font-style: normal; font-weight: 700; vertical-align: 1px; }
+
+.ds-root .lpe-section { padding-top: 10px; border-top: 1px solid var(--ds-border); }
+.ds-root .lpe-section:first-child { padding-top: 0; border-top: 0; }
+.ds-root .lpe-section > label:not(.toggle-label) { display: grid; gap: 6px; }
+.ds-root .lpe-section .toggle-label { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.ds-root .lpe-section select, .ds-root .lpe-section input:not([type=range]):not([type=checkbox]):not([type=color]):not([type=radio]) { width: 100%; }
+
+/* Bảng theme (CampaignDesigner) */
+.ds-root .cpd-theme { display: grid; gap: 12px; }
+.ds-root .cpd-theme__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ds-root .cpd-color { display: grid; grid-template-columns: 34px minmax(0, 1fr) 92px; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.ds-root .cpd-color input[type=color] { width: 34px; height: 34px; padding: 2px; border: 1px solid #e3e7ef; border-radius: 10px; background: #fff; cursor: pointer; }
+.ds-root .cpd-color input[type=text] { width: 100%; height: 34px; padding: 0 8px; font-family: ui-monospace, monospace; font-size: 12.5px; text-transform: lowercase; }
+.ds-root .cpd-color input[aria-invalid] { border-color: #dc2626; }
+.ds-root .cpd-choice { display: flex; flex-wrap: wrap; gap: 6px; }
+.ds-root .cpd-choice button { height: 32px; padding: 0 12px; border: 1px solid #e3e7ef; background: #fff; font: inherit; font-size: 12.5px; font-weight: 650; cursor: pointer; }
+.ds-root .cpd-choice button.is-on { border-color: var(--lt-orange); background: var(--lt-orange-soft); color: var(--lt-orange-dark); }
+.ds-root .cpd-swatch { display: flex; height: 10px; overflow: hidden; border-radius: 999px; }
+.ds-root .cpd-swatch span { flex: 1; }

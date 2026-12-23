@@ -60,6 +60,8 @@ import { MediaPageScreen } from './admin/MediaPageScreen';
 import { LadiSitesScreen } from './admin/LadiSitesScreen';
 import { OverviewTasks } from './admin/OverviewTasks';
 import WebinarAdmin from './admin/webinar/WebinarAdmin';
+import CampaignsScreen from './admin/campaign/CampaignsScreen';
+import BiScreen from './admin/bi/BiScreen';
 import { HomeHeroEditor } from './admin/HomeHeroEditor';
 import { FooterMenuEditor, GalleryOrder, MenuEditor } from './admin/SortEditors';
 import { ask } from './admin/kit';
@@ -147,6 +149,8 @@ function AdminWorkspace({ section }: { section: string }) {
   const dirty = JSON.stringify(draft) !== JSON.stringify(data);
   // Trình soạn bài viết lưu riêng từng bài: ẩn nút lưu chung, hỏi trước khi rời nếu còn chữ chưa tới máy chủ
   const [postEditor, setPostEditor] = useState({ editing: false, risky: false });
+  // Chiến dịch lưu riêng qua /api/admin/campaigns: còn thay đổi chưa lưu thì hỏi trước khi rời màn hình
+  const [campaignDirty, setCampaignDirty] = useState(false);
   const onPostEditor = useCallback((next: { editing: boolean; risky: boolean }) => setPostEditor(cur => (cur.editing === next.editing && cur.risky === next.risky ? cur : next)), []);
   const [edPath, setEdPath] = useQueryParam('path');
   const [edPanel, setEdPanel] = useQueryParam('panel');
@@ -524,6 +528,8 @@ function AdminWorkspace({ section }: { section: string }) {
       case 'crm': return <CrmScreen />;
       case 'khach-hang-moi': return <CrmNewCustomers />;
       case 'webinar': return <WebinarAdmin tab={tab} />;
+      case 'chien-dich': return <CampaignsScreen services={draft.services} onDirty={setCampaignDirty} />;
+      case 'tang-truong': return <BiScreen tab={tab} />;
       case 'khach-hang': return <LeadsManager />;
       case 'danh-ba': return <ContactBook />;
       case 'bieu-mau': return <FormsReport />;
@@ -575,8 +581,8 @@ function AdminWorkspace({ section }: { section: string }) {
     <AdminShell
       section={section}
       tabs={postEditor.editing ? null : bar}
-      ownSave={postEditor.editing || section === 'webinar'}
-      unsafe={postEditor.risky}
+      ownSave={postEditor.editing || section === 'webinar' || section === 'chien-dich' || section === 'tang-truong'}
+      unsafe={postEditor.risky || (section === 'chien-dich' && campaignDirty)}
       dirty={canEdit && dirty}
       ready={ready && canEdit}
       saving={saving}

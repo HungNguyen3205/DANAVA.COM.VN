@@ -184,7 +184,7 @@ export async function duplicateCampaign(id: string, by: string): Promise<Campaig
   const c = await getCampaign(id);
   if (!c) return null;
   for (let i = 2; i < 50; i++) {
-    const r = await createCampaign({ name: `${c.name} (bản sao)`.slice(0, 200), slug: `${c.slug}-${i}`.slice(0, 80), category: c.category, owner: c.owner, doc: c.draft }, by);
+    const r = await createCampaign({ name: `${c.name} (bản sao)`.slice(0, 200), slug: `${c.slug.slice(0, 76).replace(/-+$/, '')}-${i}`, category: c.category, owner: c.owner, doc: c.draft }, by);
     if (r !== 'slug') return r;
   }
   return null;

@@ -38,9 +38,9 @@ function fotgBlocks(): PageBlock[] {
     B('fotg-pains', 'pains', {
       kicker: 'Thực trạng', title: 'Bạn đang điều hành doanh nghiệp hay đang làm tất cả mọi việc?', lead: 'Những việc lặp lại mỗi ngày đang lấy đi thời gian bạn dành cho khách hàng và tăng trưởng.',
       items: [
-        { title: 'Hội viên quản lý bằng Excel', text: '' }, { title: 'Khó theo dõi gia hạn gói tập', text: '' }, { title: 'Lịch lớp thiếu đồng bộ', text: '' },
-        { title: 'Điểm danh thủ công', text: '' }, { title: 'Khó kiểm soát doanh thu', text: '' }, { title: 'Không nắm rõ hiệu suất nhân viên', text: '' },
-        { title: 'Chủ phòng tập phải có mặt liên tục', text: '' }, { title: 'Khó nhân rộng mô hình kinh doanh', text: '' }
+        { title: 'Hội viên quản lý bằng Excel', text: '', icon: 'excel' }, { title: 'Khó theo dõi gia hạn gói tập', text: '', icon: 'renew' }, { title: 'Lịch lớp thiếu đồng bộ', text: '', icon: 'schedule' },
+        { title: 'Điểm danh thủ công', text: '', icon: 'checkin' }, { title: 'Khó kiểm soát doanh thu', text: '', icon: 'revenue' }, { title: 'Không nắm rõ hiệu suất nhân viên', text: '', icon: 'staff' },
+        { title: 'Chủ phòng tập phải có mặt liên tục', text: '', icon: 'time' }, { title: 'Khó nhân rộng mô hình kinh doanh', text: '', icon: 'branches' }
       ],
       message: 'Đừng để công việc quản lý thủ công lấy hết thời gian phát triển kinh doanh của bạn.'
     }, { anim: 'up', bg: 'tint' }),
