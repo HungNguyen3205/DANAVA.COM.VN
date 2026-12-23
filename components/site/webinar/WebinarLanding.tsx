@@ -4,7 +4,7 @@
  * Khách hàng đang dùng · Lịch · Form · FAQ · Giải pháp đi kèm · CTA cuối. Nút đăng ký dính đáy màn hình trên điện thoại.
  */
 import Link from 'next/link';
-import { ArrowRight, BadgeCheck, CalendarClock, CircleX, Clock, Gift, Mic, MonitorPlay, Sparkles, Target, Users, Video } from 'lucide-react';
+import { ArrowRight, BadgeCheck, CalendarClock, Clock, Gift, Mic, MonitorPlay, Sparkles, Target, Users, Video } from 'lucide-react';
 import type { SiteData } from '@/lib/content';
 import { block } from '@/lib/blocks';
 import { visiblePlans, vnd } from '@/lib/combo-gym';
@@ -12,6 +12,7 @@ import { STUDIO_DEPLOYMENTS } from '@/lib/studio-deployments';
 import { scheduleText, vnDate, vnRange, type Webinar, type WebinarOffer } from '@/lib/webinar';
 import type { PublicSession } from '@/lib/webinar-view';
 import { Crumbs } from '../ui';
+import { PainCards } from '../PainCards';
 import { SessionList, WebinarForm } from './WebinarForm';
 import { WebinarTracker } from './WebinarTracker';
 
@@ -69,7 +70,7 @@ export function WebinarLanding({ webinar, sessions, data, preview }: { webinar: 
         <section className="wbn-sec" aria-labelledby="wbn-pain">
           <div className="s-container">
             <h2 id="wbn-pain" className="wbn-h2">{c.pains.title}</h2>
-            <ul className="wbn-pains">{c.pains.items.map(p => <li key={p}><CircleX aria-hidden="true" />{p}</li>)}</ul>
+            <PainCards items={c.pains.items.map(title => ({ title }))} />
             {c.pains.message && <p className="wbn-quote">{c.pains.message}</p>}
           </div>
         </section>
