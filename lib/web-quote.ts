@@ -18,9 +18,10 @@ export const KINDS: { id: Kind; label: string; desc: string }[] = [
 
 export const TIERS: Record<Kind, Tier[]> = {
   landing: [
-    { id: 'l-basic', label: 'Cơ bản', price: 3_000_000, desc: '1 trang, tối đa 5 mục nội dung, form liên hệ.' },
-    { id: 'l-standard', label: 'Chuẩn', price: 6_000_000, desc: '1 trang, tối đa 8 mục, form, SEO cơ bản, gắn đo lường.' },
-    { id: 'l-premium', label: 'Nâng cao', price: 10_000_000, desc: '1 trang, hiệu ứng riêng, tích hợp CRM hoặc thanh toán.' }
+    // Bảng giá thật DANAVA (23/12/2026), cùng trang /bao-gia-landing-page/
+    { id: 'l-basic', label: 'Basic', price: 1_500_000, desc: 'Theo mẫu có sẵn, tặng hosting năm đầu, responsive, bảo hành 1 năm.' },
+    { id: 'l-standard', label: 'Medium', price: 2_500_000, desc: 'Nâng cao theo mẫu có sẵn, thêm hỗ trợ setup 1 chiến dịch Google Ads.' },
+    { id: 'l-premium', label: 'Premium', price: 3_500_000, desc: 'Thiết kế theo yêu cầu (giá từ 3.500.000đ), kèm setup 1 chiến dịch Google Ads.' }
   ],
   website: [
     { id: 'w-corp', label: 'Doanh nghiệp', price: 15_000_000, desc: 'Tối đa 5 trang, giao diện theo thương hiệu, SEO cơ bản.' },

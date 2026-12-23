@@ -21,6 +21,7 @@ export function editorPages(d: SiteData): EditorPage[] {
   // Menu Dịch vụ (lib/services-menu.ts): báo giá sự kiện, setup phòng gym
   add({ path: '/bao-gia-su-kien/', label: 'Báo giá tổ chức sự kiện', type: 'Trang' });
   // Báo giá video (lib/video-quote.ts): chữ, giá, ảnh sửa trực tiếp trên trang; combo dùng chung 3 trang
+  add({ path: '/bao-gia-landing-page/', label: 'Bảng giá Landing Page', type: 'Trang' });
   add({ path: '/bao-gia-quay-video/', label: 'Báo giá quay & dựng video', type: 'Trang' });
   add({ path: '/bao-gia-dung-video/', label: 'Báo giá dựng video từ phôi', type: 'Trang' });
   add({ path: '/bao-gia-video-ai-yoga/', label: 'Báo giá video AI ngành Yoga', type: 'Trang' });

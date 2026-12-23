@@ -38,7 +38,7 @@ test('báo giá: bản tóm tắt yêu cầu có đủ thông tin chính', () =>
     kind: 'landing', goal: 'Nhận khách hàng tiềm năng', industry: 'Yoga', hasBrand: true,
     tierId: 'l-standard', addonIds: ['ads'], timelineId: 'normal', contentReady: false, note: ''
   });
-  assert.match(text, /Landing page — gói Chuẩn/);
+  assert.match(text, /Landing page — gói Medium/);
   assert.match(text, /Yoga/);
   assert.match(text, /Cài đặt quảng cáo/);
 });

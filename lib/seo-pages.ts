@@ -67,6 +67,11 @@ export const STATIC_SEO: StaticSeo[] = [
     description: 'Giải pháp Digital Marketing phòng tập chỉ từ 1.990.000 VNĐ/tháng, Landing Page 500K. Tặng 1 tháng DANAVA Studio và App hội viên theo thương hiệu phòng tập.'
   },
   {
+    path: '/bao-gia-landing-page/', name: 'Bảng giá thiết kế Landing Page', image: '/assets/marketing/hero-team-session.webp',
+    title: 'Bảng giá thiết kế Landing Page chỉ từ 1.500.000đ',
+    description: 'Thiết kế Landing Page chuẩn UX/UI, responsive mọi thiết bị, tặng hosting năm đầu, bảo hành 1 năm. Gói Basic 1.500.000đ, Medium 2.500.000đ, Premium từ 3.500.000đ.'
+  },
+  {
     path: '/bao-gia-quay-video/', name: 'Báo giá quay dựng video', image: '/assets/marketing/field-behind-the-scenes.webp',
     title: 'Báo giá quay và dựng video trọn gói từ 790.000đ',
     description: 'Quay và dựng video trọn gói cho doanh nghiệp: lên ý tưởng, kịch bản, quay trực tiếp, dựng, chỉnh màu, chèn logo và phụ đề. Chỉ từ 790.000đ/video, gói 12 video 6.590.000đ.'

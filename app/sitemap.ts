@@ -45,6 +45,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     entry('/giai-phap/setup-van-hanh-phong-gym/'),
     entry('/bao-gia-setup-phong-gym/'),
     entry('/combo-phong-tap/'),
+    entry('/bao-gia-landing-page/'),
     entry('/bao-gia-quay-video/'),
     entry('/bao-gia-dung-video/'),
     entry('/bao-gia-video-ai-yoga/'),

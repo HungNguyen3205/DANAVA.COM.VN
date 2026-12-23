@@ -27,7 +27,7 @@ export const SERVICE_MENU: ServiceMenuGroup[] = [
   {
     id: 'landing', label: 'Thiết kế Landing Page', icon: 'landing',
     items: [
-      { id: 'pricing', label: 'Bảng giá thiết kế Landing Page', short: 'Bảng giá landing', icon: 'quote', desc: 'Trả lời vài câu hỏi, nhận khoảng giá tham khảo ngay', href: '/bao-gia-web/tro-chuyen/' },
+      { id: 'pricing', label: 'Bảng giá thiết kế Landing Page', short: 'Bảng giá landing', icon: 'quote', badge: 'Mới', desc: 'Basic, Medium, Premium chỉ từ 1.500.000đ', href: '/bao-gia-landing-page/' },
       { id: 'portfolio', label: 'Kho mẫu Landing Page', short: 'Mẫu landing', icon: 'web', desc: 'Hơn 30 mẫu Gym, Spa, Pilates, mầm non… chạy thật', href: '/mau-landing-page/' }
     ]
   },
