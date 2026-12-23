@@ -29,3 +29,16 @@
 .ds-root .cpd-choice button.is-on { border-color: var(--lt-orange); background: var(--lt-orange-soft); color: var(--lt-orange-dark); }
 .ds-root .cpd-swatch { display: flex; height: 10px; overflow: hidden; border-radius: 999px; }
 .ds-root .cpd-swatch span { flex: 1; }
+
+/* Cây khối: SortableList đã bọc mỗi khối bằng .lpe-node (lưới riêng) — bỏ lưới cũ 16px của li để tên khối không bị bóp từng chữ */
+.ds-root .lpe-list li.ax-sortable__item { display: block; padding: 0; border: 0; background: none; cursor: default; }
+
+/* Khung xem trước dựng đúng bề rộng thiết bị rồi thu nhỏ cho vừa cột */
+.ds-root .lpe-canvas { position: relative; }
+.ds-root .lpe-frame { position: relative; flex: none; height: 100%; }
+.ds-root .lpe-frame iframe { position: absolute; top: 0; left: 0; max-width: none; transform-origin: 0 0; transition: none; }
+.ds-root .lpe-scale { position: absolute; right: 18px; bottom: 16px; padding: 3px 8px; border-radius: 999px; background: rgba(19, 36, 79, .78); color: #fff; font-size: 11.5px; font-weight: 650; pointer-events: none; }
+/* Ô nhập ở cột thuộc tính không tràn khung */
+.ds-root .lpe-props :is(input, textarea, select) { max-width: 100%; box-sizing: border-box; }
+.ds-root .lpe-props label { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.ds-root .lpe-props :is(input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]), textarea, select) { width: 100%; min-width: 0; }

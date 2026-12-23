@@ -20,10 +20,11 @@ import {
 } from '@/lib/page-blocks';
 
 type Device = 'desktop' | 'tablet' | 'mobile';
-const DEVICES: { id: Device; label: string; width: string; Icon: typeof Monitor }[] = [
-  { id: 'desktop', label: 'Máy tính', width: '100%', Icon: Monitor },
-  { id: 'tablet', label: 'Máy tính bảng', width: '820px', Icon: Tablet },
-  { id: 'mobile', label: 'Điện thoại', width: '390px', Icon: Smartphone }
+/** Bề rộng thật của từng thiết bị; khung xem trước dựng đúng bề rộng này rồi thu nhỏ cho vừa cột giữa (xem đúng bố cục máy tính). */
+const DEVICES: { id: Device; label: string; width: number; Icon: typeof Monitor }[] = [
+  { id: 'desktop', label: 'Máy tính', width: 1280, Icon: Monitor },
+  { id: 'tablet', label: 'Máy tính bảng', width: 820, Icon: Tablet },
+  { id: 'mobile', label: 'Điện thoại', width: 390, Icon: Smartphone }
 ];
 
 const summary = (b: PageBlock) => {
@@ -57,6 +58,17 @@ export function LandingEditor({ blocks, services, slug, onChange, scope = 'landi
   const [selected, setSelected] = useState(sidePanel ? '' : blocks[0]?.id || '');
   const [focusField, setFocusField] = useState('');
   const [device, setDevice] = useState<Device>('desktop');
+  const canvas = useRef<HTMLDivElement>(null);
+  const [avail, setAvail] = useState(0);
+  useEffect(() => {
+    const el = canvas.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(([e]) => setAvail(Math.floor(e.contentRect.width)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const deviceWidth = DEVICES.find(d => d.id === device)!.width;
+  const scale = avail > 0 ? Math.min(1, avail / deviceWidth) : 1;
   const [panel, setPanel] = useState<'noi-dung' | 'hien-thi'>('noi-dung');
   const [library, setLibrary] = useState(false);
   const library_ = BLOCKS.filter(b => scope === 'campaign' || b.scope !== 'campaign');
@@ -254,8 +266,12 @@ export function LandingEditor({ blocks, services, slug, onChange, scope = 'landi
           ))}
           <small className="field-note">Bấm vào khối hoặc chữ trong bản xem trước để chỉnh.</small>
         </div>
-        <div className="lpe-canvas">
-          <iframe ref={frame} title="Xem trước landing page" src="/xem-truoc-landing/" style={{ width: DEVICES.find(d => d.id === device)!.width }} onLoad={render} />
+        <div className="lpe-canvas" ref={canvas}>
+          <div className="lpe-frame" style={{ width: Math.round(deviceWidth * scale) }}>
+            <iframe ref={frame} title="Xem trước landing page" src="/xem-truoc-landing/" onLoad={render}
+              style={{ width: deviceWidth, height: `${100 / scale}%`, transform: scale < 1 ? `scale(${scale})` : undefined }} />
+          </div>
+          {scale < 1 && <small className="lpe-scale">{deviceWidth}px · thu nhỏ {Math.round(scale * 100)}%</small>}
         </div>
       </div>
 

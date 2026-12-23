@@ -1,4 +1,4 @@
-# DANAVA CAMPAIGN PLATFORM — Phase 1: Audit & kế hoạch
+# DANAVA CAMPAIGN PLATFORM — Phase 1 (audit & kế hoạch) · Phase 2 + 3 (đã làm, xem cuối tài liệu)
 
 Ngày audit: 23/12/2026. Tài liệu này là kết quả Phase 1 của "MASTER PROMPT – DANAVA CAMPAIGN PLATFORM & BUSINESS INTELLIGENCE".
 Mục đích: ghi rõ cái gì **đã có** để tái sử dụng, cái gì **phải xây mới**, và các quyết định cần chốt trước khi code.
@@ -84,3 +84,188 @@ Mỗi phase: `tsc`, `npm test`, `npm run build`, chụp màn hình desktop + mob
 - **Video testimonial / case study** chỉ hiện khi có dữ liệu đã xác minh trong *Nhận xét khách hàng* / *Dự án*.
 - **"Trợ lý AI" trong tính năng DANAVA Studio**: ANNA hiện là trợ lý website, chưa xác nhận là tính năng trong Studio → chưa đưa vào.
 - **Kéo thả từ thư viện vào trang**: dùng nút thêm + kéo đổi thứ tự trong cây khối (như trình dựng hiện có); kéo trực tiếp trên khung xem trước làm ở Phase 4 nếu còn cần.
+
+---
+
+# Phase 2 + 3 — ĐÃ LÀM (23/12/2026, nhánh `feature/campaign-platform`)
+
+Phase 2 và Phase 3 xong. Cùng đợt đã làm luôn bản đầu của Funnel, KPI Simulator và Business Planner (Phase 6–8, phần lõi).
+
+Đã đổi so với kế hoạch Phase 1 ở trên:
+- **Xem trước:** dùng `?ban-nhap=1` + đăng nhập (giống `/lp/`), không dùng mã ký.
+- **Trang cảm ơn:** dùng lại trang cảm ơn của webinar.
+- **Chân trang:** dùng footer của website.
+
+## Đường dẫn
+
+**Công khai**
+- `/campaign/` — danh sách chiến dịch đang chạy.
+- `/campaign/<slug>/`:
+  - khách chỉ thấy bản đã xuất bản khi chiến dịch đang chạy;
+  - chiến dịch tạm dừng → trang báo tạm dừng, không có form, `noindex`;
+  - lưu trữ / chưa tới giờ / chưa xuất bản → 404.
+- `/campaign/<slug>/?ban-nhap=1` — bản nháp, chỉ người có quyền `content.read`; `noindex`, có dải "Bản xem trước", form không gửi, không gửi analytics.
+- Sitemap: chỉ chiến dịch đang chạy, không `noindex`, canonical trỏ về chính nó.
+
+**Admin**
+- `/admin/chien-dich/` — danh sách: ảnh, trạng thái, số người đăng ký, có thay đổi chưa xuất bản.
+- `/admin/chien-dich/?id=<id>&tab=thiet-ke|cai-dat|phien-ban` — trình sửa một chiến dịch.
+- `/admin/tang-truong/?tab=phieu|kpi|ke-hoach` — Phễu chuyển đổi, Mô phỏng KPI, Kế hoạch kinh doanh. Chỉ vai trò có `users.manage` (Super Admin / Quản trị).
+
+## API
+
+`components/site/campaign/contract.ts` là hợp đồng chung. Mọi thao tác ghi cần cùng nguồn + `x-csrf-token` và được ghi nhật ký.
+
+| Phương thức | Đường dẫn | Quyền |
+|---|---|---|
+| GET | `/api/admin/campaigns/` (lần đầu tự tạo **nháp** FROM OPERATION TO GROWTH) | content.read |
+| POST | `/api/admin/campaigns/` — tạo từ mẫu / nhân bản | content.draft |
+| GET | `/api/admin/campaigns/<id>/` — chiến dịch + webinar + buổi | content.read |
+| PUT | `/api/admin/campaigns/<id>/` — lưu nháp; `base` lệch → 409 | content.draft |
+| PATCH | `/api/admin/campaigns/<id>/` — tên, slug, danh mục, người phụ trách, ngày | content.draft; đổi slug đã xuất bản: content.publish |
+| DELETE | `/api/admin/campaigns/<id>/` — chỉ khi chưa từng xuất bản | content.publish |
+| POST | `/api/admin/campaigns/<id>/actions/` — publish (`at` = hẹn giờ) / pause / resume / archive / unarchive / rollback | content.publish |
+| GET | `/api/admin/campaigns/<id>/revisions/` | content.read |
+| GET, PUT | `/api/admin/bi/` — kế hoạch và số thực | users.manage |
+
+## Dữ liệu
+
+**Nháp và bản đang chạy tách nhau**
+- Bảng `campaigns` có hai cột: `draft` và `published`.
+- Sửa nháp không đổi trang đang chạy.
+- Mỗi lần xuất bản hoặc khôi phục ghi một dòng vào `campaign_revisions`.
+
+**Đăng ký**
+- Không có bảng đăng ký riêng.
+- Khối "Form đăng ký webinar" dùng `WebinarForm` thật và ghi vào `webinar_registrations` với `utm.campaign = <slug>`.
+- Chiến dịch không gắn webinar → form thu khách thường, nguồn `campaign:<slug>`. Báo cáo Nguồn khách có mục "Form trên trang chiến dịch".
+
+**Theme**
+- Lưu trong tài liệu chiến dịch, áp bằng biến `--cp-*` trong phạm vi `.cp`.
+- Không đổi theme website chính.
+- Font "display" = Bricolage Grotesque (next/font, có tiếng Việt).
+
+**Khối**
+- 17 khối mới trong `lib/page-blocks.ts`: cHero, audience, pains, beforeAfter, showcase, agenda, speakers, benefits, gift, journey, logos, statement, video, spacer, divider, schedule, register.
+- Thuộc tính hiển thị mới:
+  - nền tối / màu chính / màu nhấn / nhạt / ảnh + lớp phủ;
+  - hiệu ứng xuất hiện;
+  - ẩn theo máy tính / máy tính bảng / điện thoại;
+  - cỡ chữ và khoảng cách riêng cho điện thoại;
+  - neo liên kết.
+- Mọi trường đều có kiểm tra hợp lệ phía server. Không có trường HTML/JS tự do.
+
+**Hiển thị**
+- Trang thật và khung xem trước dùng cùng một component (`LandingBlocks` + `CampaignShell`).
+- Thứ tự gọi: `renderCampaignBlock` → `blocks-a.tsx` / `blocks-b.tsx`.
+
+## Trang FROM OPERATION TO GROWTH
+
+Mẫu `webinar` trong `lib/campaign-templates.ts` có 15 khối:
+1. Hero: đếm ngược tới buổi gần nhất từ DB.
+2. Đối tượng tham gia.
+3. Nỗi đau: thẻ navy như trang Digital Marketing; chọn icon / ảnh 3D / liên kết.
+4. Trước & sau.
+5. Giới thiệu DANAVA Studio: 8 ảnh chụp màn hình thật.
+6. Nội dung 45 phút.
+7. Diễn giả Lê Tấn Thành.
+8. Quyền lợi.
+9. Quà 14 ngày trải nghiệm.
+10. Hành trình.
+11. Khách hàng & đối tác: lấy từ dự án đã xác minh.
+12. Lịch webinar: số suất thật.
+13. Form đăng ký thật.
+14. Câu hỏi thường gặp.
+15. Kêu gọi cuối.
+
+Chiến dịch được tạo ở dạng **nháp**, gắn webinar `danava-studio`. Admin bấm Xuất bản thì mới lên web.
+
+Tham khảo trang webinar ColorME (bản desktop + mobile) chỉ để lấy cảm hứng bố cục (hero khung bo tròn, thẻ agenda đánh số, thẻ diễn giả, dải quà tặng nền tối). Thiết kế, màu, font và nội dung là của DANAVA.
+
+## Hướng dẫn chỉnh sửa nhanh
+
+1. Vào **Admin → DANAVA CAMPAIGN → Chiến dịch** và bấm **Mở**.
+2. Tab **Thiết kế**:
+   - **Trái:** danh sách khối. Kéo để đổi thứ tự; có các nút ↑↓, ẩn/hiện, nhân bản, xoá; **Thêm khối** chia theo nhóm Cơ bản / Chiến dịch / Webinar / Bố cục; Hoàn tác / Làm lại (Ctrl+Z, Ctrl+Shift+Z).
+   - **Giữa:** xem trước Máy tính (dựng ở 1280px rồi thu nhỏ cho vừa) / Máy tính bảng / Điện thoại. Bấm vào chữ hoặc ảnh để nhảy tới ô sửa.
+   - **Phải:**
+     - Nội dung: chữ, ảnh, nút, danh sách.
+     - Hiển thị: cỡ chữ, căn lề, nền, hiệu ứng, ẩn theo thiết bị, khoảng cách điện thoại, neo liên kết.
+     - Khi không chọn khối nào: **Theme chiến dịch** (màu, font, độ đậm, cỡ tiêu đề, bo góc, độ rộng, khoảng cách, kiểu nút).
+3. Tab **Cài đặt & SEO**: tên, đường dẫn, danh mục, người phụ trách, ngày; webinar gắn kèm; nút dính đáy trên điện thoại; tiêu đề / mô tả / ảnh SEO, canonical, noindex.
+4. **Lưu nháp** → **Xem trước** (tab mới) → **Xuất bản**: ngay hoặc hẹn giờ.
+5. Menu **⋯**: Tạm dừng / Chạy lại / Lưu trữ.
+6. Tab **Phiên bản**: chọn **Khôi phục vào nháp**, hoặc **Khôi phục & xuất bản**.
+
+## Tăng trưởng (BI)
+
+**Bộ tính công thức** (`lib/bi-formula.ts`)
+- Tự viết, không `eval` / `new Function`.
+- Chỉ cho số, biến đã khai báo, `+ − × ÷`, ngoặc, `min` / `max` / `round` / `ceil` / `floor`.
+- Chia cho 0 → không có kết quả. Phát hiện tham chiếu vòng.
+
+**Số mặc định** đã có test: 160 lead · 112 tham dự · 56 dùng thử · 14 hợp đồng · 140.000.000đ · CPL 62.500đ · ~714.286đ/khách · 8,75% · ROAS 14.
+
+**Kịch bản**
+- Thận trọng / Cơ sở / Tăng tốc.
+- Thận trọng và Tăng tốc ban đầu **bằng Cơ sở** (chưa có số từ anh/chị, không tự bịa). Sửa tay ở tab Kế hoạch kinh doanh.
+
+**Số thực lấy từ dữ liệu thật**
+- Lượt xem trang `/webinar…` và `/campaign…`.
+- Đăng ký (đếm số điện thoại khác nhau).
+- Có mặt: chỉ khi đã điểm danh.
+- Khách đang ở bước Dùng thử trong CRM. CRM chỉ lưu bước hiện tại nên không đếm được "từng dùng thử".
+- Hợp đồng đã ký.
+
+Chi phí quảng cáo và gia hạn chưa có trong hệ thống → nhập tay, có nhãn "nhập tay".
+
+## Migration 19 — sao lưu & hoàn tác
+
+**Tạo gì**
+
+Migration chỉ **thêm** bảng, không sửa bảng cũ:
+- `campaigns`
+- `campaign_revisions` (khoá ngoại tới `campaigns`, xoá theo)
+- `campaign_settings`
+
+Migration tự chạy lần đầu app mở database và ghi `schema_migrations(19, 'campaign-platform')`.
+
+**Trước khi lên production — sao lưu MySQL** (thay tên database / user thật):
+```bash
+mkdir -p ~/backups
+mysqldump --single-transaction --quick --routines --triggers --default-character-set=utf8mb4 \
+  -u <user> -p <database> > ~/backups/danava-$(date +%F-%H%M)-pre-m19.sql && gzip ~/backups/danava-*-pre-m19.sql
+# Khôi phục toàn bộ nếu cần:  gunzip -c <file>.sql.gz | mysql -u <user> -p <database>
+```
+
+**Gỡ hẳn phân hệ** (mất toàn bộ chiến dịch):
+1. Sao lưu như trên.
+2. Deploy bản code KHÔNG có phân hệ. Làm bước này trước, vì code còn phân hệ sẽ tự tạo lại bảng.
+3. Chạy:
+```sql
+DROP TABLE IF EXISTS campaign_revisions;   -- trước, vì có khoá ngoại tới campaigns
+DROP TABLE IF EXISTS campaigns;
+DROP TABLE IF EXISTS campaign_settings;
+DELETE FROM schema_migrations WHERE version = 19;
+```
+
+## Staging
+
+Workflow `.github/workflows/deploy-staging.yml`:
+- Mỗi lần đẩy nhánh `feature/campaign-platform` → build → nhánh `deploy-staging`.
+- Không bao giờ đẩy vào `deploy`.
+
+Muốn có web staging trên cPanel, cần:
+- một app / subdomain riêng;
+- **database riêng** (nhập từ bản sao lưu) và `DANAVA_DATA_DIR` riêng;
+- lệnh cập nhật: `git fetch origin deploy-staging && git reset --hard origin/deploy-staging && touch tmp/restart.txt`.
+
+## Còn lại
+
+- Xuất CSV/PDF cho KPI / Kế hoạch.
+- Bảng chi phí marketing riêng (hiện nhập tay theo tháng).
+- Dashboard chiến dịch tổng hợp.
+- Automation bổ sung: nhắc 10 phút, ngày 7, trước hết hạn dùng thử.
+- Bản dịch EN/JA cho nội dung chiến dịch.
+- Kéo thả trực tiếp trên khung xem trước.
+- 7 mẫu chiến dịch còn lại. Hiện có 3: Webinar, Thu khách, Trang trống.

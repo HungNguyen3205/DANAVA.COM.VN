@@ -202,3 +202,9 @@
   .cpb-client__cover img, .cpb-video__poster img, .cpb-slot, .cpb-more svg, .cp .lpb-faq summary::after { transition: none; }
   .cpb-client:hover .cpb-client__cover img, .cpb-video__poster:hover img, .cpb-slot:hover { transform: none; }
 }
+
+/* Điện thoại: lịch vuốt ngang để không kéo dài trang (form bên dưới đã có danh sách chọn buổi) */
+@media (max-width: 640px) {
+  .lpb .cpb-slots { display: flex; gap: 12px; margin-inline: calc(-1 * clamp(16px, 5vw, 24px)); padding: 4px clamp(16px, 5vw, 24px) 14px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; }
+  .lpb .cpb-slots > .cpb-slot { flex: 0 0 min(82%, 300px); scroll-snap-align: start; }
+}
