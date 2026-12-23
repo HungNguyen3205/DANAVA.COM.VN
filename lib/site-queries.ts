@@ -171,6 +171,8 @@ export function publicContent(data: SiteData): SiteData {
     // Hình ảnh & Video render trên máy chủ (trang /hinh-anh-video/ tự truyền phần cần cho trình duyệt)
     media: undefined,
     combo: undefined,
+    // Nút DANAVA NEWS nhận danh sách đã lọc từ khung trang (máy chủ)
+    news: undefined,
     // Khối chỉ dùng ở trang máy chủ (hệ sinh thái, chính sách) không gửi xuống trình duyệt
     blocks: data.blocks && { company: data.blocks.company, menu: data.blocks.menu, pages: data.blocks.pages, about: data.blocks.about, staff: data.blocks.staff }
   };

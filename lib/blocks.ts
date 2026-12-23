@@ -18,6 +18,7 @@ import { ANNA, CHANNELS, GALLERY, PRICING, extraError, type ExtraValues } from '
 import { CAREERS, CAREERS_SAMPLE, careersError } from './careers.ts';
 import { MEDIA, MEDIA_MAX_VIDEOS, MEDIA_SAMPLE, mediaError } from './media-library.ts';
 import { COMBO, COMBO_OPTIONAL, COMBO_SAMPLE, comboError } from './combo-gym.ts';
+import { NEWS, NEWS_MAX_ITEMS, NEWS_SAMPLE, newsError } from './news-dock.ts';
 import { COLLAB_STEPS, GOALS, MILESTONES, MOMENTS, PRINCIPLES } from '../components/site/company-content.ts';
 
 /* ------------------------------------------------------------ Mặc định */
@@ -257,13 +258,14 @@ export function blockDefaults(staff: Person[] = []) {
     careers: CAREERS,
     footer: FOOTER,
     media: MEDIA,
-    combo: COMBO
+    combo: COMBO,
+    news: NEWS
   };
 }
 export type BlockDefaults = ReturnType<typeof blockDefaults>;
 export type BlockKey = keyof BlockDefaults;
 export type ExtraKey = keyof ExtraValues;
-type StoredKey = Exclude<BlockKey, ExtraKey | 'careers' | 'footer' | 'media' | 'combo'>;
+type StoredKey = Exclude<BlockKey, ExtraKey | 'careers' | 'footer' | 'media' | 'combo' | 'news'>;
 export type Blocks = { [K in StoredKey]?: BlockDefaults[K] };
 export type Extras = { [K in ExtraKey]?: BlockDefaults[K] };
 /**
@@ -287,7 +289,7 @@ function fillMissing<T>(value: unknown, def: T): T {
 }
 
 const isExtra = (key: string): key is ExtraKey => (EXTRA_KEYS as string[]).includes(key);
-type BlockSource = Pick<SiteData, 'blocks' | 'staff'> & Partial<Pick<SiteData, 'extras' | 'careers' | 'footer' | 'media' | 'combo'>>;
+type BlockSource = Pick<SiteData, 'blocks' | 'staff'> & Partial<Pick<SiteData, 'extras' | 'careers' | 'footer' | 'media' | 'combo' | 'news'>>;
 
 /** Giá trị quản trị viên đã lưu (undefined = đang dùng mặc định). */
 export function savedBlock(data: BlockSource, key: BlockKey): unknown {
@@ -295,6 +297,7 @@ export function savedBlock(data: BlockSource, key: BlockKey): unknown {
   if (key === 'footer') return data.footer;
   if (key === 'media') return data.media;
   if (key === 'combo') return data.combo;
+  if (key === 'news') return data.news;
   return isExtra(key) ? data.extras?.[key] : data.blocks?.[key as StoredKey];
 }
 
@@ -304,6 +307,7 @@ export function withBlock(data: SiteData, key: BlockKey, value: unknown): SiteDa
   if (key === 'footer') return { ...data, footer: value as SiteData['footer'] };
   if (key === 'media') return { ...data, media: value as SiteData['media'] };
   if (key === 'combo') return { ...data, combo: value as SiteData['combo'] };
+  if (key === 'news') return { ...data, news: value as SiteData['news'] };
   const field = isExtra(key) ? 'extras' : 'blocks';
   const next: Record<string, unknown> = { ...(data[field] || {}) };
   if (value === undefined) delete next[key]; else next[key] = value;
@@ -438,6 +442,9 @@ function templates(): Partial<Record<BlockKey, Tpl>> {
   const combo = tplOf(COMBO_SAMPLE)!;
   if (combo.kind === 'obj') for (const k of COMBO_OPTIONAL) combo.required.delete(k);
   TPL.combo = combo;
+  const news = tplOf(NEWS_SAMPLE)!;
+  if (news.kind === 'obj' && news.keys.items.kind === 'arr') news.keys.items.max = NEWS_MAX_ITEMS;
+  TPL.news = news;
   return TPL;
 }
 /** Hợp lệ khi: object, chỉ gồm khóa đã biết, mỗi khối đúng cấu trúc mặc định, tổng dung lượng ≤ 600 KB. */
@@ -522,6 +529,19 @@ export function comboProblem(v: unknown): string {
   if (JSON.stringify(v).length > 100_000) return 'dung lượng vượt 100 KB.';
   if (!fits(v, templates().combo!)) return 'có ô sai kiểu dữ liệu hoặc thiếu ô bắt buộc.';
   return comboError(v as typeof COMBO) || 'có ô chưa hợp lệ.';
+}
+/** Nút DANAVA NEWS (lib/news-dock.ts) */
+export function validNews(v: unknown): boolean {
+  if (v === undefined) return true;
+  if (!isObj(v) || JSON.stringify(v).length > 30_000) return false;
+  return fits(v, templates().news!) && newsError(v as typeof NEWS) === '';
+}
+export function newsProblem(v: unknown): string {
+  if (v === undefined) return '';
+  if (!isObj(v)) return 'dữ liệu không hợp lệ.';
+  if (JSON.stringify(v).length > 30_000) return 'dung lượng vượt 30 KB.';
+  if (!fits(v, templates().news!)) return 'có ô sai kiểu dữ liệu hoặc thiếu ô bắt buộc.';
+  return newsError(v as typeof NEWS) || 'có ô chưa hợp lệ.';
 }
 export function careersProblem(v: unknown): string {
   if (!isObj(v)) return 'dữ liệu không hợp lệ.';

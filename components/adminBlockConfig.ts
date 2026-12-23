@@ -3,6 +3,7 @@ import type { BlockEditorConfig } from './AdminBlockEditor';
 import type { BlockKey } from '@/lib/blocks';
 import { JOB_TYPES, TEAMS } from '@/lib/careers';
 import { MEDIA_ALBUMS, MEDIA_VIDEO_CATEGORIES } from '@/lib/media-library';
+import { NEWS_AUTO_POSTS, NEWS_KINDS, NEWS_MAX_ITEMS } from '@/lib/news-dock';
 
 const COMMON: Record<string, string> = {
   title: 'Tiêu đề', text: 'Nội dung', name: 'Tên', label: 'Nhãn', description: 'Mô tả', badge: 'Nhãn nổi bật', href: 'Đường dẫn',
@@ -51,6 +52,21 @@ export const BLOCK_META: Record<BlockKey, { title: string; desc: string; config:
         if (k === 'photos') { const album = MEDIA_ALBUMS.find(a => a.value === x.album)?.label; return `${album ? album + ' · ' : ''}${String(x.caption || '') || 'Ảnh ' + (i + 1)}`; }
         const category = MEDIA_VIDEO_CATEGORIES.find(c => c.value === x.category)?.label;
         return `${category ? category + ' · ' : ''}${String(x.title || '') || 'Video ' + (i + 1)}`;
+      }
+    }
+  },
+  news: {
+    title: 'Nút DANAVA NEWS – Sự kiện & Ưu đãi',
+    desc: `Nút loa nổi ở góc trái mọi trang (đối xứng nút Liên hệ). Bấm vào mở bảng tin nổi bật; chấm đỏ đếm số tin, khách mở xem rồi thì ẩn tới khi có tin mới. Mỗi tin có ảnh, tiêu đề, mô tả ngắn và đường dẫn tới bài Blogs, trang sự kiện hoặc bất kỳ link https nào. Chưa nhập tin nào = tự hiện ${NEWS_AUTO_POSTS} bài Blogs mới nhất. Tối đa ${NEWS_MAX_ITEMS} tin.`,
+    config: {
+      labels: { ...COMMON, enabled: 'Hiện nút trên website', label: 'Chú thích cạnh nút', heading: 'Tiêu đề bảng tin', allLabel: 'Chữ liên kết "Xem tất cả"', allHref: 'Đường dẫn "Xem tất cả"',
+        items: 'Các tin nổi bật', kind: 'Loại tin', text: 'Mô tả ngắn (1 dòng)', image: 'Ảnh (ngang, nhỏ)', href: 'Đường dẫn khi bấm', visible: 'Hiển thị' },
+      enums: { kind: NEWS_KINDS.map(k => ({ value: k.value, label: k.label })) },
+      hints: { href: 'Trong website bắt đầu bằng / (vd. /blogs/ten-bai/), hoặc link https://…', allHref: 'Vd. /blogs/ hoặc trang chuyên mục sự kiện.' },
+      itemTitle: (item, i, k) => {
+        const x = item && typeof item === 'object' && !Array.isArray(item) ? item : null;
+        if (k === 'items' && x) { const kind = NEWS_KINDS.find(n => n.value === x.kind)?.label; return `${kind ? kind + ' · ' : ''}${String(x.title || 'Tin ' + (i + 1))}${x.visible === false ? ' (đang ẩn)' : ''}`; }
+        return undefined;
       }
     }
   },

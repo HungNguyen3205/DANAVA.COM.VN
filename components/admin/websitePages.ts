@@ -26,6 +26,7 @@ export const SITE_PAGES: SitePage[] = [
     tabs: [
       { id: 'mo-dau', label: 'Màn mở đầu', kind: 'hero' },
       { id: 'anh', label: 'Ảnh doanh nghiệp', kind: 'block', block: 'gallery' },
+      { id: 'news', label: 'DANAVA NEWS (nút nổi)', kind: 'block', block: 'news' },
       text(['mac-dinh'], 'Dải liên hệ mặc định'),
     ],
   },

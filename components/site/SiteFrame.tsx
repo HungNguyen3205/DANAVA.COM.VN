@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react';
 import { Header, Footer, MobileBar } from '../Shell';
 import { ContactDock } from './ContactDock';
+import { NewsDock } from './NewsDock';
+import { block } from '@/lib/blocks';
+import { newsRows } from '@/lib/news-dock';
 import { AnnaProvider } from './anna/AnnaProvider';
 import { AnnaLauncher } from './anna/AnnaEntry';
 import { CmsStyles } from './CmsStyles';
@@ -14,6 +17,8 @@ import { LocaleLinks } from './LangSwitch';
 export async function SiteFrame({ children }: { children: ReactNode }) {
   const { data } = await getSiteContent();
   const skip = ct(data, 'shared.skip', 'Đến nội dung chính', 'Liên kết bỏ qua menu (bàn phím)', { scope: 'global' });
+  const news = block(data, 'news');
+  const nd = (k: string, def: string, label: string) => ct(data, `newsdock.${k}`, def, label, { scope: 'global' }).v;
   return (
     <div className="s-app">
       <div className="s-blobs" aria-hidden="true"><span /><span /><span /></div>
@@ -24,6 +29,11 @@ export async function SiteFrame({ children }: { children: ReactNode }) {
         <Footer />
         <MobileBar />
         <ContactDock />
+        {news.enabled && (
+          <NewsDock rows={newsRows(news, data)} label={news.label} heading={news.heading} allLabel={news.allLabel} allHref={news.allHref}
+            kinds={{ 'su-kien': nd('kind.su-kien', 'Sự kiện', 'Nhãn loại tin: sự kiện'), 'tin-tuc': nd('kind.tin-tuc', 'Tin tức', 'Nhãn loại tin: tin tức'), 'uu-dai': nd('kind.uu-dai', 'Ưu đãi', 'Nhãn loại tin: ưu đãi') }}
+            openLabel={nd('open', 'Mở DANAVA NEWS: sự kiện, tin tức và ưu đãi', 'Nhãn đọc màn hình: mở bảng tin')} closeLabel={nd('close', 'Đóng bảng tin', 'Nhãn đọc màn hình: đóng bảng tin')} />
+        )}
         <AnnaLauncher />
         <CmsStyles />
         <LocaleLinks />

@@ -26,6 +26,7 @@ import { AnnaGapsScreen } from './admin/AnnaGapsScreen';
 import { CAREERS_SAMPLE } from '@/lib/careers';
 import { MEDIA_SAMPLE } from '@/lib/media-library';
 import { COMBO_SAMPLE } from '@/lib/combo-gym';
+import { NEWS_SAMPLE } from '@/lib/news-dock';
 import { BLOCK_META, PAGE_NAMES } from './adminBlockConfig';
 import { block, blockDefaults, savedBlock, withBlock, type BlockKey } from '@/lib/blocks';
 import { can } from '@/lib/permissions';
@@ -238,7 +239,7 @@ function AdminWorkspace({ section }: { section: string }) {
   // Khối nội dung (lib/blocks.ts): sửa trong bản nháp, ghi vào database khi bấm Lưu
   const blockPanel = (key: BlockKey) => {
     const meta = BLOCK_META[key];
-    const def = key === 'staff' ? blockDefaults(draft.staff).staff : key === 'careers' ? CAREERS_SAMPLE : key === 'media' ? MEDIA_SAMPLE : key === 'combo' ? COMBO_SAMPLE : blockDefaults()[key];
+    const def = key === 'staff' ? blockDefaults(draft.staff).staff : key === 'careers' ? CAREERS_SAMPLE : key === 'media' ? MEDIA_SAMPLE : key === 'combo' ? COMBO_SAMPLE : key === 'news' ? NEWS_SAMPLE : blockDefaults()[key];
     const saved = savedBlock(draft, key);
     return (
       <BlockPanel key={key} title={meta.title} desc={meta.desc} edited={saved !== undefined}
@@ -308,6 +309,7 @@ function AdminWorkspace({ section }: { section: string }) {
           <a className="ax-btn ax-btn--secondary" href="/admin/cai-dat/?tab=mang-xa-hoi">Kênh liên hệ & mạng xã hội</a>
         </div>
         {contactSettings}
+        {blockPanel('news')}
         {blockPanel('anna')}
         <p className="field-note">Font, màu và chiều rộng nội dung theo bộ nhận diện DANAVA, cố định trong mã nguồn (chưa có tùy chọn chỉnh trong quản trị).</p>
       </div>
