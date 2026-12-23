@@ -8,7 +8,8 @@ import { ArrowRight, BadgeCheck, CheckCircle2, Crown, LayoutTemplate, MessagesSq
 import type { SiteData } from '@/lib/content';
 import { contactChannels } from '@/lib/contact-channels';
 import { LANDING_PLANS, LANDING_STEPS } from '@/lib/landing-quote';
-import { ct } from '../cms';
+import { cmsImage, ct } from '../cms';
+import { txt } from '@/lib/site-text';
 import { Crumbs } from '../ui';
 import { formatPhone } from '../catalog';
 
@@ -30,6 +31,10 @@ export function LandingQuotePage({ data }: { data: SiteData }) {
     badge: t(`${p.id}.badge`, p.featured ? 'Phổ biến' : '', `Gói ${p.name}: nhãn nổi bật (để trống = không có)`),
     items: Array.from({ length: 7 }, (_, i) => t(`${p.id}.i${i + 1}`, p.items[i] || '', `Gói ${p.name}: quyền lợi ${i + 1} (để trống = ẩn)`)).filter(x => x.v.trim())
   }));
+  // Ảnh chụp mẫu landing trong kho (đổi được trên trang: bấm vào ảnh trong trình chỉnh sửa)
+  const shot = (k: string, def: string, label: string, cls: string) => (
+    <img {...cmsImage(`txt.lpq.${k}`, label, { meta: true })} className={cls} src={txt(data, `lpq.${k}.image`, def)} alt={txt(data, `lpq.${k}.alt`, '')} loading="eager" />
+  );
   const steps = LANDING_STEPS.map((s, i) => ({ title: t(`step${i + 1}.title`, s.title, `Bước ${i + 1}: tiêu đề`), text: t(`step${i + 1}.text`, s.text, `Bước ${i + 1}: mô tả`, { multiline: true }) }));
 
   return (
@@ -51,19 +56,14 @@ export function LandingQuotePage({ data }: { data: SiteData }) {
           {/* Minh họa: trang landing nổi lơ lửng, điện thoại, các nhãn bay quanh */}
           <div className="lpq-art" aria-hidden="true">
             <span className="lpq-orbit" />
+            <div className="lpq-card">{shot('shot-card', '/assets/mau/pilates-reformer.webp', 'Ảnh mẫu thẻ nhỏ bay phía sau', 'lpq-screen__img')}</div>
             <div className="lpq-browser">
               <div className="lpq-browser__bar"><i /><i /><i /><b /></div>
-              <div className="lpq-browser__body">
-                <div className="lpq-mock__hero"><span className="lpq-mock__line lpq-mock__line--lg" /><span className="lpq-mock__line" /><span className="lpq-mock__line lpq-mock__line--sm" /><span className="lpq-mock__btn" /></div>
-                <div className="lpq-mock__img" />
-                <div className="lpq-mock__cards"><i /><i /><i /></div>
-              </div>
+              <div className="lpq-screen">{shot('shot-desktop', '/assets/mau/spa-bali.webp', 'Ảnh mẫu trong khung máy tính (ảnh chụp toàn trang)', 'lpq-screen__img')}</div>
             </div>
             <div className="lpq-phone">
               <div className="lpq-phone__notch" />
-              <span className="lpq-mock__img lpq-mock__img--sm" />
-              <span className="lpq-mock__line" /><span className="lpq-mock__line lpq-mock__line--sm" />
-              <span className="lpq-form"><i /><i /><b>Đăng ký</b></span>
+              <div className="lpq-screen lpq-screen--phone">{shot('shot-phone', '/assets/mau/gym-her-studio.webp', 'Ảnh mẫu trong khung điện thoại (ảnh chụp toàn trang)', 'lpq-screen__img')}</div>
             </div>
             <span className="lpq-chip lpq-chip--a"><MonitorSmartphone /> Responsive</span>
             <span className="lpq-chip lpq-chip--b"><Palette /> UX/UI</span>
