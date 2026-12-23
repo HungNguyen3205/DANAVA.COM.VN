@@ -324,43 +324,107 @@
 .wbb__meta { margin: 0 0 12px; color: #5b6680; font-size: 14px; }
 @media (max-width: 600px) { .wbb { grid-template-columns: 1fr; } .wbb img { aspect-ratio: 16 / 7; } .wbb .s-btn { width: 100%; justify-content: center; } }
 
-/* Trang chủ: popup webinar (components/site/webinar/WebinarPopup.tsx) */
-.wbp { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 16px; background: rgba(11, 19, 43, .55); backdrop-filter: blur(4px); animation: wbp-fade .25s ease-out; }
-.wbp__box { position: relative; display: grid; width: min(860px, 100%); max-height: calc(100dvh - 32px); overflow: auto; border-radius: 24px; background: #fff; box-shadow: 0 40px 80px -30px rgba(11, 19, 43, .6); animation: wbp-pop .35s cubic-bezier(.2, .9, .3, 1.15); }
-@media (min-width: 760px) { .wbp__box { grid-template-columns: 1.15fr 1fr; width: min(940px, 100%); } }
-.wbp__img { position: relative; display: grid; place-items: center; padding: 64px 22px 24px; background: radial-gradient(120% 90% at 0% 0%, #2a4a94 0%, #13244f 60%, #0b132b 100%); }
-.wbp__img img { display: block; width: 100%; height: auto; border-radius: 12px; box-shadow: 0 24px 40px -22px rgba(0, 0, 0, .7); }
-@media (max-width: 759px) { .wbp__img { padding: 56px 18px 0; overflow: hidden; } .wbp__img img { max-height: 150px; object-fit: cover; object-position: top; border-radius: 12px 12px 0 0; } }
-.wbp__live { position: absolute; left: 14px; top: 14px; display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; background: #fff; color: #13244f; font-size: 13px; font-weight: 800; box-shadow: 0 6px 16px -8px rgba(11, 19, 43, .5); }
-.wbp__live i { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 0 0 rgba(239, 68, 68, .6); animation: wbp-dot 1.6s infinite; }
-.wbp__body { padding: clamp(20px, 3vw, 32px); }
-.wbp .wbn-eyebrow { margin: 0 0 8px; color: #f26b1d; font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
-.wbp h2 { margin: 0 0 14px; color: #13244f; font-size: clamp(21px, 2.6vw, 28px); line-height: 1.25; font-weight: 800; }
-.wbp__meta { display: grid; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; color: #2d3654; font-size: 15px; }
-.wbp__meta li { display: flex; align-items: center; gap: 8px; }
-.wbp__meta svg { flex: none; width: 18px; height: 18px; color: #f26b1d; }
-.wbp__meta b { color: #16a34a; }
-.wbp__hl { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; padding: 0; list-style: none; }
-.wbp__hl li { padding: 6px 11px; border-radius: 999px; background: #fff3ea; color: #c2410c; font-size: 13px; font-weight: 700; }
-.wbp__cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.wbp__cta .s-btn svg { width: 18px; height: 18px; }
-.wbp__later { padding: 10px 6px; border: 0; background: none; color: #5b6478; font: inherit; font-weight: 600; cursor: pointer; }
-.wbp__later:hover { color: #13244f; }
-.wbp__x { position: absolute; right: 12px; top: 12px; z-index: 1; display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .92); color: #13244f; cursor: pointer; box-shadow: 0 6px 16px -8px rgba(11, 19, 43, .5); }
+/* Trang chủ: popup webinar (components/site/webinar/WebinarPopup.tsx) — "công nghệ gặp wellness":
+   sân khấu cực quang + giao diện thật nghiêng 3D bên trái, nội dung bên phải. Chuyển động tắt khi giảm chuyển động. */
+.wbp { --wbp-navy: #08172d; --wbp-orange: #f26b1d; --wbp-teal: #14b8a6; position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 16px; background: rgba(6, 13, 30, .62); backdrop-filter: blur(6px) saturate(120%); animation: wbp-fade .3s ease-out; }
+.wbp__box { position: relative; display: grid; width: min(1000px, 100%); max-height: calc(100dvh - 32px); overflow: auto; overscroll-behavior: contain; border-radius: 28px; background: #fff; box-shadow: 0 50px 100px -40px rgba(4, 10, 25, .75), 0 0 0 1px rgba(255, 255, 255, .06); animation: wbp-pop .5s cubic-bezier(.2, .9, .25, 1.1); scrollbar-width: none; }
+@media (min-width: 820px) { .wbp__box { grid-template-columns: 1.08fr 1fr; overflow: hidden; } }
+
+/* ---------- Sân khấu ---------- */
+.wbp__stage { position: relative; min-height: 460px; overflow: hidden; isolation: isolate; background: radial-gradient(130% 100% at 0% 0%, #1b3570 0%, #0d1f45 45%, var(--wbp-navy) 100%); perspective: 1400px; }
+.wbp__aurora { position: absolute; z-index: -1; border-radius: 50%; filter: blur(48px); opacity: .7; animation: wbp-drift 14s ease-in-out infinite alternate; }
+.wbp__aurora--a { width: 340px; height: 340px; left: -90px; bottom: -120px; background: var(--wbp-orange); opacity: .55; }
+.wbp__aurora--b { width: 300px; height: 300px; right: -110px; top: -90px; background: var(--wbp-teal); opacity: .45; animation-duration: 18s; animation-delay: -4s; }
+.wbp__aurora--c { width: 220px; height: 220px; left: 38%; top: 30%; background: #3b6cff; opacity: .35; animation-duration: 22s; animation-delay: -9s; }
+.wbp__grid { position: absolute; inset: 0; z-index: -1; background-image: radial-gradient(rgba(255, 255, 255, .16) 1px, transparent 1.2px); background-size: 22px 22px; -webkit-mask-image: radial-gradient(80% 70% at 50% 45%, #000 30%, transparent 75%); mask-image: radial-gradient(80% 70% at 50% 45%, #000 30%, transparent 75%); }
+.wbp__live { position: absolute; left: 22px; top: 22px; z-index: 3; display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px 7px 12px; border: 1px solid rgba(255, 255, 255, .22); border-radius: 999px; background: rgba(255, 255, 255, .1); backdrop-filter: blur(10px); color: #fff; font-size: 13px; font-weight: 700; letter-spacing: .01em; }
+.wbp__live i { width: 8px; height: 8px; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 0 rgba(52, 211, 153, .7); animation: wbp-dot 1.8s infinite; }
+
+.wbp__screen { position: absolute; left: 9%; top: 23%; width: 84%; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 0 40px 70px -30px rgba(0, 0, 0, .8), 0 0 0 1px rgba(255, 255, 255, .25); transform: rotateY(-14deg) rotateX(7deg) rotateZ(-1.5deg); transform-origin: 70% 50%; animation: wbp-tilt 9s ease-in-out infinite alternate; }
+.wbp__bar { display: flex; gap: 5px; padding: 7px 10px; background: #eef1f7; }
+.wbp__bar i { width: 7px; height: 7px; border-radius: 50%; background: #f87171; }
+.wbp__bar i:nth-child(2) { background: #fbbf24; } .wbp__bar i:nth-child(3) { background: #34d399; }
+.wbp__screen img { display: block; width: 100%; height: auto; }
+.wbp__phone { position: absolute; right: 6%; bottom: -34px; z-index: 2; width: 27%; padding: 5px; border-radius: 26px; background: #0b1227; box-shadow: 0 30px 50px -18px rgba(0, 0, 0, .85), inset 0 0 0 1px rgba(255, 255, 255, .18); transform: rotate(6deg); animation: wbp-float 6s ease-in-out infinite; }
+.wbp__phone img { display: block; width: 100%; height: auto; border-radius: 21px; }
+.wbp__cal { position: absolute; right: 7%; top: 13%; z-index: 3; display: grid; justify-items: center; min-width: 98px; padding: 10px 14px 12px; border-radius: 18px; background: #fff; color: #0b1b3a; text-align: center; box-shadow: 0 24px 40px -18px rgba(0, 0, 0, .7); transform: rotate(5deg); animation: wbp-float 7s ease-in-out -2s infinite; }
+.wbp__cal::before { content: ''; position: absolute; inset: 0 0 auto; height: 8px; border-radius: 18px 18px 0 0; background: linear-gradient(90deg, var(--wbp-orange), #ffb347); }
+.wbp__cal small { margin-top: 4px; color: #f26b1d; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.wbp__cal b { font-size: 44px; line-height: 1; font-weight: 800; letter-spacing: -.04em; }
+.wbp__cal span { color: #5b6478; font-size: 12px; font-weight: 700; }
+.wbp__cal em { margin-top: 6px; padding: 3px 9px; border-radius: 999px; background: #0b1b3a; color: #fff; font-size: 11px; font-style: normal; font-weight: 700; }
+.wbp__meet { position: absolute; left: 7%; bottom: 22px; z-index: 3; display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 14px; background: #fff; color: #0b1b3a; font-size: 13px; font-weight: 800; box-shadow: 0 20px 36px -16px rgba(0, 0, 0, .7); transform: rotate(-4deg); animation: wbp-float 8s ease-in-out -4s infinite; }
+.wbp__meet svg { width: 18px; height: 18px; padding: 3px; border-radius: 6px; background: #e8faf5; color: #0d9488; box-sizing: content-box; }
+
+/* ---------- Nội dung ---------- */
+.wbp__body { display: flex; flex-direction: column; padding: clamp(24px, 3.4vw, 40px); }
+.wbp__eyebrow { display: inline-flex; align-items: center; gap: 9px; margin: 0 0 12px; color: #f26b1d; font-size: 12.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.wbp__eyebrow i { width: 22px; height: 2px; border-radius: 2px; background: currentColor; }
+.wbp h2 { margin: 0 0 8px; color: #0b1b3a; font-size: clamp(24px, 2.7vw, 32px); line-height: 1.16; font-weight: 800; letter-spacing: -.025em; text-wrap: balance; }
+.wbp__glow { background: linear-gradient(100deg, #f26b1d 10%, #ff9a3c 55%, #f26b1d 90%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.wbp__when { margin: 0 0 18px; color: #2d3654; font-size: 15px; font-weight: 600; }
+.wbp__speaker { display: flex; align-items: center; gap: 12px; margin: 0 0 18px; padding: 10px 14px 10px 10px; border-radius: 16px; background: linear-gradient(100deg, #f5f7fc, #fff6ee); }
+.wbp__speaker img { flex: none; width: 48px; height: 48px; border-radius: 50%; object-fit: cover; object-position: top; box-shadow: 0 0 0 3px #fff, 0 0 0 5px rgba(242, 107, 29, .35); }
+.wbp__speaker span { display: grid; gap: 1px; min-width: 0; }
+.wbp__speaker b { color: #0b1b3a; font-size: 14.5px; }
+.wbp__speaker small { color: #5b6478; font-size: 12.5px; line-height: 1.35; }
+.wbp__hl { display: grid; gap: 8px; margin: 0 0 18px; padding: 0; list-style: none; }
+.wbp__hl li { display: flex; align-items: flex-start; gap: 9px; color: #2d3654; font-size: 14px; line-height: 1.45; font-weight: 500; }
+.wbp__hl svg { flex: none; width: 18px; height: 18px; margin-top: 1px; padding: 2px; border-radius: 50%; background: #e8faf5; color: #0d9488; box-sizing: border-box; stroke-width: 3; }
+.wbp__seats { display: grid; gap: 7px; margin: 0 0 22px; }
+.wbp__seats span { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13.5px; }
+.wbp__seats b { color: #0b1b3a; }
+.wbp__seats em { padding: 2px 9px; border-radius: 999px; background: #fef2f2; color: #dc2626; font-size: 12px; font-style: normal; font-weight: 700; }
+.wbp__seats > i { position: relative; display: block; height: 8px; border-radius: 999px; background: #eef1f7; overflow: hidden; }
+.wbp__seats > i > i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: linear-gradient(90deg, #14b8a6, #f26b1d); }
+.wbp__cta { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: auto; }
+.wbp__go { position: relative; display: inline-flex; align-items: center; gap: 12px; padding: 15px 22px 15px 26px; overflow: hidden; border-radius: 999px; background: linear-gradient(100deg, #ff8a2a, #f26b1d 60%, #e85d0f); color: #fff; font-size: 16px; font-weight: 800; text-decoration: none; box-shadow: 0 18px 34px -14px rgba(242, 107, 29, .9); transition: transform .2s ease, box-shadow .2s ease; }
+.wbp__go::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, .45) 50%, transparent 70%); transform: translateX(-120%); animation: wbp-shine 3.4s ease-in-out 1s infinite; }
+.wbp__go svg { width: 20px; height: 20px; padding: 6px; border-radius: 50%; background: rgba(255, 255, 255, .22); box-sizing: content-box; transition: transform .2s ease; }
+.wbp__go:hover { transform: translateY(-2px); box-shadow: 0 24px 40px -14px rgba(242, 107, 29, .95); }
+.wbp__go:hover svg { transform: translateX(3px); }
+.wbp__later { padding: 10px 4px; border: 0; background: none; color: #5b6478; font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; }
+.wbp__later:hover { color: #0b1b3a; }
+.wbp__x { position: absolute; right: 14px; top: 14px; z-index: 5; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(15, 27, 58, .06); color: #0b1b3a; cursor: pointer; transition: background .2s ease, transform .2s ease; }
+.wbp__x:hover { background: rgba(15, 27, 58, .12); transform: rotate(90deg); }
 .wbp__x svg { width: 20px; height: 20px; }
-.wbp__x:focus-visible, .wbp__later:focus-visible { outline: 3px solid #f26b1d; outline-offset: 2px; }
-@media (max-width: 759px) {
+.wbp__x:focus { outline: none; }
+.wbp__x:focus-visible, .wbp__later:focus-visible, .wbp__go:focus-visible { outline: 3px solid rgba(242, 107, 29, .55); outline-offset: 3px; }
+
+/* ---------- Điện thoại ---------- */
+@media (max-width: 819px) {
   .wbp { align-items: end; padding: 10px; }
-  .wbp__box { max-height: calc(100dvh - 20px); border-radius: 22px; }
-  .wbp h2 { font-size: 20px; margin-bottom: 10px; }
-  .wbp__meta { font-size: 14px; gap: 6px; }
-  .wbp__hl { margin-bottom: 16px; }
-  .wbp__hl li:nth-child(n+2) { display: none; }
-  .wbp__cta { gap: 4px; }
-  .wbp__cta .s-btn { flex: 1 1 100%; justify-content: center; }
+  .wbp__box { max-height: calc(100dvh - 20px); border-radius: 24px; }
+  .wbp__stage { min-height: 0; height: 210px; }
+  .wbp__screen { left: 6%; top: 26%; width: 72%; border-radius: 10px; }
+  .wbp__phone { width: 24%; right: 5%; bottom: -60px; border-radius: 18px; padding: 4px; }
+  .wbp__phone img { border-radius: 14px; }
+  .wbp__cal { right: 66px; top: 14px; min-width: 76px; padding: 8px 10px 9px; border-radius: 14px; transform: rotate(4deg); }
+  .wbp__cal small { font-size: 10px; }
+  .wbp__cal b { font-size: 30px; }
+  .wbp__cal span { display: none; }
+  .wbp__meet { display: none; }
+  .wbp__live { left: 14px; top: 14px; font-size: 12px; }
+  .wbp__x { background: rgba(255, 255, 255, .9); box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .5); }
+  .wbp__body { padding: 20px 20px 18px; }
+  .wbp h2 { font-size: 21px; }
+  .wbp__when { margin-bottom: 12px; font-size: 14px; }
+  .wbp__speaker { margin-bottom: 12px; }
+  .wbp__hl { margin-bottom: 14px; }
+  .wbp__hl li:nth-child(n+3) { display: none; }
+  .wbp__seats { margin-bottom: 16px; }
+  .wbp__cta { gap: 2px; }
+  .wbp__go { flex: 1 1 100%; justify-content: center; }
   .wbp__later { flex: 1 1 100%; }
 }
+
 @keyframes wbp-fade { from { opacity: 0; } }
-@keyframes wbp-pop { from { opacity: 0; transform: translateY(24px) scale(.96); } }
-@keyframes wbp-dot { 70% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
-@media (prefers-reduced-motion: reduce) { .wbp, .wbp__box, .wbp__live i { animation: none; } }
+@keyframes wbp-pop { from { opacity: 0; transform: translateY(28px) scale(.95); } }
+@keyframes wbp-dot { 70% { box-shadow: 0 0 0 8px rgba(52, 211, 153, 0); } 100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); } }
+@keyframes wbp-drift { to { transform: translate(40px, -30px) scale(1.15); } }
+@keyframes wbp-float { 50% { translate: 0 -10px; } }
+@keyframes wbp-tilt { to { transform: rotateY(-8deg) rotateX(4deg) rotateZ(-.5deg); } }
+@keyframes wbp-shine { 0%, 60% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+@media (prefers-reduced-motion: reduce) {
+  .wbp, .wbp__box, .wbp__aurora, .wbp__live i, .wbp__screen, .wbp__phone, .wbp__cal, .wbp__meet, .wbp__go::after { animation: none; }
+}
