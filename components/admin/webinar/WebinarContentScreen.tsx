@@ -1,0 +1,278 @@
+'use client';
+/**
+ * Nội dung webinar: danh sách (tạo, nhân bản, xoá, xem trước) + trình sửa đủ 12 phần của trang đăng ký.
+ * Lưu kèm mốc updatedAt lúc mở (base): người khác vừa lưu thì máy chủ báo, không ghi đè.
+ * Xuất bản / hẹn giờ cần quyền xuất bản; tài khoản soạn bài chỉ lưu nháp.
+ */
+import { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, Copy, ExternalLink, Eye, Pencil, Plus, Star, Trash2 } from 'lucide-react';
+import { WEBINAR_KIND, WEBINAR_STATUS, WEBINAR_TOPICS, scheduleText, slugify, validSlug, type WebinarContent, type WebinarKind, type WebinarStatus, type WebinarTopic } from '@/lib/webinar';
+import { Button, FormSection, StatusBadge, ask, type Tone } from '../kit';
+import { useCan } from '../ui';
+import { Switch } from '../../AdminContentEditors';
+import { errText, fromLocalInput, toLocalInput, wapi } from './api';
+import { Area, ImageField, Lines, Rows, Text } from './fields';
+import type { AdminWebinar, useWebinars } from './WebinarAdmin';
+
+const STATUS_TONE: Record<WebinarStatus, Tone> = { draft: 'neutral', published: 'success', scheduled: 'info' };
+const DAYS = [{ d: 1, l: 'T2' }, { d: 2, l: 'T3' }, { d: 3, l: 'T4' }, { d: 4, l: 'T5' }, { d: 5, l: 'T6' }, { d: 6, l: 'T7' }, { d: 0, l: 'CN' }];
+
+export function WebinarContentScreen({ list }: { list: ReturnType<typeof useWebinars> }) {
+  const [editing, setEditing] = useState<string | null>(null);
+  const webinars = list.data!.webinars;
+  const current = webinars.find(w => w.id === editing);
+  if (current) return <WebinarEditor key={`${current.id}-${current.updatedAt}`} w={current} onBack={() => setEditing(null)} onSaved={w => list.setData({ ...list.data!, webinars: webinars.map(x => (x.id === w.id ? { ...x, ...w } : x)) })} reload={list.load} />;
+  return <WebinarListView webinars={webinars} onEdit={setEditing} reload={list.load} />;
+}
+
+function WebinarListView({ webinars, onEdit, reload }: { webinars: AdminWebinar[]; onEdit: (id: string) => void; reload: () => void }) {
+  const canDraft = useCan('content.draft'), canPublish = useCan('content.publish');
+  const [title, setTitle] = useState('');
+  const [busy, setBusy] = useState(false), [msg, setMsg] = useState('');
+  const run = async (fn: () => Promise<unknown>, ok?: string) => {
+    setBusy(true); setMsg('');
+    try { await fn(); if (ok) setMsg(ok); reload(); } catch (e) { setMsg(errText(e)); } finally { setBusy(false); }
+  };
+  const create = () => run(async () => {
+    const r = await wapi<{ webinar: AdminWebinar }>('/', 'POST', { action: 'create', title });
+    setTitle(''); reload(); onEdit(r.webinar.id);
+  });
+  return (
+    <div className="wa-stack">
+      {canDraft && (
+        <form className="wa-create" onSubmit={e => { e.preventDefault(); if (title.trim().length >= 3) create(); }}>
+          <input value={title} maxLength={150} placeholder="Tiêu đề webinar mới, vd. Workshop vận hành phòng Pilates" onChange={e => setTitle(e.target.value)} aria-label="Tiêu đề webinar mới" />
+          <Button type="submit" variant="primary" loading={busy} disabled={title.trim().length < 3}><Plus size={15} /> Tạo webinar</Button>
+        </form>
+      )}
+      {msg && <p className="wa-hint" role="status">{msg}</p>}
+      <div className="wa-list">
+        {webinars.map(w => (
+          <article key={w.id} className="wa-item">
+            {w.content.thumb || w.content.hero.image ? <img src={w.content.thumb || w.content.hero.image} alt="" /> : <span className="wa-item__ph" aria-hidden="true">{WEBINAR_KIND[w.content.kind]}</span>}
+            <div className="wa-item__body">
+              <div className="wa-item__tags">
+                <StatusBadge tone={STATUS_TONE[w.status]}>{w.status === 'scheduled' && w.live ? 'Đã tới giờ, đang hiện' : WEBINAR_STATUS[w.status]}</StatusBadge>
+                <span>{WEBINAR_KIND[w.content.kind]}</span>
+                {w.content.featured && <span className="wa-item__star"><Star size={12} /> Nổi bật</span>}
+              </div>
+              <h3>{w.content.title}</h3>
+              <p>/webinar/{w.slug}/ · {w.content.recurring ? scheduleText(w.content.schedule) : 'Buổi lẻ'} · <b>{w.upcoming}</b> buổi sắp tới · <b>{w.taken}</b> suất đã giữ</p>
+              <small>Sửa lần cuối {new Date(w.updatedAt).toLocaleString('vi-VN')}{w.updatedBy ? ` bởi ${w.updatedBy}` : ''}</small>
+            </div>
+            <div className="wa-item__acts">
+              <Button size="sm" variant="primary" onClick={() => onEdit(w.id)}><Pencil size={14} /> Sửa</Button>
+              <a className="ax-btn ax-btn--secondary ax-btn--sm" href={`/webinar/${w.slug}/`} target="_blank" rel="noopener"><Eye size={14} /> {w.live ? 'Xem' : 'Xem trước'}</a>
+              {canDraft && <Button size="sm" disabled={busy} onClick={() => run(() => wapi('/', 'POST', { action: 'duplicate', id: w.id }), 'Đã nhân bản thành bản nháp.')}><Copy size={14} /> Nhân bản</Button>}
+              {canPublish && <Button size="sm" variant="ghost" disabled={busy} onClick={async () => {
+                if (await ask(`Xoá webinar "${w.content.title}"?`, { body: 'Chỉ xoá được webinar chưa có người đăng ký. Không hoàn tác.', confirmLabel: 'Xoá' })) run(() => wapi(`/?id=${encodeURIComponent(w.id)}`, 'DELETE'), 'Đã xoá webinar.');
+              }}><Trash2 size={14} /> Xoá</Button>}
+            </div>
+          </article>
+        ))}
+        {!webinars.length && <p className="wa-empty">Chưa có webinar nào.</p>}
+      </div>
+    </div>
+  );
+}
+
+function WebinarEditor({ w, onBack, onSaved, reload }: { w: AdminWebinar; onBack: () => void; onSaved: (w: AdminWebinar) => void; reload: () => void }) {
+  const canDraft = useCan('content.draft'), canPublish = useCan('content.publish');
+  const [c, setC] = useState<WebinarContent>(w.content);
+  const [slug, setSlug] = useState(w.slug);
+  const [status, setStatus] = useState<WebinarStatus>(w.status);
+  const [publishAt, setPublishAt] = useState(toLocalInput(w.publishAt));
+  const [busy, setBusy] = useState(false), [err, setErr] = useState(''), [ok, setOk] = useState('');
+  const start = useMemo(() => JSON.stringify([w.content, w.slug, w.status, toLocalInput(w.publishAt)]), [w]);
+  const dirty = JSON.stringify([c, slug, status, publishAt]) !== start;
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+
+  const up = (p: Partial<WebinarContent>) => { setOk(''); setC(x => ({ ...x, ...p })); };
+  const sub = <K extends 'hero' | 'pains' | 'features' | 'endCta' | 'offers' | 'seo' | 'schedule'>(k: K, p: Partial<WebinarContent[K]>) => { setOk(''); setC(x => ({ ...x, [k]: { ...x[k], ...p } })); };
+  const slugOk = validSlug(slug);
+
+  const save = async () => {
+    setBusy(true); setErr(''); setOk('');
+    try {
+      const r = await wapi<{ webinar: AdminWebinar }>('/', 'PUT', { id: w.id, base: w.updatedAt, slug, status, publishAt: fromLocalInput(publishAt), content: c });
+      onSaved({ ...w, ...r.webinar });
+    } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
+  };
+  const back = async () => { if (!dirty || await ask('Bỏ các thay đổi chưa lưu?', { confirmLabel: 'Bỏ thay đổi' })) onBack(); };
+
+  return (
+    <div className="wa-stack wa-editor">
+      <div className="wa-editor__bar">
+        <Button size="sm" variant="ghost" onClick={back}><ArrowLeft size={15} /> Danh sách</Button>
+        <b className="wa-editor__title">{c.title || 'Webinar chưa đặt tên'}</b>
+        <StatusBadge tone={STATUS_TONE[w.status]}>{WEBINAR_STATUS[w.status]}</StatusBadge>
+        <a className="ax-btn ax-btn--secondary ax-btn--sm" href={`/webinar/${w.slug}/`} target="_blank" rel="noopener"><ExternalLink size={14} /> Xem trước</a>
+        {canDraft && <Button variant="primary" size="sm" loading={busy} disabled={!dirty || !slugOk} onClick={save}>{dirty ? 'Lưu thay đổi' : 'Đã lưu'}</Button>}
+      </div>
+      {err && <p className="ldp-err" role="alert">{err} {err.includes('vừa lưu') && <button type="button" className="wa-linkbtn" onClick={reload}>Tải lại</button>}</p>}
+      {ok && <p className="wa-hint" role="status">{ok}</p>}
+
+      <FormSection title="Thông tin chung" description="Tiêu đề, đường dẫn, trạng thái, chủ đề, ảnh thẻ">
+        <div className="ldp-form">
+          <Text wide label="Tiêu đề webinar" value={c.title} max={150} onChange={v => up({ title: v })} />
+          <Text label="Đường dẫn" value={slug} max={120} onChange={v => setSlug(v.toLowerCase())} hint={slugOk ? `danava.com.vn/webinar/${slug}/` : <span className="wa-err">Chỉ chữ thường không dấu, số, dấu gạch ngang. <button type="button" className="wa-linkbtn" onClick={() => setSlug(slugify(c.title))}>Tạo từ tiêu đề</button></span>} />
+          <label className="ldp-field"><span>Trạng thái</span>
+            <select value={status} disabled={!canPublish} onChange={e => setStatus(e.target.value as WebinarStatus)}>{Object.entries(WEBINAR_STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+            {!canPublish && <small>Chỉ người có quyền xuất bản đổi được.</small>}
+          </label>
+          {status === 'scheduled' && <Text type="datetime-local" label="Giờ tự xuất bản (giờ Việt Nam)" value={publishAt} onChange={setPublishAt} />}
+          <label className="ldp-field"><span>Loại</span>
+            <select value={c.kind} onChange={e => up({ kind: e.target.value as WebinarKind })}>{Object.entries(WEBINAR_KIND).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+          </label>
+          <Text label="Hình thức" value={c.format} onChange={v => up({ format: v })} />
+          <Text type="number" label="Thời lượng (phút)" value={String(c.durationMin)} onChange={v => up({ durationMin: Number(v) || 45 })} />
+          <fieldset className="ldp-field ldp-field--wide wa-chips"><legend>Chủ đề (lọc ở trang /webinar/)</legend>
+            {WEBINAR_TOPICS.map(t => {
+              const on = c.topics.includes(t.id);
+              return <label key={t.id} className={on ? 'is-on' : ''}><input type="checkbox" checked={on} onChange={() => up({ topics: on ? c.topics.filter(x => x !== t.id) : [...c.topics, t.id as WebinarTopic] })} /> {t.label}</label>;
+            })}
+          </fieldset>
+          <Area label="Mô tả ngắn trên thẻ danh sách" value={c.summary} max={300} rows={2} onChange={v => up({ summary: v })} />
+          <ImageField label="Ảnh thẻ (danh sách)" value={c.thumb} onChange={v => up({ thumb: v })} />
+          <div className="ldp-field"><Switch on={c.featured} title="Webinar nổi bật" sub="Ưu tiên ở đầu danh sách và khối trang chủ" onChange={v => up({ featured: v })} /></div>
+        </div>
+      </FormSection>
+
+      <FormSection title="Phần đầu trang (Hero)" description="Tiêu đề lớn, mô tả, nút đăng ký, ảnh">
+        <div className="ldp-form">
+          <Text label="Dòng nhỏ phía trên" value={c.hero.kicker} onChange={v => sub('hero', { kicker: v })} />
+          <Text label="Chữ nút đăng ký" value={c.hero.primary} onChange={v => sub('hero', { primary: v })} />
+          <Text wide label="Tiêu đề lớn" value={c.hero.headline} onChange={v => sub('hero', { headline: v })} />
+          <Area label="Mô tả" value={c.hero.sub} onChange={v => sub('hero', { sub: v })} />
+          <Lines label="Điểm nổi bật (dấu tích)" value={c.hero.highlights} rows={3} onChange={v => sub('hero', { highlights: v })} />
+          <Text label="Nút phụ: chữ" value={c.hero.secondary.label} hint="Để trống nếu không cần nút phụ" onChange={v => sub('hero', { secondary: { ...c.hero.secondary, label: v } })} />
+          <Text label="Nút phụ: đường dẫn" value={c.hero.secondary.href} placeholder="/ hoặc https://" onChange={v => sub('hero', { secondary: { ...c.hero.secondary, href: v } })} />
+          <ImageField label="Ảnh chính (máy tính)" value={c.hero.image} onChange={v => sub('hero', { image: v })} />
+          <ImageField label="Ảnh điện thoại (lồng lên)" value={c.hero.phone} onChange={v => sub('hero', { phone: v })} />
+        </div>
+      </FormSection>
+
+      <FormSection title="Vấn đề khách đang gặp" advanced>
+        <div className="ldp-form">
+          <Text wide label="Tiêu đề phần" value={c.pains.title} onChange={v => sub('pains', { title: v })} />
+          <Lines label="Các vấn đề" value={c.pains.items} onChange={v => sub('pains', { items: v })} />
+          <Area label="Thông điệp kết" value={c.pains.message} rows={2} onChange={v => sub('pains', { message: v })} />
+        </div>
+      </FormSection>
+
+      <FormSection title="Tính năng / nội dung sẽ demo" description="Chỉ đưa tính năng đã có thật trên sản phẩm" advanced>
+        <div className="ldp-form">
+          <Text wide label="Tiêu đề phần" value={c.features.title} onChange={v => sub('features', { title: v })} />
+          <Rows items={c.features.items} onChange={v => sub('features', { items: v })} addLabel="Thêm tính năng" label={x => x.title} blank={() => ({ title: '', text: '', image: '' })}
+            render={(x, set) => <>
+              <Text label="Tên" value={x.title} onChange={v => set({ title: v })} />
+              <ImageField label="Ảnh chụp màn hình" value={x.image} onChange={v => set({ image: v })} />
+              <Area label="Mô tả" value={x.text} rows={2} onChange={v => set({ text: v })} />
+            </>} />
+        </div>
+      </FormSection>
+
+      <FormSection title="Nội dung chương trình (agenda)" advanced>
+        <Rows items={c.agenda} onChange={v => up({ agenda: v })} addLabel="Thêm mục" label={x => x.title} blank={() => ({ minutes: 5, title: '' })}
+          render={(x, set) => <>
+            <Text type="number" label="Số phút" value={String(x.minutes)} onChange={v => set({ minutes: Number(v) || 1 })} />
+            <Text label="Nội dung" value={x.title} onChange={v => set({ title: v })} />
+          </>} />
+        <p className="wa-hint">Tổng: {c.agenda.reduce((n, a) => n + (Number(a.minutes) || 0), 0)} phút (thời lượng buổi: {c.durationMin} phút).</p>
+      </FormSection>
+
+      <FormSection title="Lợi ích & đối tượng tham gia" advanced>
+        <div className="ldp-form">
+          <Lines label="Người tham gia nhận được" value={c.benefits} onChange={v => up({ benefits: v })} />
+          <Lines label="Ai nên tham gia" value={c.audience} onChange={v => up({ audience: v })} />
+        </div>
+      </FormSection>
+
+      <FormSection title="Diễn giả & khách hàng" advanced>
+        <Rows items={c.speakers} onChange={v => up({ speakers: v })} addLabel="Thêm diễn giả" max={6} label={x => x.name} blank={() => ({ name: '', title: '', image: '', bio: [] })}
+          render={(x, set) => <>
+            <Text label="Họ tên" value={x.name} onChange={v => set({ name: v })} />
+            <Text label="Chức danh" value={x.title} onChange={v => set({ title: v })} />
+            <ImageField label="Ảnh" value={x.image} onChange={v => set({ image: v })} />
+            <Lines label="Giới thiệu ngắn" value={x.bio} rows={3} onChange={v => set({ bio: v })} />
+          </>} />
+        <div className="wa-gap"><Switch on={c.showClients} title="Hiện logo khách hàng" sub="Lấy từ mục Đối tác & khách hàng đã có trên website" onChange={v => up({ showClients: v })} /></div>
+      </FormSection>
+
+      <FormSection title="Lịch định kỳ" description={c.recurring ? scheduleText(c.schedule) : 'Đang tắt — thêm buổi lẻ ở tab Lịch buổi'}>
+        <div className="wa-gap"><Switch on={c.recurring} title="Tự tạo buổi theo lịch hàng tuần" sub="Buổi mới được tạo dần cho các tuần tới" onChange={v => up({ recurring: v })} /></div>
+        {c.recurring && <div className="ldp-form">
+          <fieldset className="ldp-field ldp-field--wide wa-chips"><legend>Ngày trong tuần</legend>
+            {DAYS.map(({ d, l }) => {
+              const on = c.schedule.days.includes(d);
+              return <label key={d} className={on ? 'is-on' : ''}><input type="checkbox" checked={on} onChange={() => sub('schedule', { days: on ? c.schedule.days.filter(x => x !== d) : [...c.schedule.days, d].sort() })} /> {l}</label>;
+            })}
+          </fieldset>
+          <Text type="time" label="Bắt đầu" value={c.schedule.start} onChange={v => sub('schedule', { start: v })} />
+          <Text type="time" label="Kết thúc" value={c.schedule.end} onChange={v => sub('schedule', { end: v })} />
+          <Text type="number" label="Sức chứa mỗi buổi" value={String(c.schedule.capacity)} onChange={v => sub('schedule', { capacity: Math.floor(Number(v)) || 1 })} />
+          <Text type="number" label="Tạo sẵn bao nhiêu tuần" value={String(c.schedule.weeksAhead)} onChange={v => sub('schedule', { weeksAhead: Math.floor(Number(v)) || 1 })} hint="1–12 tuần" />
+          <p className="wa-hint ldp-field--wide">Đổi lịch chỉ áp dụng cho buổi tạo mới; buổi đã có sửa riêng ở tab Lịch buổi.</p>
+        </div>}
+      </FormSection>
+
+      <FormSection title="Câu hỏi thường gặp" advanced>
+        <Rows items={c.faq} onChange={v => up({ faq: v })} addLabel="Thêm câu hỏi" label={x => x.q} blank={() => ({ q: '', a: '' })}
+          render={(x, set) => <>
+            <Text wide label="Câu hỏi" value={x.q} onChange={v => set({ q: v })} />
+            <Area label="Trả lời" value={x.a} rows={2} onChange={v => set({ a: v })} />
+          </>} />
+      </FormSection>
+
+      <FormSection title="Kêu gọi cuối trang & ưu đãi" advanced>
+        <div className="ldp-form">
+          <Text wide label="Tiêu đề kêu gọi" value={c.endCta.title} onChange={v => sub('endCta', { title: v })} />
+          <Area label="Mô tả" value={c.endCta.text} rows={2} onChange={v => sub('endCta', { text: v })} />
+          <div className="ldp-field ldp-field--wide"><Switch on={c.offers.enabled} title="Hiện khối ưu đãi" sub="Chỉ dùng giá đã công bố; giá combo lấy trực tiếp từ trang Combo phòng tập" onChange={v => sub('offers', { enabled: v })} /></div>
+          {c.offers.enabled && <>
+            <Text wide label="Tiêu đề khối ưu đãi" value={c.offers.title} onChange={v => sub('offers', { title: v })} />
+            <Rows items={c.offers.items} onChange={v => sub('offers', { items: v })} max={6} addLabel="Thêm ưu đãi" label={x => x.title} blank={() => ({ enabled: true, title: '', price: '', note: '', href: '/', source: '' as const })}
+              render={(x, set) => <>
+                <Text label="Tên" value={x.title} onChange={v => set({ title: v })} />
+                <label className="ldp-field"><span>Giá lấy từ</span>
+                  <select value={x.source || ''} onChange={e => set({ source: e.target.value as typeof x.source })}>
+                    <option value="">Tự nhập</option><option value="combo-landing">Combo Landing (trang Combo phòng tập)</option><option value="combo-marketing">Combo Marketing (trang Combo phòng tập)</option>
+                  </select>
+                </label>
+                {!x.source && <><Text label="Giá" value={x.price} onChange={v => set({ price: v })} /><Text label="Ghi chú giá" value={x.note} onChange={v => set({ note: v })} /></>}
+                <Text label="Đường dẫn" value={x.href} onChange={v => set({ href: v })} />
+                <div className="ldp-field"><Switch on={x.enabled} title="Hiện" sub="" onChange={v => set({ enabled: v })} /></div>
+              </>} />
+          </>}
+        </div>
+      </FormSection>
+
+      <FormSection title="Sau buổi: video xem lại & tài liệu" advanced>
+        <div className="ldp-form">
+          <Text wide label="Link video xem lại" value={c.recordingUrl} placeholder="https://www.youtube.com/watch?v=…" onChange={v => up({ recordingUrl: v })} hint="Có link thì thẻ webinar chuyển sang “Có video xem lại”." />
+          <Rows items={c.documents} onChange={v => up({ documents: v })} max={10} addLabel="Thêm tài liệu" label={x => x.title} blank={() => ({ title: '', href: '' })}
+            render={(x, set) => <>
+              <Text label="Tên tài liệu" value={x.title} onChange={v => set({ title: v })} />
+              <Text label="Đường dẫn" value={x.href} placeholder="/ hoặc https://" onChange={v => set({ href: v })} />
+            </>} />
+        </div>
+      </FormSection>
+
+      <FormSection title="SEO & chia sẻ" advanced>
+        <div className="ldp-form">
+          <Text wide label="Tiêu đề SEO" value={c.seo.title} max={70} onChange={v => sub('seo', { title: v })} hint={`${c.seo.title.length}/60 ký tự nên dùng`} />
+          <Area label="Mô tả SEO" value={c.seo.description} max={200} rows={2} onChange={v => sub('seo', { description: v })} hint={`${c.seo.description.length}/160 ký tự nên dùng`} />
+          <ImageField label="Ảnh chia sẻ (Facebook, Zalo)" value={c.seo.image} onChange={v => sub('seo', { image: v })} />
+        </div>
+      </FormSection>
+
+      {canDraft && <div className="wa-editor__foot"><Button variant="primary" loading={busy} disabled={!dirty || !slugOk} onClick={save}>{dirty ? 'Lưu thay đổi' : 'Đã lưu'}</Button></div>}
+    </div>
+  );
+}
+

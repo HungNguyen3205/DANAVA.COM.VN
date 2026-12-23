@@ -74,6 +74,8 @@ export const adminNav: { group: string; items: AdminItem[] }[] = [
     group: 'Khách hàng',
     items: [
       { slug: 'khach-hang-moi', label: 'Khách hàng mới', perm: 'leads.read', desc: 'Khách đang quan tâm, từ lúc mới nhắn tới khi chốt. Khách gửi biểu mẫu trên website tự vào cột Mới; chốt xong mới vào Hồ sơ khách hàng.' },
+      { slug: 'webinar', label: 'Webinar & Workshop', perm: 'reports.read', desc: 'Webinar và workshop: số liệu, người đăng ký (điểm danh, phụ trách, xuất CSV), lịch buổi, nội dung trang đăng ký và bật/tắt trên website.',
+        tabs: [{ id: 'tong-quan', label: 'Tổng quan', perm: 'reports.read' }, { id: 'dang-ky', label: 'Người đăng ký', perm: 'leads.read' }, { id: 'lich', label: 'Lịch buổi' }, { id: 'noi-dung', label: 'Nội dung webinar', perm: 'content.read' }, { id: 'cai-dat', label: 'Cài đặt', perm: 'content.read' }] },
       { slug: 'crm', label: 'Hồ sơ khách hàng', perm: 'leads.read', desc: 'Khách đang dùng sản phẩm gì, hợp đồng và thời hạn từng sản phẩm. Báo trước khi hết hạn để kịp gia hạn.' },
       { slug: 'khach-hang', label: 'Yêu cầu tư vấn', perm: 'leads.read', desc: 'Yêu cầu gửi từ website: phân công người phụ trách và theo dõi tiến độ.' },
       { slug: 'danh-ba', label: 'Danh bạ', perm: 'leads.read', desc: 'Mỗi khách hàng một dòng, gộp các lần gửi yêu cầu theo số điện thoại hoặc email.' },

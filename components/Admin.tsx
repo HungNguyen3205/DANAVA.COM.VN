@@ -59,6 +59,7 @@ import { NewsScreen } from './admin/NewsScreen';
 import { MediaPageScreen } from './admin/MediaPageScreen';
 import { LadiSitesScreen } from './admin/LadiSitesScreen';
 import { OverviewTasks } from './admin/OverviewTasks';
+import WebinarAdmin from './admin/webinar/WebinarAdmin';
 import { HomeHeroEditor } from './admin/HomeHeroEditor';
 import { FooterMenuEditor, GalleryOrder, MenuEditor } from './admin/SortEditors';
 import { ask } from './admin/kit';
@@ -523,6 +524,7 @@ function AdminWorkspace({ section }: { section: string }) {
         }
       case 'crm': return <CrmScreen />;
       case 'khach-hang-moi': return <CrmNewCustomers />;
+      case 'webinar': return <WebinarAdmin tab={tab} />;
       case 'khach-hang': return <LeadsManager />;
       case 'danh-ba': return <ContactBook />;
       case 'bieu-mau': return <FormsReport />;
@@ -574,7 +576,7 @@ function AdminWorkspace({ section }: { section: string }) {
     <AdminShell
       section={section}
       tabs={postEditor.editing ? null : bar}
-      ownSave={postEditor.editing}
+      ownSave={postEditor.editing || section === 'webinar'}
       unsafe={postEditor.risky}
       dirty={canEdit && dirty}
       ready={ready && canEdit}

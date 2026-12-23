@@ -12,7 +12,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowUpRight, Bell, Blocks, Briefcase, Building2, ChartColumn, Check, ChevronRight, ClipboardList, ContactRound, Film, Handshake, MessageSquareQuote, ExternalLink, FileText, FolderOpen, FolderTree, Dumbbell,
   Gauge, Globe, History, Image as ImageIcon, Inbox, KeyRound, Layers, LayoutGrid, Link2, LogOut, Menu, Navigation, Package, Palette, PanelLeftClose,
-  Megaphone, PanelLeftOpen, PanelsTopLeft, PieChart, Plug, Plus, Rocket, Save, Search, Settings, Tags, Undo2, Users, Wrench, X, CircleAlert, type LucideIcon, Share2, KeySquare, Bot, BookOpenCheck, BookUser, UserPlus } from 'lucide-react';
+  Megaphone, PanelLeftOpen, PanelsTopLeft, PieChart, Plug, Plus, Rocket, Save, Search, Settings, Tags, Undo2, Users, Wrench, X, CircleAlert, type LucideIcon, Share2, KeySquare, Bot, BookOpenCheck, BookUser, UserPlus, MonitorPlay } from 'lucide-react';
 import { allAdminItems, sectionInfo, timeAgo, csrfToken, visibleNav, type AdminLead } from './adminData';
 import { ROLES, can } from '@/lib/permissions';
 import { fold, useAdminUser } from './admin/ui';
@@ -54,7 +54,7 @@ type Props = {
 const ICONS: Record<string, LucideIcon> = {
   'tong-quan': LayoutGrid, 'chinh-sua': PanelsTopLeft, trang: PanelsTopLeft, 'landing-page': Rocket, menu: Navigation, 'giao-dien': Palette, 'mau-khoi': Blocks,
   'san-pham': Package, 'nhom-loai': Tags, 'thiet-bi': Dumbbell, 'danava-news': Megaphone, 'trang-website': FolderTree, 'bai-viet': FileText, 'du-an': Briefcase, 'hinh-anh-video': Film, 'thuong-hieu': Building2,
-  crm: BookUser, 'khach-hang-moi': UserPlus, 'khach-hang': Inbox, 'danh-ba': ContactRound, 'bieu-mau': ClipboardList, 'doi-tac': Handshake, 'nhan-xet': MessageSquareQuote, 'thu-vien': ImageIcon, 'landing-ladi': KeySquare,
+  crm: BookUser, 'khach-hang-moi': UserPlus, webinar: MonitorPlay, 'khach-hang': Inbox, 'danh-ba': ContactRound, 'bieu-mau': ClipboardList, 'doi-tac': Handshake, 'nhan-xet': MessageSquareQuote, 'thu-vien': ImageIcon, 'landing-ladi': KeySquare,
   'thong-ke': ChartColumn, 'nguon-truy-cap': Share2, 'nguon-khach': PieChart, 'hieu-qua': Gauge, 'kho-tri-thuc': BookOpenCheck,
   'cai-dat': Settings, 'tai-khoan': KeyRound, seo: Link2, 'tich-hop': Plug, 'nhat-ky': History
 };

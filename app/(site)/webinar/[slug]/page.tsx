@@ -15,12 +15,12 @@ export async function generateMetadata({ params }: Props) {
   const p = await webinarPage(slug).catch(() => null);
   if (!p) return { title: 'Không tìm thấy trang', robots: { index: false, follow: false } };
   const c = p.webinar.content;
-  return seo(c.seo.title || c.title, c.seo.description || c.summary, `/webinar/${p.webinar.slug}/`, c.seo.image || c.thumb, { noindex: p.gate.preview || p.webinar.status !== 'published' });
+  return seo(c.seo.title || c.title, c.seo.description || c.summary, `/webinar/${p.webinar.slug}/`, c.seo.image || c.thumb, { noindex: p.gate.preview || !p.webinar.live });
 }
 
 export default async function Page({ params }: Props) {
   const { slug } = await params;
   const [p, { data }] = await Promise.all([webinarPage(slug), getSiteContent()]);
   if (!p) notFound();
-  return <WebinarLanding webinar={p.webinar} sessions={p.sessions} data={data} preview={p.gate.preview || p.webinar.status !== 'published'} />;
+  return <WebinarLanding webinar={p.webinar} sessions={p.sessions} data={data} preview={p.gate.preview || !p.webinar.live} />;
 }

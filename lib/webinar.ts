@@ -72,8 +72,12 @@ export type WebinarContent = {
   seo: { title: string; description: string; image: string };
 };
 
-export type WebinarStatus = 'draft' | 'published';
-export type Webinar = { id: string; slug: string; status: WebinarStatus; content: WebinarContent; updatedAt: number };
+/** scheduled: tự xuất bản khi tới publishAt (mốc thời gian ms) */
+export const WEBINAR_STATUS = { draft: 'Nháp', published: 'Đã xuất bản', scheduled: 'Hẹn giờ xuất bản' } as const;
+export type WebinarStatus = keyof typeof WEBINAR_STATUS;
+export type Webinar = { id: string; slug: string; status: WebinarStatus; publishAt: number; live: boolean; content: WebinarContent; updatedAt: number; updatedBy: string };
+/** Đang hiện cho khách: đã xuất bản, hoặc hẹn giờ và đã tới giờ */
+export const isLive = (status: string, publishAt: number, now = Date.now()) => status === 'published' || (status === 'scheduled' && publishAt > 0 && publishAt <= now);
 
 export const SESSION_STATUS = { open: 'Mở đăng ký', closed: 'Đóng đăng ký', cancelled: 'Đã huỷ' } as const;
 export type SessionStatus = keyof typeof SESSION_STATUS;
@@ -336,7 +340,7 @@ const safeLink = (v: unknown) => typeof v === 'string' && v.length <= 300 && (/^
 const safeImage = (v: unknown) => typeof v === 'string' && (v === '' || /^\/assets\/[\w./-]+\.(webp|png|jpe?g|avif)$/i.test(v));
 
 /** Nội dung đọc từ DB: trường nào hỏng thì lấy theo mẫu, không làm vỡ trang */
-export function normalizeWebinar(raw: unknown, base: WebinarContent = STUDIO_WEBINAR): WebinarContent {
+export function normalizeWebinar(raw: unknown, base: WebinarContent = BLANK_WEBINAR): WebinarContent {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<WebinarContent>;
   const out = { ...base, ...r } as WebinarContent;
   if (!Array.isArray(out.topics)) out.topics = base.topics;
@@ -368,3 +372,76 @@ export const WEBINAR_MENU = [
   { id: 'past', label: 'Webinar đã tổ chức', desc: 'Video xem lại và tài liệu chia sẻ', href: '/webinar/?nhom=da-to-chuc' },
   { id: 'register', label: 'Đăng ký tham gia', desc: 'Miễn phí, giữ suất trong 1 phút', href: '/webinar/danava-studio/#dang-ky' }
 ] as const;
+
+/* ───────────────────────── Webinar mới (admin bấm "Tạo webinar") ───────────────────────── */
+
+export const BLANK_WEBINAR: WebinarContent = {
+  title: '', kind: 'webinar', topics: [], featured: false, recurring: false, summary: '', thumb: '', format: 'Trực tuyến qua Google Meet', durationMin: 45,
+  hero: { kicker: 'DANAVA WEBINAR – MIỄN PHÍ', headline: '', sub: '', highlights: [], image: '', phone: '', primary: 'Đăng ký tham gia miễn phí', secondary: { label: '', href: '/' } },
+  pains: { title: '', items: [], message: '' },
+  features: { title: '', items: [] },
+  agenda: [], benefits: [], audience: [], speakers: [], showClients: false,
+  schedule: { days: [6], start: '20:30', end: '21:15', capacity: 20, weeksAhead: 2 },
+  faq: [], endCta: { title: '', text: '' }, offers: { enabled: false, title: '', items: [] }, recordingUrl: '', documents: [],
+  seo: { title: '', description: '', image: '' }
+};
+
+export const slugify = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase()
+  .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
+export const validSlug = (s: unknown): s is string => typeof s === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s) && s.length <= 120 && s !== 'cam-on';
+
+/** Cắt chuỗi / mảng quá dài trong nội dung admin gửi lên (chống dữ liệu phình to) */
+function clip(v: unknown, depth = 0): unknown {
+  if (typeof v === 'string') return v.slice(0, 3000);
+  if (Array.isArray(v)) return v.slice(0, 40).map(x => clip(x, depth + 1));
+  if (v && typeof v === 'object' && depth < 6) return Object.fromEntries(Object.entries(v).slice(0, 60).map(([k, x]) => [k, clip(x, depth + 1)]));
+  return v;
+}
+
+/** Kiểm tra nội dung webinar admin lưu: trả lỗi (chuỗi) hoặc nội dung sạch */
+export function cleanWebinarInput(raw: unknown): WebinarContent | string {
+  if (!raw || typeof raw !== 'object') return 'Nội dung webinar không hợp lệ.';
+  const r = raw as Partial<WebinarContent>;
+  if (typeof r.title !== 'string' || r.title.trim().length < 3) return 'Nhập tiêu đề webinar (ít nhất 3 ký tự).';
+  const sch = r.schedule;
+  if (sch) {
+    if (!Array.isArray(sch.days) || sch.days.some(d => !Number.isInteger(d) || d < 0 || d > 6)) return 'Lịch định kỳ: chọn thứ trong tuần.';
+    if (!HM.test(sch.start) || !HM.test(sch.end) || minutesOf(sch.end) <= minutesOf(sch.start)) return 'Lịch định kỳ: giờ kết thúc phải sau giờ bắt đầu (dạng 20:30).';
+    if (!Number.isInteger(sch.capacity) || sch.capacity < 1 || sch.capacity > 1000) return 'Sức chứa mỗi buổi từ 1 đến 1000 người.';
+  }
+  if (r.recordingUrl && !/^https:\/\/[^\s]+$/.test(r.recordingUrl)) return 'Link video xem lại phải bắt đầu bằng https://';
+  for (const [label, v] of [['Ảnh thẻ', r.thumb], ['Ảnh hero', r.hero?.image], ['Ảnh điện thoại', r.hero?.phone], ['Ảnh chia sẻ', r.seo?.image]] as const)
+    if (v && !safeImage(v)) return `${label}: chọn ảnh trong thư viện (đường dẫn /assets/…).`;
+  for (const x of [...(r.features?.items || []), ...(r.speakers || [])]) if (x.image && !safeImage(x.image)) return `Ảnh "${(x as { title?: string; name?: string }).title || (x as { name?: string }).name}": chọn ảnh trong thư viện.`;
+  for (const x of [...(r.offers?.items || []), ...(r.documents || [])]) if (!safeLink(x.href)) return `Đường dẫn "${x.title}" phải bắt đầu bằng / hoặc https://`;
+  if (r.hero?.secondary?.href && !safeLink(r.hero.secondary.href)) return 'Nút phụ: đường dẫn phải bắt đầu bằng / hoặc https://';
+  const c = normalizeWebinar(clip(raw));
+  c.title = c.title.trim().slice(0, 150);
+  c.durationMin = Math.max(5, Math.min(600, Math.floor(Number(c.durationMin) || 45)));
+  c.agenda = c.agenda.filter(a => a && typeof a.title === 'string' && a.title.trim()).map(a => ({ minutes: Math.max(1, Math.min(600, Math.floor(Number(a.minutes) || 5))), title: a.title.trim() }));
+  for (const k of ['benefits', 'audience'] as const) c[k] = c[k].filter(x => typeof x === 'string' && x.trim()).map(x => x.trim());
+  c.hero.highlights = c.hero.highlights.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim());
+  c.pains.items = c.pains.items.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim());
+  c.faq = c.faq.filter(f => f && typeof f.q === 'string' && f.q.trim() && typeof f.a === 'string');
+  c.speakers = c.speakers.filter(x => x && typeof x.name === 'string' && x.name.trim()).map(x => ({ name: x.name.trim(), title: String(x.title || ''), image: x.image || '', bio: (Array.isArray(x.bio) ? x.bio : []).filter(b => typeof b === 'string' && b.trim()) }));
+  c.features.items = c.features.items.filter(x => x && typeof x.title === 'string' && x.title.trim());
+  if (JSON.stringify(c).length > 120_000) return 'Nội dung webinar quá dài.';
+  return c;
+}
+
+/* ───────────────────────── Xuất CSV (Excel) + ngày lọc ───────────────────────── */
+
+/** Ô CSV: chặn công thức Excel (=, +, -, @) và thoát dấu nháy */
+export function csvCell(v: unknown) {
+  let s = v === null || v === undefined ? '' : String(v);
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+export const csv = (rows: unknown[][]) => '\uFEFF' + rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+
+/** Ngày dạng YYYY-MM-DD (giờ Việt Nam) → mốc ms; end = cuối ngày */
+export function vnDay(v: string | null, end = false): number | undefined {
+  if (!v || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return undefined;
+  const [y, m, d] = v.split('-').map(Number);
+  return Date.UTC(y, m - 1, d + (end ? 1 : 0)) - 7 * 3600_000 - (end ? 1 : 0);
+}

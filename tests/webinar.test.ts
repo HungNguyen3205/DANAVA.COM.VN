@@ -43,8 +43,8 @@ test('chuẩn hoá số điện thoại và kiểm tra form', () => {
 
 test('nội dung hỏng trong DB không làm vỡ trang', () => {
   const c = W.normalizeWebinar({ schedule: { days: [9], start: '25:00' }, hero: { image: 'javascript:alert(1)' }, recordingUrl: 'http://x', topics: ['bia', 'ung-dung-ai'] });
-  assert.deepEqual(c.schedule, W.STUDIO_WEBINAR.schedule);
-  assert.equal(c.hero.image, W.STUDIO_WEBINAR.hero.image);
+  assert.deepEqual(c.schedule, W.BLANK_WEBINAR.schedule);
+  assert.equal(c.hero.image, W.BLANK_WEBINAR.hero.image);
   assert.equal(c.recordingUrl, '');
   assert.deepEqual(c.topics, ['ung-dung-ai']);
 });
@@ -98,4 +98,63 @@ test('đăng ký: chống trùng, đủ suất → danh sách chờ, không vư�
   assert.ok(Number(lead!.n) >= 20);
   const reg = await sql.get<{ lead_id: string; crm_id: string }>('SELECT lead_id, crm_id FROM webinar_registrations WHERE id=?', [first.ok ? first.id : '']);
   assert.ok(reg!.lead_id && reg!.crm_id);
+});
+
+test('admin: kiểm tra nội dung, slug, hẹn giờ xuất bản', async () => {
+  assert.equal(typeof W.cleanWebinarInput({ title: 'ab' }), 'string');
+  assert.equal(typeof W.cleanWebinarInput({ ...W.STUDIO_WEBINAR, thumb: 'https://x.com/a.png' }), 'string', 'ảnh ngoài thư viện bị chặn');
+  assert.equal(typeof W.cleanWebinarInput({ ...W.STUDIO_WEBINAR, schedule: { days: [6], start: '21:00', end: '20:00', capacity: 20, weeksAhead: 2 } }), 'string');
+  const ok = W.cleanWebinarInput({ ...W.STUDIO_WEBINAR, benefits: ['  A ', '', 'B'], agenda: [{ minutes: 0, title: 'X' }, { minutes: 5, title: ' ' }] });
+  assert.ok(typeof ok !== 'string');
+  assert.deepEqual(ok.benefits, ['A', 'B']);
+  assert.deepEqual(ok.agenda, [{ minutes: 5, title: 'X' }]);
+  assert.equal(W.slugify('Workshop Chuyển đổi số 2027!'), 'workshop-chuyen-doi-so-2027');
+  assert.equal(W.validSlug('cam-on'), false, 'không trùng trang cảm ơn');
+  const w = await D.createWebinar({ ...W.BLANK_WEBINAR, title: 'Workshop thử' }, 'workshop-thu', 'test');
+  assert.ok(w !== 'slug');
+  assert.equal(await D.createWebinar(W.BLANK_WEBINAR, 'workshop-thu', 'test'), 'slug');
+  assert.equal(await D.getWebinar('workshop-thu'), null, 'nháp không hiện cho khách');
+  const later = Date.now() + 3600_000;
+  const saved = await D.updateWebinar(w.id, { content: w.content, slug: 'workshop-thu', status: 'scheduled', publishAt: later }, 'test', w.updatedAt);
+  assert.ok(saved && typeof saved !== 'string' && !saved.live);
+  assert.equal(await D.updateWebinar(w.id, { content: w.content, slug: 'workshop-thu', status: 'draft', publishAt: 0 }, 'test', w.updatedAt), 'conflict', 'bản cũ không ghi đè');
+  assert.ok(W.isLive('scheduled', later, later + 1));
+  const copy = await D.duplicateWebinar(w.id, 'test');
+  assert.equal(copy!.slug, 'workshop-thu-ban-sao');
+  assert.equal(copy!.status, 'draft');
+  assert.equal(await D.deleteWebinar(copy!.id), true);
+});
+
+test('admin: dời giờ buổi định kỳ không sinh lại buổi cũ; đổi trạng thái kiểm tra suất', async () => {
+  const w = (await D.getWebinar('danava-studio'))!;
+  const before = await D.listSessionsAdmin({ webinarId: w.id, from: NOW });
+  const last = before[before.length - 1];
+  const moved = { startsAt: last.startsAt + 3600_000, endsAt: last.endsAt + 3600_000, capacity: 1, meetUrl: 'https://meet.google.com/abc-defg-hij', note: '', status: 'open' as const };
+  assert.equal(await D.updateSession(last.id, moved), 'ok');
+  await D.ensureSessions(w, NOW, true);
+  const after = await D.listSessionsAdmin({ webinarId: w.id, from: NOW });
+  assert.equal(after.length, before.length, 'không tạo lại buổi ở giờ gốc');
+  assert.equal(after.find(x => x.id === last.id)!.slotAt, last.startsAt);
+  // Buổi 1 suất: người thứ 2 vào chờ; chuyển người chờ lên "Đã xác nhận" bị chặn vì đủ suất
+  const reg = (i: number, waitlist = false) => D.registerWebinar({ name: `Người ${i}`, phone: `09110000${i}0`, email: '', sessionId: last.id, extra: { company: '', model: '', province: '', branches: '', members: '', software: '', need: '' }, utm: { utm_source: 'zalo', utm_campaign: 'thang1' }, waitlist }, NOW);
+  const a = await reg(1); const b = await reg(2, true);
+  assert.ok(a.ok && b.ok && b.waitlist);
+  assert.equal(await D.updateRegistration(b.ok ? b.id : '', { status: 'confirmed' }, 'test'), 'full');
+  assert.equal(await D.updateRegistration(a.ok ? a.id : '', { status: 'cancelled', owner: 'Lan' }, 'test'), 'ok');
+  assert.equal(await D.updateRegistration(b.ok ? b.id : '', { status: 'confirmed', log: 'Đã gọi xác nhận' }, 'test'), 'ok');
+  const acts = await D.registrationActivities(b.ok ? b.id : '');
+  assert.ok(acts.some(x => x.text === 'Đã gọi xác nhận') && acts.some(x => x.kind === 'status'));
+  const list = await D.listRegistrations({ owner: 'Lan' });
+  assert.equal(list.total, 1);
+  assert.equal((await D.listRegistrations({ q: '0911000010' })).total, 1, 'tìm theo số điện thoại');
+  assert.equal((await D.listRegistrations({ campaign: 'thang1' })).total, 2);
+  const st = await D.webinarStats({});
+  assert.ok(st.total >= 22 && st.byStatus.confirmed >= 1 && st.webinars >= 2);
+  assert.ok(st.bySource.some(x => x.source.startsWith('zalo')));
+});
+
+test('CSV xuất Excel chặn công thức', async () => {
+  const out = W.csv([['=HYPERLINK("x")', 'a,b', '+84 9']]);
+  assert.ok(out.startsWith('\uFEFF'));
+  assert.match(out, /"'=HYPERLINK\(""x""\)","a,b",'\+84 9/);
 });
