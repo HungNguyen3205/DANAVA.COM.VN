@@ -39,6 +39,7 @@ import { ContactBook, FormsReport, SourcesReport } from './admin/CustomerReports
 import { EDITOR_LAST_KEY, EDITOR_SLUG, editorPages, legacyEditorTarget, recordOf } from './admin/websiteEditorData';
 import { SITE_PAGES } from './admin/websitePages';
 import { AccountScreen, AuditScreen, RevisionsScreen, UsersScreen } from './admin/SystemScreens';
+import { AdminAppScreen } from './admin/AdminApp';
 import ProfileBuilder from './admin/ProfileBuilder';
 import { GroupsScreen, ProductsScreen } from './admin/ProductsScreen';
 import { CrmScreen } from './admin/CrmScreen';
@@ -551,6 +552,7 @@ function AdminWorkspace({ section }: { section: string }) {
         }
       case 'tai-khoan': return <UsersScreen />;
       case 'ho-so-nang-luc': return <ProfileBuilder />;
+      case 'ung-dung': return <AdminAppScreen />;
       case 'doi-mat-khau': return <AccountScreen />;
       case 'nhat-ky':
         if (tab === 'nhat-ky') return <AuditScreen />;

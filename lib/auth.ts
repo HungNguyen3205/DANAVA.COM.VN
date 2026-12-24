@@ -63,6 +63,25 @@ export async function session() {
 export const SESSION_DAYS = 360;
 export const SESSION_SECONDS = SESSION_DAYS * 86_400;
 
+/**
+ * Gia hạn trượt: mỗi lần mở admin (GET /api/admin/session) phiên còn dùng được kéo dài lại đủ 360 ngày, tối đa một lần mỗi ngày.
+ * Đang dùng thường xuyên (điện thoại, ứng dụng cài về máy) thì không bao giờ bị đăng xuất; đăng xuất / đổi mật khẩu / khóa tài khoản vẫn hủy ngay.
+ * Trả về token để route đặt lại cookie cùng hạn mới; null = không cần gia hạn hoặc không có phiên.
+ */
+export async function renewSession(): Promise<{ token: string } | null> {
+  try {
+    const token = (await cookies()).get('danava_session')?.value;
+    const found = token ? await findSession() : null;
+    if (!token || !found) return null;
+    const full = Date.now() + SESSION_SECONDS * 1000;
+    if (full - found.expires < 86_400_000) return null;
+    await (await db()).run('UPDATE sessions SET expires=? WHERE token=?', [full, found.key]);
+    return { token };
+  } catch {
+    return null;
+  }
+}
+
 /** Ném lỗi khi không ghi được database: không phát cookie mà máy chủ sẽ không nhận. */
 export async function newSession(user: SessionUser = OWNER) {
   const token = randomBytes(32).toString('hex');

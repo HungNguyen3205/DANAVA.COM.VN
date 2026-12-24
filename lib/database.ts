@@ -794,6 +794,8 @@ export async function saveLead(lead: {
       ''
     ]
   );
+  // Báo ngay tới điện thoại / máy tính đã bật thông báo trong admin (lib/admin-push.ts); chạy nền, lỗi không ảnh hưởng việc lưu khách
+  void import('./admin-push.ts').then(m => m.notifyNewLead()).catch(error => console.warn('[push] lead notify', (error as Error)?.name));
   return id;
 }
 

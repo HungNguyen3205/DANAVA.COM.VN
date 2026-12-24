@@ -1277,7 +1277,8 @@ a.ax-kpi:hover { border-color: var(--ax-border-strong); box-shadow: var(--ax-sha
 .ax-scope .ldp-chip.is-over { background: var(--ax-danger-bg); color: var(--ax-danger); }
 
 .ax-scope .ldp-form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.ax-scope .ldp-field { display: grid; gap: 6px; min-width: 0; }
+/* align-content: start: ô không có dòng gợi ý không bị kéo giãn theo ô cùng hàng (nhãn và ô nhập luôn thẳng hàng) */
+.ax-scope .ldp-field { display: grid; align-content: start; gap: 6px; min-width: 0; }
 .ax-scope .ldp-field--wide { grid-column: 1 / -1; }
 .ax-scope .ldp-field > span { color: var(--ax-text-2); font-size: 13px; font-weight: 600; }
 .ax-scope .ldp-field small { color: var(--ax-muted); font-size: 12px; }
@@ -2908,3 +2909,40 @@ a.ax-kpi:hover { border-color: var(--ax-border-strong); box-shadow: var(--ax-sha
 .ax-scope .wa-sender p { flex: 1 1 320px; margin: 0; font-size: 14px; line-height: 1.55; }
 .ax-scope .wa-sender.is-missing { border-color: #fecaca; background: #fef2f2; }
 .ax-scope .wa-sender.is-missing b { color: #b91c1c; }
+
+/* Form hộp thư gửi (CRM → Hộp thư gửi): hướng dẫn mật khẩu ứng dụng thành 4 bước, lựa chọn dạng thẻ */
+.ax-scope .mbx-steps { grid-column: 1 / -1; display: grid; gap: 10px; margin: 0; padding: 14px 16px; border: 1px solid #fde3c8; border-radius: 14px; background: linear-gradient(180deg, #fff8f1, #fffdfa); }
+.ax-scope .mbx-steps > b { display: flex; align-items: center; gap: 8px; color: var(--ax-text); font-size: 13.5px; }
+.ax-scope .mbx-steps > b svg { color: var(--ax-accent); }
+.ax-scope .mbx-steps ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; counter-reset: mbx; }
+.ax-scope .mbx-steps li { position: relative; padding: 10px 12px 10px 40px; border-radius: 10px; background: #fff; box-shadow: inset 0 0 0 1px #f6e2cf; color: var(--ax-text-2); font-size: 12.5px; line-height: 1.45; counter-increment: mbx; }
+.ax-scope .mbx-steps li::before { content: counter(mbx); position: absolute; top: 50%; left: 12px; transform: translateY(-50%); display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--ax-accent); color: #fff; font-size: 11px; font-weight: 700; }
+.ax-scope .mbx-steps li a { display: inline-flex; align-items: center; gap: 3px; color: var(--ax-accent); font-weight: 600; }
+.ax-scope .mbx-steps > small { color: var(--ax-muted); font-size: 12px; }
+.ax-scope .mbx-sec { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; margin: 6px 0 -4px; color: var(--ax-muted); font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.ax-scope .mbx-sec::after { content: ''; flex: 1; height: 1px; background: var(--ax-border); }
+.ax-scope .mbx-opts { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ax-scope .mbx-opt { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border: 1px solid var(--ax-border); border-radius: 12px; background: #fff; cursor: pointer; transition: border-color .15s, background .15s; }
+.ax-scope .mbx-opt:has(input:checked) { border-color: var(--ax-accent); background: #fff8f1; }
+.ax-scope .mbx-opt input { flex: none; width: 16px; height: 16px; margin-top: 2px; accent-color: var(--ax-accent); }
+.ax-scope .mbx-opt span { display: grid; gap: 2px; color: var(--ax-text); font-size: 13.5px; font-weight: 600; }
+.ax-scope .mbx-opt small { color: var(--ax-muted); font-size: 12px; font-weight: 400; }
+@media (max-width: 720px) { .ax-scope .mbx-steps ol, .ax-scope .mbx-opts { grid-template-columns: 1fr; } }
+
+/* Hệ thống → Ứng dụng & thông báo (components/admin/AdminApp.tsx) */
+.aap { display: grid; gap: 14px; max-width: 760px; }
+.aap-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; padding: 20px; border: 1px solid var(--ax-border, #e4e7ec); border-radius: 16px; background: #fff; }
+.aap-ic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: #fff3e8; color: #f26b1d; }
+.aap-ic svg { width: 22px; height: 22px; }
+.aap-card h2 { margin: 2px 0 6px; font-size: 17px; }
+.aap-card p { margin: 0 0 12px; color: var(--ax-text-2, #475467); font-size: 14px; line-height: 1.55; }
+.aap-btn { display: inline-flex; align-items: center; gap: 8px; }
+.aap-btn svg { width: 17px; height: 17px; }
+.aap-ok { display: inline-flex; align-items: center; gap: 7px; color: #027a48 !important; font-weight: 600; }
+.aap-ok svg { width: 18px; height: 18px; }
+.aap-note { padding: 10px 12px; border-radius: 10px; background: #f8fafc; font-size: 13px !important; }
+.aap-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.aap-row .aap-ok { margin: 0 6px 0 0; }
+.aap-steps { display: grid; gap: 8px; margin: 0; padding-left: 20px; color: var(--ax-text-2, #475467); font-size: 14px; line-height: 1.5; }
+.aap-steps svg { width: 15px; height: 15px; vertical-align: -2px; }
+@media (max-width: 560px) { .aap-card { grid-template-columns: 1fr; padding: 16px; } }

@@ -7,7 +7,7 @@
  * Dữ liệu ở API /api/admin/crm/ (bảng crm_customers). Xem cần quyền leads.read, sửa cần leads.write.
  */
 import Link from 'next/link';
-import { Activity, AlertTriangle, ArrowLeft, Building2, Hash, IdCard, NotebookPen, BellRing, CalendarDays, FolderOpen, Inbox, Link2, Search, ChevronDown, FileSpreadsheet, Sparkles, Star, UserPlus, Users, XCircle, CalendarPlus, Download, ExternalLink, FileSignature, Receipt, Mail, MapPin, Package, Pencil, Phone, Plus, RotateCcw, Send, Trash2, Upload, UserRound, X } from 'lucide-react';
+import { Activity, AlertTriangle, KeyRound, ArrowLeft, Building2, Hash, IdCard, NotebookPen, BellRing, CalendarDays, FolderOpen, Inbox, Link2, Search, ChevronDown, FileSpreadsheet, Sparkles, Star, UserPlus, Users, XCircle, CalendarPlus, Download, ExternalLink, FileSignature, Receipt, Mail, MapPin, Package, Pencil, Phone, Plus, RotateCcw, Send, Trash2, Upload, UserRound, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
   CRM_CONTRACT_STATUS, CRM_CYCLE, CRM_ITEM_STATE, CRM_KIND, CRM_LIMITS, CRM_PRODUCT_HINTS, CRM_SOON_DAYS, CRM_STATE, REMIND_DAYS, addMonths, currentStage, daysTo, dueReminders, dueText, remindedText, emptyCustomer, emptyItem, formatVnd, itemState, newSubId, renewEnd, summarize, billing, today, CRM_STAGE, isCustomer, stageOf,
@@ -1469,21 +1469,32 @@ function MailboxForm({ id, value, onClose, onSaved }: { id: string; value: Mailb
         const r = await boxCall<{ item: Mailbox }>(id ? 'PUT' : 'POST', { id: id || undefined, item, pass });
         onSaved(r.item);
       }}>
+      <div className="mbx-steps">
+        <b><KeyRound size={16} aria-hidden="true" /> Cách lấy mật khẩu ứng dụng Gmail</b>
+        <ol>
+          <li>Đăng nhập Gmail sẽ dùng để gửi</li>
+          <li>Bật <b>Xác minh 2 bước</b> cho tài khoản</li>
+          <li>Mở trang <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">Mật khẩu ứng dụng <ExternalLink size={11} aria-hidden="true" /></a> của Google</li>
+          <li>Đặt tên “DANAVA CRM”, sao chép 16 chữ cái</li>
+        </ol>
+        <small>Mật khẩu được mã hoá khi lưu và không hiện lại.</small>
+      </div>
+      <p className="mbx-sec">Thông tin hộp thư</p>
       <Field label="Tên đơn vị *" wide hint="Hiện ở tên người gửi và chữ ký email, ví dụ: Nhà xe Phương Nam."><input value={v.name} maxLength={80} onChange={e => set({ name: e.target.value })} autoFocus /></Field>
-      <Field label="Địa chỉ Gmail *"><input type="email" value={v.email} maxLength={160} placeholder="nhaxe@gmail.com" onChange={e => set({ email: e.target.value })} /></Field>
+      <Field label={other ? 'Địa chỉ email *' : 'Địa chỉ Gmail *'}><input type="email" value={v.email} maxLength={160} placeholder="nhaxe@gmail.com" autoComplete="off" onChange={e => set({ email: e.target.value })} /></Field>
       <Field label={id ? 'Mật khẩu ứng dụng (để trống = giữ nguyên)' : 'Mật khẩu ứng dụng *'} hint="16 chữ cái Google cấp, không phải mật khẩu Gmail.">
         <input type="password" value={pass} maxLength={200} autoComplete="new-password" placeholder="xxxx xxxx xxxx xxxx" onChange={e => setPass(e.target.value)} />
       </Field>
-      <Field label="Hotline ghi trong email"><input type="tel" value={v.phone} maxLength={40} onChange={e => set({ phone: e.target.value })} /></Field>
-      <Field label="Email nhận khi khách trả lời" hint="Để trống = về chính hộp thư Gmail này."><input type="email" value={v.replyTo} maxLength={160} onChange={e => set({ replyTo: e.target.value })} /></Field>
-      <label className="crm-check ldp-field--wide"><input type="checkbox" checked={v.isDefault} onChange={e => set({ isDefault: e.target.checked })} /> Hộp thư mặc định (cho khách chưa chọn hộp thư)</label>
-      <label className="crm-check ldp-field--wide"><input type="checkbox" checked={other} onChange={e => { setOther(e.target.checked); if (!e.target.checked) set({ host: GMAIL_HOST, port: 465 }); }} /> Không phải Gmail (nhập máy chủ SMTP riêng)</label>
       {other && <>
         <Field label="Máy chủ SMTP"><input value={v.host} maxLength={120} placeholder="mail.tenmien.vn" onChange={e => set({ host: e.target.value })} /></Field>
         <Field label="Cổng"><select value={v.port} onChange={e => set({ port: Number(e.target.value) })}><option value={465}>465 (SSL)</option><option value={587}>587 (STARTTLS)</option></select></Field>
       </>}
-      <div className="crm-hint ldp-field--wide">
-        Cách lấy mật khẩu ứng dụng: đăng nhập Gmail → bật <b>Xác minh 2 bước</b> → mở <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">myaccount.google.com/apppasswords <ExternalLink size={12} aria-hidden="true" /></a> → đặt tên “DANAVA CRM” → sao chép 16 chữ cái. Mật khẩu được mã hoá khi lưu và không hiện lại.
+      <p className="mbx-sec">Hiển thị trong email</p>
+      <Field label="Hotline ghi trong email"><input type="tel" value={v.phone} maxLength={40} placeholder="0905 xxx xxx" onChange={e => set({ phone: e.target.value })} /></Field>
+      <Field label="Email nhận khi khách trả lời" hint="Để trống = về chính hộp thư này."><input type="email" value={v.replyTo} maxLength={160} placeholder="Để trống nếu dùng chính hộp thư này" onChange={e => set({ replyTo: e.target.value })} /></Field>
+      <div className="mbx-opts">
+        <label className="mbx-opt"><input type="checkbox" checked={v.isDefault} onChange={e => set({ isDefault: e.target.checked })} /><span>Hộp thư mặc định<small>Dùng cho khách chưa chọn hộp thư gửi</small></span></label>
+        <label className="mbx-opt"><input type="checkbox" checked={other} onChange={e => { setOther(e.target.checked); if (!e.target.checked) set({ host: GMAIL_HOST, port: 465 }); }} /><span>Không phải Gmail<small>Nhập máy chủ SMTP riêng của tên miền</small></span></label>
       </div>
     </FormModal>
   );

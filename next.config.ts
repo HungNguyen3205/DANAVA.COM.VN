@@ -15,6 +15,9 @@ const config: NextConfig = {
   async headers() {
     return [
       { source: '/admin/:path*', headers: noindex },
+      // Service worker ứng dụng quản trị: luôn lấy bản mới (components/admin/AdminApp.tsx)
+      { source: '/admin-sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
+      { source: '/admin.webmanifest', headers: [{ key: 'Content-Type', value: 'application/manifest+json' }] },
       { source: '/api/:path*', headers: noindex },
       { source: '/blogs/doc/:path*', headers: noindex },
       { source: '/xem-truoc-landing/:path*', headers: noindex },

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { configured, session, sameOrigin, passwordMatches, newSession, logout, loginAllowed, clearLoginAttempts, OWNER, actorOf, SESSION_SECONDS, type SessionUser } from '@/lib/auth';
+import { configured, renewSession, session, sameOrigin, passwordMatches, newSession, logout, loginAllowed, clearLoginAttempts, OWNER, actorOf, SESSION_SECONDS, type SessionUser } from '@/lib/auth';
 import { logAction } from '@/lib/database';
 import { verifyLogin, USERNAME } from '@/lib/users';
 
@@ -10,7 +10,11 @@ const publicUser = (u: SessionUser) => ({ id: u.id, name: u.name, role: u.role }
 
 export async function GET() {
   const s = await session();
-  return NextResponse.json({ configured: configured(), authenticated: !!s, csrf: s?.csrf, user: s ? publicUser(s.user) : undefined }, { headers: { 'Cache-Control': 'no-store' } });
+  const response = NextResponse.json({ configured: configured(), authenticated: !!s, csrf: s?.csrf, user: s ? publicUser(s.user) : undefined }, { headers: { 'Cache-Control': 'no-store' } });
+  // Gia hạn trượt (lib/auth.ts → renewSession): đang dùng thì phiên và cookie luôn còn đủ 360 ngày
+  const renewed = s ? await renewSession() : null;
+  if (renewed) response.cookies.set('danava_session', renewed.token, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: SESSION_SECONDS });
+  return response;
 }
 
 /**

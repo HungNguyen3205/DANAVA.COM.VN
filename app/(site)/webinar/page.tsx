@@ -23,6 +23,7 @@ import { markOf } from '@/lib/partner-marks';
 import { visibleMedia } from '@/lib/media-library';
 import { Countdown } from '@/components/site/webinar/event/Countdown';
 import { WebinarAnnaCta } from '@/components/site/webinar/event/AnnaCta';
+import { BookFloat } from '@/components/site/webinar/event/BookFloat';
 
 /**
  * /webinar/ — landing webinar kiểu sự kiện (cảm hứng Mainstage, thiết kế riêng DANAVA).
@@ -389,6 +390,9 @@ export default async function Page() {
           </ul>
         </div>
       </section>
+
+      {/* Nút nổi "Đặt chỗ ngay": buổi gần nhất + số suất thật */}
+      <BookFloat title={T('float.title')} sub={nd && next ? fill(W(next.left > 0 ? 'float.next' : 'float.waitlist'), { weekday: wd, day: nd.day, month: nd.month, left: next.left }) : W('float.none')} />
 
       {/* CTA CUỐI: có ANNA (bé Mây, ô hỏi, câu hỏi gợi ý) + nút đăng ký; ANNA tắt thì chỉ còn nút đăng ký */}
       <section className="wbx-final" aria-labelledby="wbx-final-t">

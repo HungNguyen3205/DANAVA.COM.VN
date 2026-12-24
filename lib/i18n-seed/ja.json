@@ -5646,4 +5646,8 @@
 "txt.webinar.final.anna-ask":{"t":"ANNAに聞く","h":"1dr58gv"},
 "txt.webinar.final.anna-chip-1":{"t":"このウェビナーはどんな人向けですか？","h":"1y7nfqp"},
 "txt.webinar.final.anna-chip-2":{"t":"ウェビナーの参加は有料ですか？","h":"1rzkyd0"},
-"txt.webinar.final.anna-chip-3":{"t":"自社向けに個別相談をしたいです","h":"z63t8k"}}
+"txt.webinar.final.anna-chip-3":{"t":"自社向けに個別相談をしたいです","h":"z63t8k"},
+"txt.webinar.float.title":{"t":"今すぐ予約","h":"1l45i95"},
+"txt.webinar.float.next":{"t":"{month}/{day}（{weekday}）· 残り{left}席","h":"6m5zv0"},
+"txt.webinar.float.waitlist":{"t":"{month}/{day}（{weekday}）· キャンセル待ち受付中","h":"b5oyi8"},
+"txt.webinar.float.none":{"t":"連絡先を残して新しい日程を受け取る","h":"cdvujk"}}

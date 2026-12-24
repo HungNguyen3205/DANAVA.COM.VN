@@ -113,6 +113,7 @@ export const adminNav: { group: string; items: AdminItem[] }[] = [
           { id: 'nhan-dien', label: 'Công ty & liên hệ' }, { id: 'mang-xa-hoi', label: 'Kênh liên hệ & mạng xã hội' },
           { id: 'seo', label: 'SEO & chuyển hướng' }, { id: 'theo-doi', label: 'Theo dõi & tích hợp', perm: 'system.manage' },
         ] },
+      { slug: 'ung-dung', label: 'Ứng dụng & thông báo', desc: 'Cài trang quản trị về điện thoại / máy tính như một ứng dụng riêng, giữ đăng nhập và nhận thông báo ngay khi có khách mới.' },
       { slug: 'doi-mat-khau', label: 'Đổi mật khẩu', desc: 'Đổi mật khẩu đăng nhập của chính bạn.' },
       { slug: 'tai-khoan', label: 'Tài khoản & quyền', perm: 'users.manage', desc: 'Tài khoản đăng nhập admin và vai trò. Tách biệt với hồ sơ nhân sự hiển thị trên website.' },
       { slug: 'nhat-ky', label: 'Nhật ký & sao lưu', perm: 'content.read', desc: 'Lịch sử xuất bản, khôi phục phiên bản, nhật ký thao tác và sao lưu dữ liệu.',

@@ -5580,4 +5580,8 @@
 "txt.webinar.final.anna-ask":{"t":"Ask ANNA","h":"1dr58gv"},
 "txt.webinar.final.anna-chip-1":{"t":"Who is this webinar for?","h":"1y7nfqp"},
 "txt.webinar.final.anna-chip-2":{"t":"Is the webinar free to join?","h":"1rzkyd0"},
-"txt.webinar.final.anna-chip-3":{"t":"I'd like a private consultation for my business","h":"z63t8k"}}
+"txt.webinar.final.anna-chip-3":{"t":"I'd like a private consultation for my business","h":"z63t8k"},
+"txt.webinar.float.title":{"t":"Book your seat","h":"1l45i95"},
+"txt.webinar.float.next":{"t":"{weekday} {day}/{month} · {left} seats left","h":"6m5zv0"},
+"txt.webinar.float.waitlist":{"t":"{weekday} {day}/{month} · waitlist open","h":"b5oyi8"},
+"txt.webinar.float.none":{"t":"Leave your details for new dates","h":"cdvujk"}}
