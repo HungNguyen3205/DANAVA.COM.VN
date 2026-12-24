@@ -20,6 +20,8 @@ export function editorPages(d: SiteData): EditorPage[] {
   add({ path: '/bao-gia-web/tro-chuyen/', label: 'Báo giá landing page (ANNA)', type: 'Trang' });
   // Menu Dịch vụ (lib/services-menu.ts): báo giá sự kiện, setup phòng gym
   add({ path: '/bao-gia-su-kien/', label: 'Báo giá tổ chức sự kiện', type: 'Trang' });
+  // Webinar: chữ cố định (tiêu đề mục, nút, nhãn, form) — lib/webinar-text.ts; nội dung chương trình sửa ở Webinar & Workshop
+  add({ path: '/webinar/', label: 'Webinar', type: 'Trang', note: 'lịch buổi, diễn giả, FAQ sửa ở Webinar & Workshop' });
   // Báo giá video (lib/video-quote.ts): chữ, giá, ảnh sửa trực tiếp trên trang; combo dùng chung 3 trang
   add({ path: '/bao-gia-landing-page/', label: 'Bảng giá Landing Page', type: 'Trang' });
   add({ path: '/bao-gia-quay-video/', label: 'Báo giá quay & dựng video', type: 'Trang' });

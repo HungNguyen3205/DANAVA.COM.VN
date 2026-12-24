@@ -9,7 +9,10 @@ import { useRouter } from 'next/navigation';
 import { CalendarDays, Check, ChevronDown, Clock, Loader2, ShieldCheck, Users } from 'lucide-react';
 import { BRANCH_COUNTS, BUSINESS_MODELS, MEMBER_SIZES, normalizePhone, vnDate, vnDateParts, vnRange } from '@/lib/webinar';
 import type { PublicSession } from '@/lib/webinar-view';
+import { WEBINAR_TEXT, fill, type WebinarFormText } from '@/lib/webinar-text';
 import { trackEvent } from '../track';
+import { useLocale } from '../LangSwitch';
+import { localePath } from '@/lib/i18n';
 
 export const REG_STORE = 'danava-webinar-reg';
 const PICK = 'danava-webinar-pick';
@@ -71,9 +74,14 @@ function utmNow(): Record<string, string> {
  * variant 'event' (trang /webinar/): email bắt buộc (máy chủ kiểm tra lại qua requireEmail), thêm Doanh nghiệp / Nội dung quan tâm / Câu hỏi gửi trước,
  * đồng ý tham gia (bắt buộc) tách khỏi đồng ý nhận thông tin (không bắt buộc). Bản mặc định giữ nguyên như cũ.
  */
-export function WebinarForm({ slug, title, initial, cta, campaign, preview = false, variant = 'default', interests = [] }: { slug: string; title: string; initial: PublicSession[]; cta: string; campaign?: string; preview?: boolean; variant?: 'default' | 'event'; interests?: string[] }) {
+/** Chữ mặc định (tiếng Việt) của form; trang /webinar/ truyền bản đã sửa trong admin / đã dịch qua prop text. */
+const VI_TEXT = Object.fromEntries(Object.entries(WEBINAR_TEXT).filter(([k]) => k.startsWith('form.') || k.startsWith('weekday.')).map(([k, v]) => [k, v[0]])) as WebinarFormText;
+
+export function WebinarForm({ slug, title, initial, cta, campaign, preview = false, variant = 'default', interests = [], text }: { slug: string; title: string; initial: PublicSession[]; cta: string; campaign?: string; preview?: boolean; variant?: 'default' | 'event'; interests?: string[]; text?: WebinarFormText }) {
   const ev = variant === 'event';
+  const t = text || VI_TEXT;
   const router = useRouter();
+  const loc = useLocale();
   const [sessions, setSessions] = useState(initial);
   const firstOpen = useMemo(() => initial.find(s => s.open && s.left > 0)?.id || '', [initial]);
   const [sessionId, setSessionId] = useState(firstOpen);
@@ -97,11 +105,11 @@ export function WebinarForm({ slug, title, initial, cta, campaign, preview = fal
   const waitlist = !!picked && picked.left <= 0;
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF(v => ({ ...v, [k]: e.target.value }));
   const errs = {
-    name: f.name.trim().length < 2 ? 'Nhập họ và tên' : '',
-    phone: !normalizePhone(f.phone) ? 'Số điện thoại / Zalo 10 số' : '',
-    email: ev && !f.email.trim() ? 'Nhập email để nhận hướng dẫn tham gia' : f.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim()) ? 'Email chưa đúng' : '',
-    session: !picked || !picked.open ? 'Chọn một buổi còn mở' : '',
-    consent: !consent ? (ev ? 'Cần đồng ý để DANAVA xác nhận đăng ký' : 'Cần đồng ý để DANAVA liên hệ xác nhận') : ''
+    name: f.name.trim().length < 2 ? t['form.err-name'] : '',
+    phone: !normalizePhone(f.phone) ? t['form.err-phone'] : '',
+    email: ev && !f.email.trim() ? t['form.err-email-need'] : f.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim()) ? t['form.err-email'] : '',
+    session: !picked || !picked.open ? t['form.err-session'] : '',
+    consent: !consent ? (ev ? t['form.err-consent'] : 'Cần đồng ý để DANAVA liên hệ xác nhận') : ''
   };
   const invalid = Object.values(errs).some(Boolean);
 
@@ -129,7 +137,7 @@ export function WebinarForm({ slug, title, initial, cta, campaign, preview = fal
       if (!r.ok || !j.ok) {
         trackEvent('webinar_register_error', { webinar: slug, reason: j.reason || String(r.status) });
         if (j.reason === 'full' || j.reason === 'closed') await reload();
-        setStatus({ kind: 'error', text: j.error || 'Chưa gửi được. Vui lòng thử lại.', full: j.reason === 'full' });
+        setStatus({ kind: 'error', text: j.error || t['form.err-send'], full: j.reason === 'full' });
         return;
       }
       if (j.code) {
@@ -138,9 +146,9 @@ export function WebinarForm({ slug, title, initial, cta, campaign, preview = fal
       // Chỉ gửi mã webinar + loại đăng ký, không gửi tên / số điện thoại / email
       trackEvent('webinar_register', { webinar: slug, waitlist: j.waitlist ? 1 : 0 });
       trackEvent('generate_lead', { source: 'webinar', webinar: slug });
-      router.push('/webinar/cam-on/');
+      router.push(localePath('/webinar/cam-on/', loc));
     } catch {
-      setStatus({ kind: 'error', text: 'Mất kết nối. Kiểm tra mạng rồi bấm gửi lại.' });
+      setStatus({ kind: 'error', text: t['form.err-net'] });
     }
   };
 
@@ -151,8 +159,8 @@ export function WebinarForm({ slug, title, initial, cta, campaign, preview = fal
     <form className="wbn-form" onSubmit={submit} noValidate aria-label={`Đăng ký ${title}`}
       onFocusCapture={() => { if (!preview && !started.current) { started.current = true; trackEvent('webinar_form_start', { webinar: slug }); } }}>
       <fieldset className="wbn-form__slots">
-        <legend>{ev && <i className="wbn-step" aria-hidden="true">1</i>}Chọn buổi webinar <b>*</b></legend>
-        {sessions.length === 0 && <p className="wbn-empty">Chưa có buổi đang mở. Vui lòng quay lại sau hoặc liên hệ hotline DANAVA.</p>}
+        <legend>{ev && <i className="wbn-step" aria-hidden="true">1</i>}{t['form.pick']} <b>*</b></legend>
+        {sessions.length === 0 && <p className="wbn-empty">{t['form.no-session']}</p>}
         <div className={`wbn-pick${ev ? ' wbn-pick--compact' : ''}`}>
           {(ev && !allSlots ? sessions.filter((s, i) => i < 4 || s.id === sessionId) : sessions).map(s => {
             const full = s.left <= 0;
@@ -162,11 +170,11 @@ export function WebinarForm({ slug, title, initial, cta, campaign, preview = fal
                 {ev ? (() => {
                   const d = vnDateParts(s.startsAt);
                   return (<>
-                    <span className="wbn-pick__cal" aria-hidden="true"><b>{d.day}</b><small>Th{d.month}</small></span>
+                    <span className="wbn-pick__cal" aria-hidden="true"><b>{d.day}</b><small>{fill(t['form.month-short'], { month: d.month })}</small></span>
                     <span className="wbn-pick__body">
-                      <span className="wbn-pick__date">{d.weekday}<span className="wbn-sr">, {vnDate(s.startsAt)}</span></span>
+                      <span className="wbn-pick__date">{t[`weekday.${d.dow}` as keyof WebinarFormText] || d.weekday}<span className="wbn-sr">, {d.day}/{String(d.month).padStart(2, '0')}/{d.year}</span></span>
                       <span className="wbn-pick__meta">{vnRange(s.startsAt, s.endsAt)}</span>
-                      <span className={`wbn-pick__seat${full || !s.open ? ' is-full' : ''}`}>{!s.open ? 'Đóng' : full ? 'Danh sách chờ' : `Còn ${s.left} suất`}</span>
+                      <span className={`wbn-pick__seat${full || !s.open ? ' is-full' : ''}`}>{!s.open ? t['form.closed'] : full ? t['form.waitlist'] : fill(t['form.left'], { n: s.left })}</span>
                     </span>
                   </>);
                 })() : (<>
@@ -179,49 +187,49 @@ export function WebinarForm({ slug, title, initial, cta, campaign, preview = fal
           })}
         </div>
         {ev && !allSlots && sessions.length > 4 && (
-          <button type="button" className="wbn-slots-more" onClick={() => setAllSlots(true)}>Xem thêm {sessions.length - 4} buổi khác</button>
+          <button type="button" className="wbn-slots-more" onClick={() => setAllSlots(true)}>{fill(t['form.more-sessions'], { n: sessions.length - 4 })}</button>
         )}
         {show('session')}
       </fieldset>
 
       {ev ? (<>
-        <p className="wbn-step-t"><i className="wbn-step" aria-hidden="true">2</i>Thông tin của bạn</p>
+        <p className="wbn-step-t"><i className="wbn-step" aria-hidden="true">2</i>{t['form.you']}</p>
         <div className="wbn-form__grid wbn-form__grid--3">
           <label className="wbn-field">
-            <span>Họ và tên <b>*</b></span>
+            <span>{t['form.name']} <b>*</b></span>
             <input ref={nameRef} value={f.name} onChange={set('name')} autoComplete="name" maxLength={150} placeholder="Nguyễn Văn A" aria-invalid={touched && !!errs.name} />
             {show('name')}
           </label>
           <label className="wbn-field">
-            <span>Số điện thoại / Zalo <b>*</b></span>
+            <span>{t['form.phone']} <b>*</b></span>
             <input value={f.phone} onChange={set('phone')} type="tel" inputMode="tel" autoComplete="tel" maxLength={20} placeholder="0935 917 677" aria-invalid={touched && !!errs.phone} />
             {show('phone')}
           </label>
           <label className="wbn-field">
-            <span>Email <b>*</b></span>
+            <span>{t['form.email']} <b>*</b></span>
             <input value={f.email} onChange={set('email')} type="email" autoComplete="email" maxLength={200} placeholder="ban@doanhnghiep.vn" aria-invalid={touched && !!errs.email} />
             {show('email')}
           </label>
         </div>
         <details className="wbn-more wbn-more--ev">
-          <summary>Thêm doanh nghiệp, câu hỏi… <small>(không bắt buộc)</small><ChevronDown aria-hidden="true" /></summary>
+          <summary>{t['form.extra']} <small>{t['form.optional']}</small><ChevronDown aria-hidden="true" /></summary>
           <div className="wbn-form__grid">
           <label className="wbn-field">
-            <span>Doanh nghiệp / đơn vị</span>
+            <span>{t['form.company']}</span>
             <input value={f.company} onChange={set('company')} maxLength={150} autoComplete="organization" />
           </label>
           {interests.length > 0 && (
             <label className="wbn-field">
-              <span>Nội dung quan tâm</span>
+              <span>{t['form.interest']}</span>
               <select value={f.interest} onChange={set('interest')}>
-                <option value="">— Chọn nội dung —</option>
+                <option value="">{t['form.interest-pick']}</option>
                 {interests.map(x => <option key={x}>{x}</option>)}
               </select>
             </label>
           )}
           <label className="wbn-field wbn-field--wide">
-            <span>Câu hỏi muốn gửi trước</span>
-            <textarea value={f.question} onChange={set('question')} maxLength={1000} rows={2} placeholder="Tình huống bạn muốn được trao đổi trong buổi webinar" />
+            <span>{t['form.question']}</span>
+            <textarea value={f.question} onChange={set('question')} maxLength={1000} rows={2} placeholder={t['form.question-hint']} />
           </label>
           </div>
         </details>
@@ -274,24 +282,24 @@ export function WebinarForm({ slug, title, initial, cta, campaign, preview = fal
       <label className="wbn-consent">
         <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} />
         {ev
-          ? <span>Đồng ý <a href="/chinh-sach-rieng-tu/" target="_blank" rel="noopener">chính sách bảo mật</a> để DANAVA xác nhận và gửi hướng dẫn tham gia. <b>*</b></span>
+          ? <span>{t['form.consent-a']} <a href="/chinh-sach-rieng-tu/" target="_blank" rel="noopener">{t['form.consent-link']}</a> {t['form.consent-b']} <b>*</b></span>
           : <span>Tôi đồng ý với <a href="/chinh-sach-rieng-tu/" target="_blank" rel="noopener">chính sách bảo mật</a> và cho phép DANAVA dùng thông tin này để xác nhận, gửi link tham gia và tư vấn. <b>*</b></span>}
       </label>
       {show('consent')}
       {ev && (
         <label className="wbn-consent wbn-consent--opt">
           <input type="checkbox" checked={marketing} onChange={e => setMarketing(e.target.checked)} />
-          <span>Nhận thông tin các webinar tiếp theo của DANAVA (không bắt buộc).</span>
+          <span>{t['form.marketing']}</span>
         </label>
       )}
 
-      {status.kind === 'error' && <p className="wbn-alert" role="alert">{status.text}{status.full && ' Danh sách buổi đã được cập nhật.'}</p>}
+      {status.kind === 'error' && <p className="wbn-alert" role="alert">{status.text}{status.full && ` ${t['form.updated']}`}</p>}
 
       {preview && <p className="wbn-alert wbn-alert--preview" role="note">Xem trước — không gửi</p>}
       <button type="submit" className="s-btn s-btn--primary wbn-submit" disabled={sending || preview} aria-busy={sending}>
-        {sending ? <><Loader2 className="wbn-spin" aria-hidden="true" /> Đang gửi…</> : waitlist ? 'Đăng ký danh sách chờ' : cta}
+        {sending ? <><Loader2 className="wbn-spin" aria-hidden="true" /> {t['form.sending']}</> : waitlist ? t['form.join-waitlist'] : cta}
       </button>
-      <p className="wbn-safe"><ShieldCheck aria-hidden="true" /> {ev ? 'Không cần tạo tài khoản · thông tin chỉ dùng cho chương trình webinar' : 'Miễn phí · không cần tạo tài khoản · thông tin chỉ dùng để liên hệ về webinar'}</p>
+      <p className="wbn-safe"><ShieldCheck aria-hidden="true" /> {ev ? t['form.safe'] : 'Miễn phí · không cần tạo tài khoản · thông tin chỉ dùng để liên hệ về webinar'}</p>
     </form>
   );
 }

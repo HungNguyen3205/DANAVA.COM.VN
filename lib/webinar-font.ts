@@ -1,8 +1,8 @@
-import { Playfair_Display } from 'next/font/google';
+import { Playfair_Display, Roboto } from 'next/font/google';
 
 /*
- * Điểm nhấn serif nghiêng tương phản cao của trang /webinar/ (dòng thứ hai tiêu đề, chữ nhấn trong tiêu đề mục).
- * Playfair Display có subset tiếng Việt. next/font tải lúc build và tự phục vụ; chỉ nạp ở trang webinar. Biến CSS --font-wbx-serif.
+ * Điểm nhấn serif nghiêng tương phản cao (trang /thu-vien/). Playfair Display có subset tiếng Việt.
+ * next/font tải lúc build và tự phục vụ; chỉ nạp ở trang dùng nó. Biến CSS --font-wbx-serif.
  */
 export const webinarSerif = Playfair_Display({
   subsets: ['vietnamese', 'latin'],
@@ -11,4 +11,12 @@ export const webinarSerif = Playfair_Display({
   display: 'swap',
   variable: '--font-wbx-serif',
   preload: false
+});
+
+/* Font toàn trang /webinar/: Roboto (biến thiên độ đậm 100–900, có nghiêng), subset tiếng Việt. Biến CSS --font-wbx-sans. */
+export const webinarSans = Roboto({
+  subsets: ['vietnamese', 'latin'],
+  style: ['normal', 'italic'],
+  display: 'swap',
+  variable: '--font-wbx-sans'
 });

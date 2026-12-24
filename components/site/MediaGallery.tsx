@@ -252,6 +252,57 @@ export function VideoReel({ group, text, autoPlay = false }: { group: VideoGroup
 
 const canAutoPlay = (v: Video) => v.platform !== 'facebook';
 
+/**
+ * Băng chuyền video của trang /webinar/: tiêu đề bên trái, nút trước / sau bên phải; thẻ dọc 9:16 chỉ có video
+ * (không chữ, không khung trống), thẻ thứ tư bị cắt ở mép phải để biết còn video phía sau. Thẻ trong màn hình tự chạy không tiếng; bấm để xem có tiếng.
+ * Đủ 4 video dọc thì chỉ dùng video dọc (video ngang cắt vào khung dọc mất hình).
+ */
+export function VideoCarousel({ videos, text, children }: { videos: Video[]; text: GalleryText; children: ReactNode }) {
+  const track = useRef<HTMLUListElement>(null);
+  const [edge, setEdge] = useState({ start: true, end: false });
+  const [player, setPlayer] = useState<Video | null>(null);
+  const withPic = videos.filter(v => v.cover || v.thumb || v.platform === 'upload');
+  const tall = withPic.filter(v => v.vertical);
+  const list = (tall.length >= 4 ? tall : withPic).slice(0, 16);
+  const sync = useCallback(() => {
+    const ul = track.current;
+    if (ul) setEdge({ start: ul.scrollLeft < 8, end: ul.scrollLeft + ul.clientWidth > ul.scrollWidth - 8 });
+  }, []);
+  useEffect(() => { sync(); addEventListener('resize', sync); return () => removeEventListener('resize', sync); }, [sync]);
+  const go = (d: number) => {
+    const ul = track.current;
+    const card = ul?.querySelector('li');
+    if (!ul || !card) return;
+    const step = card.getBoundingClientRect().width + parseFloat(getComputedStyle(ul).columnGap || '0');
+    ul.scrollBy({ left: d * step, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+  if (!list.length) return null;
+  return (
+    <div className="md-car">
+      <div className="md-car__head">
+        <div>{children}</div>
+        <div className="md-car__nav">
+          <button type="button" onClick={() => go(-1)} disabled={edge.start} aria-label={text.prev}><ChevronLeft aria-hidden="true" /></button>
+          <button type="button" onClick={() => go(1)} disabled={edge.end} aria-label={text.next}><ChevronRight aria-hidden="true" /></button>
+        </div>
+      </div>
+      <ul className="md-car__track" ref={track} onScroll={sync}>
+        {list.map(v => (
+          <li key={`${v.platform}:${v.id}`} className="md-car__card">
+            <button type="button" onClick={() => setPlayer(v)} aria-label={`${text.play}: ${v.title}`}>
+              {v.cover || v.thumb
+                ? <img src={v.cover || v.thumb} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" />
+                : <video src={`${v.watch}#t=0.1`} muted playsInline preload="metadata" aria-hidden="true" />}
+              {!player && canAutoPlay(v) && <InlineVideo video={v} />}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {player && <VideoPlayer video={player} text={text} onClose={() => setPlayer(null)} />}
+    </div>
+  );
+}
+
 /** Link nhúng tự chạy không tiếng (trình duyệt chỉ cho tự chạy khi tắt tiếng), lặp lại nếu nền tảng hỗ trợ. */
 function mutedEmbed(v: Video) {
   const u = new URL(v.embed);

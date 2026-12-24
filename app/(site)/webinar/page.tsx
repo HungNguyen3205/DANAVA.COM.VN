@@ -11,12 +11,16 @@ import { contactChannels } from '@/lib/contact-channels';
 import { CONTACT, formatPhone } from '@/components/site/catalog';
 import { WEBINAR_KIND, topicLabel, vnDate, vnDateParts, vnRange, webinarEventsLD } from '@/lib/webinar';
 import { pickMainWebinar, webinarCards, webinarGate, webinarPage } from '@/lib/webinar-view';
-import { webinarSerif } from '@/lib/webinar-font';
+import { webinarSans } from '@/lib/webinar-font';
+import { WEBINAR_TEXT, fill, webinarFormText, webinarText, type WebinarTextKey } from '@/lib/webinar-text';
+import { ct } from '@/components/site/cms';
+import { rich } from '@/components/site/rich';
+import type { ReactNode } from 'react';
 import { WebinarForm } from '@/components/site/webinar/WebinarForm';
-import { VideoReel, type GalleryText } from '@/components/site/MediaGallery';
+import { VideoCarousel, type GalleryText } from '@/components/site/MediaGallery';
 import { homePartners } from '@/lib/site-queries';
 import { markOf } from '@/lib/partner-marks';
-import { MEDIA_VIDEO_CATEGORIES, visibleMedia } from '@/lib/media-library';
+import { visibleMedia } from '@/lib/media-library';
 import { Countdown } from '@/components/site/webinar/event/Countdown';
 
 /**
@@ -26,6 +30,8 @@ import { Countdown } from '@/components/site/webinar/event/Countdown';
  * Dùng header/footer chung của website. Chân ảnh hero chỉ có dải logo chạy; giờ và đếm ngược buổi gần nhất nằm ngay dưới ảnh.
  * Đội ngũ: diễn giả trong Quản trị ở giữa; chỉ có một diễn giả thì hai bên là ô ẩn danh (người phụ thay đổi theo từng buổi).
  * Logo chạy: đối tác đã xác minh (homePartners). Video: nhóm "DANAVA" trong Hình ảnh & Video (không có thì lấy các video mới nhất), tự chạy không tiếng khi cuộn tới.
+ * Chữ cố định (tiêu đề mục, nút, nhãn, form): lib/webinar-text.ts — sửa trực tiếp ở admin → Chỉnh sửa website → Webinar, dịch EN/JA như chữ txt.* khác.
+ * Font toàn trang: Roboto (lib/webinar-font.ts).
  */
 export const dynamic = 'force-dynamic';
 
@@ -44,6 +50,11 @@ function splitTitle(t: string): [string, string] {
 
 const mm = (n: number) => String(n).padStart(2, '0');
 
+/** Tiêu đề soạn trong admin: xuống dòng = <br>, *chữ* = phần nhấn mạnh */
+function lines(v: string): ReactNode {
+  return v.split('\n').map((x, i) => <span key={i}>{i > 0 && <br />}{rich(x)}</span>);
+}
+
 export async function generateMetadata() {
   const gate = await webinarGate();
   const cards = await webinarCards().catch(() => []);
@@ -51,7 +62,7 @@ export async function generateMetadata() {
   const p = main ? await webinarPage(main.slug).catch(() => null) : null;
   const c = p?.webinar.content;
   return seo(
-    c ? (c.seo.title || `${c.title} | Webinar DANAVA`) : 'Webinar DANAVA Solutions',
+    c ? (c.seo.title || `${c.title} | Webinar DANAVA`) : WEBINAR_TEXT['hero.default-title'][0],
     c ? (c.seo.description || c.summary) : 'Webinar của DANAVA Solutions về công nghệ, marketing và vận hành cho doanh nghiệp.',
     '/webinar/', '/assets/webinar/hero-1280.webp', { noindex: !gate.enabled }
   );
@@ -66,8 +77,12 @@ export default async function Page() {
   const others = cards.filter(x => x.slug !== mainCard?.slug && x.status !== 'ended');
   const c = main?.webinar.content;
   const next = main?.sessions.find(s => s.open && s.left > 0) || main?.sessions.find(s => s.endsAt > Date.now()) || null;
+  /** W = chữ đang hiển thị; T = chữ + thuộc tính vùng chỉnh trực tiếp (chỉ cho chữ không có {số} điền vào) */
+  const W = (k: WebinarTextKey) => webinarText(data, k);
+  const T = (k: WebinarTextKey, o: { rich?: boolean; multiline?: boolean } = {}) => ct(data, `webinar.${k}`, WEBINAR_TEXT[k][0], WEBINAR_TEXT[k][1], o);
+  const H = (k: WebinarTextKey) => { const x = T(k, { rich: true, multiline: true }); return { a: x.a, n: lines(x.v) }; };
 
-  const [t1, t2] = splitTitle(c?.title || 'Webinar DANAVA Solutions');
+  const [t1, t2] = splitTitle(c?.title || W('hero.default-title'));
   const topics = (c?.topics || []).map(topicLabel);
   const eyebrow = ['DANAVA ' + (c ? WEBINAR_KIND[c.kind as keyof typeof WEBINAR_KIND] || 'Webinar' : 'Webinar').toUpperCase(), ...topics.slice(0, 1).map(t => t.toUpperCase())].join(' · ');
   let acc = 0;
@@ -81,12 +96,14 @@ export default async function Page() {
   const { videos } = visibleMedia(block(data, 'media'));
   const brandVideos = videos.filter(v => v.category === 'danava');
   const reelVideos = brandVideos.length ? brandVideos : videos;
-  const reelLabel = brandVideos.length ? (MEDIA_VIDEO_CATEGORIES.find(x => x.value === 'danava')?.label || 'DANAVA') : 'Video mới nhất';
   const vText: GalleryText = {
-    video: 'Video', photo: 'Ảnh', filterLabel: 'Chọn nội dung', photoCount: 'ảnh', more: 'Xem thêm', allPhotos: 'Tất cả ảnh', allVideos: 'Tất cả video',
-    videoFilterLabel: 'Chọn nhóm video', openVideoGroup: 'Xem cả nhóm', moreVideos: 'Xem thêm video', play: 'Xem video', close: 'Đóng', prev: 'Trước', next: 'Sau',
-    openOn: 'Mở trên', seeMore: 'Xem thêm', channel: 'Xem kênh YouTube DANAVA', videoTitle: '', videoLead: '', videoEmpty: ''
+    video: 'Video', photo: 'Ảnh', filterLabel: 'Chọn nội dung', photoCount: 'ảnh', more: W('video.more'), allPhotos: 'Tất cả ảnh', allVideos: 'Tất cả video',
+    videoFilterLabel: 'Chọn nhóm video', openVideoGroup: 'Xem cả nhóm', moreVideos: W('video.more'), play: W('video.play'), close: W('video.close'), prev: W('video.prev'), next: W('video.next'),
+    openOn: W('video.open-on'), seeMore: W('video.more'), channel: 'Xem kênh YouTube DANAVA', videoTitle: '', videoLead: '', videoEmpty: ''
   };
+  const tbd = T('next.tbd');
+  const countText = { days: W('count.days'), hours: W('count.hours'), minutes: W('count.minutes'), seconds: W('count.seconds'), live: W('count.live'), ended: W('count.ended') };
+  const wd = nd ? txtWeekday(W, nd.dow, nd.weekday) : '';
   const co = block(data, 'company');
   const ch = contactChannels(data);
   const phone = data.phone || CONTACT.phone;
@@ -94,7 +111,7 @@ export default async function Page() {
   const ld = main && !gate.preview ? webinarEventsLD(main.webinar, main.sessions, siteURL, { name: 'DANAVA Solutions', url: siteURL }) : [];
 
   return (
-    <main id="main" className={`wbx ${webinarSerif.variable}`}>
+    <main id="main" className={`wbx ${webinarSans.variable}`}>
       {ld.map((x, i) => <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLD(x) }} />)}
       {gate.preview && <p className="wbx-preview" role="status">Đang xem trước: mục Webinar đang TẮT, khách chưa thấy trang này.</p>}
       {/* HERO: một ảnh thật phủ rộng, chữ ở khoảng trống bên trái */}
@@ -110,8 +127,8 @@ export default async function Page() {
             <h1 id="wbx-title" className="wbx-h1">{t1}{t2 && <><br /><em>{t2}</em></>}</h1>
             {c?.summary && <p className="wbx-hero__lead">{c.summary}</p>}
             <div className="wbx-cta">
-              <a className="wbx-btn wbx-btn--accent wbx-btn--lg" href="#dang-ky">Đăng ký tham gia <span aria-hidden="true">↗</span></a>
-              <a className="wbx-btn wbx-btn--ghost wbx-btn--lg" href="#noi-dung">Khám phá nội dung <ArrowDown aria-hidden="true" /></a>
+              <a className="wbx-btn wbx-btn--accent wbx-btn--lg" href="#dang-ky"><span {...T('hero.register').a}>{T('hero.register').v}</span> <span aria-hidden="true">↗</span></a>
+              <a className="wbx-btn wbx-btn--ghost wbx-btn--lg" href="#noi-dung"><span {...T('hero.explore').a}>{T('hero.explore').v}</span> <ArrowDown aria-hidden="true" /></a>
             </div>
           </div>
         </div>
@@ -119,7 +136,7 @@ export default async function Page() {
         {partners.length > 0 && (
           <div className="wbx-hero__bottom">
             <div className="wbx-wrap wbx-logos" aria-label="Đối tác và khách hàng đồng hành cùng DANAVA">
-              <p className="wbx-logos__t">Đồng hành với <b>hơn 100</b> thương hiệu</p>
+              <p className="wbx-logos__t" {...T('logos.title', { rich: true }).a}>{rich(T('logos.title', { rich: true }).v)}</p>
               <div className="wbx-logos__track">
                 {[0, 1].map(k => (
                   <ul key={k} aria-hidden={k === 1 || undefined}>
@@ -143,26 +160,26 @@ export default async function Page() {
           <div className="wbx-ticket">
             <div className="wbx-ticket__date">
               {nd ? (<>
-                <span className="wbx-ticket__wd">{nd.weekday}</span>
+                <span className="wbx-ticket__wd">{wd}</span>
                 <b>{nd.day}</b>
-                <span className="wbx-ticket__my">Tháng {nd.month} · {nd.year}</span>
+                <span className="wbx-ticket__my">{fill(W('next.month'), { month: nd.month, year: nd.year })}</span>
               </>) : (<>
                 <CalendarCheck aria-hidden="true" />
-                <span className="wbx-ticket__my">Lịch sẽ được cập nhật</span>
+                <span className="wbx-ticket__my" {...T('next.no-date').a}>{T('next.no-date').v}</span>
               </>)}
             </div>
             <dl className="wbx-ticket__facts">
-              <div><Clock aria-hidden="true" /><span><dt>Thời gian</dt><dd>{next ? <>{vnRange(next.startsAt, next.endsAt)} <small>(giờ VN)</small></> : 'Sẽ được cập nhật'}</dd></span></div>
-              <div><MonitorPlay aria-hidden="true" /><span><dt>Hình thức</dt><dd>{c?.format || 'Sẽ được cập nhật'}</dd></span></div>
-              <div><Tags aria-hidden="true" /><span><dt>Chủ đề</dt><dd>{topics.length ? topics.slice(0, 2).join(' · ') : 'Sẽ được cập nhật'}</dd></span></div>
-              <div><Timer aria-hidden="true" /><span><dt>Thời lượng</dt><dd>{c?.durationMin ? `${c.durationMin} phút` : 'Sẽ được cập nhật'}</dd></span></div>
+              <div><Clock aria-hidden="true" /><span><dt {...T('next.time').a}>{T('next.time').v}</dt><dd>{next ? <>{vnRange(next.startsAt, next.endsAt)} <small {...T('next.vn-time').a}>{T('next.vn-time').v}</small></> : tbd.v}</dd></span></div>
+              <div><MonitorPlay aria-hidden="true" /><span><dt {...T('next.format').a}>{T('next.format').v}</dt><dd>{c?.format || tbd.v}</dd></span></div>
+              <div><Tags aria-hidden="true" /><span><dt {...T('next.topic').a}>{T('next.topic').v}</dt><dd>{topics.length ? topics.slice(0, 2).join(' · ') : tbd.v}</dd></span></div>
+              <div><Timer aria-hidden="true" /><span><dt {...T('next.duration').a}>{T('next.duration').v}</dt><dd>{c?.durationMin ? fill(W('next.minutes'), { n: c.durationMin }) : tbd.v}</dd></span></div>
             </dl>
             <div className="wbx-ticket__count">
-              <p className="wbx-label">{next ? 'Buổi gần nhất bắt đầu sau' : 'Lịch chương trình'}</p>
-              {next ? <Countdown startsAt={next.startsAt} endsAt={next.endsAt} /> : <p className="wbx-count wbx-count--done">Lịch webinar sẽ được cập nhật</p>}
+              <p className="wbx-label" {...T(next ? 'next.starts-in' : 'next.schedule').a}>{T(next ? 'next.starts-in' : 'next.schedule').v}</p>
+              {next ? <Countdown startsAt={next.startsAt} endsAt={next.endsAt} text={countText} /> : <p className="wbx-count wbx-count--done" {...T('next.schedule-tbd').a}>{T('next.schedule-tbd').v}</p>}
               <div className="wbx-ticket__act">
-                {next && next.open && <span className="wbx-ticket__seat"><i aria-hidden="true" />{next.left > 0 ? `Còn ${next.left}/${next.capacity} suất` : 'Đủ suất · nhận danh sách chờ'}</span>}
-                <a className="wbx-btn wbx-btn--accent" href="#dang-ky">Giữ chỗ <span aria-hidden="true">↗</span></a>
+                {next && next.open && <span className="wbx-ticket__seat"><i aria-hidden="true" />{next.left > 0 ? fill(W('next.seats'), { left: next.left, total: next.capacity }) : W('next.full')}</span>}
+                <a className="wbx-btn wbx-btn--accent" href="#dang-ky"><span {...T('next.hold').a}>{T('next.hold').v}</span> <span aria-hidden="true">↗</span></a>
               </div>
             </div>
           </div>
@@ -173,17 +190,17 @@ export default async function Page() {
       <section className="wbx-sec wbx-sec--light" id="tong-quan" aria-labelledby="wbx-ov-t">
         <div className="wbx-wrap wbx-split">
           <div>
-            <p className="wbx-kicker">Tổng quan</p>
-            <h2 id="wbx-ov-t" className="wbx-h2">Hiểu đúng bài toán.<br /><em>Chọn đúng cách làm.</em></h2>
+            <p className="wbx-kicker" {...T('overview.kicker').a}>{T('overview.kicker').v}</p>
+            <h2 id="wbx-ov-t" className="wbx-h2" {...H('overview.title').a}>{H('overview.title').n}</h2>
           </div>
           <div>
-            <p className="wbx-lead">Công nghệ chỉ tạo ra giá trị khi được đặt đúng vào nhu cầu thực tế. Webinar DANAVA kết nối góc nhìn chiến lược với cách triển khai cụ thể, giúp doanh nghiệp xây dựng hướng đi phù hợp với nguồn lực của mình.</p>
+            <p className="wbx-lead" {...T('overview.lead', { multiline: true }).a}>{T('overview.lead', { multiline: true }).v}</p>
             <ol className="wbx-focus">
-              {['Nhìn rõ bài toán của doanh nghiệp.', 'Tiếp cận giải pháp có thể ứng dụng.', 'Xây dựng bước triển khai tiếp theo.'].map((x, i) => <li key={x}><span>{mm(i + 1)}</span>{x}</li>)}
+              {(['overview.focus-1', 'overview.focus-2', 'overview.focus-3'] as const).map((k, i) => <li key={k}><span>{mm(i + 1)}</span><span {...T(k).a}>{T(k).v}</span></li>)}
             </ol>
             {(c?.audience.length || 0) > 0 && (
               <div className="wbx-audience">
-                <p className="wbx-label">Phù hợp với</p>
+                <p className="wbx-label" {...T('overview.audience').a}>{T('overview.audience').v}</p>
                 <ul>{c!.audience.map(a => <li key={a}>{a}</li>)}</ul>
               </div>
             )}
@@ -195,8 +212,8 @@ export default async function Page() {
       {(c?.benefits.length || 0) > 0 && (
         <section className="wbx-sec wbx-sec--white" aria-labelledby="wbx-val-t">
           <div className="wbx-wrap">
-            <p className="wbx-kicker">Giá trị nhận được</p>
-            <h2 id="wbx-val-t" className="wbx-h2">Kiến thức thực tiễn.<br /><em>Ứng dụng vào công việc.</em></h2>
+            <p className="wbx-kicker" {...T('values.kicker').a}>{T('values.kicker').v}</p>
+            <h2 id="wbx-val-t" className="wbx-h2" {...H('values.title').a}>{H('values.title').n}</h2>
             <ol className="wbx-values">
               {c!.benefits.map((b, i) => <li key={b}><span className="wbx-values__n">{mm(i + 1)}</span><p>{b}</p></li>)}
             </ol>
@@ -208,29 +225,29 @@ export default async function Page() {
       <section className="wbx-sec wbx-sec--dark" id="noi-dung" aria-labelledby="wbx-ag-t">
         <div className="wbx-wrap wbx-agenda">
           <div className="wbx-agenda__aside">
-            <p className="wbx-kicker">Nội dung chương trình</p>
-            <h2 id="wbx-ag-t" className="wbx-h2">Từng phần,<br /><em>rõ mục tiêu.</em></h2>
-            {agenda.length > 0 && <p className="wbx-lead">Tổng thời lượng {acc} phút{c?.format ? ` · ${c.format}` : ''}.</p>}
+            <p className="wbx-kicker" {...T('agenda.kicker').a}>{T('agenda.kicker').v}</p>
+            <h2 id="wbx-ag-t" className="wbx-h2" {...H('agenda.title').a}>{H('agenda.title').n}</h2>
+            {agenda.length > 0 && <p className="wbx-lead">{fill(W('agenda.total'), { n: acc })}{c?.format ? ` · ${c.format}` : ''}.</p>}
             {c?.thumb && <img className="wbx-agenda__img" src={c.thumb} alt={`Giao diện minh hoạ trong webinar ${c.title}`} loading="lazy" width={1280} height={800} />}
           </div>
           {agenda.length > 0 ? (
             <ol className="wbx-timeline">
               {agenda.map(a => (
                 <li key={a.title}>
-                  <span className="wbx-timeline__t">{mm(a.from)}–{mm(a.to)} phút</span>
-                  <div><h3>{a.title}</h3><p>{a.minutes} phút</p></div>
+                  <span className="wbx-timeline__t">{fill(W('agenda.range'), { from: mm(a.from), to: mm(a.to) })}</span>
+                  <div><h3>{a.title}</h3><p>{fill(W('next.minutes'), { n: a.minutes })}</p></div>
                 </li>
               ))}
             </ol>
-          ) : <p className="wbx-empty">Nội dung chương trình sẽ được cập nhật.</p>}
+          ) : <p className="wbx-empty" {...T('agenda.empty').a}>{T('agenda.empty').v}</p>}
         </div>
       </section>
 
       {/* ĐỘI NGŨ */}
       <section className="wbx-sec wbx-sec--light" id="dien-gia" aria-labelledby="wbx-sp-t">
         <div className="wbx-wrap">
-          <p className="wbx-kicker">Đội ngũ</p>
-          <h2 id="wbx-sp-t" className="wbx-h2">Gặp gỡ <em>người đồng hành.</em></h2>
+          <p className="wbx-kicker" {...T('team.kicker').a}>{T('team.kicker').v}</p>
+          <h2 id="wbx-sp-t" className="wbx-h2" {...H('team.title').a}>{H('team.title').n}</h2>
           {(c?.speakers.length || 0) > 0 ? (
             <div className={`wbx-speakers${c!.speakers.length === 1 ? ' wbx-speakers--team' : ''}`}>
               {c!.speakers.map(s => {
@@ -240,14 +257,14 @@ export default async function Page() {
                     {s.image && (
                       <div className="wbx-speaker__photo">
                         <img className="wbx-speaker__img" src={s.image} alt={`Chân dung ${s.name}`} loading="lazy" width={750} height={900} />
-                        <span className="wbx-speaker__badge"><Sparkles aria-hidden="true" />Diễn giả chính</span>
+                        <span className="wbx-speaker__badge"><Sparkles aria-hidden="true" /><span {...T('team.badge').a}>{T('team.badge').v}</span></span>
                       </div>
                     )}
                     <div className="wbx-speaker__txt">
                       <h3>{s.name}</h3>
                       <p className="wbx-speaker__role">{s.title}</p>
                       {s.bio.length > 0 && <ul className="wbx-speaker__bio">{s.bio.map(b => <li key={b}><Check aria-hidden="true" />{b}</li>)}</ul>}
-                      {id && <Link className="wbx-link" href={`/doi-ngu/${id}/`}>Xem hồ sơ <ArrowUpRight aria-hidden="true" /></Link>}
+                      {id && <Link className="wbx-link" href={`/doi-ngu/${id}/`}><span {...T('team.profile').a}>{T('team.profile').v}</span> <ArrowUpRight aria-hidden="true" /></Link>}
                     </div>
                   </article>
                 );
@@ -256,29 +273,25 @@ export default async function Page() {
                 <article key={i} className="wbx-guest">
                   <div className="wbx-guest__card" aria-hidden="true">
                     <span className="wbx-guest__ring"><Sparkles /></span>
-                    <span className="wbx-guest__soon">Sắp giới thiệu</span>
+                    <span className="wbx-guest__soon">{W('team.soon')}</span>
                   </div>
-                  <h3>Người hỗ trợ</h3>
-                  <p>Đội ngũ DANAVA · giới thiệu trong buổi webinar</p>
+                  <h3 {...T('team.guest').a}>{T('team.guest').v}</h3>
+                  <p {...T('team.guest-note').a}>{T('team.guest-note').v}</p>
                 </article>
               ))}
             </div>
-          ) : <p className="wbx-empty">Thông tin diễn giả sẽ được cập nhật.</p>}
+          ) : <p className="wbx-empty" {...T('team.empty').a}>{T('team.empty').v}</p>}
         </div>
       </section>
 
-      {/* VIDEO: nhóm "DANAVA" của Hình ảnh & Video (sửa ở Quản trị → Website → Trang → Hình ảnh & Video) */}
+      {/* VIDEO: nhóm "DANAVA" của Hình ảnh & Video (sửa ở Quản trị → Website → Trang → Hình ảnh & Video); băng chuyền thẻ dọc chỉ có video */}
       {reelVideos.length > 0 && (
         <section className="wbx-sec wbx-sec--white wbx-video" id="video" aria-labelledby="wbx-vd-t">
           <div className="wbx-wrap">
-            <div className="wbx-video__head">
-              <div>
-                <p className="wbx-kicker">Video</p>
-                <h2 id="wbx-vd-t" className="wbx-h2">Khoảnh khắc <em>cùng DANAVA.</em></h2>
-              </div>
-              <Link className="wbx-link" href="/thu-vien/">Thư viện hình ảnh &amp; video <ArrowUpRight aria-hidden="true" /></Link>
-            </div>
-            <VideoReel group={{ id: 'wbx-reel', label: reelLabel, videos: reelVideos }} text={vText} autoPlay />
+            <VideoCarousel videos={reelVideos} text={vText}>
+              <p className="wbx-kicker" {...T('video.kicker').a}>{T('video.kicker').v}</p>
+              <h2 id="wbx-vd-t" className="wbx-h2" {...H('video.title').a}>{H('video.title').n}</h2>
+            </VideoCarousel>
           </div>
         </section>
       )}
@@ -287,22 +300,20 @@ export default async function Page() {
       <section className="wbx-sec wbx-sec--navy" id="dang-ky" aria-labelledby="wbx-reg-t">
         <div className="wbx-wrap wbx-reg">
           <div className="wbx-reg__aside">
-            <p className="wbx-kicker">Đăng ký</p>
-            <h2 id="wbx-reg-t" className="wbx-h2">Sẵn sàng cho <em>bước tiến tiếp theo?</em></h2>
-            <p className="wbx-lead">Để lại thông tin để DANAVA cập nhật lịch chương trình và hướng dẫn tham gia.</p>
+            <p className="wbx-kicker" {...T('reg.kicker').a}>{T('reg.kicker').v}</p>
+            <h2 id="wbx-reg-t" className="wbx-h2" {...H('reg.title').a}>{H('reg.title').n}</h2>
+            <p className="wbx-lead" {...T('reg.lead', { multiline: true }).a}>{T('reg.lead', { multiline: true }).v}</p>
             <ol className="wbx-steps">
-              <li><b>01</b><span>Chọn buổi</span></li>
-              <li><b>02</b><span>Điền 3 thông tin</span></li>
-              <li><b>03</b><span>Nhận email hướng dẫn</span></li>
+              {(['reg.step-1', 'reg.step-2', 'reg.step-3'] as const).map((k, i) => <li key={k}><b>{mm(i + 1)}</b><span {...T(k).a}>{T(k).v}</span></li>)}
             </ol>
             {c && (
               <div className="wbx-reg__card">
                 <div className="wbx-reg__prog">
-                  <span className="wbx-label">Chương trình</span>
+                  <span className="wbx-label" {...T('reg.program').a}>{T('reg.program').v}</span>
                   <p>{c.title}</p>
-                  {isFree && <span className="wbx-free">Miễn phí</span>}
+                  {isFree && <span className="wbx-free" {...T('reg.free').a}>{T('reg.free').v}</span>}
                 </div>
-                {costFaq && !isFree && <p className="wbx-reg__cost"><span className="wbx-label">Chi phí</span>{costFaq.a}</p>}
+                {costFaq && !isFree && <p className="wbx-reg__cost"><span className="wbx-label" {...T('reg.cost').a}>{T('reg.cost').v}</span>{costFaq.a}</p>}
                 {c.benefits.length > 0 && (
                   <ul className="wbx-reg__benefits" aria-label="Quyền lợi">
                     {c.benefits.slice(0, 4).map(b => <li key={b}><Check aria-hidden="true" />{b}</li>)}
@@ -313,8 +324,8 @@ export default async function Page() {
           </div>
           <div className="wbx-reg__form">
             {main && c
-              ? <WebinarForm slug={main.webinar.slug} title={c.title} initial={main.sessions} cta="Gửi đăng ký ↗" variant="event" interests={c.agenda.map(a => a.title)} />
-              : <p className="wbx-empty">Lịch webinar sẽ được cập nhật. Bạn có thể <Link href="/lien-he/">để lại liên hệ</Link> để DANAVA báo khi có lịch mới.</p>}
+              ? <WebinarForm slug={main.webinar.slug} title={c.title} initial={main.sessions} cta={W('reg.submit')} variant="event" interests={c.agenda.map(a => a.title)} text={webinarFormText(data)} />
+              : <p className="wbx-empty"><span {...T('reg.empty', { multiline: true }).a}>{T('reg.empty', { multiline: true }).v}</span> <Link href="/lien-he/">{W('contact.form-text')}</Link></p>}
           </div>
         </div>
       </section>
@@ -323,14 +334,14 @@ export default async function Page() {
       {others.length > 0 && (
         <section className="wbx-sec wbx-sec--white" aria-labelledby="wbx-more-t">
           <div className="wbx-wrap">
-            <p className="wbx-kicker">Chương trình khác</p>
-            <h2 id="wbx-more-t" className="wbx-h2">Các buổi <em>webinar khác.</em></h2>
+            <p className="wbx-kicker" {...T('others.kicker').a}>{T('others.kicker').v}</p>
+            <h2 id="wbx-more-t" className="wbx-h2" {...H('others.title').a}>{H('others.title').n}</h2>
             <ul className="wbx-others">
               {others.map(o => (
                 <li key={o.slug}>
                   <Link href={`/webinar/${o.slug}/`}>
                     <span className="wbx-others__t">{o.title}</span>
-                    <span className="wbx-others__m">{o.next ? `${vnDate(o.next.startsAt)} · ${vnRange(o.next.startsAt, o.next.endsAt)}` : 'Lịch sẽ được cập nhật'}</span>
+                    <span className="wbx-others__m">{o.next ? `${vnDate(o.next.startsAt)} · ${vnRange(o.next.startsAt, o.next.endsAt)}` : W('next.no-date')}</span>
                     <ArrowUpRight aria-hidden="true" />
                   </Link>
                 </li>
@@ -345,8 +356,8 @@ export default async function Page() {
         <section className="wbx-sec wbx-sec--light" id="hoi-dap" aria-labelledby="wbx-faq-t">
           <div className="wbx-wrap wbx-split">
             <div>
-              <p className="wbx-kicker">Câu hỏi thường gặp</p>
-              <h2 id="wbx-faq-t" className="wbx-h2">Bạn còn <em>băn khoăn?</em></h2>
+              <p className="wbx-kicker" {...T('faq.kicker').a}>{T('faq.kicker').v}</p>
+              <h2 id="wbx-faq-t" className="wbx-h2" {...H('faq.title').a}>{H('faq.title').n}</h2>
             </div>
             <div className="wbx-faq">
               {c!.faq.map(f => (
@@ -364,16 +375,16 @@ export default async function Page() {
       <section className="wbx-sec wbx-sec--white" id="lien-he" aria-labelledby="wbx-ct-t">
         <div className="wbx-wrap wbx-split">
           <div>
-            <p className="wbx-kicker">Liên hệ</p>
-            <h2 id="wbx-ct-t" className="wbx-h2">Kết nối <em>cùng DANAVA.</em></h2>
-            <p className="wbx-lead">Cần đổi lịch, hỏi thêm về chương trình hoặc muốn trao đổi riêng, hãy liên hệ đội ngũ DANAVA.</p>
+            <p className="wbx-kicker" {...T('contact.kicker').a}>{T('contact.kicker').v}</p>
+            <h2 id="wbx-ct-t" className="wbx-h2" {...H('contact.title').a}>{H('contact.title').n}</h2>
+            <p className="wbx-lead" {...T('contact.lead', { multiline: true }).a}>{T('contact.lead', { multiline: true }).v}</p>
           </div>
           <ul className="wbx-contact">
-            <li><a href={ch.tel || `tel:${phone}`}><Phone aria-hidden="true" /><span><small>Hotline</small>{formatPhone(phone)}</span></a></li>
-            <li><a href={`mailto:${email}`}><Mail aria-hidden="true" /><span><small>Email</small>{email}</span></a></li>
-            {ch.zalo && <li><a href={ch.zalo} target="_blank" rel="noopener noreferrer"><MessageCircle aria-hidden="true" /><span><small>Zalo</small>Nhắn Zalo DANAVA</span></a></li>}
-            {co.address && <li><a href={co.mapUrl} target="_blank" rel="noopener noreferrer"><MapPin aria-hidden="true" /><span><small>Địa chỉ</small>{co.address}</span></a></li>}
-            <li><Link href="/lien-he/"><ArrowUpRight aria-hidden="true" /><span><small>Biểu mẫu</small>Gửi yêu cầu tư vấn</span></Link></li>
+            <li><a href={ch.tel || `tel:${phone}`}><Phone aria-hidden="true" /><span><small {...T('contact.hotline').a}>{T('contact.hotline').v}</small>{formatPhone(phone)}</span></a></li>
+            <li><a href={`mailto:${email}`}><Mail aria-hidden="true" /><span><small {...T('contact.email').a}>{T('contact.email').v}</small>{email}</span></a></li>
+            {ch.zalo && <li><a href={ch.zalo} target="_blank" rel="noopener noreferrer"><MessageCircle aria-hidden="true" /><span><small {...T('contact.zalo').a}>{T('contact.zalo').v}</small><span {...T('contact.zalo-text').a}>{T('contact.zalo-text').v}</span></span></a></li>}
+            {co.address && <li><a href={co.mapUrl} target="_blank" rel="noopener noreferrer"><MapPin aria-hidden="true" /><span><small {...T('contact.address').a}>{T('contact.address').v}</small>{co.address}</span></a></li>}
+            <li><Link href="/lien-he/"><ArrowUpRight aria-hidden="true" /><span><small {...T('contact.form').a}>{T('contact.form').v}</small><span {...T('contact.form-text').a}>{T('contact.form-text').v}</span></span></Link></li>
           </ul>
         </div>
       </section>
@@ -381,11 +392,17 @@ export default async function Page() {
       {/* CTA CUỐI */}
       <section className="wbx-final" aria-labelledby="wbx-final-t">
         <div className="wbx-wrap">
-          <h2 id="wbx-final-t" className="wbx-final__t">Cùng bạn <em>phát triển.</em></h2>
-          <p className="wbx-lead">Kết nối kiến thức, công nghệ và hành động cùng DANAVA Solutions.</p>
-          <a className="wbx-btn wbx-btn--accent wbx-btn--lg" href="#dang-ky">Đăng ký tham gia <span aria-hidden="true">↗</span></a>
+          <h2 id="wbx-final-t" className="wbx-final__t" {...H('final.title').a}>{H('final.title').n}</h2>
+          <p className="wbx-lead" {...T('final.lead', { multiline: true }).a}>{T('final.lead', { multiline: true }).v}</p>
+          <a className="wbx-btn wbx-btn--accent wbx-btn--lg" href="#dang-ky"><span {...T('final.register').a}>{T('final.register').v}</span> <span aria-hidden="true">↗</span></a>
         </div>
       </section>
     </main>
   );
+}
+
+/** Thứ trong tuần theo khóa weekday.<0–6> (sửa / dịch được); không có thì dùng chữ tiếng Việt gốc */
+function txtWeekday(W: (k: WebinarTextKey) => string, dow: number, fallback: string) {
+  const k = `weekday.${dow}` as WebinarTextKey;
+  return k in WEBINAR_TEXT ? W(k) : fallback;
 }
