@@ -270,7 +270,8 @@ const EMAIL = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/;
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 const pick = <T extends readonly string[]>(v: unknown, list: T): T[number] | '' => (typeof v === 'string' && (list as readonly string[]).includes(v) ? v as T[number] : '');
 
-export type RegExtra = { company: string; model: string; province: string; branches: string; members: string; software: string; need: string };
+/** interest / question / marketing: form trang /webinar/ (bản event); bản ghi cũ không có → coi như trống. marketing = đồng ý nhận tin (không bắt buộc, tách khỏi đồng ý tham gia). */
+export type RegExtra = { company: string; model: string; province: string; branches: string; members: string; software: string; need: string; interest?: string; question?: string; marketing?: boolean };
 export type RegInput = { name: string; phone: string; email: string; sessionId: string; extra: RegExtra; utm: Record<string, string>; waitlist: boolean };
 
 const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'fbclid', 'ref', 'landing', 'referrer', 'campaign'] as const;
@@ -282,6 +283,7 @@ export function cleanRegistration(b: Record<string, unknown>): RegInput | string
   const phone = normalizePhone(b.phone);
   if (!phone) return 'Số điện thoại / Zalo chưa đúng (10 số, ví dụ 0935 917 677).';
   const email = str(b.email, 200);
+  if (!email && b.requireEmail === true) return 'Vui lòng nhập email để nhận hướng dẫn tham gia.';
   if (email && !EMAIL.test(email)) return 'Email chưa đúng định dạng.';
   const sessionId = str(b.sessionId, 40);
   if (!/^[a-z0-9_-]{6,40}$/i.test(sessionId)) return 'Vui lòng chọn buổi webinar.';
@@ -290,7 +292,8 @@ export function cleanRegistration(b: Record<string, unknown>): RegInput | string
   const extra: RegExtra = {
     company: str(e.company, 150), model: pick(e.model, BUSINESS_MODELS), province: str(e.province, 80),
     branches: pick(e.branches, BRANCH_COUNTS), members: pick(e.members, MEMBER_SIZES), software: str(e.software, 150),
-    need: typeof e.need === 'string' ? e.need.trim().slice(0, 1000) : ''
+    need: typeof e.need === 'string' ? e.need.trim().slice(0, 1000) : '',
+    interest: str(e.interest, 150), question: typeof e.question === 'string' ? e.question.trim().slice(0, 1000) : '', marketing: e.marketing === true
   };
   const u = (b.utm && typeof b.utm === 'object' ? b.utm : {}) as Record<string, unknown>;
   const utm: Record<string, string> = {};

@@ -31,10 +31,10 @@ export async function GET(req: Request) {
   if (q.get('export') === 'csv') {
     const { items } = await listRegistrations(f, 1, 5000);
     const titles = new Map((await listWebinars({ all: true })).map(w => [w.id, w.content.title]));
-    const rows: unknown[][] = [['Mã', 'Họ tên', 'Số điện thoại', 'Email', 'Doanh nghiệp', 'Mô hình', 'Tỉnh/thành', 'Số cơ sở', 'Quy mô hội viên', 'Phần mềm đang dùng', 'Vấn đề cần tư vấn', 'Webinar', 'Buổi', 'Nguồn', 'UTM campaign', 'Trạng thái', 'Phụ trách', 'Ghi chú', 'Ngày đăng ký']];
+    const rows: unknown[][] = [['Mã', 'Họ tên', 'Số điện thoại', 'Email', 'Doanh nghiệp', 'Mô hình', 'Tỉnh/thành', 'Số cơ sở', 'Quy mô hội viên', 'Phần mềm đang dùng', 'Vấn đề cần tư vấn', 'Webinar', 'Buổi', 'Nguồn', 'UTM campaign', 'Trạng thái', 'Phụ trách', 'Ghi chú', 'Ngày đăng ký', 'Nội dung quan tâm', 'Câu hỏi gửi trước', 'Đồng ý nhận thông tin']];
     for (const r of items) rows.push([r.code, r.name, r.phone, r.email, r.extra.company, r.extra.model, r.extra.province, r.extra.branches, r.extra.members, r.extra.software, r.extra.need,
       titles.get(r.webinarId) || '', `${vnDate(r.startsAt)} ${vnRange(r.startsAt, r.endsAt)}`, r.source, r.utm.utm_campaign || '', REG_STATUS[r.status], r.owner, r.note,
-      new Date(r.createdAt + 7 * 3600_000).toISOString().slice(0, 16).replace('T', ' ')]);
+      new Date(r.createdAt + 7 * 3600_000).toISOString().slice(0, 16).replace('T', ' '), r.extra.interest || '', r.extra.question || '', r.extra.marketing ? 'có' : '']);
     await logAction(actorOf(user), 'xuat-dang-ky-webinar', '', `${items.length} dòng`);
     return new Response(csv(rows), { headers: { ...noStore, 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="dang-ky-webinar-${new Date().toISOString().slice(0, 10)}.csv"` } });
   }

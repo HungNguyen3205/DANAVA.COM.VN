@@ -296,7 +296,8 @@ export async function registerWebinar(input: RegInput, now = Date.now()): Promis
     const message = [
       `Đăng ký ${out.waitlist ? 'DANH SÁCH CHỜ ' : ''}webinar "${webinar.content.title}" — buổi ${when}. Mã ${out.code}.`,
       e.company && `Doanh nghiệp: ${e.company}`, e.model && `Mô hình: ${e.model}`, e.province && `Tỉnh/thành: ${e.province}`,
-      e.branches && `Số cơ sở: ${e.branches}`, e.members && `Quy mô: ${e.members}`, e.software && `Phần mềm đang dùng: ${e.software}`, e.need && `Cần tư vấn: ${e.need}`
+      e.branches && `Số cơ sở: ${e.branches}`, e.members && `Quy mô: ${e.members}`, e.software && `Phần mềm đang dùng: ${e.software}`, e.need && `Cần tư vấn: ${e.need}`,
+      e.interest && `Nội dung quan tâm: ${e.interest}`, e.question && `Câu hỏi gửi trước: ${e.question}`, e.marketing && 'Đồng ý nhận thông tin chương trình của DANAVA'
     ].filter(Boolean).join('\n');
     const source = `Webinar: ${sourceLabel(input.utm)}`.slice(0, 250);
     const leadId = await saveLead({ name: input.name, phone: input.phone, email: input.email, business_type: e.model, service: `Webinar ${webinar.content.title}`.slice(0, 200), source, message });

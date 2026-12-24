@@ -1,32 +1,55 @@
-import { Suspense } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowRight, ArrowUpRight, BadgeCheck, Cpu, Gift, HeartHandshake, MessagesSquare, MonitorPlay, Workflow } from 'lucide-react';
+import { ArrowDown, ArrowUpRight, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import '../site-webinar.css';
-import { seo } from '@/lib/seo';
+import '../site-webinar-event.css';
+import { jsonLD, seo, siteURL } from '@/lib/seo';
 import { getSiteContent } from '@/lib/database';
-import { activityPhotos } from '@/lib/media';
-import { getStaffDetail, getStaffProfile } from '@/lib/staff';
-import { vnDate, vnRange } from '@/lib/webinar';
+import { block } from '@/lib/blocks';
+import { txt } from '@/lib/site-text';
+import { contactChannels } from '@/lib/contact-channels';
+import { CONTACT, formatPhone } from '@/components/site/catalog';
+import { WEBINAR_KIND, topicLabel, vnDate, vnRange, webinarEventsLD } from '@/lib/webinar';
 import { pickMainWebinar, webinarCards, webinarGate, webinarPage } from '@/lib/webinar-view';
-import { Crumbs } from '@/components/site/ui';
+import { webinarSerif } from '@/lib/webinar-font';
 import { WebinarForm } from '@/components/site/webinar/WebinarForm';
-import { WebinarList } from '@/components/site/webinar/WebinarList';
+import { EventHeader } from '@/components/site/webinar/event/EventHeader';
+import { Countdown } from '@/components/site/webinar/event/Countdown';
 
 /**
- * /webinar/: hồ sơ (portfolio) Lê Tấn Thành + webinar chính có form đăng ký ngay trên trang (#dang-ky).
- * Mọi thông tin về anh Thành lấy từ dữ liệu đã đăng trên web (Đội ngũ, Dự án, Về chúng tôi). Các webinar khác do quản trị tự tạo hiện ở cuối trang.
- * Phân hệ tắt → 404 (quản trị vẫn xem trước).
+ * /webinar/ — landing webinar kiểu sự kiện (cảm hứng Mainstage, thiết kế riêng DANAVA).
+ * Nội dung lấy từ webinar chính trong Quản trị → Webinar & Workshop (tiêu đề, mô tả, chủ đề, nội dung, quyền lợi, diễn giả, FAQ, lịch buổi):
+ * sửa ở đó là trang đổi theo. Chưa có dữ liệu → trạng thái "sẽ được cập nhật", không tự điền.
+ * Header/footer chung của website được ẩn trên trang này (site-webinar-event.css), trang có header + footer riêng.
  */
 export const dynamic = 'force-dynamic';
 
-const ID = 'le-tan-thanh';
-const QUOTE = 'Công nghệ chỉ thực sự có ý nghĩa khi nó giải phóng con người khỏi những thao tác vụn vặt, để người làm nghề có trọn vẹn thời gian chăm sóc hội viên của mình.';
-const AREA_ICONS = [Workflow, Cpu, HeartHandshake];
+const HERO = { w: 7680, h: 4320, sizes: [768, 1280, 1920, 2560, 3840] };
+const srcset = (ext: string) => HERO.sizes.map(w => `/assets/webinar/hero-${w}.${ext} ${w}w`).join(', ');
+
+/** "Vận hành phòng tập thông minh cùng DANAVA Studio" → ["Vận hành phòng tập thông minh", "cùng DANAVA Studio"]: dòng sau in nghiêng serif */
+function splitTitle(t: string): [string, string] {
+  const i = t.lastIndexOf(' cùng ');
+  if (i > 0) return [t.slice(0, i), t.slice(i + 1)];
+  const w = t.split(' ');
+  if (w.length < 4) return [t, ''];
+  const k = Math.ceil(w.length * 0.6);
+  return [w.slice(0, k).join(' '), w.slice(k).join(' ')];
+}
+
+const mm = (n: number) => String(n).padStart(2, '0');
 
 export async function generateMetadata() {
   const gate = await webinarGate();
-  return seo('Lê Tấn Thành: Founder & CEO DANAVA Solutions | Webinar miễn phí', 'Hồ sơ Lê Tấn Thành, Founder & CEO DANAVA Solutions, và những buổi webinar miễn phí anh trò chuyện cùng chủ phòng Gym, Yoga, Pilates, Spa về vận hành và chuyển đổi số.', '/webinar/', '/assets/legacy/founder.webp', { noindex: !gate.enabled });
+  const cards = await webinarCards().catch(() => []);
+  const main = pickMainWebinar(cards);
+  const p = main ? await webinarPage(main.slug).catch(() => null) : null;
+  const c = p?.webinar.content;
+  return seo(
+    c ? (c.seo.title || `${c.title} | Webinar DANAVA`) : 'Webinar DANAVA Solutions',
+    c ? (c.seo.description || c.summary) : 'Webinar của DANAVA Solutions về công nghệ, marketing và vận hành cho doanh nghiệp.',
+    '/webinar/', '/assets/webinar/hero-1280.webp', { noindex: !gate.enabled }
+  );
 }
 
 export default async function Page() {
@@ -35,162 +58,274 @@ export default async function Page() {
   const [{ data }, cards] = await Promise.all([getSiteContent(), webinarCards()]);
   const mainCard = pickMainWebinar(cards);
   const main = mainCard ? await webinarPage(mainCard.slug) : null;
-  const others = cards.filter(c => c.slug !== mainCard?.slug);
-
-  const person = data.staff?.find(p => p.id === ID);
-  const detail = person ? getStaffDetail(person) : null;
-  const profile = person ? getStaffProfile(person, data.projects || []) : null;
-  const role = person?.role || 'Founder & CEO – Giám đốc điều hành';
-  const bio = detail?.bio || 'Nhà sáng lập DANAVA Solutions, có kinh nghiệm trong quản trị doanh nghiệp, chuyển đổi số, truyền thông và phát triển cộng đồng Wellness.';
-  const areas = (detail?.expertise?.length ? detail.expertise : ['Quản trị doanh nghiệp', 'Chuyển đổi số', 'Phát triển cộng đồng Wellness']).slice(0, 3);
-  const projects = (profile?.projects || []).slice(0, 3);
-  const years = profile?.experienceYears?.match(/\d+\+?/)?.[0] || '';
-
+  const others = cards.filter(x => x.slug !== mainCard?.slug && x.status !== 'ended');
   const c = main?.webinar.content;
-  const next = main?.sessions.find(s => s.open && s.left > 0);
-  const cta = 'Giữ chỗ miễn phí';
+  const next = main?.sessions.find(s => s.open && s.left > 0) || main?.sessions.find(s => s.endsAt > Date.now()) || null;
+
+  const [t1, t2] = splitTitle(c?.title || 'Webinar DANAVA Solutions');
+  const topics = (c?.topics || []).map(topicLabel);
+  const eyebrow = ['DANAVA ' + (c ? WEBINAR_KIND[c.kind as keyof typeof WEBINAR_KIND] || 'Webinar' : 'Webinar').toUpperCase(), ...topics.slice(0, 1).map(t => t.toUpperCase())].join(' · ');
+  let acc = 0;
+  const agenda = (c?.agenda || []).map(a => { const from = acc; acc += a.minutes; return { ...a, from, to: acc }; });
+  const costFaq = c?.faq.find(f => /mất phí|chi phí|học phí|giá vé/i.test(f.q));
+  const staffIds = new Map((data.staff || []).filter(p => p.visible).map(p => [p.name, p.id]));
+
+  const co = block(data, 'company');
+  const ch = contactChannels(data);
+  const phone = data.phone || CONTACT.phone;
+  const email = data.email || CONTACT.email;
+  const intro = txt(data, 'footer.intro', 'Công nghệ tạo khả năng, con người tạo giá trị. DANAVA đồng hành cùng doanh nghiệp bằng phần mềm quản lý, truyền thông và trải nghiệm.');
+  const ld = main && !gate.preview ? webinarEventsLD(main.webinar, main.sessions, siteURL, { name: 'DANAVA Solutions', url: siteURL }) : [];
 
   return (
-    <main id="main" className="wbn wbl ltt">
-      {gate.preview && <p className="wbn-preview" role="status">Đang xem trước: mục Webinar đang TẮT, khách chưa thấy trang này.</p>}
+    <main id="main" className={`wbx ${webinarSerif.variable}`}>
+      {ld.map((x, i) => <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLD(x) }} />)}
+      {gate.preview && <p className="wbx-preview" role="status">Đang xem trước: mục Webinar đang TẮT, khách chưa thấy trang này.</p>}
+      <EventHeader />
 
-      {/* Mở đầu: tên + chân dung */}
-      <section className="ltt-hero">
-        <div className="s-container ltt-hero__grid">
-          <div className="ltt-hero__txt">
-            <Crumbs data={data} items={[{ label: 'Trang chủ', href: '/' }, { label: 'Webinar' }]} />
-            <p className="ltt-overline"><span />{role.split('–')[0].trim()} · DANAVA Solutions</p>
-            <h1 className="ltt-name">Lê Tấn<br /><em>Thành</em></h1>
-            <p className="ltt-hero__lead">Nhà sáng lập DANAVA Solutions, hệ sinh thái giải pháp số cho ngành Wellness. Anh trực tiếp trò chuyện miễn phí cùng chủ phòng Gym, Yoga, Pilates và Spa qua những buổi webinar về vận hành và chuyển đổi số.</p>
-            <dl className="ltt-stats">
-              {years && <div><dt>{years}</dt><dd>năm kinh nghiệm</dd></div>}
-              {projects.length > 0 && <div><dt>{projects.length}</dt><dd>dự án tiêu biểu</dd></div>}
-              <div><dt>{areas.length}</dt><dd>lĩnh vực chuyên sâu</dd></div>
-            </dl>
-            <div className="ltt-cta">
-              <a className="s-btn s-btn--primary" href="#dang-ky">{c ? 'Đăng ký webinar cùng anh Thành' : 'Liên hệ anh Thành'} <ArrowRight aria-hidden="true" /></a>
-              <a className="s-btn s-btn--secondary" href="#ve-anh-thanh">Xem hồ sơ</a>
+      {/* HERO: một ảnh thật phủ rộng, chữ ở khoảng trống bên trái */}
+      <section className="wbx-hero" aria-labelledby="wbx-title">
+        <picture className="wbx-hero__media">
+          <source type="image/avif" srcSet={srcset('avif')} sizes="100vw" />
+          <source type="image/webp" srcSet={srcset('webp')} sizes="100vw" />
+          <img src="/assets/webinar/hero-1920.webp" alt="Người hướng dẫn cùng nhóm học viên thực hành trên máy tính trong một buổi workshop" width={HERO.w} height={HERO.h} fetchPriority="high" decoding="async" />
+        </picture>
+        <div className="wbx-wrap wbx-hero__inner">
+          <div className="wbx-hero__copy">
+            <p className="wbx-eyebrow">{eyebrow}</p>
+            <h1 id="wbx-title" className="wbx-h1">{t1}{t2 && <><br /><em>{t2}</em></>}</h1>
+            {c?.summary && <p className="wbx-hero__lead">{c.summary}</p>}
+            <div className="wbx-cta">
+              <a className="wbx-btn wbx-btn--accent wbx-btn--lg" href="#dang-ky">Đăng ký tham gia <span aria-hidden="true">↗</span></a>
+              <a className="wbx-btn wbx-btn--ghost wbx-btn--lg" href="#noi-dung">Khám phá nội dung <ArrowDown aria-hidden="true" /></a>
             </div>
           </div>
-          <div className="ltt-hero__art" aria-hidden="true">
-            <span className="ltt-sun" />
-            <span className="ltt-ring" />
-            <div className="ltt-arch"><img src="/assets/team/cut/le-tan-thanh.webp" alt="" width={800} height={1200} /></div>
-            {next && <p className="ltt-tag"><b>Webinar sắp tới</b><span>{vnDate(next.startsAt)} · {vnRange(next.startsAt, next.endsAt)}</span></p>}
+        </div>
+      </section>
+
+      {/* DẢI THÔNG TIN + ĐẾM NGƯỢC */}
+      <section className="wbx-info" aria-label="Thông tin webinar">
+        <div className="wbx-wrap wbx-info__grid">
+          <dl className="wbx-facts">
+            <div><dt>Thời gian</dt><dd>{next ? <>{vnDate(next.startsAt)}<br />{vnRange(next.startsAt, next.endsAt)} (giờ Việt Nam)</> : 'Lịch webinar sẽ được cập nhật'}</dd></div>
+            <div><dt>Hình thức</dt><dd>{c?.format || 'Sẽ được cập nhật'}</dd></div>
+            <div><dt>Chủ đề</dt><dd>{topics.length ? topics.slice(0, 2).join(' · ') : 'Sẽ được cập nhật'}</dd></div>
+            <div><dt>Thời lượng</dt><dd>{c?.durationMin ? `${c.durationMin} phút` : 'Sẽ được cập nhật'}</dd></div>
+          </dl>
+          <div className="wbx-info__count">
+            <p className="wbx-label">{next ? 'Buổi gần nhất bắt đầu sau' : 'Lịch chương trình'}</p>
+            {next ? <Countdown startsAt={next.startsAt} endsAt={next.endsAt} /> : <p className="wbx-count wbx-count--done">Lịch webinar sẽ được cập nhật</p>}
           </div>
         </div>
       </section>
 
-      {/* 01 · Về anh Thành */}
-      <section className="wbn-sec ltt-sec" id="ve-anh-thanh" aria-labelledby="ltt-about-t">
-        <div className="s-container ltt-about__grid">
-          <figure className="ltt-photo"><img src="/assets/legacy/founder.webp" alt="Lê Tấn Thành, Founder & CEO DANAVA Solutions" loading="lazy" width={750} height={900} /></figure>
+      {/* TỔNG QUAN */}
+      <section className="wbx-sec wbx-sec--light" id="tong-quan" aria-labelledby="wbx-ov-t">
+        <div className="wbx-wrap wbx-split">
           <div>
-            <p className="ltt-num"><b>01</b> Về anh Thành</p>
-            <h2 id="ltt-about-t">Người đứng sau DANAVA Solutions</h2>
-            <p className="ltt-role">{role}</p>
-            <p className="ltt-bio">{bio}</p>
-            <blockquote className="ltt-quote"><p>“{QUOTE}”</p><cite>Lê Tấn Thành</cite></blockquote>
-            <Link className="ltt-more" href={`/doi-ngu/${ID}/`}>Hồ sơ đầy đủ trên trang Đội ngũ <ArrowRight aria-hidden="true" /></Link>
+            <p className="wbx-kicker">Tổng quan</p>
+            <h2 id="wbx-ov-t" className="wbx-h2">Hiểu đúng bài toán.<br /><em>Chọn đúng cách làm.</em></h2>
+          </div>
+          <div>
+            <p className="wbx-lead">Công nghệ chỉ tạo ra giá trị khi được đặt đúng vào nhu cầu thực tế. Webinar DANAVA kết nối góc nhìn chiến lược với cách triển khai cụ thể, giúp doanh nghiệp xây dựng hướng đi phù hợp với nguồn lực của mình.</p>
+            <ol className="wbx-focus">
+              {['Nhìn rõ bài toán của doanh nghiệp.', 'Tiếp cận giải pháp có thể ứng dụng.', 'Xây dựng bước triển khai tiếp theo.'].map((x, i) => <li key={x}><span>{mm(i + 1)}</span>{x}</li>)}
+            </ol>
+            {(c?.audience.length || 0) > 0 && (
+              <div className="wbx-audience">
+                <p className="wbx-label">Phù hợp với</p>
+                <ul>{c!.audience.map(a => <li key={a}>{a}</li>)}</ul>
+              </div>
+            )}
           </div>
         </div>
       </section>
 
-      {/* 02 · Lĩnh vực */}
-      <section className="wbn-sec wbn-sec--soft ltt-sec" aria-labelledby="ltt-area-t">
-        <div className="s-container">
-          <p className="ltt-num"><b>02</b> Lĩnh vực chuyên sâu</p>
-          <h2 id="ltt-area-t" className="ltt-h2">Những điều anh Thành theo đuổi</h2>
-          <ol className="ltt-areas">
-            {areas.map((a, i) => { const I = AREA_ICONS[i % AREA_ICONS.length]; return <li key={a}><span className="ltt-areas__i"><I aria-hidden="true" /></span><small>0{i + 1}</small><b>{a}</b></li>; })}
-          </ol>
+      {/* GIÁ TRỊ NHẬN ĐƯỢC */}
+      {(c?.benefits.length || 0) > 0 && (
+        <section className="wbx-sec wbx-sec--white" aria-labelledby="wbx-val-t">
+          <div className="wbx-wrap">
+            <p className="wbx-kicker">Giá trị nhận được</p>
+            <h2 id="wbx-val-t" className="wbx-h2">Kiến thức thực tiễn.<br /><em>Ứng dụng vào công việc.</em></h2>
+            <ol className="wbx-values">
+              {c!.benefits.map((b, i) => <li key={b}><span className="wbx-values__n">{mm(i + 1)}</span><p>{b}</p></li>)}
+            </ol>
+          </div>
+        </section>
+      )}
+
+      {/* NỘI DUNG / LỊCH TRÌNH */}
+      <section className="wbx-sec wbx-sec--dark" id="noi-dung" aria-labelledby="wbx-ag-t">
+        <div className="wbx-wrap wbx-agenda">
+          <div className="wbx-agenda__aside">
+            <p className="wbx-kicker">Nội dung chương trình</p>
+            <h2 id="wbx-ag-t" className="wbx-h2">Từng phần,<br /><em>rõ mục tiêu.</em></h2>
+            {agenda.length > 0 && <p className="wbx-lead">Tổng thời lượng {acc} phút{c?.format ? ` · ${c.format}` : ''}.</p>}
+            {c?.thumb && <img className="wbx-agenda__img" src={c.thumb} alt={`Giao diện minh hoạ trong webinar ${c.title}`} loading="lazy" width={1280} height={800} />}
+          </div>
+          {agenda.length > 0 ? (
+            <ol className="wbx-timeline">
+              {agenda.map(a => (
+                <li key={a.title}>
+                  <span className="wbx-timeline__t">{mm(a.from)}–{mm(a.to)} phút</span>
+                  <div><h3>{a.title}</h3><p>{a.minutes} phút</p></div>
+                </li>
+              ))}
+            </ol>
+          ) : <p className="wbx-empty">Nội dung chương trình sẽ được cập nhật.</p>}
         </div>
       </section>
 
-      {/* 03 · Dự án */}
-      {projects.length > 0 && (
-        <section className="wbn-sec ltt-sec" aria-labelledby="ltt-proj-t">
-          <div className="s-container">
-            <p className="ltt-num"><b>03</b> Dấu ấn dự án</p>
-            <h2 id="ltt-proj-t" className="ltt-h2">Những dự án anh trực tiếp chỉ đạo</h2>
-            <div className="ltt-projects">
-              {projects.map(p => (
-                <Link key={p.projectId} className="ltt-project" href={`/du-an/${p.projectSlug}/`}>
-                  <span className="ltt-project__img">{p.image && <img src={p.image} alt="" loading="lazy" />}</span>
-                  <span className="ltt-project__txt">
-                    <small>{p.category}</small>
-                    <b>{p.projectTitle}</b>
-                    <em>Vai trò: {p.roleInProject}</em>
-                    <span className="ltt-project__go">Xem dự án <ArrowUpRight aria-hidden="true" /></span>
-                  </span>
-                </Link>
+      {/* DIỄN GIẢ */}
+      <section className="wbx-sec wbx-sec--light" id="dien-gia" aria-labelledby="wbx-sp-t">
+        <div className="wbx-wrap">
+          <p className="wbx-kicker">Diễn giả</p>
+          <h2 id="wbx-sp-t" className="wbx-h2">Gặp gỡ <em>người chia sẻ.</em></h2>
+          {(c?.speakers.length || 0) > 0 ? (
+            <div className="wbx-speakers">
+              {c!.speakers.map(s => {
+                const id = staffIds.get(s.name);
+                return (
+                  <article key={s.name} className="wbx-speaker">
+                    {s.image && <img className="wbx-speaker__img" src={s.image} alt={`Chân dung ${s.name}`} loading="lazy" width={750} height={900} />}
+                    <div className="wbx-speaker__txt">
+                      <h3>{s.name}</h3>
+                      <p className="wbx-speaker__role">{s.title}</p>
+                      {s.bio.length > 0 && <ul>{s.bio.map(b => <li key={b}>{b}</li>)}</ul>}
+                      {id && <Link className="wbx-link" href={`/doi-ngu/${id}/`}>Xem hồ sơ <ArrowUpRight aria-hidden="true" /></Link>}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : <p className="wbx-empty">Thông tin diễn giả sẽ được cập nhật.</p>}
+        </div>
+      </section>
+
+      {/* ĐĂNG KÝ */}
+      <section className="wbx-sec wbx-sec--navy" id="dang-ky" aria-labelledby="wbx-reg-t">
+        <div className="wbx-wrap wbx-reg">
+          <div className="wbx-reg__aside">
+            <p className="wbx-kicker">Đăng ký</p>
+            <h2 id="wbx-reg-t" className="wbx-h2">Sẵn sàng cho <em>bước tiến tiếp theo?</em></h2>
+            <p className="wbx-lead">Để lại thông tin để DANAVA cập nhật lịch chương trình và hướng dẫn tham gia.</p>
+            {c && (
+              <dl className="wbx-reg__facts">
+                <div><dt>Chương trình</dt><dd>{c.title}</dd></div>
+                {costFaq && <div><dt>Chi phí</dt><dd>{costFaq.a}</dd></div>}
+                {c.benefits.length > 0 && <div><dt>Quyền lợi</dt><dd><ul>{c.benefits.slice(0, 4).map(b => <li key={b}>{b}</li>)}</ul></dd></div>}
+              </dl>
+            )}
+          </div>
+          <div className="wbx-reg__form">
+            {main && c
+              ? <WebinarForm slug={main.webinar.slug} title={c.title} initial={main.sessions} cta="Gửi đăng ký ↗" variant="event" interests={c.agenda.map(a => a.title)} />
+              : <p className="wbx-empty">Lịch webinar sẽ được cập nhật. Bạn có thể <Link href="/lien-he/">để lại liên hệ</Link> để DANAVA báo khi có lịch mới.</p>}
+          </div>
+        </div>
+      </section>
+
+      {/* CÁC WEBINAR KHÁC (quản trị tự tạo) */}
+      {others.length > 0 && (
+        <section className="wbx-sec wbx-sec--white" aria-labelledby="wbx-more-t">
+          <div className="wbx-wrap">
+            <p className="wbx-kicker">Chương trình khác</p>
+            <h2 id="wbx-more-t" className="wbx-h2">Các buổi <em>webinar khác.</em></h2>
+            <ul className="wbx-others">
+              {others.map(o => (
+                <li key={o.slug}>
+                  <Link href={`/webinar/${o.slug}/`}>
+                    <span className="wbx-others__t">{o.title}</span>
+                    <span className="wbx-others__m">{o.next ? `${vnDate(o.next.startsAt)} · ${vnRange(o.next.startsAt, o.next.endsAt)}` : 'Lịch sẽ được cập nhật'}</span>
+                    <ArrowUpRight aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
+      {/* FAQ */}
+      {(c?.faq.length || 0) > 0 && (
+        <section className="wbx-sec wbx-sec--light" aria-labelledby="wbx-faq-t">
+          <div className="wbx-wrap wbx-split">
+            <div>
+              <p className="wbx-kicker">Câu hỏi thường gặp</p>
+              <h2 id="wbx-faq-t" className="wbx-h2">Bạn còn <em>băn khoăn?</em></h2>
+            </div>
+            <div className="wbx-faq">
+              {c!.faq.map(f => (
+                <details key={f.q}>
+                  <summary><span>{f.q}</span><i aria-hidden="true" /></summary>
+                  <div className="wbx-faq__a"><p>{f.a}</p></div>
+                </details>
               ))}
             </div>
           </div>
         </section>
       )}
 
-      {/* 04 · Hoạt động */}
-      <section className="wbn-sec wbn-sec--soft ltt-sec" aria-labelledby="ltt-act-t">
-        <div className="s-container">
-          <p className="ltt-num"><b>{projects.length > 0 ? '04' : '03'}</b> Cộng đồng</p>
-          <h2 id="ltt-act-t" className="ltt-h2">Hoạt động cùng cộng đồng DANAVA</h2>
-          <div className="ltt-gallery">
-            {activityPhotos.map(p => (
-              <figure key={p.src}><img src={p.src} alt={p.alt} loading="lazy" width={1200} height={799} /><figcaption><small>{p.label}</small>{p.title}</figcaption></figure>
-            ))}
+      {/* LIÊN HỆ */}
+      <section className="wbx-sec wbx-sec--white" id="lien-he" aria-labelledby="wbx-ct-t">
+        <div className="wbx-wrap wbx-split">
+          <div>
+            <p className="wbx-kicker">Liên hệ</p>
+            <h2 id="wbx-ct-t" className="wbx-h2">Kết nối <em>cùng DANAVA.</em></h2>
+            <p className="wbx-lead">Cần đổi lịch, hỏi thêm về chương trình hoặc muốn trao đổi riêng, hãy liên hệ đội ngũ DANAVA.</p>
           </div>
+          <ul className="wbx-contact">
+            <li><a href={ch.tel || `tel:${phone}`}><Phone aria-hidden="true" /><span><small>Hotline</small>{formatPhone(phone)}</span></a></li>
+            <li><a href={`mailto:${email}`}><Mail aria-hidden="true" /><span><small>Email</small>{email}</span></a></li>
+            {ch.zalo && <li><a href={ch.zalo} target="_blank" rel="noopener noreferrer"><MessageCircle aria-hidden="true" /><span><small>Zalo</small>Nhắn Zalo DANAVA</span></a></li>}
+            {co.address && <li><a href={co.mapUrl} target="_blank" rel="noopener noreferrer"><MapPin aria-hidden="true" /><span><small>Địa chỉ</small>{co.address}</span></a></li>}
+            <li><Link href="/lien-he/"><ArrowUpRight aria-hidden="true" /><span><small>Biểu mẫu</small>Gửi yêu cầu tư vấn</span></Link></li>
+          </ul>
         </div>
       </section>
 
-      {/* Webinar chính: lịch + form */}
-      {main && c ? (
-        <>
-          <section className="wbn-sec wbn-sec--form" id="dang-ky" aria-labelledby="wbn-form-title">
-            <div className="s-container wbn-formwrap">
-              <div className="wbn-formwrap__aside">
-                <p className="ltt-num ltt-num--light"><b>{projects.length > 0 ? '05' : '04'}</b> Webinar cùng anh Thành</p>
-                <h2 id="wbn-form-title">{c.title}</h2>
-                <p>{c.summary}</p>
-                <ul className="ltt-facts ltt-facts--dark">
-                  <li><Gift aria-hidden="true" /> Miễn phí</li>
-                  <li><MonitorPlay aria-hidden="true" /> {c.durationMin} phút · {c.format}</li>
-                  <li><MessagesSquare aria-hidden="true" /> Hỏi đáp trực tiếp</li>
-                </ul>
-                <ul className="wbn-checks wbn-checks--light">{c.benefits.slice(0, 3).map(b => <li key={b}><BadgeCheck aria-hidden="true" />{b}</li>)}</ul>
-                <p className="ltt-formnote">Chọn buổi, điền họ tên và số điện thoại là đủ. DANAVA liên hệ qua Zalo / điện thoại để xác nhận và gửi link tham gia trước buổi.</p>
-              </div>
-              <WebinarForm slug={main.webinar.slug} title={c.title} initial={main.sessions} cta={cta} />
-            </div>
-          </section>
-          {c.faq.length > 0 && (
-            <section className="wbn-sec" aria-labelledby="wbn-faq">
-              <div className="s-container wbn-faqwrap">
-                <h2 id="wbn-faq" className="wbn-h2">Câu hỏi thường gặp</h2>
-                <div className="wbn-faq">{c.faq.map(f => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}</div>
-              </div>
-            </section>
-          )}
-        </>
-      ) : (
-        <section className="wbn-sec ltt-sec" id="dang-ky">
-          <div className="s-container">
-            <p className="wbn-empty">Hiện chưa có buổi webinar nào mở đăng ký. <Link href="/lien-he/">Để lại liên hệ</Link> để DANAVA báo bạn khi có lịch mới.</p>
+      {/* CTA CUỐI + FOOTER */}
+      <section className="wbx-final" aria-labelledby="wbx-final-t">
+        <div className="wbx-wrap">
+          <h2 id="wbx-final-t" className="wbx-final__t">Cùng bạn <em>phát triển.</em></h2>
+          <p className="wbx-lead">Kết nối kiến thức, công nghệ và hành động cùng DANAVA Solutions.</p>
+          <a className="wbx-btn wbx-btn--accent wbx-btn--lg" href="#dang-ky">Đăng ký tham gia <span aria-hidden="true">↗</span></a>
+        </div>
+      </section>
+      <footer className="wbx-foot">
+        <div className="wbx-wrap wbx-foot__grid">
+          <div className="wbx-foot__brand">
+            <Link href="/" aria-label="DANAVA Solutions — Trang chủ"><img src="/assets/danava-logo-light.png" alt="DANAVA Solutions" width={554} height={135} loading="lazy" /></Link>
+            <p>{intro}</p>
           </div>
-        </section>
-      )}
-
-      {/* Các webinar khác (quản trị tự tạo) */}
-      {others.length > 0 && (
-        <section className="wbn-sec wbn-sec--soft wbl-body" aria-labelledby="ltt-more-t">
-          <div className="s-container">
-            <h2 id="ltt-more-t" className="ltt-h2">Các buổi webinar khác</h2>
-            <Suspense fallback={<div className="wbl-grid">{[0, 1, 2].map(i => <div key={i} className="wbl-card wbl-card--skeleton" />)}</div>}>
-              <WebinarList cards={others} />
-            </Suspense>
+          <nav aria-label="Liên kết nhanh">
+            <p className="wbx-label">Liên kết nhanh</p>
+            <ul>
+              <li><a href="#tong-quan">Tổng quan</a></li>
+              <li><a href="#noi-dung">Nội dung</a></li>
+              <li><a href="#dien-gia">Diễn giả</a></li>
+              <li><a href="#dang-ky">Đăng ký</a></li>
+              <li><Link href="/">Trang chủ DANAVA</Link></li>
+            </ul>
+          </nav>
+          <div>
+            <p className="wbx-label">Liên hệ</p>
+            <ul>
+              <li><a href={ch.tel || `tel:${phone}`}>{formatPhone(phone)}</a></li>
+              <li><a href={`mailto:${email}`}>{email}</a></li>
+              {ch.socials.filter(s => s.key !== 'zalo').map(s => <li key={s.key}><a href={s.href} target="_blank" rel="noopener noreferrer">{s.name}</a></li>)}
+            </ul>
           </div>
-        </section>
-      )}
+          <div>
+            <p className="wbx-label">Chính sách</p>
+            <ul>
+              <li><Link href="/chinh-sach-rieng-tu/">Chính sách riêng tư</Link></li>
+              <li><Link href="/chinh-sach-dich-vu/">Chính sách dịch vụ</Link></li>
+            </ul>
+          </div>
+        </div>
+        <div className="wbx-wrap wbx-foot__bottom"><p>© {new Date().getFullYear()} DANAVA Solutions. Bảo lưu mọi quyền.</p></div>
+      </footer>
     </main>
   );
 }

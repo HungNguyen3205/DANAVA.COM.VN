@@ -145,6 +145,7 @@ function RegDetail({ reg, webinarTitle, sessions, canWrite, onClose, onSaved }: 
   const info: [string, string][] = [
     ['Số điện thoại', reg.phone], ['Email', reg.email], ['Doanh nghiệp', reg.extra.company], ['Mô hình', reg.extra.model], ['Tỉnh/thành', reg.extra.province],
     ['Số cơ sở', reg.extra.branches], ['Quy mô', reg.extra.members], ['Phần mềm đang dùng', reg.extra.software], ['Cần tư vấn', reg.extra.need],
+    ['Nội dung quan tâm', reg.extra.interest || ''], ['Câu hỏi gửi trước', reg.extra.question || ''], ['Nhận thông tin', reg.extra.marketing ? 'Đồng ý' : ''],
     ['Nguồn', reg.source || 'Trực tiếp'], ['Chiến dịch', reg.utm.utm_campaign || ''], ['Đăng ký lúc', new Date(reg.createdAt).toLocaleString('vi-VN')]
   ];
   return (

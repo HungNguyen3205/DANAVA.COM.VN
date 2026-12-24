@@ -15,6 +15,7 @@ export const MEDIA_GROUPS: MediaGroup[] = [
   { id: 'profile', section: 'Thương hiệu', label: 'Hồ sơ năng lực', prefix: '/assets/profile/', hint: 'Ảnh hồ sơ năng lực 2026: sân khấu, sự kiện, đội ngũ' },
   { id: 'anna', section: 'Thương hiệu', label: 'Trợ lý ANNA', prefix: '/assets/anna/', hint: 'Hình ANNA (đã tách nền) dùng ở dải cuối trang' },
   { id: 'about', section: 'Thương hiệu', label: 'Giới thiệu & văn phòng', prefix: '/assets/about/', hint: 'Trang Về DANAVA, ảnh văn phòng, nhà sáng lập' },
+  { id: 'webinar', section: 'Thương hiệu', label: 'Webinar', prefix: '/assets/webinar/', hint: 'Ảnh hero trang /webinar/ (nhiều kích thước WebP/AVIF)' },
   { id: 'team', section: 'Thương hiệu', label: 'Đội ngũ', prefix: '/assets/team/', hint: 'Ảnh chân dung thành viên DANAVA (trang Đội ngũ, hồ sơ năng lực)' },
 
   { id: 'equipment-tbg', section: 'Sản phẩm', label: 'Thiết bị gym (thietbigym.vn)', prefix: '/assets/equipment/tbg/', hint: 'Ảnh máy tập đồng bộ từ đối tác thietbigym.vn (scripts/sync-thietbigym.mjs)' },
