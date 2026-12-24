@@ -88,7 +88,7 @@ function ServiceCards({ data, t }: { data: SiteData; t: TextFn }) {
                 <ul className="hb-svc__list">
                   {g.items.slice(0, 3).map(it => {
                     const l = ct(data, `nav.svc.${g.id}.${it.id}.label`, it.label, 'Menu Dịch vụ: tên mục', { scope: 'global' });
-                    return <li key={it.id}><Check aria-hidden="true" /><Link href={it.href}><span {...l.a}>{l.v}</span></Link></li>;
+                    return <li key={it.id} className={it.soon ? 'is-soon' : undefined}><Check aria-hidden="true" />{it.soon ? <span><span {...l.a}>{l.v}</span> <small className="hb-svc__soon">Sắp ra mắt</small></span> : <Link href={it.href}><span {...l.a}>{l.v}</span></Link>}</li>;
                   })}
                   {more && <li className="hb-svc__rest"><span {...more.a}>{more.v.replace('{n}', String(rest))}</span></li>}
                 </ul>

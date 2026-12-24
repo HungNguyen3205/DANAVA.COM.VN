@@ -143,14 +143,21 @@ export function MobileMenu({ open, onClose, path, webinar = false }: { open: boo
               <ul className="sm__svc">
                 {g.items.map(it => { const Icon = it.icon ? SVC_ICON[it.icon] : ChevronRight; const full = txt(data, `nav.svc.${g.id}.${it.id}.label`, it.label); const s = it.short ? ct(data, `nav.svc.${g.id}.${it.id}.short`, it.short, 'Menu Dịch vụ: tên ngắn (điện thoại)', { scope: 'global' }) : ct(data, `nav.svc.${g.id}.${it.id}.label`, it.label, 'Menu Dịch vụ: tên mục', { scope: 'global' }); return (
                   <li key={it.id}>
-                    <Link className="sm__tile" href={it.href} onClick={onClose} aria-current={current(it.href)} title={full}>
-                      <span className="sm__tileicon"><Icon aria-hidden="true" strokeWidth={1.9} /></span>
-                      <span className="sm__tiletxt">
-                        <span className="sm__tilelabel" {...s.a}>{s.v}</span>
-                        <span className="sm__tiledesc">{txt(data, `nav.svc.${g.id}.${it.id}.desc`, it.desc)}</span>
-                      </span>
-                      {it.badge ? (() => { const b = ct(data, `nav.svc.${g.id}.${it.id}.badge`, it.badge, 'Menu Dịch vụ: nhãn nổi bật', { scope: 'global' }); return <small className="sm__tilebadge" {...b.a}>{b.v}</small>; })() : null}
-                    </Link>
+                    {(() => {
+                      const inner = (<>
+                        <span className="sm__tileicon"><Icon aria-hidden="true" strokeWidth={1.9} /></span>
+                        <span className="sm__tiletxt">
+                          <span className="sm__tilelabel" {...s.a}>{s.v}</span>
+                          <span className="sm__tiledesc">{txt(data, `nav.svc.${g.id}.${it.id}.desc`, it.desc)}</span>
+                        </span>
+                        {it.soon ? <small className="sm__tilebadge sm__tilebadge--soon">Sắp ra mắt</small>
+                          : it.badge ? (() => { const b = ct(data, `nav.svc.${g.id}.${it.id}.badge`, it.badge, 'Menu Dịch vụ: nhãn nổi bật', { scope: 'global' }); return <small className="sm__tilebadge" {...b.a}>{b.v}</small>; })() : null}
+                      </>);
+                      // Chưa có trang riêng: không bấm được
+                      return it.soon
+                        ? <span className="sm__tile is-soon" aria-disabled="true" title={full}>{inner}</span>
+                        : <Link className="sm__tile" href={it.href} onClick={onClose} aria-current={current(it.href)} title={full}>{inner}</Link>;
+                    })()}
                   </li>
                 ); })}
               </ul>

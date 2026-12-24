@@ -8,7 +8,7 @@ import { sortServices, CONTACT, formatPhone } from './site/catalog';
 import { block, safeHref, visibleMenu } from '@/lib/blocks';
 import { HrefIcon, IconBox, type Tone } from './site/icons';
 import { SERVICE_MENU } from '@/lib/services-menu';
-import { MonitorPlay } from 'lucide-react';
+import { Clock, MonitorPlay } from 'lucide-react';
 import { LayoutTemplate, PartyPopper, Dumbbell, Megaphone, Monitor, ChevronRight } from 'lucide-react';
 import { cmsBlock, cmsText, ct } from './site/cms';
 import type { SiteData } from '@/lib/content';
@@ -217,15 +217,18 @@ export function Header({ webinar = false }: { webinar?: boolean } = {}) {
                     {SERVICE_MENU.filter(g => g.id === svcGroup).map(g => g.items.map(it => {
                       const l = ct(data, `nav.svc.${g.id}.${it.id}.label`, it.label, 'Menu Dịch vụ: tên mục', { scope: 'global' });
                       const d = ct(data, `nav.svc.${g.id}.${it.id}.desc`, it.desc, 'Menu Dịch vụ: mô tả mục', { scope: 'global' });
-                      return (
-                        <Link key={g.id + it.id} className="s-svc__item" href={it.href} onClick={() => setSvc(false)}>
-                          <span className="s-svc__arrow" aria-hidden="true"><ArrowRight /></span>
-                          <span className="s-svc__txt">
-                            <span className="s-svc__label"><span {...l.a}>{l.v}</span>{it.badge && (() => { const b = ct(data, `nav.svc.${g.id}.${it.id}.badge`, it.badge, 'Menu Dịch vụ: nhãn nổi bật', { scope: 'global' }); return <span className="s-svc__badge" {...b.a}>{b.v}</span>; })()}</span>
-                            <span className="s-svc__desc" {...d.a}>{d.v}</span>
-                          </span>
-                        </Link>
-                      );
+                      const inner = (<>
+                        <span className="s-svc__arrow" aria-hidden="true">{it.soon ? <Clock /> : <ArrowRight />}</span>
+                        <span className="s-svc__txt">
+                          <span className="s-svc__label"><span {...l.a}>{l.v}</span>{it.soon
+                            ? <span className="s-svc__badge s-svc__badge--soon">Sắp ra mắt</span>
+                            : it.badge && (() => { const b = ct(data, `nav.svc.${g.id}.${it.id}.badge`, it.badge, 'Menu Dịch vụ: nhãn nổi bật', { scope: 'global' }); return <span className="s-svc__badge" {...b.a}>{b.v}</span>; })()}</span>
+                          <span className="s-svc__desc" {...d.a}>{d.v}</span>
+                        </span>
+                      </>);
+                      // Chưa có trang riêng: hiện "Sắp ra mắt", không bấm được
+                      if (it.soon) return <div key={g.id + it.id} className="s-svc__item is-soon" aria-disabled="true">{inner}</div>;
+                      return <Link key={g.id + it.id} className="s-svc__item" href={it.href} onClick={() => setSvc(false)}>{inner}</Link>;
                     }))}
                   </div>
                 </div>

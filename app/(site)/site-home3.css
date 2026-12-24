@@ -824,6 +824,9 @@
 .hb-svc__list { display: grid; gap: 9px; margin: 16px 0 0; padding: 16px 0 0; border-top: 1px dashed var(--hb-line); list-style: none; }
 .hb-svc__list li { display: flex; align-items: flex-start; gap: 10px; font-size: 14.5px; line-height: 1.45; }
 .hb-svc__list svg { flex: none; width: 18px; height: 18px; padding: 3px; border-radius: 50%; background: #e7f6ee; color: #1a8a55; stroke-width: 3; }
+.hb-svc__list li.is-soon { color: #7b8496; }
+.hb-svc__list li.is-soon svg { background: #eef1f6; color: #9aa3b2; }
+.hb-svc__soon { margin-left: 4px; padding: 1px 7px; border-radius: 999px; background: #eef1f6; color: #5d6780; font-size: 11px; font-weight: 700; white-space: nowrap; }
 .hb-svc__list a { color: var(--hb-navy); font-weight: 600; text-decoration: none; }
 .hb-svc__list a:hover { color: var(--hb-orange); }
 .hb-svc__list a:focus-visible { outline: 2px solid var(--hb-orange); outline-offset: 2px; border-radius: 3px; }

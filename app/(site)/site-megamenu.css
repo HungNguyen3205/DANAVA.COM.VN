@@ -70,6 +70,12 @@
 .s-svc__txt { display: grid; gap: 3px; min-width: 0; }
 .s-svc__label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: #13244f; font-size: 14.5px; font-weight: 800; line-height: 1.3; }
 .s-svc__badge { padding: 2px 7px; border-radius: 6px; background: #fde8e7; color: #c2410c; font-size: 10.5px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; }
+.s-svc__badge--soon { background: #eef1f6; color: #5d6780; }
+/* Mục chưa có trang riêng: không bấm được, chữ nhạt, không đổi nền khi rê chuột */
+.s-app .s-svc__item.is-soon { cursor: default; }
+.s-app .s-svc__item.is-soon:hover { background: transparent; }
+.s-app .s-svc__item.is-soon .s-svc__arrow, .s-app .s-svc__item.is-soon:hover .s-svc__arrow { background: #f1f3f7; color: #8a93a6; transform: none; }
+.s-app .s-svc__item.is-soon .s-svc__label > span:first-child, .s-app .s-svc__item.is-soon .s-svc__desc { opacity: .62; }
 .s-svc__desc { color: #5b6478; font-size: 12.5px; line-height: 1.45; }
 /* Dịch vụ 12/2026: 5 nhóm (Digital Marketing, Website, Landing Page, Sự kiện, Setup Gym); nhóm đang chọn nền navy, mục con một cột */
 .s-app .s-mega.s-svc { grid-template-columns: 290px minmax(0, 1fr); width: min(860px, calc(100vw - 48px)); padding: 16px; }
@@ -106,5 +112,8 @@
 .s-app .sm__tilebadge { position: absolute; top: -7px; right: 8px; padding: 1px 7px; border-radius: 999px; background: linear-gradient(180deg, #ffa24a, #f26b1d); color: #fff; font-size: 10px; font-weight: 800; letter-spacing: .02em; box-shadow: 0 4px 10px -4px rgba(242, 107, 29, .8); }
 /* .sm__tilebadge--blue: nhãn phụ như "Nội bộ" */
 .s-app .sm__tilebadge--blue { background: #1f3a8a; box-shadow: none; }
+.s-app .sm__tilebadge--soon { background: #e9edf3; color: #5d6780; box-shadow: none; }
+.s-app .sm__tile.is-soon { cursor: default; }
+.s-app .sm__tile.is-soon .sm__tileicon, .s-app .sm__tile.is-soon .sm__tiletxt { opacity: .55; }
 @media (max-width: 340px) { .s-app .sm__svc { grid-template-columns: 1fr; } }
 .s-app .sm__svc > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
