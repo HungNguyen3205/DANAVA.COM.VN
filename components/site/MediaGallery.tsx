@@ -9,7 +9,7 @@
  */
 import { cloneElement, useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactElement, type ReactNode } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Images, Play, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Images, Maximize2, Play, X } from 'lucide-react';
 import type { MediaPhoto, MediaVideo, MediaVideoCategory, VideoPlatform, VideoSource } from '@/lib/media-library';
 import { cmsBlock, cmsImage, cmsText } from './cms';
 
@@ -205,17 +205,18 @@ export function MediaGallery({ photos, videoGroups, albums, text, channel }: { p
         return (
           <section key={a.id} className={`md-sec${ai % 2 === 1 ? ' md-sec--soft' : ''}`} id={a.id} aria-labelledby={`md-${a.id}-t`} {...cmsBlock(`Nhóm ảnh · ${a.label}`, `media-album-${a.id}`, { panel: 'page:noi-dung' })}>
             <div className="s-container">
-              <div className="md-head md-head--row">
+              <div className="md-head md-head--row" data-mark={a.label}>
                 <div>
                   <p className="md-no"><b>{String(shown.findIndex(x => x.id === a.id) + 1).padStart(2, '0')}</b>{a.count} {text.photoCount}</p>
                   <h2 className="md-h2" id={`md-${a.id}-t`} {...(a.labelCms || {})}>{a.label}</h2>
                 </div>
               </div>
-              <ul className="md-grid">
+              <ul className="md-grid md-board">
                 {list.slice(0, limit).map((p, i) => (
-                  <li key={p.image + i} className={p.size === 'original' ? 'is-original' : p.size === 'ratio' ? 'is-ratio' : undefined}>
-                    <button type="button" className="md-photo" onClick={() => setViewer({ list, at: i })} onPointerMove={onTiltMove} onPointerLeave={onTiltLeave}>
+                  <li key={p.image + i} className={`md-board__i md-board__i--${i % 7}${p.size === 'original' ? ' is-original' : p.size === 'ratio' ? ' is-ratio' : ''}`}>
+                    <button type="button" className="md-photo" onClick={() => setViewer({ list, at: i })} onPointerMove={onTiltMove} onPointerLeave={onTiltLeave} aria-label={`Xem ảnh lớn: ${p.caption || p.alt || `Ảnh ${i + 1}`}`}>
                       <img {...cmsImage(`block.media.photos.${p.at}`, `Ảnh ${p.at + 1}`, { meta: true })} src={p.image} alt={p.alt || p.caption} style={!p.size && p.focus ? { objectPosition: p.focus } : undefined} loading="lazy" decoding="async" />
+                      <span className="md-photo__zoom" aria-hidden="true"><Maximize2 /></span>
                       {p.caption && <span className="md-photo__cap" {...cmsText(`block.media.photos.${p.at}.caption`, `Chú thích ảnh ${p.at + 1}`)}>{p.caption}</span>}
                     </button>
                   </li>
@@ -261,7 +262,7 @@ function mutedEmbed(v: Video) {
 }
 
 /** Video chạy đè lên ảnh bìa khi thẻ vào màn hình, gỡ ra khi cuộn qua. Giảm chuyển động / tiết kiệm dữ liệu: giữ ảnh bìa. */
-function InlineVideo({ video }: { video: Video }) {
+function InlineVideo({ video, instant = false }: { video: Video; instant?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const [on, setOn] = useState(false);
@@ -282,10 +283,12 @@ function InlineVideo({ video }: { video: Video }) {
     const el = ref.current;
     const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
     if (!el || saveData || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // Rê chuột: chạy ngay, không chờ cuộn tới
+    if (instant) { setOn(true); return; }
     const io = new IntersectionObserver(([e]) => { setOn(e.isIntersecting); if (!e.isIntersecting) setReady(false); }, { threshold: 0.35 });
     io.observe(el);
     return () => io.disconnect();
-  }, []);
+  }, [instant]);
   return (
     <span ref={ref} className={`md-vid__auto${ready ? ' is-ready' : ''}`} aria-hidden="true">
       {on && (video.platform === 'upload'
@@ -293,6 +296,24 @@ function InlineVideo({ video }: { video: Video }) {
         : <iframe ref={frame} src={mutedEmbed(video)} title={video.title} tabIndex={-1} allow="autoplay; encrypted-media" referrerPolicy="strict-origin-when-cross-origin" onLoad={() => video.platform === 'youtube' && setReady(true)} />)}
     </span>
   );
+}
+
+/** Rê chuột lên thẻ video (máy có chuột) quá 250ms thì chạy thử không tiếng; rời chuột thì gỡ. Màn hình cảm ứng: không làm gì. */
+function useHoverPlay() {
+  const [on, setOn] = useState('');
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  return {
+    on,
+    bind: (key: string) => ({
+      onPointerEnter: (e: ReactPointerEvent) => {
+        if (e.pointerType !== 'mouse') return;
+        clearTimeout(timer.current);
+        timer.current = setTimeout(() => setOn(key), 250);
+      },
+      onPointerLeave: () => { clearTimeout(timer.current); setOn(cur => (cur === key ? '' : cur)); }
+    })
+  };
 }
 
 /** Hàng trượt ngang có nút trái/phải (cuộn theo bề rộng khung); không bật thì trả nguyên danh sách. Thẻ "more" được chèn vào cuối danh sách. */
@@ -360,6 +381,7 @@ function VideoSpotlight({ groups, text, onPlay, paused }: { groups: VideoGroup[]
 function VideoGroupSection({ group, expanded, text, onExpand, onPlay, autoPlay = false, rail = false }: { group: VideoGroup; expanded: boolean; text: GalleryText; onExpand: () => void; onPlay: (video: Video) => void; autoPlay?: boolean; rail?: boolean }) {
   const [limit, setLimit] = useState(VIDEO_BATCH);
   const nextFocus = useRef(-1);
+  const hover = useHoverPlay();
   // Ưu tiên video đã có hình đại diện (YouTube, video tải lên trực tiếp, Facebook/TikTok đã có cover) hiện trước.
   const hasVisual = (v: Video) => Boolean(v.cover || v.thumb || v.platform === 'upload');
   const ordered = [
@@ -413,7 +435,7 @@ function VideoGroupSection({ group, expanded, text, onExpand, onPlay, autoPlay =
               );
             }
             return (
-              <li key={`${video.platform}:${video.id}:${index}`} className={`md-vid${sizeCls}`}>
+              <li key={`${video.platform}:${video.id}:${index}`} className={`md-vid${sizeCls}`} {...hover.bind(`${video.platform}:${video.id}`)}>
                 <button type="button" className="md-vid__btn" onClick={() => onPlay(video)} aria-label={`${text.play}: ${video.title}`}
                   ref={node => {
                     if (node && nextFocus.current === index) {
@@ -432,7 +454,7 @@ function VideoGroupSection({ group, expanded, text, onExpand, onPlay, autoPlay =
                         {video.place && <span className="md-vid__place">{video.place}</span>}
                       </span>
                     )}
-                    {autoPlay && canAutoPlay(video) && <InlineVideo video={video} />}
+                    {canAutoPlay(video) && (autoPlay ? <InlineVideo video={video} /> : hover.on === `${video.platform}:${video.id}` && <InlineVideo video={video} instant />)}
                     <span className="md-vid__play" aria-hidden="true"><Play /></span>
                   </span>
                   {dateLabel && (

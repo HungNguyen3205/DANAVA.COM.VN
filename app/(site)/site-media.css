@@ -247,7 +247,7 @@ html.md-lock { overflow: hidden; }
 /* nền các mục: kem nhạt + chấm mờ, mục xen kẽ có quầng màu */
 .md-sec { position: relative; background: var(--md-cream, #fbf8f3); }
 .md-sec::before { content: ''; position: absolute; inset: 0; pointer-events: none; background-image: radial-gradient(rgba(24, 35, 79, .07) 1px, transparent 1px); background-size: 22px 22px; -webkit-mask-image: linear-gradient(180deg, #000, transparent 60%); mask-image: linear-gradient(180deg, #000, transparent 60%); }
-.md-sec > * { position: relative; }
+.md-sec > * { position: relative; z-index: 0; }
 .md-sec--soft { background: radial-gradient(50% 60% at 100% 0%, rgba(255, 196, 120, .18), transparent 70%), radial-gradient(45% 55% at 0% 100%, rgba(150, 140, 255, .12), transparent 70%), #fff; }
 
 /* tiêu đề mục: số serif nghiêng to, chữ mảnh */
@@ -422,4 +422,64 @@ html.md-lock { overflow: hidden; }
 @media (max-width: 640px) {
   .md-sec--video .md-video-filter { flex-wrap: nowrap; margin-inline: -16px; padding: 2px 16px 6px; overflow-x: auto; scrollbar-width: none; }
   .md-sec--video .md-video-filter::-webkit-scrollbar { display: none; }
+}
+
+/* ==========================================================================
+   Ảnh kiểu "sổ lưu niệm": lưới bento ảnh to nhỏ xen kẽ, khung polaroid nghiêng nhẹ,
+   băng dính giấy, chú thích chữ nghiêng, tên nhóm in mờ phía sau tiêu đề
+   ========================================================================== */
+.md-head[data-mark] { position: relative; }
+.md-head[data-mark]::after { content: attr(data-mark); position: absolute; z-index: -1; right: 0; bottom: -.18em; color: transparent; font-family: var(--md-serif); font-size: clamp(64px, 11vw, 168px); font-style: italic; line-height: 1; white-space: nowrap; -webkit-text-stroke: 1.2px rgba(24, 35, 79, .15); pointer-events: none; }
+.md-board.md-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: clamp(150px, 15vw, 220px); grid-auto-flow: dense; gap: clamp(14px, 1.8vw, 24px); columns: auto; padding: 10px 4px 0; }
+.md-board.md-grid li { margin: 0; perspective: 1000px; rotate: var(--tilt, 0deg); transition: rotate .45s cubic-bezier(.22, 1, .36, 1), translate .45s cubic-bezier(.22, 1, .36, 1); }
+.md-board__i--0 { grid-column: span 2; grid-row: span 2; --tilt: -1.2deg; }
+.md-board__i--1 { --tilt: 1.6deg; }
+.md-board__i--2 { grid-row: span 2; --tilt: -.8deg; }
+.md-board__i--3 { --tilt: -1.8deg; }
+.md-board__i--4 { grid-column: span 2; --tilt: .9deg; }
+.md-board__i--5 { --tilt: 1.4deg; }
+.md-board__i--6 { --tilt: -1deg; }
+.md-board.md-grid li:hover, .md-board.md-grid li:focus-within { z-index: 3; rotate: 0deg; translate: 0 -6px; }
+.md-board.md-grid li:nth-child(odd):hover, .md-board.md-grid li:nth-child(even):hover { rotate: 0deg; }
+/* khung polaroid: ảnh lấp đầy, dải trắng dưới chứa chú thích */
+.s-app .md-board .md-photo { display: flex; flex-direction: column; height: 100%; padding: 8px 8px 0; border-radius: 6px; background: #fff; box-shadow: 0 26px 44px -26px rgba(24, 35, 79, .55), 0 3px 8px -3px rgba(24, 35, 79, .14); }
+.md-board .md-photo img, .md-board .md-board__i .md-photo img { flex: 1; width: 100%; height: auto; min-height: 0; aspect-ratio: auto; border-radius: 3px; object-fit: cover; }
+.md-board .md-photo__cap { position: static; overflow: hidden; padding: 8px 4px 10px; background: none; color: var(--s-navy); font-family: var(--md-serif); font-size: clamp(13px, 1.05vw, 16px); font-style: italic; font-weight: 400; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+.md-board .md-photo:not(:has(.md-photo__cap)) { padding-bottom: 8px; }
+.md-board .md-photo:hover .md-photo__cap { padding-bottom: 10px; }
+.md-board .md-photo:hover img { transform: scale(1.03); }
+.md-board .md-photo { overflow: hidden; }
+.md-board .md-photo img { transition: transform .6s cubic-bezier(.22, 1, .36, 1); }
+/* băng dính giấy trên một số ảnh */
+.md-board__i--0 .md-photo::before, .md-board__i--3 .md-photo::before, .md-board__i--5 .md-photo::before { content: ''; position: absolute; z-index: 4; top: -2px; left: 50%; width: 82px; height: 22px; margin-left: -41px; background: rgba(255, 214, 150, .78); rotate: -3deg; box-shadow: 0 2px 6px rgba(0, 0, 0, .06); }
+.md-board__i--3 .md-photo::before { left: 22%; rotate: 6deg; background: rgba(190, 210, 255, .75); }
+.md-board__i--5 .md-photo::before { left: auto; right: 0; margin: 0; rotate: 38deg; translate: 22px 6px; background: rgba(255, 190, 210, .7); }
+/* nút phóng to hiện khi rê chuột */
+.md-photo__zoom { position: absolute; z-index: 4; top: 16px; right: 16px; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: rgba(255, 255, 255, .88); color: var(--s-navy); box-shadow: 0 8px 18px -8px rgba(0, 0, 0, .4); opacity: 0; scale: .7; transition: opacity .25s, scale .3s cubic-bezier(.22, 1, .36, 1); }
+.md-photo__zoom svg { width: 17px; height: 17px; }
+.md-photo:hover .md-photo__zoom, .md-photo:focus-visible .md-photo__zoom { opacity: 1; scale: 1; }
+/* chế độ khung "tỉ lệ gốc" / "kích cỡ gốc" do quản trị chọn */
+.md-board .md-board__i.is-ratio { grid-row: span 2; }
+.md-board .md-board__i.is-ratio .md-photo img { object-fit: contain; background: #f4f5f8; }
+.md-board .md-board__i.is-original { grid-column: 1 / -1; grid-row: auto; display: flex; justify-content: center; rotate: 0deg; }
+.md-board .md-board__i.is-original .md-photo { width: fit-content; max-width: 100%; height: auto; }
+.md-board .md-board__i.is-original .md-photo img { flex: none; width: auto; max-width: 100%; height: auto; object-fit: contain; }
+.md-grid__more { margin-top: 28px; }
+
+@media (max-width: 960px) {
+  .md-board.md-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .md-board__i--4 { grid-column: span 1; }
+}
+@media (max-width: 640px) {
+  .md-board.md-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 150px; gap: 12px; padding-inline: 2px; }
+  .md-board__i--0 { grid-column: span 2; grid-row: span 2; }
+  .md-board__i--4 { grid-column: span 2; }
+  .s-app .md-board .md-photo { padding: 5px 5px 0; }
+  .md-board .md-photo__cap { padding: 5px 2px 7px; font-size: 12px; }
+  .md-photo__zoom { display: none; }
+  .md-head[data-mark]::after { font-size: 64px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .md-board.md-grid li, .md-board .md-photo img, .md-photo__zoom { transition: none; }
+  .md-board.md-grid li:hover { translate: none; }
 }
