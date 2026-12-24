@@ -77,6 +77,7 @@ export function WebinarForm({ slug, title, initial, cta, campaign, preview = fal
   const [sessions, setSessions] = useState(initial);
   const firstOpen = useMemo(() => initial.find(s => s.open && s.left > 0)?.id || '', [initial]);
   const [sessionId, setSessionId] = useState(firstOpen);
+  const [allSlots, setAllSlots] = useState(false);
   const [f, setF] = useState({ name: '', phone: '', email: '', model: '', company: '', province: '', branches: '', members: '', software: '', need: '', interest: '', question: '' });
   const [marketing, setMarketing] = useState(false);
   const [consent, setConsent] = useState(false);
@@ -152,8 +153,8 @@ export function WebinarForm({ slug, title, initial, cta, campaign, preview = fal
       <fieldset className="wbn-form__slots">
         <legend>{ev && <i className="wbn-step" aria-hidden="true">1</i>}Chọn buổi webinar <b>*</b></legend>
         {sessions.length === 0 && <p className="wbn-empty">Chưa có buổi đang mở. Vui lòng quay lại sau hoặc liên hệ hotline DANAVA.</p>}
-        <div className="wbn-pick">
-          {sessions.map(s => {
+        <div className={`wbn-pick${ev ? ' wbn-pick--compact' : ''}`}>
+          {(ev && !allSlots ? sessions.filter((s, i) => i < 4 || s.id === sessionId) : sessions).map(s => {
             const full = s.left <= 0;
             return (
               <label key={s.id} className={`wbn-pick__opt${sessionId === s.id ? ' is-on' : ''}${!s.open ? ' is-off' : ''}`}>
@@ -165,7 +166,7 @@ export function WebinarForm({ slug, title, initial, cta, campaign, preview = fal
                     <span className="wbn-pick__body">
                       <span className="wbn-pick__date">{d.weekday}<span className="wbn-sr">, {vnDate(s.startsAt)}</span></span>
                       <span className="wbn-pick__meta">{vnRange(s.startsAt, s.endsAt)}</span>
-                      <span className={`wbn-pick__seat${full || !s.open ? ' is-full' : ''}`}>{!s.open ? 'Đóng đăng ký' : full ? 'Đủ suất · danh sách chờ' : `Còn ${s.left}/${s.capacity} suất`}</span>
+                      <span className={`wbn-pick__seat${full || !s.open ? ' is-full' : ''}`}>{!s.open ? 'Đóng' : full ? 'Danh sách chờ' : `Còn ${s.left} suất`}</span>
                     </span>
                   </>);
                 })() : (<>
@@ -177,21 +178,19 @@ export function WebinarForm({ slug, title, initial, cta, campaign, preview = fal
             );
           })}
         </div>
+        {ev && !allSlots && sessions.length > 4 && (
+          <button type="button" className="wbn-slots-more" onClick={() => setAllSlots(true)}>Xem thêm {sessions.length - 4} buổi khác</button>
+        )}
         {show('session')}
       </fieldset>
 
       {ev ? (<>
         <p className="wbn-step-t"><i className="wbn-step" aria-hidden="true">2</i>Thông tin của bạn</p>
-        <div className="wbn-form__grid">
+        <div className="wbn-form__grid wbn-form__grid--3">
           <label className="wbn-field">
             <span>Họ và tên <b>*</b></span>
             <input ref={nameRef} value={f.name} onChange={set('name')} autoComplete="name" maxLength={150} placeholder="Nguyễn Văn A" aria-invalid={touched && !!errs.name} />
             {show('name')}
-          </label>
-          <label className="wbn-field">
-            <span>Email <b>*</b></span>
-            <input value={f.email} onChange={set('email')} type="email" autoComplete="email" maxLength={200} placeholder="ban@doanhnghiep.vn" aria-invalid={touched && !!errs.email} />
-            {show('email')}
           </label>
           <label className="wbn-field">
             <span>Số điện thoại / Zalo <b>*</b></span>
@@ -199,11 +198,20 @@ export function WebinarForm({ slug, title, initial, cta, campaign, preview = fal
             {show('phone')}
           </label>
           <label className="wbn-field">
+            <span>Email <b>*</b></span>
+            <input value={f.email} onChange={set('email')} type="email" autoComplete="email" maxLength={200} placeholder="ban@doanhnghiep.vn" aria-invalid={touched && !!errs.email} />
+            {show('email')}
+          </label>
+        </div>
+        <details className="wbn-more wbn-more--ev">
+          <summary>Thêm doanh nghiệp, nội dung quan tâm, câu hỏi <small>(không bắt buộc)</small><ChevronDown aria-hidden="true" /></summary>
+          <div className="wbn-form__grid">
+          <label className="wbn-field">
             <span>Doanh nghiệp / đơn vị</span>
             <input value={f.company} onChange={set('company')} maxLength={150} autoComplete="organization" />
           </label>
           {interests.length > 0 && (
-            <label className="wbn-field wbn-field--wide">
+            <label className="wbn-field">
               <span>Nội dung quan tâm</span>
               <select value={f.interest} onChange={set('interest')}>
                 <option value="">— Chọn nội dung —</option>
@@ -213,9 +221,10 @@ export function WebinarForm({ slug, title, initial, cta, campaign, preview = fal
           )}
           <label className="wbn-field wbn-field--wide">
             <span>Câu hỏi muốn gửi trước</span>
-            <textarea value={f.question} onChange={set('question')} maxLength={1000} rows={3} placeholder="Tình huống bạn muốn được trao đổi trong buổi webinar" />
+            <textarea value={f.question} onChange={set('question')} maxLength={1000} rows={2} placeholder="Tình huống bạn muốn được trao đổi trong buổi webinar" />
           </label>
-        </div>
+          </div>
+        </details>
       </>) : (<>
       <div className="wbn-form__grid">
           <label className="wbn-field">
@@ -265,14 +274,14 @@ export function WebinarForm({ slug, title, initial, cta, campaign, preview = fal
       <label className="wbn-consent">
         <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} />
         {ev
-          ? <span>Tôi đồng ý với <a href="/chinh-sach-rieng-tu/" target="_blank" rel="noopener">chính sách bảo mật</a> và cho phép DANAVA dùng thông tin này để xác nhận đăng ký, gửi hướng dẫn tham gia chương trình. <b>*</b></span>
+          ? <span>Đồng ý <a href="/chinh-sach-rieng-tu/" target="_blank" rel="noopener">chính sách bảo mật</a> để DANAVA xác nhận và gửi hướng dẫn tham gia. <b>*</b></span>
           : <span>Tôi đồng ý với <a href="/chinh-sach-rieng-tu/" target="_blank" rel="noopener">chính sách bảo mật</a> và cho phép DANAVA dùng thông tin này để xác nhận, gửi link tham gia và tư vấn. <b>*</b></span>}
       </label>
       {show('consent')}
       {ev && (
         <label className="wbn-consent wbn-consent--opt">
           <input type="checkbox" checked={marketing} onChange={e => setMarketing(e.target.checked)} />
-          <span>Tôi muốn nhận thông tin về các chương trình, webinar tiếp theo của DANAVA (không bắt buộc).</span>
+          <span>Nhận thông tin các webinar tiếp theo của DANAVA (không bắt buộc).</span>
         </label>
       )}
 

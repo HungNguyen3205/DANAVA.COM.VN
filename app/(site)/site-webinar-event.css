@@ -351,3 +351,42 @@ html:has(.wbx) { scroll-behavior: smooth; scroll-padding-top: calc(var(--s-heade
 .wbn-pick__body { display: grid; gap: 2px; min-width: 0; }
 .wbn-pick__seat { color: #15803d; font-size: 12.5px; font-weight: 600; }
 .wbn-pick__seat.is-full { color: #b45309; }
+
+/* ===== Đăng ký gọn trong một màn hình (máy tính): ít ô bắt buộc, lịch buổi dạng ô nhỏ ===== */
+#dang-ky.wbx-sec { padding: clamp(40px, 4.5vw, 64px) 0; }
+#dang-ky .wbx-h2 { font-size: clamp(30px, 3.2vw, 48px); margin-bottom: 14px; }
+#dang-ky .wbx-lead { margin-bottom: 18px; font-size: 16px; }
+.wbx-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 18px; }
+.wbx-steps li { grid-template-columns: 1fr; justify-items: start; gap: 8px; padding: 12px 12px 14px; border: 1px solid rgba(255, 255, 255, .12); border-radius: 16px; background: rgba(255, 255, 255, .04); font-size: 14px; }
+.wbx-steps li + li::before { display: none; }
+.wbx-steps b { width: 30px; height: 30px; font-size: 12px; }
+.wbx-reg__card { padding: 18px 20px; }
+.wbx-reg__prog p { font-size: 16.5px; }
+.wbx-reg__benefits { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; margin-top: 14px; padding-top: 14px; }
+.wbx-reg__benefits li { font-size: 13.5px; line-height: 1.4; }
+.wbx-reg__benefits svg { width: 18px; height: 18px; }
+@media (max-width: 479px) { .wbx-reg__benefits { grid-template-columns: 1fr; } }
+.wbx-reg__form .wbn-form { gap: 16px; padding: clamp(20px, 2.6vw, 30px); }
+.wbx-reg__form .wbn-form__slots { padding-bottom: 16px; }
+.wbx-reg__form .wbn-pick--compact { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.wbx-reg__form .wbn-pick--compact .wbn-pick__opt:has(.wbn-pick__cal) { gap: 10px; padding: 8px 28px 8px 8px; border-radius: 14px; }
+.wbn-pick--compact .wbn-pick__cal { width: 42px; height: 46px; border-radius: 10px; }
+.wbn-pick--compact .wbn-pick__cal b { font-size: 18px; }
+.wbn-pick--compact .wbn-pick__cal small { margin-top: -10px; font-size: 10.5px; }
+.wbx-reg__form .wbn-pick--compact .wbn-pick__date { font-size: 13.5px; }
+.wbn-pick--compact .wbn-pick__meta { font-size: 12px; }
+.wbn-pick--compact .wbn-pick__seat { font-size: 11.5px; }
+.wbx-reg__form .wbn-pick--compact .wbn-pick__tick { top: 8px; right: 8px; width: 18px; height: 18px; }
+.wbn-slots-more { margin-top: 8px; padding: 4px 0; border: 0; background: none; color: #c2620a; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.wbn-form__grid--3 { gap: 12px !important; }
+@media (min-width: 720px) { .wbn-form__grid.wbn-form__grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.wbx-reg__form .wbn-field input, .wbx-reg__form .wbn-field select { min-height: 48px; padding: 11px 14px; }
+.wbx-reg__form .wbn-field textarea { min-height: 72px; }
+.wbx-reg__form .wbn-more--ev { padding: 0 14px; border-radius: 14px; border-color: var(--wb-line); }
+.wbx-reg__form .wbn-more--ev summary { justify-content: space-between; padding: 11px 0; font-size: 13.5px; font-weight: 600; }
+.wbx-reg__form .wbn-more--ev summary small { margin-right: auto; }
+.wbx-reg__form .wbn-more--ev[open] { padding-bottom: 14px; }
+.wbx-reg__form .wbn-consent { font-size: 13px; line-height: 1.45; }
+.wbx .wbn-consent--opt { margin-top: -8px; }
+.wbx .wbx-reg__form .wbn-submit { min-height: 52px; }
+.wbx-reg__form .wbn-safe { margin-top: -6px; font-size: 12.5px; }

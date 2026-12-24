@@ -291,9 +291,9 @@ export default async function Page() {
             <h2 id="wbx-reg-t" className="wbx-h2">Sẵn sàng cho <em>bước tiến tiếp theo?</em></h2>
             <p className="wbx-lead">Để lại thông tin để DANAVA cập nhật lịch chương trình và hướng dẫn tham gia.</p>
             <ol className="wbx-steps">
-              <li><b>01</b><span>Chọn buổi phù hợp với lịch của bạn</span></li>
-              <li><b>02</b><span>Điền thông tin liên hệ, có thể gửi trước câu hỏi</span></li>
-              <li><b>03</b><span>Nhận email xác nhận và hướng dẫn tham gia</span></li>
+              <li><b>01</b><span>Chọn buổi</span></li>
+              <li><b>02</b><span>Điền 3 thông tin</span></li>
+              <li><b>03</b><span>Nhận email hướng dẫn</span></li>
             </ol>
             {c && (
               <div className="wbx-reg__card">
@@ -303,7 +303,6 @@ export default async function Page() {
                   {isFree && <span className="wbx-free">Miễn phí</span>}
                 </div>
                 {costFaq && !isFree && <p className="wbx-reg__cost"><span className="wbx-label">Chi phí</span>{costFaq.a}</p>}
-                {costFaq && isFree && <p className="wbx-reg__note">{costFaq.a}</p>}
                 {c.benefits.length > 0 && (
                   <ul className="wbx-reg__benefits" aria-label="Quyền lợi">
                     {c.benefits.slice(0, 4).map(b => <li key={b}><Check aria-hidden="true" />{b}</li>)}
