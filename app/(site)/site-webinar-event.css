@@ -54,17 +54,36 @@ html:has(.wbx) { scroll-behavior: smooth; scroll-padding-top: calc(var(--s-heade
 .wbx-count--done, .wbx-count--live { color: #fff; font-weight: 500; }
 .wbx-dot { width: 10px; height: 10px; border-radius: 50%; background: #3ddc84; box-shadow: 0 0 0 4px rgba(61, 220, 132, .25); }
 
-/* Logo đối tác chạy ngang */
-.wbx-logos { padding: 18px 0 22px; }
-.wbx-logos__t { margin-block: 0 12px; color: var(--x-mute); font-size: 11.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
-.wbx-logos__track { display: flex; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
-.wbx-logos__track ul { display: flex; flex: none; gap: 12px; margin: 0; padding: 0 6px; list-style: none; animation: wbx-marquee 55s linear infinite; }
+/* Logo đối tác chạy ngang: không nền, logo tròn + tên chữ trắng; máy tính chạy từ vị trí laptop sang phải (như Mainstage) */
+.wbx-logos { display: grid; gap: 12px; padding: 18px 0 24px; }
+.wbx-logos__t { margin: 0; color: var(--x-mute); font-size: 12px; font-weight: 600; letter-spacing: .14em; line-height: 1.5; text-transform: uppercase; }
+.wbx-logos__t b { color: #fff; font-weight: 700; }
+.wbx-logos__track { display: flex; min-width: 0; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 90%, transparent); mask-image: linear-gradient(90deg, transparent, #000 14%, #000 90%, transparent); }
+.wbx-logos__track ul { display: flex; flex: none; gap: clamp(28px, 3vw, 44px); margin: 0; padding: 0 clamp(14px, 1.5vw, 22px); list-style: none; animation: wbx-marquee 45s linear infinite; }
 .wbx-logos__track:hover ul { animation-play-state: paused; }
-.wbx-logos li { display: inline-flex; align-items: center; gap: 10px; padding: 5px 16px 5px 5px; border-radius: 999px; background: rgba(255, 255, 255, .95); color: var(--x-navy); font-size: 14px; font-weight: 600; white-space: nowrap; }
-.wbx-logos img { flex: none; width: 34px; height: 34px; border-radius: 50%; object-fit: contain; background: #fff; }
-.wbx-logos img.is-fill { object-fit: cover; }
+.wbx-logos li { display: inline-flex; align-items: center; gap: 12px; color: #fff; font-size: 15px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; opacity: .82; transition: opacity .2s; }
+.wbx-logos li:hover { opacity: 1; }
+.wbx-logos img { flex: none; width: 36px; height: 36px; border-radius: 50%; object-fit: contain; background: #fff; box-shadow: 0 0 0 1px rgba(255, 255, 255, .25); }
+.wbx-logos img.is-fill { object-fit: cover; background: transparent; }
 @keyframes wbx-marquee { to { transform: translateX(-100%); } }
+@media (min-width: 900px) {
+  .wbx-logos { grid-template-columns: minmax(0, 30%) minmax(0, 1fr); align-items: center; gap: 24px; padding: 0 0 clamp(26px, 3vw, 40px); }
+  .wbx-logos__t { max-width: 15em; }
+}
 @media (prefers-reduced-motion: reduce) { .wbx-logos__track { overflow-x: auto; } .wbx-logos__track ul { animation: none; } .wbx-logos__track ul[aria-hidden] { display: none; } }
+
+/* Hiệu ứng xuất hiện khi mở trang: chữ hero và dải logo lần lượt hiện lên */
+@media (prefers-reduced-motion: no-preference) {
+  .wbx-hero__copy > *, .wbx-logos { animation: wbx-in .9s cubic-bezier(.2, .7, .2, 1) both; }
+  .wbx-hero__copy > :nth-child(1) { animation-delay: .05s; }
+  .wbx-hero__copy > :nth-child(2) { animation-delay: .18s; }
+  .wbx-hero__copy > :nth-child(3) { animation-delay: .32s; }
+  .wbx-hero__copy > :nth-child(4) { animation-delay: .44s; }
+  .wbx-logos { animation-delay: .6s; }
+  .wbx-hero__media img { animation: wbx-zoom 2.4s cubic-bezier(.2, .7, .2, 1) both; }
+}
+@keyframes wbx-in { from { opacity: 0; transform: translateY(22px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes wbx-zoom { from { transform: scale(1.06); } to { transform: none; } }
 
 /* Điện thoại / máy tính bảng dọc: ảnh trọn nhóm người phía trên, chữ + thông tin trên vùng navy liền mạch */
 @media (max-width: 899px) {
@@ -76,7 +95,7 @@ html:has(.wbx) { scroll-behavior: smooth; scroll-padding-top: calc(var(--s-heade
 /* Máy tính: ảnh phủ toàn khung; chữ ở 40% bên trái; dải logo nằm ở chân ảnh trên lớp chuyển màu */
 @media (min-width: 900px) {
   .wbx-hero { min-height: max(680px, min(56.25vw, calc(100svh - var(--s-header-h, 72px)))); }
-  .wbx-hero__media { position: absolute; inset: 0; z-index: -1; }
+  .wbx-hero__media { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
   .wbx-hero__media img { object-position: 64% 30%; }
   .wbx-hero__media::after { content: ''; position: absolute; inset: 0; background:
     linear-gradient(0deg, rgba(10, 17, 28, .9) 0%, rgba(10, 17, 28, .55) 22%, rgba(10, 17, 28, 0) 46%),

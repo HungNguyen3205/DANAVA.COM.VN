@@ -116,8 +116,8 @@ export default async function Page() {
 
         {partners.length > 0 && (
           <div className="wbx-hero__bottom">
-            <div className="wbx-logos" aria-label="Đối tác và khách hàng đồng hành cùng DANAVA">
-              <p className="wbx-wrap wbx-logos__t">Đồng hành cùng {partners.length} thương hiệu</p>
+            <div className="wbx-wrap wbx-logos" aria-label="Đối tác và khách hàng đồng hành cùng DANAVA">
+              <p className="wbx-logos__t">Đồng hành với <b>hơn 100</b> thương hiệu</p>
               <div className="wbx-logos__track">
                 {[0, 1].map(k => (
                   <ul key={k} aria-hidden={k === 1 || undefined}>
