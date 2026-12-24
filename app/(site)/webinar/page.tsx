@@ -22,6 +22,7 @@ import { homePartners } from '@/lib/site-queries';
 import { markOf } from '@/lib/partner-marks';
 import { visibleMedia } from '@/lib/media-library';
 import { Countdown } from '@/components/site/webinar/event/Countdown';
+import { WebinarAnnaCta } from '@/components/site/webinar/event/AnnaCta';
 
 /**
  * /webinar/ — landing webinar kiểu sự kiện (cảm hứng Mainstage, thiết kế riêng DANAVA).
@@ -389,12 +390,20 @@ export default async function Page() {
         </div>
       </section>
 
-      {/* CTA CUỐI */}
+      {/* CTA CUỐI: có ANNA (bé Mây, ô hỏi, câu hỏi gợi ý) + nút đăng ký; ANNA tắt thì chỉ còn nút đăng ký */}
       <section className="wbx-final" aria-labelledby="wbx-final-t">
         <div className="wbx-wrap">
-          <h2 id="wbx-final-t" className="wbx-final__t" {...H('final.title').a}>{H('final.title').n}</h2>
-          <p className="wbx-lead" {...T('final.lead', { multiline: true }).a}>{T('final.lead', { multiline: true }).v}</p>
-          <a className="wbx-btn wbx-btn--accent wbx-btn--lg" href="#dang-ky"><span {...T('final.register').a}>{T('final.register').v}</span> <span aria-hidden="true">↗</span></a>
+          <WebinarAnnaCta
+            head={<h2 id="wbx-final-t" className="wbx-final__t" {...H('final.title').a}>{H('final.title').n}</h2>}
+            lead={<p className="wbx-lead" {...T('final.lead', { multiline: true }).a}>{T('final.lead', { multiline: true }).v}</p>}
+            annaLead={<p className="wbx-lead" {...T('final.anna-lead', { multiline: true }).a}>{T('final.anna-lead', { multiline: true }).v}</p>}
+            kicker={T('final.anna-kicker')}
+            placeholder={W('final.anna-placeholder')}
+            inputLabel={W('final.anna-input')}
+            askLabel={T('final.anna-ask')}
+            chips={(['final.anna-chip-1', 'final.anna-chip-2', 'final.anna-chip-3'] as const).map(k => T(k)).filter(x => x.v.trim())}
+            register={<a className="wbx-btn wbx-btn--accent wbx-btn--lg" href="#dang-ky"><span {...T('final.register').a}>{T('final.register').v}</span> <span aria-hidden="true">↗</span></a>}
+          />
         </div>
       </section>
     </main>

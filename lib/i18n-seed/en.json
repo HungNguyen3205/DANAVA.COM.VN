@@ -5572,4 +5572,12 @@
 "txt.webinar.weekday.3":{"t":"Wednesday","h":"k4xue4"},
 "txt.webinar.weekday.4":{"t":"Thursday","h":"1vt02qi"},
 "txt.webinar.weekday.5":{"t":"Friday","h":"c7kiu7"},
-"txt.webinar.weekday.6":{"t":"Saturday","h":"t9onca"}}
+"txt.webinar.weekday.6":{"t":"Saturday","h":"t9onca"},
+"txt.webinar.final.anna-kicker":{"t":"Ask ANNA · DANAVA AI assistant","h":"s83vr9"},
+"txt.webinar.final.anna-lead":{"t":"Still unsure about the programme? Ask ANNA for an instant answer, or register to save your seat.","h":"1l28wzg"},
+"txt.webinar.final.anna-placeholder":{"t":"What would you like to ask about the webinar?","h":"kot1di"},
+"txt.webinar.final.anna-input":{"t":"Your question for ANNA","h":"16jamsj"},
+"txt.webinar.final.anna-ask":{"t":"Ask ANNA","h":"1dr58gv"},
+"txt.webinar.final.anna-chip-1":{"t":"Who is this webinar for?","h":"1y7nfqp"},
+"txt.webinar.final.anna-chip-2":{"t":"Is the webinar free to join?","h":"1rzkyd0"},
+"txt.webinar.final.anna-chip-3":{"t":"I'd like a private consultation for my business","h":"z63t8k"}}

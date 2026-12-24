@@ -5638,4 +5638,12 @@
 "txt.webinar.weekday.3":{"t":"水曜日","h":"k4xue4"},
 "txt.webinar.weekday.4":{"t":"木曜日","h":"1vt02qi"},
 "txt.webinar.weekday.5":{"t":"金曜日","h":"c7kiu7"},
-"txt.webinar.weekday.6":{"t":"土曜日","h":"t9onca"}}
+"txt.webinar.weekday.6":{"t":"土曜日","h":"t9onca"},
+"txt.webinar.final.anna-kicker":{"t":"ANNAに質問 · DANAVA AIアシスタント","h":"s83vr9"},
+"txt.webinar.final.anna-lead":{"t":"プログラムについて気になることはありますか？ANNAに質問してすぐに回答を得るか、登録して席を確保してください。","h":"1l28wzg"},
+"txt.webinar.final.anna-placeholder":{"t":"ウェビナーについて何を知りたいですか？","h":"kot1di"},
+"txt.webinar.final.anna-input":{"t":"ANNAへの質問","h":"16jamsj"},
+"txt.webinar.final.anna-ask":{"t":"ANNAに聞く","h":"1dr58gv"},
+"txt.webinar.final.anna-chip-1":{"t":"このウェビナーはどんな人向けですか？","h":"1y7nfqp"},
+"txt.webinar.final.anna-chip-2":{"t":"ウェビナーの参加は有料ですか？","h":"1rzkyd0"},
+"txt.webinar.final.anna-chip-3":{"t":"自社向けに個別相談をしたいです","h":"z63t8k"}}

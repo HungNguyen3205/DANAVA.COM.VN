@@ -272,6 +272,16 @@ html:has(.wbx) { scroll-behavior: smooth; scroll-padding-top: calc(var(--s-heade
 /* CTA cuối */
 .wbx-final { padding: var(--x-pad) 0; background: var(--x-navy); color: #fff; text-align: center; }
 .wbx-final .wbx-wrap { display: grid; justify-items: center; }
+/* ANNA trong kêu gọi cuối trang (components/site/webinar/event/AnnaCta.tsx): nền navy nên ô hỏi và câu gợi ý đổi màu cho hợp */
+.wbx-final .an-home__perch { height: 128px; margin-bottom: 6px; }
+.wbx-anna__kicker { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 18px; padding: 7px 14px; border-radius: 999px; background: rgba(255, 157, 51, .14); color: var(--x-warm); font-size: 13px; font-weight: 600; letter-spacing: .06em; box-shadow: inset 0 0 0 1px rgba(255, 157, 51, .35); }
+.wbx-anna__kicker svg { width: 15px; height: 15px; }
+.wbx-final .wbx-anna__ask { width: min(640px, 100%); margin-top: 4px; border-color: rgba(255, 157, 51, .55); box-shadow: 0 24px 50px -30px rgba(0, 0, 0, .8); text-align: left; }
+.s-app .wbx-final .wbx-anna__ask button { background: var(--x-orange); color: var(--x-navy); }
+.s-app .wbx-final .wbx-anna__chips { max-width: 760px; }
+.s-app .wbx-final .wbx-anna__chips button { background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1px var(--x-line-d); color: #fff; font-weight: 500; }
+.s-app .wbx-final .wbx-anna__chips button:hover { background: rgba(255, 255, 255, .14); }
+.wbx-anna__reg { margin-top: clamp(26px, 3vw, 40px); }
 .wbx-final__t { margin: 0 0 16px; padding-top: .06em; font-size: clamp(40px, 6vw, 92px); font-weight: 500; line-height: 1.05; letter-spacing: -.02em; }
 
 /* Chuyển động nhẹ khi xuất hiện: chỉ khi trình duyệt hỗ trợ scroll-driven animation; không hỗ trợ / giảm chuyển động → nội dung hiện sẵn */
