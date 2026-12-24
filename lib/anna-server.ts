@@ -11,6 +11,7 @@ import { retrieve } from './anna-retrieve';
 import { MarkerFilter } from './anna-gaps';
 import { recordGap } from './anna-gaps-db';
 import { HANDOFF_MARK } from './anna-handoff';
+import { NO_WEBINAR, webinarKnowledge } from './anna-webinar';
 
 const DEFAULT_MODEL = 'claude-opus-5-5';
 /** Gồm cả phần suy nghĩ. Chủ động đặt thấp để chặn chi phí: câu trả lời của ANNA ngắn. */
@@ -49,6 +50,11 @@ type Input = { data: SiteData; apiKey: string; message: string; history: SignedT
  * Đặt trong tin nhắn của khách, không đặt trong system (giữ bộ nhớ đệm prompt).
  * `facts`: nội dung đã đưa cho AI, cộng vào dữ liệu được phép để bộ lọc số liệu không chặn giá có trong tài liệu.
  */
+/** Webinar đang xuất bản (lib/anna-webinar.ts); lỗi đọc dữ liệu webinar không được làm hỏng câu trả lời. */
+async function webinarParts() {
+  return webinarKnowledge().catch(error => { console.error('[anna] webinar knowledge', (error as Error)?.name); return NO_WEBINAR; });
+}
+
 async function withArticles(message: string, previous: string, site: SiteChunk[], signal?: AbortSignal) {
   // Câu trước giúp hiểu câu nối tiếp; câu hiện tại đặt sau cùng
   const found = await retrieve(previous ? `${previous}\n${message}` : message, { site, signal, budget: 60 }).catch(() => null);
@@ -79,10 +85,11 @@ let slowUntil = 0;
 async function* answerGemini({ data, apiKey, message, history, signal, test }: Input): AsyncGenerator<AnnaEvent> {
   const note = test ? () => {} : noteGap;
   const key = signingKey(apiKey);
-  const knowledge = buildKnowledge(data);
+  const web = await webinarParts();
+  const knowledge = `${buildKnowledge(data)}\n${web.core}\n${web.chunks.map(c => c.text).join('\n')}`;
   const pricing = block(data, 'pricing');
   const turns = trustedHistory(key, history);
-  const kb = await withArticles(message, turns.at(-1)?.q || '', knowledgeChunks(data), signal);
+  const kb = await withArticles(message, turns.at(-1)?.q || '', [...knowledgeChunks(data), ...web.chunks], signal);
   const checked = new CheckedStream(allowedFacts(`${knowledge}\n${kb.facts}`, pricing.enabled ? pricing : null));
   const gap = new MarkerFilter(); // AI tự báo chưa có thông tin bằng mã ẩn ở cuối câu trả lời
   const handoff = new MarkerFilter(HANDOFF_MARK); // AI mời khách để lại liên hệ cho nhân viên
@@ -106,7 +113,7 @@ async function* answerGemini({ data, apiKey, message, history, signal, test }: I
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: buildSystem(data, buildCoreKnowledge(data)) }] },
+          systemInstruction: { parts: [{ text: buildSystem(data, buildCoreKnowledge(data) + (web.core ? `\n${web.core}` : '')) }] },
           contents,
           generationConfig: { maxOutputTokens: MAX_TOKENS, temperature: 0.4 }
         }),
@@ -209,10 +216,11 @@ export async function* answer(input: Input): AsyncGenerator<AnnaEvent> {
   const { data, apiKey, message, history, signal } = input;
   const note = input.test ? () => {} : noteGap;
   const key = signingKey(apiKey);
-  const knowledge = buildKnowledge(data);
+  const web = await webinarParts();
+  const knowledge = `${buildKnowledge(data)}\n${web.core}\n${web.chunks.map(c => c.text).join('\n')}`;
   const pricing = block(data, 'pricing');
   const turns = trustedHistory(key, history);
-  const kb = await withArticles(message, turns.at(-1)?.q || '', knowledgeChunks(data), signal);
+  const kb = await withArticles(message, turns.at(-1)?.q || '', [...knowledgeChunks(data), ...web.chunks], signal);
   const checked = new CheckedStream(allowedFacts(`${knowledge}\n${kb.facts}`, pricing.enabled ? pricing : null));
   const gap = new MarkerFilter(); // AI tự báo chưa có thông tin bằng mã ẩn ở cuối câu trả lời
   const handoff = new MarkerFilter(HANDOFF_MARK); // AI mời khách để lại liên hệ cho nhân viên
@@ -230,7 +238,7 @@ export async function* answer(input: Input): AsyncGenerator<AnnaEvent> {
       // Bộ phân loại an toàn từ chối nhầm → API tự thử lại bằng model dự phòng do Anthropic chọn
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
-      system: [{ type: 'text', text: buildSystem(data, buildCoreKnowledge(data)), cache_control: { type: 'ephemeral' } }],
+      system: [{ type: 'text', text: buildSystem(data, buildCoreKnowledge(data) + (web.core ? `\n${web.core}` : '')), cache_control: { type: 'ephemeral' } }],
       messages
     }, { signal: AbortSignal.any([signal, timeout]) });
 

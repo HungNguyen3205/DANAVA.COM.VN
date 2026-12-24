@@ -4,6 +4,7 @@ import { retrieve } from '@/lib/anna-retrieve';
 import { getSiteContent } from '@/lib/database';
 import { knowledgeChunks } from '@/lib/anna-knowledge';
 import { annaApiKey, answer } from '@/lib/anna-server';
+import { NO_WEBINAR, webinarKnowledge } from '@/lib/anna-webinar';
 
 /**
  * POST { q } → { answer, error?, mode, sources }: câu trả lời THẬT của ANNA (cùng AI, cùng quy tắc, cùng kho tri thức như khách nhận)
@@ -31,6 +32,7 @@ export async function POST(req: Request) {
   if (!q) return NextResponse.json({ error: 'Nhập câu hỏi trước.' }, { status: 400, headers: noStore });
 
   const { data } = await getSiteContent();
+  const web = await webinarKnowledge().catch(() => NO_WEBINAR);
   const apiKey = annaApiKey();
   const ask = async () => {
     if (!apiKey) return { answer: '', error: 'Chưa có khóa AI nên ANNA chưa trả lời được. Nhập khóa Gemini ở Cài đặt website → Theo dõi & tích hợp.' };
@@ -42,7 +44,7 @@ export async function POST(req: Request) {
     }
     return { answer: text.trim(), error };
   };
-  const [reply, found] = await Promise.all([ask(), retrieve(q, { budget: 60, site: knowledgeChunks(data), signal: req.signal })]);
+  const [reply, found] = await Promise.all([ask(), retrieve(q, { budget: 60, site: [...knowledgeChunks(data), ...web.chunks], signal: req.signal })]);
   return NextResponse.json({
     ...reply,
     mode: found.mode,
