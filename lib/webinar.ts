@@ -230,6 +230,11 @@ export function vnDate(ms: number) {
   const t = new Date(ms + VN_OFFSET_MS);
   return `${WEEKDAY[t.getUTCDay()]}, ${two(t.getUTCDate())}/${two(t.getUTCMonth() + 1)}/${t.getUTCFullYear()}`;
 }
+/** Ngày giờ Việt Nam tách phần (thẻ lịch kiểu vé): { weekday: 'Thứ Bảy', day: '26', month: 12, year: 2026 } */
+export function vnDateParts(ms: number) {
+  const t = new Date(ms + VN_OFFSET_MS);
+  return { weekday: WEEKDAY[t.getUTCDay()], day: two(t.getUTCDate()), month: t.getUTCMonth() + 1, year: t.getUTCFullYear() };
+}
 export function vnTime(ms: number) { const t = new Date(ms + VN_OFFSET_MS); return `${two(t.getUTCHours())}:${two(t.getUTCMinutes())}`; }
 export const vnRange = (a: number, b: number) => `${vnTime(a)}–${vnTime(b)}`;
 export const scheduleText = (s: WebinarSchedule) => `${s.days.map(d => WEEKDAY[d]).join(', ')} · ${s.start}–${s.end}`;

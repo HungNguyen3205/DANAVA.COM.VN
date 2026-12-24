@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { CalendarDays, Check, ChevronDown, Clock, Loader2, ShieldCheck, Users } from 'lucide-react';
-import { BRANCH_COUNTS, BUSINESS_MODELS, MEMBER_SIZES, normalizePhone, vnDate, vnRange } from '@/lib/webinar';
+import { BRANCH_COUNTS, BUSINESS_MODELS, MEMBER_SIZES, normalizePhone, vnDate, vnDateParts, vnRange } from '@/lib/webinar';
 import type { PublicSession } from '@/lib/webinar-view';
 import { trackEvent } from '../track';
 
@@ -150,7 +150,7 @@ export function WebinarForm({ slug, title, initial, cta, campaign, preview = fal
     <form className="wbn-form" onSubmit={submit} noValidate aria-label={`Đăng ký ${title}`}
       onFocusCapture={() => { if (!preview && !started.current) { started.current = true; trackEvent('webinar_form_start', { webinar: slug }); } }}>
       <fieldset className="wbn-form__slots">
-        <legend>Chọn buổi webinar <b>*</b></legend>
+        <legend>{ev && <i className="wbn-step" aria-hidden="true">1</i>}Chọn buổi webinar <b>*</b></legend>
         {sessions.length === 0 && <p className="wbn-empty">Chưa có buổi đang mở. Vui lòng quay lại sau hoặc liên hệ hotline DANAVA.</p>}
         <div className="wbn-pick">
           {sessions.map(s => {
@@ -158,8 +158,20 @@ export function WebinarForm({ slug, title, initial, cta, campaign, preview = fal
             return (
               <label key={s.id} className={`wbn-pick__opt${sessionId === s.id ? ' is-on' : ''}${!s.open ? ' is-off' : ''}`}>
                 <input type="radio" name="session" value={s.id} checked={sessionId === s.id} disabled={!s.open} onChange={() => setSessionId(s.id)} />
-                <span className="wbn-pick__date">{vnDate(s.startsAt)}</span>
-                <span className="wbn-pick__meta">{vnRange(s.startsAt, s.endsAt)} · {!s.open ? 'đóng đăng ký' : full ? 'đủ suất · danh sách chờ' : `còn ${s.left}/${s.capacity} suất`}</span>
+                {ev ? (() => {
+                  const d = vnDateParts(s.startsAt);
+                  return (<>
+                    <span className="wbn-pick__cal" aria-hidden="true"><b>{d.day}</b><small>Th{d.month}</small></span>
+                    <span className="wbn-pick__body">
+                      <span className="wbn-pick__date">{d.weekday}<span className="wbn-sr">, {vnDate(s.startsAt)}</span></span>
+                      <span className="wbn-pick__meta">{vnRange(s.startsAt, s.endsAt)}</span>
+                      <span className={`wbn-pick__seat${full || !s.open ? ' is-full' : ''}`}>{!s.open ? 'Đóng đăng ký' : full ? 'Đủ suất · danh sách chờ' : `Còn ${s.left}/${s.capacity} suất`}</span>
+                    </span>
+                  </>);
+                })() : (<>
+                  <span className="wbn-pick__date">{vnDate(s.startsAt)}</span>
+                  <span className="wbn-pick__meta">{vnRange(s.startsAt, s.endsAt)} · {!s.open ? 'đóng đăng ký' : full ? 'đủ suất · danh sách chờ' : `còn ${s.left}/${s.capacity} suất`}</span>
+                </>)}
                 {sessionId === s.id && <Check className="wbn-pick__tick" aria-hidden="true" />}
               </label>
             );
@@ -168,7 +180,8 @@ export function WebinarForm({ slug, title, initial, cta, campaign, preview = fal
         {show('session')}
       </fieldset>
 
-      {ev ? (
+      {ev ? (<>
+        <p className="wbn-step-t"><i className="wbn-step" aria-hidden="true">2</i>Thông tin của bạn</p>
         <div className="wbn-form__grid">
           <label className="wbn-field">
             <span>Họ và tên <b>*</b></span>
@@ -203,7 +216,7 @@ export function WebinarForm({ slug, title, initial, cta, campaign, preview = fal
             <textarea value={f.question} onChange={set('question')} maxLength={1000} rows={3} placeholder="Tình huống bạn muốn được trao đổi trong buổi webinar" />
           </label>
         </div>
-      ) : (<>
+      </>) : (<>
       <div className="wbn-form__grid">
           <label className="wbn-field">
             <span>Họ và tên <b>*</b></span>

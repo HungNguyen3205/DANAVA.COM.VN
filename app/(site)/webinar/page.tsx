@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowDown, ArrowUpRight, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
+import { ArrowDown, ArrowUpRight, CalendarCheck, Check, Clock, Mail, MapPin, MessageCircle, MonitorPlay, Phone, Sparkles, Tags, Timer } from 'lucide-react';
 import '../site-webinar.css';
 import '../site-media.css';
 import '../site-webinar-event.css';
@@ -9,7 +9,7 @@ import { getSiteContent } from '@/lib/database';
 import { block } from '@/lib/blocks';
 import { contactChannels } from '@/lib/contact-channels';
 import { CONTACT, formatPhone } from '@/components/site/catalog';
-import { WEBINAR_KIND, topicLabel, vnDate, vnRange, webinarEventsLD } from '@/lib/webinar';
+import { WEBINAR_KIND, topicLabel, vnDate, vnDateParts, vnRange, webinarEventsLD } from '@/lib/webinar';
 import { pickMainWebinar, webinarCards, webinarGate, webinarPage } from '@/lib/webinar-view';
 import { webinarSerif } from '@/lib/webinar-font';
 import { WebinarForm } from '@/components/site/webinar/WebinarForm';
@@ -73,6 +73,8 @@ export default async function Page() {
   let acc = 0;
   const agenda = (c?.agenda || []).map(a => { const from = acc; acc += a.minutes; return { ...a, from, to: acc }; });
   const costFaq = c?.faq.find(f => /mất phí|chi phí|học phí|giá vé/i.test(f.q));
+  const isFree = !!costFaq && /miễn phí/i.test(costFaq.a);
+  const nd = next ? vnDateParts(next.startsAt) : null;
   const staffIds = new Map((data.staff || []).filter(p => p.visible).map(p => [p.name, p.id]));
 
   const partners = homePartners(data).filter(p => p.logo).map(p => ({ name: p.name, mark: markOf(p.logo!) }));
@@ -135,18 +137,34 @@ export default async function Page() {
         )}
       </section>
 
-      {/* Thông tin buổi gần nhất + đếm ngược */}
+      {/* Thông tin buổi gần nhất + đếm ngược: thẻ kiểu vé sự kiện */}
       <section className="wbx-next" aria-label="Buổi webinar gần nhất">
-        <div className="wbx-wrap wbx-info">
-          <dl className="wbx-facts">
-            <div><dt>Thời gian</dt><dd>{next ? <>{vnDate(next.startsAt)}<br />{vnRange(next.startsAt, next.endsAt)} (giờ VN)</> : 'Lịch sẽ được cập nhật'}</dd></div>
-            <div><dt>Hình thức</dt><dd>{c?.format || 'Sẽ được cập nhật'}</dd></div>
-            <div><dt>Chủ đề</dt><dd>{topics.length ? topics.slice(0, 2).join(' · ') : 'Sẽ được cập nhật'}</dd></div>
-            <div><dt>Thời lượng</dt><dd>{c?.durationMin ? `${c.durationMin} phút` : 'Sẽ được cập nhật'}</dd></div>
-          </dl>
-          <div className="wbx-info__count">
-            <p className="wbx-label">{next ? 'Buổi gần nhất bắt đầu sau' : 'Lịch chương trình'}</p>
-            {next ? <Countdown startsAt={next.startsAt} endsAt={next.endsAt} /> : <p className="wbx-count wbx-count--done">Lịch webinar sẽ được cập nhật</p>}
+        <div className="wbx-wrap">
+          <div className="wbx-ticket">
+            <div className="wbx-ticket__date">
+              {nd ? (<>
+                <span className="wbx-ticket__wd">{nd.weekday}</span>
+                <b>{nd.day}</b>
+                <span className="wbx-ticket__my">Tháng {nd.month} · {nd.year}</span>
+              </>) : (<>
+                <CalendarCheck aria-hidden="true" />
+                <span className="wbx-ticket__my">Lịch sẽ được cập nhật</span>
+              </>)}
+            </div>
+            <dl className="wbx-ticket__facts">
+              <div><Clock aria-hidden="true" /><span><dt>Thời gian</dt><dd>{next ? <>{vnRange(next.startsAt, next.endsAt)} <small>(giờ VN)</small></> : 'Sẽ được cập nhật'}</dd></span></div>
+              <div><MonitorPlay aria-hidden="true" /><span><dt>Hình thức</dt><dd>{c?.format || 'Sẽ được cập nhật'}</dd></span></div>
+              <div><Tags aria-hidden="true" /><span><dt>Chủ đề</dt><dd>{topics.length ? topics.slice(0, 2).join(' · ') : 'Sẽ được cập nhật'}</dd></span></div>
+              <div><Timer aria-hidden="true" /><span><dt>Thời lượng</dt><dd>{c?.durationMin ? `${c.durationMin} phút` : 'Sẽ được cập nhật'}</dd></span></div>
+            </dl>
+            <div className="wbx-ticket__count">
+              <p className="wbx-label">{next ? 'Buổi gần nhất bắt đầu sau' : 'Lịch chương trình'}</p>
+              {next ? <Countdown startsAt={next.startsAt} endsAt={next.endsAt} /> : <p className="wbx-count wbx-count--done">Lịch webinar sẽ được cập nhật</p>}
+              <div className="wbx-ticket__act">
+                {next && next.open && <span className="wbx-ticket__seat"><i aria-hidden="true" />{next.left > 0 ? `Còn ${next.left}/${next.capacity} suất` : 'Đủ suất · nhận danh sách chờ'}</span>}
+                <a className="wbx-btn wbx-btn--accent" href="#dang-ky">Giữ chỗ <span aria-hidden="true">↗</span></a>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -219,11 +237,16 @@ export default async function Page() {
                 const id = staffIds.get(s.name);
                 return (
                   <article key={s.name} className="wbx-speaker">
-                    {s.image && <img className="wbx-speaker__img" src={s.image} alt={`Chân dung ${s.name}`} loading="lazy" width={750} height={900} />}
+                    {s.image && (
+                      <div className="wbx-speaker__photo">
+                        <img className="wbx-speaker__img" src={s.image} alt={`Chân dung ${s.name}`} loading="lazy" width={750} height={900} />
+                        <span className="wbx-speaker__badge"><Sparkles aria-hidden="true" />Diễn giả chính</span>
+                      </div>
+                    )}
                     <div className="wbx-speaker__txt">
                       <h3>{s.name}</h3>
                       <p className="wbx-speaker__role">{s.title}</p>
-                      {s.bio.length > 0 && <ul>{s.bio.map(b => <li key={b}>{b}</li>)}</ul>}
+                      {s.bio.length > 0 && <ul className="wbx-speaker__bio">{s.bio.map(b => <li key={b}><Check aria-hidden="true" />{b}</li>)}</ul>}
                       {id && <Link className="wbx-link" href={`/doi-ngu/${id}/`}>Xem hồ sơ <ArrowUpRight aria-hidden="true" /></Link>}
                     </div>
                   </article>
@@ -231,11 +254,12 @@ export default async function Page() {
               })}
               {c!.speakers.length === 1 && [0, 1].map(i => (
                 <article key={i} className="wbx-guest">
-                  <span className="wbx-guest__img" aria-hidden="true">
-                    <svg viewBox="0 0 200 240" preserveAspectRatio="xMidYMax slice"><circle cx="100" cy="98" r="40" /><path d="M18 240c0-52 36-84 82-84s82 32 82 84z" /></svg>
-                  </span>
+                  <div className="wbx-guest__card" aria-hidden="true">
+                    <span className="wbx-guest__ring"><Sparkles /></span>
+                    <span className="wbx-guest__soon">Sắp giới thiệu</span>
+                  </div>
                   <h3>Người hỗ trợ</h3>
-                  <p>Giới thiệu trong buổi webinar</p>
+                  <p>Đội ngũ DANAVA · giới thiệu trong buổi webinar</p>
                 </article>
               ))}
             </div>
@@ -266,12 +290,26 @@ export default async function Page() {
             <p className="wbx-kicker">Đăng ký</p>
             <h2 id="wbx-reg-t" className="wbx-h2">Sẵn sàng cho <em>bước tiến tiếp theo?</em></h2>
             <p className="wbx-lead">Để lại thông tin để DANAVA cập nhật lịch chương trình và hướng dẫn tham gia.</p>
+            <ol className="wbx-steps">
+              <li><b>01</b><span>Chọn buổi phù hợp với lịch của bạn</span></li>
+              <li><b>02</b><span>Điền thông tin liên hệ, có thể gửi trước câu hỏi</span></li>
+              <li><b>03</b><span>Nhận email xác nhận và hướng dẫn tham gia</span></li>
+            </ol>
             {c && (
-              <dl className="wbx-reg__facts">
-                <div><dt>Chương trình</dt><dd>{c.title}</dd></div>
-                {costFaq && <div><dt>Chi phí</dt><dd>{costFaq.a}</dd></div>}
-                {c.benefits.length > 0 && <div><dt>Quyền lợi</dt><dd><ul>{c.benefits.slice(0, 4).map(b => <li key={b}>{b}</li>)}</ul></dd></div>}
-              </dl>
+              <div className="wbx-reg__card">
+                <div className="wbx-reg__prog">
+                  <span className="wbx-label">Chương trình</span>
+                  <p>{c.title}</p>
+                  {isFree && <span className="wbx-free">Miễn phí</span>}
+                </div>
+                {costFaq && !isFree && <p className="wbx-reg__cost"><span className="wbx-label">Chi phí</span>{costFaq.a}</p>}
+                {costFaq && isFree && <p className="wbx-reg__note">{costFaq.a}</p>}
+                {c.benefits.length > 0 && (
+                  <ul className="wbx-reg__benefits" aria-label="Quyền lợi">
+                    {c.benefits.slice(0, 4).map(b => <li key={b}><Check aria-hidden="true" />{b}</li>)}
+                  </ul>
+                )}
+              </div>
             )}
           </div>
           <div className="wbx-reg__form">
