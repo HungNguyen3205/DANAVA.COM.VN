@@ -122,7 +122,7 @@ export const STATIC_SEO: StaticSeo[] = [
     description: 'Gặp gỡ đội ngũ chuyên gia công nghệ, truyền thông, kinh doanh và vận hành tại DANAVA Solutions. Minh bạch chuyên môn, liên kết portfolio thực tế và đồng hành trực tiếp.'
   },
   {
-    path: '/hinh-anh-video/', name: 'Hình ảnh & Video', image: '/assets/about/office.webp',
+    path: '/thu-vien/', name: 'Hình ảnh & Video', image: '/assets/about/office.webp',
     title: 'Hình ảnh & Video DANAVA',
     description: 'Ảnh văn phòng DANAVA tại Đà Nẵng, các sự kiện DANAVA thi công và điều phối, workshop cộng đồng wellness cùng video từ sự kiện.'
   },

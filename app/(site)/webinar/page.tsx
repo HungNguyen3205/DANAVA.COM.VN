@@ -276,7 +276,7 @@ export default async function Page() {
                 <p className="wbx-kicker">Video</p>
                 <h2 id="wbx-vd-t" className="wbx-h2">Khoảnh khắc <em>cùng DANAVA.</em></h2>
               </div>
-              <Link className="wbx-link" href="/hinh-anh-video/">Thư viện hình ảnh &amp; video <ArrowUpRight aria-hidden="true" /></Link>
+              <Link className="wbx-link" href="/thu-vien/">Thư viện hình ảnh &amp; video <ArrowUpRight aria-hidden="true" /></Link>
             </div>
             <VideoReel group={{ id: 'wbx-reel', label: reelLabel, videos: reelVideos }} text={vText} autoPlay />
           </div>

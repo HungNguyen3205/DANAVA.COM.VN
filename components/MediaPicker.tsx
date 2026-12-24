@@ -73,7 +73,7 @@ export function MediaLibrary({ data }: { data?: SiteData }) {
     <section className="admin-panel mb-page">
       <div className="panel-heading">
         <h2>Thư viện ảnh</h2>
-        <a className="admin-secondary" href="/admin/hinh-anh-video/">Quản lý trang /hinh-anh-video/ →</a>
+        <a className="admin-secondary" href="/admin/hinh-anh-video/">Quản lý trang /thu-vien/ →</a>
       </div>
       <p className="field-note">
         Toàn bộ ảnh trên website: ảnh có sẵn (chia theo khu vực: Thương hiệu, Sản phẩm, Dự án, Đối tác, Bài viết…) và ảnh tải lên từ admin.

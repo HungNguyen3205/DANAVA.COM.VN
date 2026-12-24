@@ -1,5 +1,5 @@
 /*
- * Trang /hinh-anh-video/ — thư viện Hình ảnh & Video của DANAVA.
+ * Trang /thu-vien/ — thư viện Hình ảnh & Video của DANAVA.
  * Lưu ở SiteData.media (trường cấp cao nhất riêng, như careers/footer: bản build cũ bỏ qua và giữ nguyên).
  * Sửa trong Quản trị → Website → Trang → Hình ảnh & Video.
  *
@@ -32,7 +32,7 @@ export const MEDIA_VIDEO_CATEGORIES = [
 export type MediaVideoCategory = (typeof MEDIA_VIDEO_CATEGORIES)[number]['value'];
 const isVideoCategory = (value: string): value is MediaVideoCategory => MEDIA_VIDEO_CATEGORIES.some(category => category.value === value);
 
-/** Chế độ khung hiển thị trên /hinh-anh-video/: lưới đồng đều, tỉ lệ gốc trong cột, hoặc đúng kích cỡ gốc. */
+/** Chế độ khung hiển thị trên /thu-vien/: lưới đồng đều, tỉ lệ gốc trong cột, hoặc đúng kích cỡ gốc. */
 export const MEDIA_DISPLAY_SIZES = [
   { value: '', label: 'Khung đồng đều của lưới (mặc định)' },
   { value: 'ratio', label: 'Tỉ lệ gốc trong cột lưới (không cắt khung)' },

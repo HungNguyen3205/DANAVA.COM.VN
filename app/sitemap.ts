@@ -77,7 +77,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...(webinars.length ? [entry('/webinar/', new Date(Math.max(...webinars.map(w => w.updatedAt))).toISOString().slice(0, 10)), ...webinars.map(w => entry(`/webinar/${w.slug}/`, new Date(w.updatedAt).toISOString().slice(0, 10)))] : []),
     // Chiến dịch đang chạy (bản xuất bản, bỏ trang tự đặt noindex hoặc canonical sang trang khác)
     ...(campaigns.length ? [entry('/campaign/', day(Math.max(...campaigns.map(c => c.updatedAt)))), ...campaigns.map(c => entry(`/campaign/${c.slug}/`, day(c.updatedAt)))] : []),
-    entry('/hinh-anh-video/'),
+    entry('/thu-vien/'),
     entry('/tuyen-dung/'),
     entry('/lien-he/'),
     entry('/chinh-sach-rieng-tu/'),

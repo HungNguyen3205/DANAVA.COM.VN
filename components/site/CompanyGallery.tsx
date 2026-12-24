@@ -20,7 +20,7 @@ export function CompanyGallery({ data }: { data: SiteData }) {
           <p className="hb-eyebrow" {...cmsText('block.gallery.kicker', 'Nhãn nhỏ')}>{gallery.kicker}</p>
           <h2 className="hb-h2" id="t-gallery" {...cmsText('block.gallery.title', 'Tiêu đề', { rich: true })}>{rich(gallery.title)}</h2>
           {gallery.lead && <p className="hb-text" {...cmsText('block.gallery.lead', 'Câu dẫn', { multiline: true })}>{gallery.lead}</p>}
-          <Link className="hb-gallery__more" href="/hinh-anh-video/"><span {...more.a}>{more.v}</span><ArrowRight aria-hidden="true" /></Link>
+          <Link className="hb-gallery__more" href="/thu-vien/"><span {...more.a}>{more.v}</span><ArrowRight aria-hidden="true" /></Link>
         </div>
         <ul className="hb-photos" data-count={Math.min(photos.length, 6)}>
           {photos.map((photo, i) => (

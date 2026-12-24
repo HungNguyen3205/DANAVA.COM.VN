@@ -1,4 +1,4 @@
-/** Trang Hình ảnh & Video (/hinh-anh-video/): dữ liệu SiteData.media (lib/media-library.ts). */
+/** Trang Hình ảnh & Video (/thu-vien/): dữ liệu SiteData.media (lib/media-library.ts). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

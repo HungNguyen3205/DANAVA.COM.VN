@@ -1,6 +1,6 @@
 'use client';
 /**
- * Thư viện Hình ảnh & Video (/hinh-anh-video/): bộ lọc nhóm, hàng video, lưới ảnh theo nhóm, xem ảnh lớn.
+ * Thư viện Hình ảnh & Video (/thu-vien/): bộ lọc nhóm, hàng video, lưới ảnh theo nhóm, xem ảnh lớn.
  * - Bộ lọc đồng bộ với #hash (#video, #video-studio, #van-phong, #su-kien, #workshop) để gửi link thẳng tới một nhóm.
  * - Video (YouTube / Facebook / TikTok) chỉ tải trình phát của nền tảng khi người xem bấm (click-to-load), không lưu video trên máy chủ.
  *   Riêng VideoReel có autoPlay (trang /webinar/): thẻ nằm trong màn hình tự chạy không tiếng, bấm vào để xem lớn có tiếng.
@@ -62,17 +62,24 @@ function MoreLink({ href, label }: { href: string; label: string }) {
     : <Link className="md-more-link" href={href}>{label}<ArrowRight aria-hidden="true" /></Link>;
 }
 
+/** Đầu trang: 5 ảnh đầu tiên dạng polaroid bay lơ lửng, xếp so le (chú thích lấy từ caption của ảnh). */
 export function MediaHeroStrip({ photos }: { photos: Photo[] }) {
   return (
-    <ul className="md-strip" aria-label="Ảnh nổi bật">
-      {photos.slice(0, 6).map((p, i) => (
-        <li key={p.image + i}>
-          <span className="md-strip__card" onPointerMove={onTiltMove} onPointerLeave={onTiltLeave}>
-            <img {...cmsImage(`block.media.photos.${p.at}`, `Ảnh ${p.at + 1}`, { meta: true })} src={p.image} alt={p.alt || p.caption} style={p.focus ? { objectPosition: p.focus } : undefined} loading={i < 3 ? 'eager' : 'lazy'} decoding="async" />
-          </span>
-        </li>
-      ))}
-    </ul>
+    <div className="md-collage-wrap">
+      <span className="md-orbit" aria-hidden="true" />
+      <span className="md-spark md-spark--a" aria-hidden="true" />
+      <span className="md-spark md-spark--b" aria-hidden="true" />
+      <ul className="md-collage" aria-label="Ảnh nổi bật">
+        {photos.slice(0, 5).map((p, i) => (
+          <li key={p.image + i} className={`md-collage__item md-collage__item--${i + 1}`}>
+            <figure className="md-strip__card md-polaroid" onPointerMove={onTiltMove} onPointerLeave={onTiltLeave}>
+              <img {...cmsImage(`block.media.photos.${p.at}`, `Ảnh ${p.at + 1}`, { meta: true })} src={p.image} alt={p.alt || p.caption} style={p.focus ? { objectPosition: p.focus } : undefined} loading={i < 3 ? 'eager' : 'lazy'} decoding="async" />
+              {p.caption && <figcaption>{p.caption}</figcaption>}
+            </figure>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -228,7 +235,7 @@ export function MediaGallery({ photos, videoGroups, albums, text, channel }: { p
   );
 }
 
-/** Một nhóm video đứng riêng (dùng ở trang khác, ví dụ /webinar/): cùng thẻ video, nút "Xem cả nhóm" và trình phát như /hinh-anh-video/. */
+/** Một nhóm video đứng riêng (dùng ở trang khác, ví dụ /webinar/): cùng thẻ video, nút "Xem cả nhóm" và trình phát như /thu-vien/. */
 export function VideoReel({ group, text, autoPlay = false }: { group: VideoGroup; text: GalleryText; autoPlay?: boolean }) {
   const [expanded, setExpanded] = useState(false);
   const [player, setPlayer] = useState<Video | null>(null);

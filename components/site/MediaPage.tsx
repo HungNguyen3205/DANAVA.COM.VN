@@ -1,5 +1,6 @@
 /**
- * /hinh-anh-video/ — Hình ảnh & Video DANAVA (server component).
+ * /thu-vien/ — Thư viện Hình ảnh & Video DANAVA (server component; đường dẫn cũ /hinh-anh-video/ chuyển hướng 301).
+ * Giao diện "bay bổng": nền trời pastel, ảnh polaroid lơ lửng, chữ nhấn serif nghiêng (Playfair, dùng chung với /webinar/).
  * Dữ liệu: SiteData.media (lib/media-library.ts), sửa ở Quản trị → Website → Trang → Hình ảnh & Video.
  * Phần lọc nhóm, trình phát video và xem ảnh lớn chạy ở trình duyệt (MediaGallery).
  * CSS: app/(site)/site-media.css.
@@ -12,6 +13,7 @@ import { cmsBlock, cmsText, ct } from './cms';
 import { rich } from './rich';
 import { MediaGallery, MediaHeroStrip, type GalleryText } from './MediaGallery';
 import { MediaPageMotion } from './MediaPageMotion';
+import { webinarSerif } from '@/lib/webinar-font';
 
 export function MediaPage({ data }: { data: SiteData }) {
   const media = block(data, 'media');
@@ -77,28 +79,42 @@ export function MediaPage({ data }: { data: SiteData }) {
     videoEmpty: media.videoEmpty
   };
   const copy = pageCopy(data, 'mac-dinh');
+  const ribbon = [...new Set([...videoGroups.map(g => g.label), ...albums.filter(a => a.count).map(a => a.label)])];
 
   return (
-    <main id="main" className="md">
+    <main id="main" className={`md ${webinarSerif.variable}`}>
       <MediaPageMotion />
       <section className="md-hero" aria-labelledby="md-title" {...cmsBlock('Đầu trang Hình ảnh & Video', 'media-hero', { panel: 'page:noi-dung' })}>
         <div className="s-container">
           <Crumbs data={data} items={[{ href: '/', label: 'Trang chủ' }, { href: '/about/', label: 'Về DANAVA' }, { label: 'Hình ảnh & Video' }]} />
           <div className="md-hero__grid">
-            <div>
+            <div className="md-hero__copy">
               <p className="md-kicker" {...cmsText('block.media.kicker', 'Dòng chữ nhỏ phía trên')}>{media.kicker}</p>
               <h1 className="md-title" id="md-title" {...cmsText('block.media.title', 'Tiêu đề trang', { rich: true })}>{rich(media.title)}</h1>
               <p className="md-lead" {...cmsText('block.media.lead', 'Câu dẫn đầu trang', { multiline: true })}>{media.lead}</p>
+              <dl className="md-facts" data-n={videos.length ? 3 : 2}>
+                <div><dt {...factsPhotos.a}>{factsPhotos.v}</dt><dd>{photos.length}</dd></div>
+                {videos.length > 0 && <div><dt {...factsVideos.a}>{factsVideos.v}</dt><dd>{videos.length}</dd></div>}
+                <div><dt {...factsAlbums.a}>{factsAlbums.v}</dt><dd>{albums.filter(a => a.count).length}</dd></div>
+              </dl>
+              <div className="md-hero__cta">
+                {videos.length > 0 && <a className="md-btn" href="#video">Xem video <span aria-hidden="true">↓</span></a>}
+                {photos.length > 0 && <a className="md-btn md-btn--ghost" href="#anh">Xem ảnh</a>}
+              </div>
             </div>
-            <dl className="md-facts" data-n={videos.length ? 3 : 2}>
-              <div><dt {...factsPhotos.a}>{factsPhotos.v}</dt><dd>{photos.length}</dd></div>
-              {videos.length > 0 && <div><dt {...factsVideos.a}>{factsVideos.v}</dt><dd>{videos.length}</dd></div>}
-              <div><dt {...factsAlbums.a}>{factsAlbums.v}</dt><dd>{albums.filter(a => a.count).length}</dd></div>
-            </dl>
+            {photos.length > 0 && <MediaHeroStrip photos={photos} />}
           </div>
-          {photos.length > 0 && <MediaHeroStrip photos={photos} />}
         </div>
       </section>
+
+      {/* Dải chữ chạy: tên các nhóm video / ảnh đang có */}
+      {ribbon.length > 0 && (
+        <div className="md-ribbon" aria-hidden="true">
+          <div className="md-ribbon__track">
+            {[0, 1].map(k => <p key={k}>{ribbon.map(x => <span key={x}>{x}<i>✦</i></span>)}</p>)}
+          </div>
+        </div>
+      )}
 
       <MediaGallery photos={photos} videoGroups={videoGroups} albums={albums} text={text} channel={company.youtube} />
 

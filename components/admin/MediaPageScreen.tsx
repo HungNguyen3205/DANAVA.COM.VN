@@ -1,7 +1,7 @@
 'use client';
 /**
  * Nội dung website → Hình ảnh & Video (/admin/hinh-anh-video/):
- * Quản lý toàn bộ trang công khai /hinh-anh-video/ (SiteData.media, lib/media-library.ts):
+ * Quản lý toàn bộ trang công khai /thu-vien/ (SiteData.media, lib/media-library.ts):
  *  - Tab Video: tải trực tiếp file video (.mp4, .webm, .mov ≤ 50 MB) hoặc dán link YouTube / Facebook / TikTok;
  *    có tùy chọn "Hiện theo kích cỡ gốc", lọc theo nhóm & nền tảng, tìm nhanh, đổi ảnh bìa riêng, ẩn/hiện, sắp thứ tự, xóa.
  *  - Tab Hình ảnh: tải một hoặc nhiều ảnh mới từ máy (có tùy chọn giữ nguyên độ phân giải & hiện kích cỡ gốc),
@@ -263,7 +263,7 @@ export function MediaPageScreen({
   };
   const removePhoto = async (idx: number) => {
     const p = media.photos[idx];
-    if (!(await ask(`Gỡ ảnh “${p?.caption || `Ảnh ${idx + 1}`}” khỏi trang?`, { body: 'Ảnh chỉ được gỡ khỏi trang /hinh-anh-video/, file gốc trong Thư viện ảnh vẫn giữ nguyên.', confirmLabel: 'Gỡ khỏi trang' }))) return;
+    if (!(await ask(`Gỡ ảnh “${p?.caption || `Ảnh ${idx + 1}`}” khỏi trang?`, { body: 'Ảnh chỉ được gỡ khỏi trang /thu-vien/, file gốc trong Thư viện ảnh vẫn giữ nguyên.', confirmLabel: 'Gỡ khỏi trang' }))) return;
     update({ photos: media.photos.filter((_, i) => i !== idx) });
     if (openPhoto === idx) setOpenPhoto(null);
   };
@@ -277,13 +277,13 @@ export function MediaPageScreen({
             <div>
               <h2><Film size={19} aria-hidden="true" /> Trang Hình ảnh & Video</h2>
               <p className="field-note">
-                Đang hiển thị công khai <b>{visible.videos.length}</b> video và <b>{visible.photos.length}</b> ảnh tại <code>/hinh-anh-video/</code>
+                Đang hiển thị công khai <b>{visible.videos.length}</b> video và <b>{visible.photos.length}</b> ảnh tại <code>/thu-vien/</code>
                 {!media.visible && ' · Trang đang TẮT hiển thị'}. Sửa xong bấm <b>Lưu nháp</b> hoặc <b>Xuất bản</b> để áp dụng.
               </p>
             </div>
             <div className="mds-head__btns">
-              <Link className="admin-secondary" href="/admin/chinh-sua/?path=%2Fhinh-anh-video%2F"><Pencil size={14} /> Sửa trực tiếp trên trang</Link>
-              <a className="admin-secondary" href="/hinh-anh-video/" target="_blank" rel="noopener noreferrer"><ExternalLink size={14} /> Mở /hinh-anh-video/</a>
+              <Link className="admin-secondary" href="/admin/chinh-sua/?path=%2Fthu-vien%2F"><Pencil size={14} /> Sửa trực tiếp trên trang</Link>
+              <a className="admin-secondary" href="/thu-vien/" target="_blank" rel="noopener noreferrer"><ExternalLink size={14} /> Mở /thu-vien/</a>
             </div>
           </div>
         </section>
@@ -437,7 +437,7 @@ export function MediaPageScreen({
         <>
           <section className="admin-panel mds-quick">
             <div className="panel-heading">
-              <h3><ImageIcon size={17} aria-hidden="true" /> Thêm ảnh vào trang /hinh-anh-video/</h3>
+              <h3><ImageIcon size={17} aria-hidden="true" /> Thêm ảnh vào trang /thu-vien/</h3>
               <span className="adm-pill adm-pill--muted">{media.photos.length}/{MEDIA_MAX_PHOTOS} ảnh</span>
             </div>
             <p className="field-note">
@@ -657,7 +657,7 @@ function VideoItemCard({
         </div>
         {err && <p className="mb-err" role="alert">{err}</p>}
         <div className="pf-switches">
-          <Switch on={v.visible} title="Hiển thị trên website" sub="Tắt để tạm ẩn video này khỏi /hinh-anh-video/" onChange={visible => onChange({ visible })} />
+          <Switch on={v.visible} title="Hiển thị trên website" sub="Tắt để tạm ẩn video này khỏi /thu-vien/" onChange={visible => onChange({ visible })} />
         </div>
         <div className="pf-foot" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           <button type="button" className="ps-libbtn" disabled={idx === 0} onClick={() => onMove(idx - 1)}><ArrowUp size={14} /> Lên</button>
@@ -761,7 +761,7 @@ function PhotoItemCard({
         </div>
         {err && <p className="mb-err" role="alert">{err}</p>}
         <div className="pf-switches">
-          <Switch on={p.visible} title="Hiển thị trên website" sub={`Hiện trong nhóm “${albumLabel}” trên trang /hinh-anh-video/`} onChange={visible => onChange({ visible })} />
+          <Switch on={p.visible} title="Hiển thị trên website" sub={`Hiện trong nhóm “${albumLabel}” trên trang /thu-vien/`} onChange={visible => onChange({ visible })} />
         </div>
         <div className="pf-foot" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           <button type="button" className="ps-libbtn" disabled={idx === 0} onClick={() => onMove(idx - 1)}><ArrowUp size={14} /> Lên</button>

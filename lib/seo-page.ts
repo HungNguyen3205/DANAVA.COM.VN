@@ -19,7 +19,7 @@ export function seoLater(...args: Parameters<typeof seo>): () => Promise<Metadat
 }
 
 /** Đường dẫn mới → đường dẫn cũ (SiteData.pageSeo lưu theo đường dẫn). */
-const SEO_ALIAS: Record<string, string> = { '/about/': '/ve-danava/' };
+const SEO_ALIAS: Record<string, string> = { '/about/': '/ve-danava/', '/thu-vien/': '/hinh-anh-video/' };
 
 export function seoPage(path: string): () => Promise<Metadata> {
   const def = staticSeo(path);

@@ -68,7 +68,7 @@ const FOOTER: { columns: FooterColumn[] } = {
   columns: [
     { title: 'Giải pháp', titleKey: 'footer.col1', auto: 'services', items: [] },
     { title: 'Công ty', titleKey: 'footer.col2', auto: '', items: [
-      fItem('Về DANAVA', '/about/', 'footer.company.about'), fItem('Đội ngũ', '/doi-ngu/', 'footer.company.team'), fItem('Hình ảnh & Video', '/hinh-anh-video/', 'footer.company.media'),
+      fItem('Về DANAVA', '/about/', 'footer.company.about'), fItem('Đội ngũ', '/doi-ngu/', 'footer.company.team'), fItem('Hình ảnh & Video', '/thu-vien/', 'footer.company.media'),
       fItem('Tuyển dụng', '/tuyen-dung/', 'footer.company.careers'), fItem('Hệ sinh thái', '/he-sinh-thai/', 'footer.company.ecosystem'),
       fItem('Đối tác đồng hành', '/doi-tac/', 'footer.company.partners'), fItem('Dự án', '/du-an/', 'footer.company.projects'), fItem('Blogs', '/blogs/', 'footer.company.blogs')
     ] },

@@ -34,6 +34,9 @@ const config: NextConfig = {
       // Trang giới thiệu đổi đường dẫn /ve-danava/ → /about/ (12/2026)
       { source: '/ve-danava', destination: '/about/', permanent: true },
       { source: '/ve-danava/:path*', destination: '/about/', permanent: true },
+      // Thư viện ảnh & video đổi đường dẫn /hinh-anh-video/ → /thu-vien/ (12/2026)
+      { source: '/hinh-anh-video', destination: '/thu-vien/', permanent: true },
+      { source: '/hinh-anh-video/:path*', destination: '/thu-vien/', permanent: true },
       // Hồ sơ đội ngũ: mã cũ → đường dẫn theo tên (lib/team-seed.ts LEGACY_STAFF_IDS)
       ...Object.entries(LEGACY_STAFF_IDS).map(([from, to]) => ({ source: `/doi-ngu/${from}/`, destination: `/doi-ngu/${to}/`, permanent: true })),
       { source: '/kien-thuc/chu-de/digital-marketing/', destination: '/blogs/', permanent: true },

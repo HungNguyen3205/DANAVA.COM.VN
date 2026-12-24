@@ -63,7 +63,7 @@ const ABOUT_COLS: { title: string; sub: string; items: MenuItemData[] }[] = [
     items: [
       { label: 'Giới thiệu', desc: 'Câu chuyện, tầm nhìn và cột mốc phát triển', href: '/about/', badge: '', image: '', icon: Info, tone: 'blue' },
       { label: 'Đội ngũ', desc: 'Những người trực tiếp tư vấn và triển khai', href: '/doi-ngu/', badge: '', image: '', icon: Users, tone: 'orange' },
-      { label: 'Hình ảnh & Video', desc: 'Văn phòng, sự kiện và workshop cùng DANAVA', href: '/hinh-anh-video/', badge: '', image: '', icon: Images, tone: 'blue' }
+      { label: 'Hình ảnh & Video', desc: 'Văn phòng, sự kiện và workshop cùng DANAVA', href: '/thu-vien/', badge: '', image: '', icon: Images, tone: 'blue' }
     ]
   },
   {

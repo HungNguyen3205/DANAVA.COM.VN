@@ -168,7 +168,7 @@ export function publicContent(data: SiteData): SiteData {
     },
     // Tuyển dụng render trên máy chủ; vị trí chưa mở không được gửi xuống trình duyệt
     careers: undefined,
-    // Hình ảnh & Video render trên máy chủ (trang /hinh-anh-video/ tự truyền phần cần cho trình duyệt)
+    // Hình ảnh & Video render trên máy chủ (trang /thu-vien/ tự truyền phần cần cho trình duyệt)
     media: undefined,
     combo: undefined,
     // Nút DANAVA NEWS nhận danh sách đã lọc từ khung trang (máy chủ)

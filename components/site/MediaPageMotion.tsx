@@ -1,7 +1,7 @@
 'use client';
 /**
- * Hiệu ứng động toàn trang /hinh-anh-video/ (GSAP + ScrollTrigger):
- * - Hero: tiêu đề, mô tả, số liệu chạy số (count-up), dải 6 ảnh nổi 3D theo sóng.
+ * Hiệu ứng động toàn trang /thu-vien/ (GSAP + ScrollTrigger):
+ * - Hero: tiêu đề, mô tả, số liệu chạy số (count-up), ảnh polaroid bay vào rồi lơ lửng.
  * - Cuộn trang: tiêu đề mục, nhóm video, thẻ video, thẻ ảnh và khối CTA cuối trang hiện mượt theo nhịp.
  * - Tự tắt toàn bộ chuyển động khi người dùng bật prefers-reduced-motion.
  */
@@ -20,15 +20,16 @@ export function MediaPageMotion() {
     const ctx = gsap.context(() => {
       // 1) Hero entrance choreography
       const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
-      const strip = root.querySelector('.md-strip');
+      const strip = root.querySelector('.md-collage');
       heroTl
         .from('.md-hero .s-crumbs', { y: 14, opacity: 0, duration: 0.45 })
         .from('.md-kicker', { y: 18, opacity: 0, duration: 0.45 }, '-=0.28')
         .from('.md-title', { y: 28, opacity: 0, duration: 0.65 }, '-=0.28')
         .from('.md-lead', { y: 22, opacity: 0, duration: 0.55 }, '-=0.38')
         .from('.md-facts > div', { y: 24, scale: 0.92, opacity: 0, duration: 0.55, stagger: 0.09, ease: 'back.out(1.4)', clearProps: 'transform' }, '-=0.4')
-        .from('.md-strip > li', { y: 46, scale: 0.9, opacity: 0, duration: 0.72, stagger: 0.075, ease: 'back.out(1.3)', clearProps: 'transform,opacity' }, '-=0.42')
-        .add(() => { strip?.classList.add('md-strip--live'); });
+        .from('.md-collage > li', { y: 60, scale: 0.85, opacity: 0, duration: 0.85, stagger: 0.09, ease: 'back.out(1.4)', clearProps: 'transform,opacity' }, '-=0.42')
+        .from('.md-hero__cta > *', { y: 16, opacity: 0, duration: 0.4, stagger: 0.08 }, '-=0.6')
+        .add(() => { strip?.classList.add('md-collage--live'); });
 
       // 2) Count-up số liệu (Hình ảnh / Video / Nhóm ảnh)
       root.querySelectorAll<HTMLElement>('.md-facts dd').forEach((el, idx) => {
