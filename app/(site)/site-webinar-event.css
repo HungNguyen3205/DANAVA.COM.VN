@@ -390,3 +390,37 @@ html:has(.wbx) { scroll-behavior: smooth; scroll-padding-top: calc(var(--s-heade
 .wbx .wbn-consent--opt { margin-top: -8px; }
 .wbx .wbx-reg__form .wbn-submit { min-height: 52px; }
 .wbx-reg__form .wbn-safe { margin-top: -6px; font-size: 12.5px; }
+
+/* ===== Đăng ký trên điện thoại: bỏ phần phụ, lịch buổi vuốt ngang, ô nhập sát nhau ===== */
+@media (max-width: 719px) {
+  #dang-ky.wbx-sec { padding: 32px 0 36px; }
+  .wbx-reg { gap: 18px; }
+  #dang-ky .wbx-kicker { margin-bottom: 10px; }
+  #dang-ky .wbx-h2 { margin-bottom: 8px; font-size: 27px; }
+  #dang-ky .wbx-lead, .wbx-steps, .wbx-reg__benefits { display: none; }
+  .wbx-reg__card { padding: 12px 14px; border-radius: 16px; }
+  .wbx-reg__prog { display: flex; align-items: center; gap: 10px; padding-right: 0; }
+  .wbx-reg__prog .wbx-label { display: none; }
+  .wbx-reg__prog p { flex: 1; font-size: 14.5px; }
+  .wbx-free { position: static; flex: none; padding: 5px 11px; font-size: 12px; }
+  .wbx-reg__form .wbn-form { gap: 14px; padding: 18px 16px 16px; border-radius: 22px; }
+  .wbx-reg__form .wbn-form legend, .wbn-step-t { font-size: 14px; }
+  .wbn-step { width: 22px; height: 22px; margin-right: 8px; font-size: 11.5px; }
+  .wbx-reg__form .wbn-form__slots { padding-bottom: 14px; }
+  .wbx-reg__form .wbn-pick--compact { display: flex; gap: 8px; margin: 0 -16px; padding: 2px 16px 4px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .wbx-reg__form .wbn-pick--compact::-webkit-scrollbar { display: none; }
+  .wbx-reg__form .wbn-pick--compact .wbn-pick__opt { flex: none; width: 156px; scroll-snap-align: start; }
+  .wbn-pick--compact .wbn-pick__body { white-space: nowrap; }
+  .wbn-slots-more { margin-top: 6px; font-size: 13px; }
+  .wbn-form__grid.wbn-form__grid--3 { grid-template-columns: 1fr 1fr; gap: 10px !important; }
+  .wbn-form__grid--3 .wbn-field:first-child { grid-column: 1 / -1; }
+  .wbx-reg__form .wbn-field > span { margin-bottom: 5px; font-size: 12.5px; }
+  .wbx-reg__form .wbn-field input, .wbx-reg__form .wbn-field select { min-height: 46px; padding: 10px 12px; font-size: 16px; }
+  .wbx-reg__form .wbn-more--ev summary { padding: 10px 0; font-size: 13px; }
+  .wbx-reg__form .wbn-more--ev summary small { display: none; }
+  .wbx-reg__form .wbn-consent { gap: 8px; font-size: 12.5px; }
+  .wbx-reg__form .wbn-consent input { width: 18px; height: 18px; }
+  .wbx .wbn-consent--opt { margin-top: -6px; }
+  .wbx .wbx-reg__form .wbn-submit { min-height: 50px; font-size: 16px; }
+  .wbx-reg__form .wbn-safe { font-size: 12px; }
+}

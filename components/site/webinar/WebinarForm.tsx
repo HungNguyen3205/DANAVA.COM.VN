@@ -204,7 +204,7 @@ export function WebinarForm({ slug, title, initial, cta, campaign, preview = fal
           </label>
         </div>
         <details className="wbn-more wbn-more--ev">
-          <summary>Thêm doanh nghiệp, nội dung quan tâm, câu hỏi <small>(không bắt buộc)</small><ChevronDown aria-hidden="true" /></summary>
+          <summary>Thêm doanh nghiệp, câu hỏi… <small>(không bắt buộc)</small><ChevronDown aria-hidden="true" /></summary>
           <div className="wbn-form__grid">
           <label className="wbn-field">
             <span>Doanh nghiệp / đơn vị</span>
