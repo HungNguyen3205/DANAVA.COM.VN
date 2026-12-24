@@ -230,6 +230,9 @@ html:has(.wbx) { scroll-behavior: smooth; scroll-padding-top: calc(var(--s-heade
 .md-car__card:hover img { transform: scale(1.03); }
 .md-car__card .md-vid__auto { border-radius: inherit; }
 .md-car__card .md-vid__auto iframe { position: absolute; inset: 0; }
+/* Trình phát TikTok có sẵn tên kênh, logo (trên) và nút tim / bình luận / chia sẻ (mép phải): không tắt được bằng tham số nhúng,
+   nên phóng to 1,35 lần quanh tâm để các phần đó nằm ngoài thẻ. Bấm vào thẻ vẫn xem đầy đủ trong trình phát lớn. */
+.md-car__card .md-vid__auto iframe[src*="tiktok.com"] { transform: scale(1.35); transform-origin: 50% 50%; }
 @media (max-width: 1023px) { .md-car { --car-n: 2.4; } }
 @media (max-width: 639px) { .md-car { --car-n: 1.4; } .md-car__nav { display: none; } }
 
