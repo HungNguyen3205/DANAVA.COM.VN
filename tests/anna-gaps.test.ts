@@ -53,7 +53,8 @@ test('ghi câu hỏi: gộp câu trùng, đếm lý do, không lưu số điện
   assert.equal(list[0].gaps, 2);
   assert.equal(list[0].unhelpful, 1);
   assert.equal(list[0].context, 'Giá website?');
-  assert.ok(!JSON.stringify(list).includes('0905'));
+  // Bỏ qua trường số (mốc thời gian có thể tình cờ chứa "0905"), chỉ soát chữ đã lưu
+  assert.ok(!JSON.stringify(list, (_k, v) => (typeof v === 'number' ? 0 : v)).includes('0905'));
   await recordGap({ question: ' ', reason: 'gap' });
   assert.equal((await listGaps()).length, 1, 'câu rỗng không lưu');
 });
