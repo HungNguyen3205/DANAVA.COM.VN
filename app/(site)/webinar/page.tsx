@@ -2,25 +2,29 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowDown, ArrowUpRight, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import '../site-webinar.css';
+import '../site-media.css';
 import '../site-webinar-event.css';
 import { jsonLD, seo, siteURL } from '@/lib/seo';
 import { getSiteContent } from '@/lib/database';
 import { block } from '@/lib/blocks';
-import { txt } from '@/lib/site-text';
 import { contactChannels } from '@/lib/contact-channels';
 import { CONTACT, formatPhone } from '@/components/site/catalog';
 import { WEBINAR_KIND, topicLabel, vnDate, vnRange, webinarEventsLD } from '@/lib/webinar';
 import { pickMainWebinar, webinarCards, webinarGate, webinarPage } from '@/lib/webinar-view';
 import { webinarSerif } from '@/lib/webinar-font';
 import { WebinarForm } from '@/components/site/webinar/WebinarForm';
-import { EventHeader } from '@/components/site/webinar/event/EventHeader';
+import { VideoReel, type GalleryText } from '@/components/site/MediaGallery';
+import { homePartners } from '@/lib/site-queries';
+import { markOf } from '@/lib/partner-marks';
+import { MEDIA_VIDEO_CATEGORIES, visibleMedia } from '@/lib/media-library';
 import { Countdown } from '@/components/site/webinar/event/Countdown';
 
 /**
  * /webinar/ — landing webinar kiểu sự kiện (cảm hứng Mainstage, thiết kế riêng DANAVA).
  * Nội dung lấy từ webinar chính trong Quản trị → Webinar & Workshop (tiêu đề, mô tả, chủ đề, nội dung, quyền lợi, diễn giả, FAQ, lịch buổi):
  * sửa ở đó là trang đổi theo. Chưa có dữ liệu → trạng thái "sẽ được cập nhật", không tự điền.
- * Header/footer chung của website được ẩn trên trang này (site-webinar-event.css), trang có header + footer riêng.
+ * Dùng header/footer chung của website; ngay dưới là thanh menu mục của trang (dính khi cuộn).
+ * Logo chạy: đối tác đã xác minh (homePartners). Video: nhóm "DANAVA" trong Hình ảnh & Video (không có thì lấy các video mới nhất).
  */
 export const dynamic = 'force-dynamic';
 
@@ -70,18 +74,40 @@ export default async function Page() {
   const costFaq = c?.faq.find(f => /mất phí|chi phí|học phí|giá vé/i.test(f.q));
   const staffIds = new Map((data.staff || []).filter(p => p.visible).map(p => [p.name, p.id]));
 
+  const partners = homePartners(data).filter(p => p.logo).map(p => ({ name: p.name, mark: markOf(p.logo!) }));
+  const { videos } = visibleMedia(block(data, 'media'));
+  const brandVideos = videos.filter(v => v.category === 'danava');
+  const reelVideos = brandVideos.length ? brandVideos : videos;
+  const reelLabel = brandVideos.length ? (MEDIA_VIDEO_CATEGORIES.find(x => x.value === 'danava')?.label || 'DANAVA') : 'Video mới nhất';
+  const vText: GalleryText = {
+    video: 'Video', photo: 'Ảnh', filterLabel: 'Chọn nội dung', photoCount: 'ảnh', more: 'Xem thêm', allPhotos: 'Tất cả ảnh', allVideos: 'Tất cả video',
+    videoFilterLabel: 'Chọn nhóm video', openVideoGroup: 'Xem cả nhóm', moreVideos: 'Xem thêm video', play: 'Xem video', close: 'Đóng', prev: 'Trước', next: 'Sau',
+    openOn: 'Mở trên', seeMore: 'Xem thêm', channel: 'Xem kênh YouTube DANAVA', videoTitle: '', videoLead: '', videoEmpty: ''
+  };
   const co = block(data, 'company');
   const ch = contactChannels(data);
   const phone = data.phone || CONTACT.phone;
   const email = data.email || CONTACT.email;
-  const intro = txt(data, 'footer.intro', 'Công nghệ tạo khả năng, con người tạo giá trị. DANAVA đồng hành cùng doanh nghiệp bằng phần mềm quản lý, truyền thông và trải nghiệm.');
   const ld = main && !gate.preview ? webinarEventsLD(main.webinar, main.sessions, siteURL, { name: 'DANAVA Solutions', url: siteURL }) : [];
 
   return (
     <main id="main" className={`wbx ${webinarSerif.variable}`}>
       {ld.map((x, i) => <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLD(x) }} />)}
       {gate.preview && <p className="wbx-preview" role="status">Đang xem trước: mục Webinar đang TẮT, khách chưa thấy trang này.</p>}
-      <EventHeader />
+      <nav className="wbx-subnav" aria-label="Mục trong trang webinar">
+        <div className="wbx-wrap wbx-subnav__bar">
+          <span className="wbx-subnav__brand">Webinar <em>DANAVA</em></span>
+          <ul>
+            <li><a href="#tong-quan">Tổng quan</a></li>
+            <li><a href="#noi-dung">Nội dung</a></li>
+            <li><a href="#dien-gia">Diễn giả</a></li>
+            {reelVideos.length > 0 && <li><a href="#video">Video</a></li>}
+            {(c?.faq.length || 0) > 0 && <li><a href="#hoi-dap">Hỏi đáp</a></li>}
+            <li><a href="#lien-he">Liên hệ</a></li>
+          </ul>
+          <a className="wbx-btn wbx-btn--accent wbx-subnav__cta" href="#dang-ky">Đăng ký <span aria-hidden="true">↗</span></a>
+        </div>
+      </nav>
 
       {/* HERO: một ảnh thật phủ rộng, chữ ở khoảng trống bên trái */}
       <section className="wbx-hero" aria-labelledby="wbx-title">
@@ -101,21 +127,38 @@ export default async function Page() {
             </div>
           </div>
         </div>
-      </section>
 
-      {/* DẢI THÔNG TIN + ĐẾM NGƯỢC */}
-      <section className="wbx-info" aria-label="Thông tin webinar">
-        <div className="wbx-wrap wbx-info__grid">
-          <dl className="wbx-facts">
-            <div><dt>Thời gian</dt><dd>{next ? <>{vnDate(next.startsAt)}<br />{vnRange(next.startsAt, next.endsAt)} (giờ Việt Nam)</> : 'Lịch webinar sẽ được cập nhật'}</dd></div>
-            <div><dt>Hình thức</dt><dd>{c?.format || 'Sẽ được cập nhật'}</dd></div>
-            <div><dt>Chủ đề</dt><dd>{topics.length ? topics.slice(0, 2).join(' · ') : 'Sẽ được cập nhật'}</dd></div>
-            <div><dt>Thời lượng</dt><dd>{c?.durationMin ? `${c.durationMin} phút` : 'Sẽ được cập nhật'}</dd></div>
-          </dl>
-          <div className="wbx-info__count">
-            <p className="wbx-label">{next ? 'Buổi gần nhất bắt đầu sau' : 'Lịch chương trình'}</p>
-            {next ? <Countdown startsAt={next.startsAt} endsAt={next.endsAt} /> : <p className="wbx-count wbx-count--done">Lịch webinar sẽ được cập nhật</p>}
+        {/* Thông tin buổi gần nhất + đếm ngược: nằm ở chân ảnh hero */}
+        <div className="wbx-hero__bottom">
+          <div className="wbx-wrap wbx-info">
+            <dl className="wbx-facts">
+              <div><dt>Thời gian</dt><dd>{next ? <>{vnDate(next.startsAt)}<br />{vnRange(next.startsAt, next.endsAt)} (giờ VN)</> : 'Lịch sẽ được cập nhật'}</dd></div>
+              <div><dt>Hình thức</dt><dd>{c?.format || 'Sẽ được cập nhật'}</dd></div>
+              <div><dt>Chủ đề</dt><dd>{topics.length ? topics.slice(0, 2).join(' · ') : 'Sẽ được cập nhật'}</dd></div>
+              <div><dt>Thời lượng</dt><dd>{c?.durationMin ? `${c.durationMin} phút` : 'Sẽ được cập nhật'}</dd></div>
+            </dl>
+            <div className="wbx-info__count">
+              <p className="wbx-label">{next ? 'Buổi gần nhất bắt đầu sau' : 'Lịch chương trình'}</p>
+              {next ? <Countdown startsAt={next.startsAt} endsAt={next.endsAt} /> : <p className="wbx-count wbx-count--done">Lịch webinar sẽ được cập nhật</p>}
+            </div>
           </div>
+          {partners.length > 0 && (
+            <div className="wbx-logos" aria-label="Đối tác và khách hàng đồng hành cùng DANAVA">
+              <p className="wbx-wrap wbx-logos__t">Đồng hành cùng {partners.length} thương hiệu</p>
+              <div className="wbx-logos__track">
+                {[0, 1].map(k => (
+                  <ul key={k} aria-hidden={k === 1 || undefined}>
+                    {partners.map(p => (
+                      <li key={p.name}>
+                        <img src={p.mark.src} alt="" width={40} height={40} loading="lazy" decoding="async" className={p.mark.fill ? 'is-fill' : ''} />
+                        <span>{p.name}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
@@ -202,6 +245,22 @@ export default async function Page() {
         </div>
       </section>
 
+      {/* VIDEO: nhóm "DANAVA" của Hình ảnh & Video (sửa ở Quản trị → Website → Trang → Hình ảnh & Video) */}
+      {reelVideos.length > 0 && (
+        <section className="wbx-sec wbx-sec--white wbx-video" id="video" aria-labelledby="wbx-vd-t">
+          <div className="wbx-wrap">
+            <div className="wbx-video__head">
+              <div>
+                <p className="wbx-kicker">Video</p>
+                <h2 id="wbx-vd-t" className="wbx-h2">Khoảnh khắc <em>cùng DANAVA.</em></h2>
+              </div>
+              <Link className="wbx-link" href="/hinh-anh-video/">Thư viện hình ảnh &amp; video <ArrowUpRight aria-hidden="true" /></Link>
+            </div>
+            <VideoReel group={{ id: 'wbx-reel', label: reelLabel, videos: reelVideos }} text={vText} />
+          </div>
+        </section>
+      )}
+
       {/* ĐĂNG KÝ */}
       <section className="wbx-sec wbx-sec--navy" id="dang-ky" aria-labelledby="wbx-reg-t">
         <div className="wbx-wrap wbx-reg">
@@ -248,7 +307,7 @@ export default async function Page() {
 
       {/* FAQ */}
       {(c?.faq.length || 0) > 0 && (
-        <section className="wbx-sec wbx-sec--light" aria-labelledby="wbx-faq-t">
+        <section className="wbx-sec wbx-sec--light" id="hoi-dap" aria-labelledby="wbx-faq-t">
           <div className="wbx-wrap wbx-split">
             <div>
               <p className="wbx-kicker">Câu hỏi thường gặp</p>
@@ -284,7 +343,7 @@ export default async function Page() {
         </div>
       </section>
 
-      {/* CTA CUỐI + FOOTER */}
+      {/* CTA CUỐI */}
       <section className="wbx-final" aria-labelledby="wbx-final-t">
         <div className="wbx-wrap">
           <h2 id="wbx-final-t" className="wbx-final__t">Cùng bạn <em>phát triển.</em></h2>
@@ -292,40 +351,6 @@ export default async function Page() {
           <a className="wbx-btn wbx-btn--accent wbx-btn--lg" href="#dang-ky">Đăng ký tham gia <span aria-hidden="true">↗</span></a>
         </div>
       </section>
-      <footer className="wbx-foot">
-        <div className="wbx-wrap wbx-foot__grid">
-          <div className="wbx-foot__brand">
-            <Link href="/" aria-label="DANAVA Solutions — Trang chủ"><img src="/assets/danava-logo-light.png" alt="DANAVA Solutions" width={554} height={135} loading="lazy" /></Link>
-            <p>{intro}</p>
-          </div>
-          <nav aria-label="Liên kết nhanh">
-            <p className="wbx-label">Liên kết nhanh</p>
-            <ul>
-              <li><a href="#tong-quan">Tổng quan</a></li>
-              <li><a href="#noi-dung">Nội dung</a></li>
-              <li><a href="#dien-gia">Diễn giả</a></li>
-              <li><a href="#dang-ky">Đăng ký</a></li>
-              <li><Link href="/">Trang chủ DANAVA</Link></li>
-            </ul>
-          </nav>
-          <div>
-            <p className="wbx-label">Liên hệ</p>
-            <ul>
-              <li><a href={ch.tel || `tel:${phone}`}>{formatPhone(phone)}</a></li>
-              <li><a href={`mailto:${email}`}>{email}</a></li>
-              {ch.socials.filter(s => s.key !== 'zalo').map(s => <li key={s.key}><a href={s.href} target="_blank" rel="noopener noreferrer">{s.name}</a></li>)}
-            </ul>
-          </div>
-          <div>
-            <p className="wbx-label">Chính sách</p>
-            <ul>
-              <li><Link href="/chinh-sach-rieng-tu/">Chính sách riêng tư</Link></li>
-              <li><Link href="/chinh-sach-dich-vu/">Chính sách dịch vụ</Link></li>
-            </ul>
-          </div>
-        </div>
-        <div className="wbx-wrap wbx-foot__bottom"><p>© {new Date().getFullYear()} DANAVA Solutions. Bảo lưu mọi quyền.</p></div>
-      </footer>
     </main>
   );
 }

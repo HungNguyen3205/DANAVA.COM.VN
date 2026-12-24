@@ -226,6 +226,18 @@ export function MediaGallery({ photos, videoGroups, albums, text, channel }: { p
   );
 }
 
+/** Một nhóm video đứng riêng (dùng ở trang khác, ví dụ /webinar/): cùng thẻ video, nút "Xem cả nhóm" và trình phát như /hinh-anh-video/. */
+export function VideoReel({ group, text }: { group: VideoGroup; text: GalleryText }) {
+  const [expanded, setExpanded] = useState(false);
+  const [player, setPlayer] = useState<Video | null>(null);
+  return (
+    <>
+      <VideoGroupSection group={group} expanded={expanded} text={text} onExpand={() => setExpanded(true)} onPlay={setPlayer} />
+      {player && <VideoPlayer video={player} text={text} onClose={() => setPlayer(null)} />}
+    </>
+  );
+}
+
 function VideoGroupSection({ group, expanded, text, onExpand, onPlay }: { group: VideoGroup; expanded: boolean; text: GalleryText; onExpand: () => void; onPlay: (video: Video) => void }) {
   const [limit, setLimit] = useState(VIDEO_BATCH);
   const nextFocus = useRef(-1);
