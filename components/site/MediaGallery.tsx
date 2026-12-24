@@ -7,9 +7,9 @@
  *   Facebook chặn tự chạy khi nhúng nên các video đó xếp sau và giữ ảnh bìa.
  * - Xem ảnh lớn dùng <dialog>: Esc để đóng, ← → hoặc vuốt để chuyển ảnh.
  */
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { cloneElement, useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactElement, type ReactNode } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, Images, Play, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Images, Play, X } from 'lucide-react';
 import type { MediaPhoto, MediaVideo, MediaVideoCategory, VideoPlatform, VideoSource } from '@/lib/media-library';
 import { cmsBlock, cmsImage, cmsText } from './cms';
 
@@ -28,6 +28,7 @@ const FIRST = 9;
 const VIDEO_PREVIEW_WIDE = 4;
 const VIDEO_PREVIEW_SHORT = 5;
 const VIDEO_BATCH = 15;
+const RAIL_MAX = 12;
 const PLATFORM_NAMES: Record<VideoPlatform, string> = { youtube: 'YouTube', facebook: 'Facebook', tiktok: 'TikTok', upload: 'Video gốc' };
 const isExternal = (href: string) => /^https:\/\//.test(href);
 const MAX_TILT = 9;
@@ -166,9 +167,10 @@ export function MediaGallery({ photos, videoGroups, albums, text, channel }: { p
                     </button>
                   ))}
                 </nav>
+                {!activeGroup && <VideoSpotlight groups={videoGroups} text={text} onPlay={setPlayer} paused={!!player} />}
                 {visibleGroups.map(group => (
                   <VideoGroupSection key={group.id} group={group} expanded={tab === group.id} text={text}
-                    onExpand={() => pick(group.id, true)} onPlay={setPlayer} />
+                    onExpand={() => pick(group.id, true)} onPlay={setPlayer} rail={tab !== group.id} />
                 ))}
               </>
             ) : (
@@ -293,7 +295,69 @@ function InlineVideo({ video }: { video: Video }) {
   );
 }
 
-function VideoGroupSection({ group, expanded, text, onExpand, onPlay, autoPlay = false }: { group: VideoGroup; expanded: boolean; text: GalleryText; onExpand: () => void; onPlay: (video: Video) => void; autoPlay?: boolean }) {
+/** Hàng trượt ngang có nút trái/phải (cuộn theo bề rộng khung); không bật thì trả nguyên danh sách. Thẻ "more" được chèn vào cuối danh sách. */
+function Rail({ on, label, more, children }: { on: boolean; label: string; more: ReactNode; children: ReactElement<{ children?: ReactNode }> }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [edge, setEdge] = useState({ start: true, end: false });
+  const sync = useCallback(() => {
+    const ul = box.current?.querySelector('ul');
+    if (!ul) return;
+    setEdge({ start: ul.scrollLeft < 8, end: ul.scrollLeft + ul.clientWidth > ul.scrollWidth - 8 });
+  }, []);
+  useEffect(() => { if (on) sync(); }, [on, sync]);
+  if (!on) return children;
+  const list = cloneElement(children, undefined, <>{children.props.children}{more}</>);
+  const go = (d: number) => { const ul = box.current?.querySelector('ul'); ul?.scrollBy({ left: d * ul.clientWidth * 0.85, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+  return (
+    <div className={`md-rail${edge.start ? ' is-start' : ''}${edge.end ? ' is-end' : ''}`} ref={box} onScrollCapture={sync}>
+      {list}
+      <button type="button" className="md-rail__nav md-rail__nav--prev" onClick={() => go(-1)} disabled={edge.start} aria-label={`Video trước · ${label}`}><ChevronLeft aria-hidden="true" /></button>
+      <button type="button" className="md-rail__nav md-rail__nav--next" onClick={() => go(1)} disabled={edge.end} aria-label={`Video tiếp · ${label}`}><ChevronRight aria-hidden="true" /></button>
+    </div>
+  );
+}
+
+/** Đầu phần video: video mới nhất (có ảnh bìa) chiếu lớn, tự chạy không tiếng khi vào màn hình; bên cạnh là 4 video mới tiếp theo. Video dọc đặt trong khung điện thoại. */
+function VideoSpotlight({ groups, text, onPlay, paused }: { groups: VideoGroup[]; text: GalleryText; onPlay: (video: Video) => void; paused: boolean }) {
+  const all = groups.flatMap(g => g.videos.map(v => ({ v, g: g.label })))
+    .filter(x => x.v.cover || x.v.thumb)
+    .sort((a, b) => (b.v.publishedAt || '').localeCompare(a.v.publishedAt || ''));
+  if (all.length < 3) return null;
+  const [main, ...rest] = all;
+  const next = rest.slice(0, 4);
+  const v = main.v;
+  return (
+    <div className={`md-spot${v.vertical ? ' md-spot--short' : ''}`}>
+      <button type="button" className="md-spot__main" onClick={() => onPlay(v)} aria-label={`${text.play}: ${v.title}`}>
+        <span className="md-spot__screen">
+          <img src={v.cover || v.thumb} alt="" decoding="async" referrerPolicy="no-referrer" />
+          {!paused && canAutoPlay(v) && <InlineVideo video={v} />}
+          <span className="md-spot__play" aria-hidden="true"><Play /></span>
+        </span>
+        <span className="md-spot__info">
+          <span className="md-spot__tag"><i aria-hidden="true" />Mới nhất · {main.g}</span>
+          <span className="md-spot__title">{v.title}</span>
+          {v.publishedAt && <time className="md-spot__date" dateTime={v.publishedAt}>{formatDate(v.publishedAt)}</time>}
+          <span className="md-spot__cta">{text.play} <ArrowRight aria-hidden="true" /></span>
+        </span>
+      </button>
+      <ol className="md-spot__list" aria-label="Video mới cập nhật">
+        {next.map(({ v: x, g }, i) => (
+          <li key={x.platform + x.id}>
+            <button type="button" onClick={() => onPlay(x)} aria-label={`${text.play}: ${x.title}`}>
+              <span className="md-spot__n" aria-hidden="true">{String(i + 2).padStart(2, '0')}</span>
+              <span className={`md-spot__thumb${x.vertical ? ' is-short' : ''}`}><img src={x.cover || x.thumb} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" /><Play aria-hidden="true" /></span>
+              <span className="md-spot__txt"><small>{g}{x.publishedAt ? ` · ${formatDate(x.publishedAt)}` : ''}</small><b>{x.title}</b></span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+/** rail: hàng trượt ngang (trang /thu-vien/ khi chưa mở nhóm) — hiện tối đa RAIL_MAX video, cuối hàng là thẻ "Xem cả nhóm". */
+function VideoGroupSection({ group, expanded, text, onExpand, onPlay, autoPlay = false, rail = false }: { group: VideoGroup; expanded: boolean; text: GalleryText; onExpand: () => void; onPlay: (video: Video) => void; autoPlay?: boolean; rail?: boolean }) {
   const [limit, setLimit] = useState(VIDEO_BATCH);
   const nextFocus = useRef(-1);
   // Ưu tiên video đã có hình đại diện (YouTube, video tải lên trực tiếp, Facebook/TikTok đã có cover) hiện trước.
@@ -306,7 +370,7 @@ function VideoGroupSection({ group, expanded, text, onExpand, onPlay, autoPlay =
   const previewCount = firstIsVertical && ordered.slice(0, VIDEO_PREVIEW_SHORT).every(v => v.vertical && v.size !== 'original')
     ? VIDEO_PREVIEW_SHORT
     : VIDEO_PREVIEW_WIDE;
-  const listed = ordered.slice(0, expanded ? limit : previewCount);
+  const listed = ordered.slice(0, expanded ? limit : rail ? RAIL_MAX : previewCount);
   const remaining = ordered.length - listed.length;
 
   const shortVideos = listed.map((video, index) => ({ video, index })).filter(x => x.video.vertical && x.video.size !== 'original');
@@ -325,8 +389,10 @@ function VideoGroupSection({ group, expanded, text, onExpand, onPlay, autoPlay =
           </button>
         )}
       </div>
-      {buckets.filter(bucket => bucket.items.length > 0).map(bucket => (
-        <ul key={bucket.kind} className={`md-reel md-reel--${bucket.kind}`}>
+      {buckets.filter(bucket => bucket.items.length > 0).map((bucket, bi, all) => (
+        <Rail key={bucket.kind} on={rail} label={group.label}
+          more={rail && remaining > 0 && bi === all.length - 1 ? <li className="md-vid md-vid--more"><button type="button" className="md-rail__more" onClick={onExpand}><b>+{remaining}</b><span>{text.openVideoGroup}</span><ArrowRight aria-hidden="true" /></button></li> : null}>
+        <ul className={`md-reel md-reel--${bucket.kind}${rail ? ' md-reel--rail' : ''}`}>
           {bucket.items.map(({ video, index }) => {
             const dateLabel = video.publishedAt ? formatDate(video.publishedAt) : '';
             const sizeCls = video.size === 'original' ? ' md-vid--original' : video.size === 'ratio' ? ' md-vid--ratio' : '';
@@ -381,6 +447,7 @@ function VideoGroupSection({ group, expanded, text, onExpand, onPlay, autoPlay =
             );
           })}
         </ul>
+        </Rail>
       ))}
       {expanded && remaining > 0 && (
         <button type="button" className="md-btn md-btn--ghost md-grid__more" onClick={() => {
