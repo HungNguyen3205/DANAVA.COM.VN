@@ -23,8 +23,9 @@ import { Countdown } from '@/components/site/webinar/event/Countdown';
  * /webinar/ — landing webinar kiểu sự kiện (cảm hứng Mainstage, thiết kế riêng DANAVA).
  * Nội dung lấy từ webinar chính trong Quản trị → Webinar & Workshop (tiêu đề, mô tả, chủ đề, nội dung, quyền lợi, diễn giả, FAQ, lịch buổi):
  * sửa ở đó là trang đổi theo. Chưa có dữ liệu → trạng thái "sẽ được cập nhật", không tự điền.
- * Dùng header/footer chung của website; ngay dưới là thanh menu mục của trang (dính khi cuộn).
- * Logo chạy: đối tác đã xác minh (homePartners). Video: nhóm "DANAVA" trong Hình ảnh & Video (không có thì lấy các video mới nhất).
+ * Dùng header/footer chung của website. Chân ảnh hero chỉ có dải logo chạy; giờ và đếm ngược buổi gần nhất nằm ngay dưới ảnh.
+ * Đội ngũ: diễn giả trong Quản trị ở giữa; chỉ có một diễn giả thì hai bên là ô ẩn danh (người phụ thay đổi theo từng buổi).
+ * Logo chạy: đối tác đã xác minh (homePartners). Video: nhóm "DANAVA" trong Hình ảnh & Video (không có thì lấy các video mới nhất), tự chạy không tiếng khi cuộn tới.
  */
 export const dynamic = 'force-dynamic';
 
@@ -94,21 +95,6 @@ export default async function Page() {
     <main id="main" className={`wbx ${webinarSerif.variable}`}>
       {ld.map((x, i) => <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLD(x) }} />)}
       {gate.preview && <p className="wbx-preview" role="status">Đang xem trước: mục Webinar đang TẮT, khách chưa thấy trang này.</p>}
-      <nav className="wbx-subnav" aria-label="Mục trong trang webinar">
-        <div className="wbx-wrap wbx-subnav__bar">
-          <span className="wbx-subnav__brand">Webinar <em>DANAVA</em></span>
-          <ul>
-            <li><a href="#tong-quan">Tổng quan</a></li>
-            <li><a href="#noi-dung">Nội dung</a></li>
-            <li><a href="#dien-gia">Diễn giả</a></li>
-            {reelVideos.length > 0 && <li><a href="#video">Video</a></li>}
-            {(c?.faq.length || 0) > 0 && <li><a href="#hoi-dap">Hỏi đáp</a></li>}
-            <li><a href="#lien-he">Liên hệ</a></li>
-          </ul>
-          <a className="wbx-btn wbx-btn--accent wbx-subnav__cta" href="#dang-ky">Đăng ký <span aria-hidden="true">↗</span></a>
-        </div>
-      </nav>
-
       {/* HERO: một ảnh thật phủ rộng, chữ ở khoảng trống bên trái */}
       <section className="wbx-hero" aria-labelledby="wbx-title">
         <picture className="wbx-hero__media">
@@ -128,21 +114,8 @@ export default async function Page() {
           </div>
         </div>
 
-        {/* Thông tin buổi gần nhất + đếm ngược: nằm ở chân ảnh hero */}
-        <div className="wbx-hero__bottom">
-          <div className="wbx-wrap wbx-info">
-            <dl className="wbx-facts">
-              <div><dt>Thời gian</dt><dd>{next ? <>{vnDate(next.startsAt)}<br />{vnRange(next.startsAt, next.endsAt)} (giờ VN)</> : 'Lịch sẽ được cập nhật'}</dd></div>
-              <div><dt>Hình thức</dt><dd>{c?.format || 'Sẽ được cập nhật'}</dd></div>
-              <div><dt>Chủ đề</dt><dd>{topics.length ? topics.slice(0, 2).join(' · ') : 'Sẽ được cập nhật'}</dd></div>
-              <div><dt>Thời lượng</dt><dd>{c?.durationMin ? `${c.durationMin} phút` : 'Sẽ được cập nhật'}</dd></div>
-            </dl>
-            <div className="wbx-info__count">
-              <p className="wbx-label">{next ? 'Buổi gần nhất bắt đầu sau' : 'Lịch chương trình'}</p>
-              {next ? <Countdown startsAt={next.startsAt} endsAt={next.endsAt} /> : <p className="wbx-count wbx-count--done">Lịch webinar sẽ được cập nhật</p>}
-            </div>
-          </div>
-          {partners.length > 0 && (
+        {partners.length > 0 && (
+          <div className="wbx-hero__bottom">
             <div className="wbx-logos" aria-label="Đối tác và khách hàng đồng hành cùng DANAVA">
               <p className="wbx-wrap wbx-logos__t">Đồng hành cùng {partners.length} thương hiệu</p>
               <div className="wbx-logos__track">
@@ -158,7 +131,23 @@ export default async function Page() {
                 ))}
               </div>
             </div>
-          )}
+          </div>
+        )}
+      </section>
+
+      {/* Thông tin buổi gần nhất + đếm ngược */}
+      <section className="wbx-next" aria-label="Buổi webinar gần nhất">
+        <div className="wbx-wrap wbx-info">
+          <dl className="wbx-facts">
+            <div><dt>Thời gian</dt><dd>{next ? <>{vnDate(next.startsAt)}<br />{vnRange(next.startsAt, next.endsAt)} (giờ VN)</> : 'Lịch sẽ được cập nhật'}</dd></div>
+            <div><dt>Hình thức</dt><dd>{c?.format || 'Sẽ được cập nhật'}</dd></div>
+            <div><dt>Chủ đề</dt><dd>{topics.length ? topics.slice(0, 2).join(' · ') : 'Sẽ được cập nhật'}</dd></div>
+            <div><dt>Thời lượng</dt><dd>{c?.durationMin ? `${c.durationMin} phút` : 'Sẽ được cập nhật'}</dd></div>
+          </dl>
+          <div className="wbx-info__count">
+            <p className="wbx-label">{next ? 'Buổi gần nhất bắt đầu sau' : 'Lịch chương trình'}</p>
+            {next ? <Countdown startsAt={next.startsAt} endsAt={next.endsAt} /> : <p className="wbx-count wbx-count--done">Lịch webinar sẽ được cập nhật</p>}
+          </div>
         </div>
       </section>
 
@@ -219,13 +208,13 @@ export default async function Page() {
         </div>
       </section>
 
-      {/* DIỄN GIẢ */}
+      {/* ĐỘI NGŨ */}
       <section className="wbx-sec wbx-sec--light" id="dien-gia" aria-labelledby="wbx-sp-t">
         <div className="wbx-wrap">
-          <p className="wbx-kicker">Diễn giả</p>
-          <h2 id="wbx-sp-t" className="wbx-h2">Gặp gỡ <em>người chia sẻ.</em></h2>
+          <p className="wbx-kicker">Đội ngũ</p>
+          <h2 id="wbx-sp-t" className="wbx-h2">Gặp gỡ <em>người đồng hành.</em></h2>
           {(c?.speakers.length || 0) > 0 ? (
-            <div className="wbx-speakers">
+            <div className={`wbx-speakers${c!.speakers.length === 1 ? ' wbx-speakers--team' : ''}`}>
               {c!.speakers.map(s => {
                 const id = staffIds.get(s.name);
                 return (
@@ -240,6 +229,15 @@ export default async function Page() {
                   </article>
                 );
               })}
+              {c!.speakers.length === 1 && [0, 1].map(i => (
+                <article key={i} className="wbx-guest">
+                  <span className="wbx-guest__img" aria-hidden="true">
+                    <svg viewBox="0 0 200 240" preserveAspectRatio="xMidYMax slice"><circle cx="100" cy="98" r="40" /><path d="M18 240c0-52 36-84 82-84s82 32 82 84z" /></svg>
+                  </span>
+                  <h3>Người hỗ trợ</h3>
+                  <p>Giới thiệu trong buổi webinar</p>
+                </article>
+              ))}
             </div>
           ) : <p className="wbx-empty">Thông tin diễn giả sẽ được cập nhật.</p>}
         </div>
@@ -256,7 +254,7 @@ export default async function Page() {
               </div>
               <Link className="wbx-link" href="/hinh-anh-video/">Thư viện hình ảnh &amp; video <ArrowUpRight aria-hidden="true" /></Link>
             </div>
-            <VideoReel group={{ id: 'wbx-reel', label: reelLabel, videos: reelVideos }} text={vText} />
+            <VideoReel group={{ id: 'wbx-reel', label: reelLabel, videos: reelVideos }} text={vText} autoPlay />
           </div>
         </section>
       )}

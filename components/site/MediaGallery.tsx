@@ -3,6 +3,8 @@
  * Thư viện Hình ảnh & Video (/hinh-anh-video/): bộ lọc nhóm, hàng video, lưới ảnh theo nhóm, xem ảnh lớn.
  * - Bộ lọc đồng bộ với #hash (#video, #video-studio, #van-phong, #su-kien, #workshop) để gửi link thẳng tới một nhóm.
  * - Video (YouTube / Facebook / TikTok) chỉ tải trình phát của nền tảng khi người xem bấm (click-to-load), không lưu video trên máy chủ.
+ *   Riêng VideoReel có autoPlay (trang /webinar/): thẻ nằm trong màn hình tự chạy không tiếng, bấm vào để xem lớn có tiếng.
+ *   Facebook chặn tự chạy khi nhúng nên các video đó xếp sau và giữ ảnh bìa.
  * - Xem ảnh lớn dùng <dialog>: Esc để đóng, ← → hoặc vuốt để chuyển ảnh.
  */
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
@@ -227,18 +229,64 @@ export function MediaGallery({ photos, videoGroups, albums, text, channel }: { p
 }
 
 /** Một nhóm video đứng riêng (dùng ở trang khác, ví dụ /webinar/): cùng thẻ video, nút "Xem cả nhóm" và trình phát như /hinh-anh-video/. */
-export function VideoReel({ group, text }: { group: VideoGroup; text: GalleryText }) {
+export function VideoReel({ group, text, autoPlay = false }: { group: VideoGroup; text: GalleryText; autoPlay?: boolean }) {
   const [expanded, setExpanded] = useState(false);
   const [player, setPlayer] = useState<Video | null>(null);
   return (
     <>
-      <VideoGroupSection group={group} expanded={expanded} text={text} onExpand={() => setExpanded(true)} onPlay={setPlayer} />
+      <VideoGroupSection group={autoPlay ? { ...group, videos: [...group.videos.filter(canAutoPlay), ...group.videos.filter(v => !canAutoPlay(v))] } : group} expanded={expanded} text={text} onExpand={() => setExpanded(true)} onPlay={setPlayer} autoPlay={autoPlay && !player} />
       {player && <VideoPlayer video={player} text={text} onClose={() => setPlayer(null)} />}
     </>
   );
 }
 
-function VideoGroupSection({ group, expanded, text, onExpand, onPlay }: { group: VideoGroup; expanded: boolean; text: GalleryText; onExpand: () => void; onPlay: (video: Video) => void }) {
+const canAutoPlay = (v: Video) => v.platform !== 'facebook';
+
+/** Link nhúng tự chạy không tiếng (trình duyệt chỉ cho tự chạy khi tắt tiếng), lặp lại nếu nền tảng hỗ trợ. */
+function mutedEmbed(v: Video) {
+  const u = new URL(v.embed);
+  const add = v.platform === 'youtube' ? { mute: '1', controls: '0', loop: '1', playlist: v.id, disablekb: '1' }
+    : { muted: '1', loop: '1', controls: '0', music_info: '0', description: '0' };
+  for (const [k, x] of Object.entries(add)) u.searchParams.set(k, x);
+  return u.href;
+}
+
+/** Video chạy đè lên ảnh bìa khi thẻ vào màn hình, gỡ ra khi cuộn qua. Giảm chuyển động / tiết kiệm dữ liệu: giữ ảnh bìa. */
+function InlineVideo({ video }: { video: Video }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [on, setOn] = useState(false);
+  const [ready, setReady] = useState(false);
+  // TikTok không tự tắt tiếng theo link: phải ra lệnh cho trình phát; chỉ hiện khi video thật sự chạy.
+  useEffect(() => {
+    if (!on || video.platform !== 'tiktok') return;
+    const onMessage = (e: MessageEvent) => {
+      if (e.origin !== 'https://www.tiktok.com' || e.source !== frame.current?.contentWindow) return;
+      const type = (e.data as { type?: string } | null)?.type;
+      if (type === 'onPlayerReady') for (const t of ['mute', 'play']) frame.current?.contentWindow?.postMessage({ type: t, 'x-tiktok-player': true }, e.origin);
+      if (type === 'onCurrentTime') setReady(true);
+    };
+    addEventListener('message', onMessage);
+    return () => removeEventListener('message', onMessage);
+  }, [on, video.platform]);
+  useEffect(() => {
+    const el = ref.current;
+    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+    if (!el || saveData || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const io = new IntersectionObserver(([e]) => { setOn(e.isIntersecting); if (!e.isIntersecting) setReady(false); }, { threshold: 0.35 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <span ref={ref} className={`md-vid__auto${ready ? ' is-ready' : ''}`} aria-hidden="true">
+      {on && (video.platform === 'upload'
+        ? <video src={video.watch} muted autoPlay loop playsInline onPlaying={() => setReady(true)} />
+        : <iframe ref={frame} src={mutedEmbed(video)} title={video.title} tabIndex={-1} allow="autoplay; encrypted-media" referrerPolicy="strict-origin-when-cross-origin" onLoad={() => video.platform === 'youtube' && setReady(true)} />)}
+    </span>
+  );
+}
+
+function VideoGroupSection({ group, expanded, text, onExpand, onPlay, autoPlay = false }: { group: VideoGroup; expanded: boolean; text: GalleryText; onExpand: () => void; onPlay: (video: Video) => void; autoPlay?: boolean }) {
   const [limit, setLimit] = useState(VIDEO_BATCH);
   const nextFocus = useRef(-1);
   // Ưu tiên video đã có hình đại diện (YouTube, video tải lên trực tiếp, Facebook/TikTok đã có cover) hiện trước.
@@ -311,6 +359,7 @@ function VideoGroupSection({ group, expanded, text, onExpand, onPlay }: { group:
                         {video.place && <span className="md-vid__place">{video.place}</span>}
                       </span>
                     )}
+                    {autoPlay && canAutoPlay(video) && <InlineVideo video={video} />}
                     <span className="md-vid__play" aria-hidden="true"><Play /></span>
                   </span>
                   {dateLabel && (
