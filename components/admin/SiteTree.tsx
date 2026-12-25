@@ -95,7 +95,7 @@ function buildTree(d: SiteData, setDraft: (d: SiteData) => void): Node[] {
     { key: 'svc-menu', label: 'Dịch vụ (menu chính)', group: true, note: 'Báo giá & setup phòng gym', children: SERVICE_MENU.map(g => ({
       key: 'svcg-' + g.id, label: g.label, group: true,
       children: g.items.map(it => ({
-        ...staticNode(it.label, it.href), key: `svci-${g.id}-${it.id}`, note: it.soon ? 'Sắp ra mắt (không bấm được)' : it.badge,
+        ...staticNode(it.label, it.href), key: `svci-${g.id}-${it.id}`, note: it.soon ? 'Chưa ready (không bấm được)' : it.badge,
         // Trang thiết bị: giá / kích thước / mô hình 3D sửa ở mục riêng
         ...(it.href === '/thiet-bi-gym/' ? { edit: { href: '/admin/thiet-bi/', label: 'Sửa giá thiết bị' } } : {})
       }))

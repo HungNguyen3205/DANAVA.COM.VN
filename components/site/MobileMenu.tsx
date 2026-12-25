@@ -150,7 +150,7 @@ export function MobileMenu({ open, onClose, path, webinar = false }: { open: boo
                           <span className="sm__tilelabel" {...s.a}>{s.v}</span>
                           <span className="sm__tiledesc">{txt(data, `nav.svc.${g.id}.${it.id}.desc`, it.desc)}</span>
                         </span>
-                        {it.soon ? <small className="sm__tilebadge sm__tilebadge--soon">Sắp ra mắt</small>
+                        {it.soon ? <small className="sm__tilebadge sm__tilebadge--soon">Chưa ready</small>
                           : it.badge ? (() => { const b = ct(data, `nav.svc.${g.id}.${it.id}.badge`, it.badge, 'Menu Dịch vụ: nhãn nổi bật', { scope: 'global' }); return <small className="sm__tilebadge" {...b.a}>{b.v}</small>; })() : null}
                       </>);
                       // Chưa có trang riêng: không bấm được

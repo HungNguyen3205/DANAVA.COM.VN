@@ -221,12 +221,12 @@ export function Header({ webinar = false }: { webinar?: boolean } = {}) {
                         <span className="s-svc__arrow" aria-hidden="true">{it.soon ? <Clock /> : <ArrowRight />}</span>
                         <span className="s-svc__txt">
                           <span className="s-svc__label"><span {...l.a}>{l.v}</span>{it.soon
-                            ? <span className="s-svc__badge s-svc__badge--soon">Sắp ra mắt</span>
+                            ? <span className="s-svc__badge s-svc__badge--soon">Chưa ready</span>
                             : it.badge && (() => { const b = ct(data, `nav.svc.${g.id}.${it.id}.badge`, it.badge, 'Menu Dịch vụ: nhãn nổi bật', { scope: 'global' }); return <span className="s-svc__badge" {...b.a}>{b.v}</span>; })()}</span>
                           <span className="s-svc__desc" {...d.a}>{d.v}</span>
                         </span>
                       </>);
-                      // Chưa có trang riêng: hiện "Sắp ra mắt", không bấm được
+                      // Chưa có trang riêng: hiện "Chưa ready", không bấm được
                       if (it.soon) return <div key={g.id + it.id} className="s-svc__item is-soon" aria-disabled="true">{inner}</div>;
                       return <Link key={g.id + it.id} className="s-svc__item" href={it.href} onClick={() => setSvc(false)}>{inner}</Link>;
                     }))}
