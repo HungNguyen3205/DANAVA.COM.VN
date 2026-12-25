@@ -191,5 +191,7 @@
   .ax-scope .ld-foot { padding: 10px 14px; }
   .ax-scope .ld-foot .adm-btn { flex: none; }
 }
-/* Ô chọn người chăm sóc không tràn khung (quy tắc ô nhập chung của admin đặt độ rộng cố định) */
-.ax-scope .ld-pick__row select { box-sizing: border-box; width: 100% !important; max-width: 100% !important; min-width: 0 !important; flex: 1 1 100%; }
+/* Ô chọn người chăm sóc không tràn khung: hàng nằm trong lưới, mặc định giãn theo tên dài nhất trong danh sách → cho co lại (min-width: 0) */
+.ax-scope .ld-pick { grid-template-columns: minmax(0, 1fr); }
+.ax-scope .ld-pick__row { min-width: 0; }
+.ax-scope .ld-pick__row select { box-sizing: border-box; flex: 1 1 200px; width: auto !important; max-width: 100% !important; min-width: 0 !important; text-overflow: ellipsis; }
