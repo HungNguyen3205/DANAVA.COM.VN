@@ -162,6 +162,15 @@ function WebinarEditor({ w, onBack, onSaved, reload }: { w: AdminWebinar; onBack
         </div>
       </FormSection>
 
+      <FormSection title="Logo đối tác (dải logo dưới ảnh đầu trang)" description={!c.showClients ? 'Đang ẩn' : c.logos.length ? `Đã chọn ${c.logos.length} logo` : 'Tự động: mọi đối tác đang bật trên trang chủ'}>
+        <div className="wa-gap"><Switch on={c.showClients} title="Hiện dải logo đối tác" sub="Lấy từ Thương hiệu → Đối tác & khách hàng (logo sai hình thì sửa ở đó)" onChange={v => up({ showClients: v })} /></div>
+        {c.showClients && <LogoPicker value={c.logos} onChange={v => up({ logos: v })} />}
+      </FormSection>
+
+      <FormSection title="Video trên trang" description={c.videos.length ? `Đã chọn ${c.videos.length} video` : 'Tự động: nhóm "DANAVA" trong Hình ảnh & Video'}>
+        <VideoPicker value={c.videos} onChange={v => up({ videos: v })} />
+      </FormSection>
+
       <FormSection title="Vấn đề khách đang gặp" advanced>
         <div className="ldp-form">
           <Text wide label="Tiêu đề phần" value={c.pains.title} onChange={v => sub('pains', { title: v })} />
@@ -198,7 +207,7 @@ function WebinarEditor({ w, onBack, onSaved, reload }: { w: AdminWebinar; onBack
         </div>
       </FormSection>
 
-      <FormSection title="Diễn giả & khách hàng" advanced>
+      <FormSection title="Diễn giả" advanced>
         <Rows items={c.speakers} onChange={v => up({ speakers: v })} addLabel="Thêm diễn giả" max={6} label={x => x.name} blank={() => ({ name: '', title: '', image: '', bio: [] })}
           render={(x, set) => <>
             <Text label="Họ tên" value={x.name} onChange={v => set({ name: v })} />
@@ -206,12 +215,6 @@ function WebinarEditor({ w, onBack, onSaved, reload }: { w: AdminWebinar; onBack
             <ImageField label="Ảnh" value={x.image} onChange={v => set({ image: v })} />
             <Lines label="Giới thiệu ngắn" value={x.bio} rows={3} onChange={v => set({ bio: v })} />
           </>} />
-        <div className="wa-gap"><Switch on={c.showClients} title="Hiện logo khách hàng" sub="Dải logo chạy dưới ảnh đầu trang, lấy từ mục Đối tác & khách hàng đã có trên website" onChange={v => up({ showClients: v })} /></div>
-        {c.showClients && <LogoPicker value={c.logos} onChange={v => up({ logos: v })} />}
-      </FormSection>
-
-      <FormSection title="Video trên trang" description={c.videos.length ? `Đã chọn ${c.videos.length} video` : 'Tự động: nhóm "DANAVA" trong Hình ảnh & Video'}>
-        <VideoPicker value={c.videos} onChange={v => up({ videos: v })} />
       </FormSection>
 
       <FormSection title="Lịch định kỳ" description={c.recurring ? scheduleText(c.schedule) : 'Đang tắt — thêm buổi lẻ ở tab Lịch buổi'}>
@@ -322,7 +325,7 @@ function PickGrid({ items, value, onChange, kind, autoText, empty }: { items: Pi
             <li key={i.key}>
               <button type="button" className={`wpk-item${n ? ' is-on' : ''}`} aria-pressed={!!n} disabled={!n && full} onClick={() => toggle(i.key)} title={i.name}>
                 <span className={`wpk-thumb${i.fill ? ' is-fill' : ''}`}>{i.thumb ? <img src={i.thumb} alt="" loading="lazy" /> : <span>{i.name.slice(0, 1)}</span>}</span>
-                <span className="wpk-name">{i.name}{i.sub && <small>{i.sub}</small>}</span>
+                <span className="wpk-name"><span className="wpk-t">{i.name}</span>{i.sub && <small>{i.sub}</small>}</span>
                 <span className="wpk-check" aria-hidden="true">{n ? n : <Check size={12} />}</span>
               </button>
             </li>
