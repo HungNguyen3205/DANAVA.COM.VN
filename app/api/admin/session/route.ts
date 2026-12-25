@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { configured, renewSession, session, sameOrigin, passwordMatches, newSession, logout, loginAllowed, clearLoginAttempts, OWNER, actorOf, SESSION_SECONDS, type SessionUser } from '@/lib/auth';
+import { configured, renewSession, session, sameOrigin, passwordMatches, newSession, logout, loginAllowed, clearLoginAttempts, OWNER, actorOf, SESSION_SECONDS, SHORT_SESSION_SECONDS, type SessionUser } from '@/lib/auth';
 import { logAction } from '@/lib/database';
 import { verifyLogin, USERNAME } from '@/lib/users';
 
@@ -21,12 +21,13 @@ export async function GET() {
  * Đăng nhập:
  *  - { password } → chủ website (mật khẩu đặt trên máy chủ);
  *  - { username, password } → tài khoản trong mục Tài khoản & quyền.
+ *  - remember (mặc định true, ô "Ghi nhớ đăng nhập"): true = phiên 360 ngày tự gia hạn; false = cookie phiên trình duyệt, tối đa 12 giờ.
  */
 export async function POST(req: Request) {
   if (!configured()) return NextResponse.json({ error: 'Chưa cấu hình tài khoản quản trị trên máy chủ.' }, { status: 503 });
   if (!sameOrigin(req)) return new Response(null, { status: 403 });
   if (Number(req.headers.get('content-length') || 0) > 4096) return new Response(null, { status: 413 });
-  let body: { username?: unknown; password?: unknown };
+  let body: { username?: unknown; password?: unknown; remember?: unknown };
   try { body = await req.json(); } catch { return new Response(null, { status: 400 }); }
   const password = body.password, username = typeof body.username === 'string' ? body.username.trim().toLowerCase() : '';
   if (typeof password !== 'string' || password.length > 256 || (username && !USERNAME.test(username))) {
@@ -49,11 +50,12 @@ export async function POST(req: Request) {
   if (!user) return NextResponse.json({ error: 'Thông tin đăng nhập không đúng.' }, { status: 401 });
 
   await clearLoginAttempts(key);
-  const s = await newSession(user).catch(() => null);
+  const remember = body.remember !== false;
+  const s = await newSession(user, remember ? SESSION_SECONDS : SHORT_SESSION_SECONDS).catch(() => null);
   if (!s) return NextResponse.json({ error: 'Chưa đăng nhập được vì máy chủ không ghi được phiên. Hãy thử lại sau ít phút.' }, { status: 503 });
   await logAction(actorOf(user), 'dang-nhap');
   const response = NextResponse.json({ authenticated: true, csrf: s.csrf, user: publicUser(user) });
-  response.cookies.set('danava_session', s.token, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: SESSION_SECONDS });
+  response.cookies.set('danava_session', s.token, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', ...(remember ? { maxAge: SESSION_SECONDS } : {}) });
   return response;
 }
 

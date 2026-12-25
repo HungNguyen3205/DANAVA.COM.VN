@@ -12,10 +12,11 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowUpRight, Bell, Blocks, Briefcase, Building2, ChartColumn, Check, ChevronRight, ClipboardList, ContactRound, Film, Handshake, MessageSquareQuote, ExternalLink, FileText, FolderOpen, FolderTree, Dumbbell,
   Gauge, Globe, History, Image as ImageIcon, Inbox, KeyRound, Layers, LayoutGrid, Link2, LogOut, Menu, Navigation, Package, Palette, PanelLeftClose,
-  Megaphone, PanelLeftOpen, PanelsTopLeft, PieChart, Plug, Plus, Rocket, Save, Search, Settings, Tags, Undo2, Users, Wrench, X, CircleAlert, type LucideIcon, Share2, KeySquare, Bot, BookOpenCheck, BookUser, UserPlus, MonitorPlay } from 'lucide-react';
+  Megaphone, PanelLeftOpen, PanelsTopLeft, PieChart, Plug, Plus, Rocket, Save, Search, Settings, Tags, Undo2, Users, Wrench, X, CircleAlert, type LucideIcon, Share2, KeySquare, Bot, BookOpenCheck, BookUser, UserPlus, MonitorPlay, MonitorDown } from 'lucide-react';
 import { allAdminItems, sectionInfo, timeAgo, csrfToken, visibleNav, type AdminLead } from './adminData';
 import { ROLES, can } from '@/lib/permissions';
 import { fold, useAdminUser } from './admin/ui';
+import { useAdminInstall } from './admin/AdminApp';
 import { Button, DUR, EASE, Modal, Sheet, Tip, useConfirm } from './admin/kit';
 import type { DraftInfo, SaveMode } from './SiteStore';
 
@@ -310,6 +311,9 @@ function Sidebar({ groups, active, mini, counts, onNavigate, onToggle, inDrawer 
   useEffect(() => { if (activeGroup) setOpen(s => (s.has(activeGroup) ? s : new Set([...s, activeGroup]))); }, [activeGroup]);
   const link = (slug: string) => `/admin/${slug}/`;
   const click = (slug: string) => (e: React.MouseEvent) => { e.preventDefault(); onNavigate(link(slug)); };
+  // "Tải về": cài app DANAVA Admin (mở thẳng /admin/, giữ đăng nhập). Không cài thẳng được → trang hướng dẫn Ứng dụng & thông báo
+  const app = useAdminInstall();
+  const download = async (e: React.MouseEvent) => { e.preventDefault(); if (!(app.canPrompt && await app.install())) onNavigate(link('ung-dung')); };
 
   return (
     <aside className="ax-side" aria-label="Menu quản trị">
@@ -393,6 +397,16 @@ function Sidebar({ groups, active, mini, counts, onNavigate, onToggle, inDrawer 
             </div>
           );
         })}
+        {!app.installed && (
+          <div className="ax-side__group ax-side__install" style={{ '--g': '#ff9d5c' } as React.CSSProperties}>
+            <Tip label="Tải về máy" disabled={!mini}>
+              <a href={link('ung-dung')} onClick={download} className="ax-side__group-btn ax-side__single" title="Cài trang quản trị về máy: mở thẳng admin, giữ đăng nhập">
+                <span className="ax-side__ico"><MonitorDown size={18} /></span><span className="ax-side__label">Tải về</span>
+                {mini && <span className="ax-side__short">Tải về</span>}
+              </a>
+            </Tip>
+          </div>
+        )}
       </nav>
       <div className="ax-side__foot">
         <Tip label="Xem website" disabled={!mini}>

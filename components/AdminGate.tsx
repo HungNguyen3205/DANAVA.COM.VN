@@ -48,6 +48,8 @@ function greeting(h: number) {
  * Khi chưa biết phiên (mở tab mới, tải lại trang): hiện màn chờ AdminBoot, không chớp màn đăng nhập.
  */
 let verified: AdminUser | null = null;
+/** localStorage: tên đăng nhập đã ghi nhớ ("" = tài khoản chủ chỉ dùng mật khẩu); ":off" = lần trước bỏ tick ghi nhớ */
+const REMEMBER_KEY = 'danava-admin-remember';
 
 export default function AdminGate({ children }: { children: React.ReactNode }) {
   const { refresh } = useSite();
@@ -61,7 +63,9 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
     [dark, setDark] = useState(false),
     [hello, setHello] = useState('Xin chào'),
     [user, setUser] = useState<AdminUser>(() => verified || OWNER),
-    [expired, setExpired] = useState(false);
+    [expired, setExpired] = useState(false),
+    [remember, setRemember] = useState(true),
+    [savedUser, setSavedUser] = useState('');
 
   /*
    * Phiên hết hạn giữa chừng (quá 360 ngày, đăng xuất ở máy khác, tài khoản bị khóa…): API trả 401 → kiểm tra lại phiên; hết thật thì hiện hộp đăng nhập
@@ -99,6 +103,9 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     try {
       if (localStorage.getItem('danava-login-theme') === 'dark') setDark(true);
+      // "Ghi nhớ đăng nhập": điền sẵn tên đăng nhập lần trước (mật khẩu để trình duyệt tự lưu / điền)
+      setSavedUser(localStorage.getItem(REMEMBER_KEY) || '');
+      if (localStorage.getItem(REMEMBER_KEY + ':off') === '1') setRemember(false);
     } catch {}
     setHello(greeting(new Date().getHours()));
     const known = !!verified; // đã vào admin trong tab này: nội dung đầy đủ đã có, chỉ kiểm tra phiên ngầm
@@ -149,10 +156,14 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
       const r = await fetch('/api/admin/session/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(username ? { username, password } : { password }),
+        body: JSON.stringify({ ...(username ? { username } : {}), password, remember: expired || remember }),
       });
       const v = await r.json();
       if (!r.ok) throw Error(v.error);
+      if (!expired) try {
+        if (remember) { localStorage.setItem(REMEMBER_KEY, username); localStorage.removeItem(REMEMBER_KEY + ':off'); }
+        else { localStorage.removeItem(REMEMBER_KEY); localStorage.setItem(REMEMBER_KEY + ':off', '1'); }
+      } catch {}
       if (expired) { // đăng nhập lại giữa chừng: giữ nguyên màn hình và nội dung đang soạn
         setExpired(false);
         enter(userOf(v));
@@ -276,7 +287,7 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
                 <span className="lg-label">Tên đăng nhập <small>(*)</small></span>
                 <span className="lg-input">
                   <UserRound size={18} aria-hidden="true" />
-                  <input name="username" type="text" autoComplete="username" maxLength={32} autoCapitalize="none" spellCheck={false} placeholder="vd. trang.cskh" />
+                  <input key={savedUser} name="username" type="text" autoComplete="username" maxLength={32} autoCapitalize="none" spellCheck={false} placeholder="vd. trang.cskh" defaultValue={savedUser} />
                 </span>
               </label>
               <label className="lg-field">
@@ -299,6 +310,11 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
                   </button>
                 </span>
                 {caps && <span id="lg-caps" className="lg-caps" role="status">Caps Lock đang bật</span>}
+              </label>
+
+              <label className="lg-remember">
+                <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} />
+                <span><b>Ghi nhớ đăng nhập</b><small>{remember ? 'Mở lại là vào thẳng, không phải đăng nhập lại (360 ngày).' : 'Đóng trình duyệt là phải đăng nhập lại. Nên bỏ tick trên máy dùng chung.'}</small></span>
               </label>
 
               <button type="submit" className={`lg-cta${busy ? ' is-busy' : ''}`} disabled={busy}>

@@ -31,6 +31,25 @@ export function AdminAppBoot() {
   return null;
 }
 
+/**
+ * Nút "Tải về" ở thanh menu admin: trình duyệt cho cài thẳng (Chrome/Edge/Android) → hiện hộp cài, cài xong app tự mở vào /admin/;
+ * không cho (iPhone/Safari, Firefox, đã cài) → false để nơi gọi mở trang hướng dẫn Hệ thống → Ứng dụng & thông báo.
+ * Đang mở trong app đã cài thì installed = true (ẩn nút).
+ */
+export function useAdminInstall() {
+  const event = useSyncExternalStore(subscribeInstall, () => deferred, () => null);
+  const [installed, setInstalled] = useState(false);
+  useEffect(() => { setInstalled(standalone()); }, []);
+  const install = useCallback(async () => {
+    if (!deferred) return false;
+    await deferred.prompt();
+    await deferred.userChoice.catch(() => null);
+    deferred = null; emit();
+    return true;
+  }, []);
+  return { installed, canPrompt: !!event, install };
+}
+
 const standalone = () => typeof window !== 'undefined' && (matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
 const isIos = () => typeof navigator !== 'undefined' && (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 const device = () => {
@@ -154,7 +173,7 @@ export function AdminAppScreen() {
         <span className="aap-ic" aria-hidden="true"><KeyRound /></span>
         <div>
           <h2>Giữ đăng nhập</h2>
-          <p>Đăng nhập một lần là dùng được 360 ngày; mỗi lần mở admin, hạn tự gia hạn lại đủ 360 ngày nên dùng thường xuyên thì không bị thoát. Phiên chỉ hết khi bạn bấm <b>Đăng xuất</b>, đổi mật khẩu hoặc tài khoản bị khóa.</p>
+          <p>Đăng nhập một lần là dùng được 360 ngày; mỗi lần mở admin, hạn tự gia hạn lại đủ 360 ngày nên dùng thường xuyên thì không bị thoát. Phiên chỉ hết khi bạn bấm <b>Đăng xuất</b>, đổi mật khẩu hoặc tài khoản bị khóa. Nhớ để tick ô <b>Ghi nhớ đăng nhập</b> ở màn đăng nhập (bỏ tick thì đóng trình duyệt là phải đăng nhập lại).</p>
           {ios && <p className="aap-note">Trên iPhone/iPad, app cài về màn hình chính có phiên đăng nhập riêng với Safari: đăng nhập một lần ngay trong app.</p>}
         </div>
       </section>

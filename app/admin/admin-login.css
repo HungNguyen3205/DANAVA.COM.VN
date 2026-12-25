@@ -141,6 +141,14 @@
 .lg-eye { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border: 0; border-radius: 11px; background: transparent; color: #7a849c; cursor: pointer; transition: background .2s ease, color .2s ease; }
 .lg-eye:hover, .lg-eye[aria-pressed=true] { background: rgba(242, 107, 29, .1); color: var(--lg-orange); }
 .lg-caps { color: #c2530f; font-size: 12.5px; font-weight: 700; }
+/* Ô "Ghi nhớ đăng nhập" */
+.lg-remember { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; user-select: none; margin: -2px 0 2px; }
+.lg-remember input { width: 18px; height: 18px; margin: 2px 0 0; flex: none; accent-color: #f26b1d; cursor: pointer; }
+.lg-remember span { display: grid; gap: 2px; line-height: 1.35; }
+.lg-remember b { font-size: 14px; font-weight: 700; color: #13244f; }
+.lg-remember small { font-size: 12.5px; color: #667085; }
+.lg.is-dark .lg-remember b { color: #fff; }
+.lg.is-dark .lg-remember small { color: #b6c0d6; }
 
 .lg-cta { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 10px; height: 54px; margin-top: 6px; border: 0; border-radius: 999px; background: linear-gradient(100deg, #ff9a3c 0%, #f26b1d 55%, #e5570f 100%); color: #fff; font: inherit; font-size: 16px; font-weight: 800; letter-spacing: .01em; cursor: pointer; box-shadow: 0 20px 34px -18px rgba(242, 107, 29, .95); transition: transform .2s ease, box-shadow .2s ease, filter .2s ease; }
 .lg-cta:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 26px 40px -20px rgba(242, 107, 29, 1); }
