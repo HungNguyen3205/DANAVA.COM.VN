@@ -15,6 +15,7 @@ import { safeHref, tocOf } from '@/lib/article';
 import { can } from '@/lib/permissions';
 import { checkPost, knownPaths } from '@/lib/post-check';
 import { POST_TEMPLATES, type PostTemplate } from '@/lib/post-templates';
+import { topicChoices, usedTags } from '@/lib/blog-taxonomy';
 import { ActionMenu, Button, ErrorState, LoadingState, Modal, StatusBadge, TabBar, useConfirm } from '../kit';
 import { useAdminUser } from '../ui';
 import { AiPanel, AI_OPS, type AiAsk } from './AiPanel';
@@ -54,6 +55,8 @@ export function PostEditor({ id, seed, data, onBack, onSaved, onRisk }: {
   const findings = useMemo(() => (deferred ? checkPost(deferred, data, brief) : []), [deferred, data, brief]);
   const paths = useMemo(() => [...new Set([...STATIC_PATHS, ...[...knownPaths(data)].filter(x => x[1]).map(x => x[0])])].filter(p => p !== `/blogs/${s.post?.slug}/`), [data, s.post?.slug]);
   const toc = useMemo(() => (s.doc ? tocOf(s.doc.items.map(i => i.b)) : []), [s.doc]);
+  // Danh mục và thẻ thật đưa vào prompt ChatGPT (tab Trợ lý AI)
+  const gptCats = useMemo(() => topicChoices(data).filter(t => t.published), [data]), gptTags = useMemo(() => usedTags(data).slice(0, 25), [data]);
 
   const save = async () => {
     const r = await s.send('save');
@@ -232,7 +235,7 @@ export function PostEditor({ id, seed, data, onBack, onSaved, onRisk }: {
           </div>
           <div className="pe-side__body">
             {/* Trợ lý AI luôn được giữ để không mất đề xuất khi đổi tab */}
-            <div hidden={panel !== 'ai'}><AiPanel s={s} ask={ask} canEdit={canEdit} topics={data.topics} /></div>
+            <div hidden={panel !== 'ai'}><AiPanel s={s} ask={ask} canEdit={canEdit} topics={data.topics} cats={gptCats} tags={gptTags} /></div>
             {panel === 'seo' && <SeoPanel s={s} data={data} findings={findings} goTo={goTo} />}
             {panel === 'thiet-lap' && <SettingsPanel s={s} data={data} />}
             {panel === 'de-muc' && (

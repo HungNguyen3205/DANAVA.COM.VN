@@ -9,7 +9,7 @@
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { db, getContent, getRevision, getWorkingContent, logAction, writeContent, type Actor, type Sql } from './database.ts';
-import { contentError, safeImage, validateContent, RESERVED_POST_SLUGS, type Post, type SiteData } from './content.ts';
+import { contentError, safeImage, validateContent, RESERVED_POST_SLUGS, POST_SOURCE_URL, type Post, type SiteData } from './content.ts';
 import { normalizeContent } from './content-defaults.ts';
 import { contentProblem } from './content-check.ts';
 import { autoRedirects } from './redirects.ts';
@@ -74,6 +74,7 @@ export function cleanPost(raw: unknown): Post | null {
     ...opt('noindex', x.noindex === true), ...opt('archived', x.archived === true),
     ...opt('kind', typeof x.kind === 'string' && Object.hasOwn(POST_KINDS, x.kind) ? (x.kind as Post['kind']) : undefined),
     ...opt('canonical', canonical),
+    ...opt('sourceName', tidy(x.sourceName, 120).replace(/\s+/g, ' ').trim()), ...opt('sourceUrl', tidy(x.sourceUrl, 500).trim()),
     ...(x.format === 2 ? { format: 2 as const } : {})
   };
 }
@@ -84,6 +85,7 @@ export function postProblem(p: Post, others: Post[], publishing: boolean): strin
   if (RESERVED_POST_SLUGS.includes(p.slug)) return `Đường dẫn “${p.slug}” đã dành cho trang hệ thống.`;
   const dup = others.find(o => o.id !== p.id && o.slug === p.slug);
   if (dup) return `Đường dẫn “${p.slug}” đang được bài “${dup.title}” sử dụng.`;
+  if (p.sourceUrl && (p.sourceUrl.length > 500 || !POST_SOURCE_URL.test(p.sourceUrl))) return 'Link nguồn phải là địa chỉ đầy đủ bắt đầu bằng https:// (hoặc http://).';
   if (p.canonical && !/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(\/[^\s"'<>]*)?$/i.test(p.canonical)) return 'Canonical phải là địa chỉ đầy đủ bắt đầu bằng https://.';
   if (p.format === 2) {
     const blocks = parseBlocks(p.body);
@@ -195,7 +197,7 @@ export type SaveResult =
 
 const replace = (d: SiteData, p: Post): SiteData => ({ ...d, posts: d.posts.some(x => x.id === p.id) ? d.posts.map(x => (x.id === p.id ? p : x)) : [p, ...d.posts] });
 /** Trường của bài mà bản này chưa biết (bản mới hơn từng ghi) được giữ lại. */
-const KNOWN = new Set(['id', 'slug', 'title', 'category', 'date', 'body', 'published', 'image', 'excerpt', 'seoTitle', 'seoDescription', 'source', 'topicId', 'serviceIds', 'tags', 'authorId', 'updated', 'noindex', 'archived', 'kind', 'canonical', 'format']);
+const KNOWN = new Set(['id', 'slug', 'title', 'category', 'date', 'body', 'published', 'image', 'excerpt', 'seoTitle', 'seoDescription', 'source', 'topicId', 'serviceIds', 'tags', 'authorId', 'updated', 'noindex', 'archived', 'kind', 'canonical', 'format', 'sourceName', 'sourceUrl']);
 const keepUnknown = (cur: Post | undefined, p: Post): Post => ({ ...Object.fromEntries(Object.entries(cur || {}).filter(([k]) => !KNOWN.has(k))), ...p });
 const sameSite = (a: SiteData, b: SiteData) => {
   const strip = ({ redirects: _r, i18n: _i, ...x }: SiteData) => JSON.stringify(x);

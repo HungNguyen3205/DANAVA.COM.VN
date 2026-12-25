@@ -1,8 +1,8 @@
 'use client';
-/** Tab Thiết lập của trình soạn bài: phân loại, thẻ, ảnh bìa, tác giả, ngày, sản phẩm liên quan. */
+/** Tab Thiết lập của trình soạn bài: phân loại, thẻ, ảnh bìa, tác giả, nguồn bài viết, ngày, sản phẩm liên quan. */
 import { X } from 'lucide-react';
 import { useState } from 'react';
-import type { Post, SiteData } from '@/lib/content';
+import { POST_SOURCE_URL, type Post, type SiteData } from '@/lib/content';
 import { INDUSTRY_TAGS, MAIN_TOPICS, POST_KINDS, taxonomyReady, topicChoices, usedTags, type PostKind } from '@/lib/blog-taxonomy';
 import { fold } from '@/lib/post-check';
 import MediaPicker from '../../MediaPicker';
@@ -36,6 +36,13 @@ export function SettingsPanel({ s, data }: { s: PostDoc; data: SiteData }) {
         </select>
         <small className="field-note">Chỉ chọn người thật sự viết bài.</small>
       </label>
+      <fieldset className="pe-source">
+        <legend>Nguồn bài viết</legend>
+        <label>Tên nguồn<input maxLength={120} value={post.sourceName || ''} placeholder="vd. Danang FantastiCity" onChange={e => edit({ sourceName: e.target.value || undefined }, 'sourceName')} /></label>
+        <label>Link nguồn<input type="url" inputMode="url" maxLength={500} value={post.sourceUrl || ''} placeholder="https://facebook.com/..." onChange={e => edit({ sourceUrl: e.target.value.trim() || undefined }, 'sourceUrl')} /></label>
+        {post.sourceUrl && !POST_SOURCE_URL.test(post.sourceUrl) && <small className="pe-err" role="alert">Link phải bắt đầu bằng https:// (hoặc http://).</small>}
+        <small className="field-note">Hiện cuối bài: “Nguồn: tên” (bấm mở link). Để trống nếu bài tự viết.</small>
+      </fieldset>
       <ServiceChecks services={data.services} value={post.serviceIds || []} onChange={serviceIds => edit({ serviceIds })} label="Giải pháp liên quan" />
       <FormSection title="Ngày và nhãn" advanced>
         <label>Ngày đăng<input type="date" value={post.date} onChange={e => edit({ date: e.target.value }, 'date')} /></label>

@@ -571,3 +571,8 @@ html.has-modal .s-app .s-toc-float, html.is-cine .s-app .s-toc-float { opacity: 
   .s-app .s-article-layout.s-article-layout--top { padding-inline: 24px; }
   .s-app .s-article-layout--top .s-article-toc.bl-rail { max-height: calc(100vh - var(--s-header-h, 72px) - clamp(20px, 3vw, 36px) - 190px); }
 }
+
+/* Nguồn bài viết cuối bài (Post.sourceName / sourceUrl) */
+.s-app .s-article-source { margin: 28px 0 0; padding-top: 14px; border-top: 1px solid #e6eaf2; color: #5b6680; font-size: 14px; }
+.s-app .s-article-source a { color: #13244f; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.s-app .s-article-source a:hover { color: #f26b1d; }

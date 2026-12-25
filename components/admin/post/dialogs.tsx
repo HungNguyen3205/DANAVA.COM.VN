@@ -55,7 +55,7 @@ export function diffLines(a: string[], b: string[]): Line[] {
   return out;
 }
 const textOf = (p: Post) => blocksOf(p).flatMap(b => (b.t === 'images' ? b.images.map(i => `[Ảnh] ${i.src}`) : blockText(b).split('\n'))).filter(Boolean);
-const FIELDS: [keyof Post, string][] = [['title', 'Tiêu đề'], ['excerpt', 'Tóm tắt'], ['image', 'Ảnh bìa'], ['seoTitle', 'Tiêu đề SEO'], ['seoDescription', 'Mô tả SEO'], ['topicId', 'Danh mục'], ['tags', 'Thẻ'], ['date', 'Ngày đăng']];
+const FIELDS: [keyof Post, string][] = [['title', 'Tiêu đề'], ['excerpt', 'Tóm tắt'], ['image', 'Ảnh bìa'], ['seoTitle', 'Tiêu đề SEO'], ['seoDescription', 'Mô tả SEO'], ['topicId', 'Danh mục'], ['tags', 'Thẻ'], ['date', 'Ngày đăng'], ['sourceName', 'Tên nguồn'], ['sourceUrl', 'Link nguồn']];
 
 export function VersionsDialog({ s, id, onClose, onRestored }: { s: PostDoc; id: string; onClose: () => void; onRestored: () => void }) {
   const [list, setList] = useState<Version[] | null>(null), [error, setError] = useState('');

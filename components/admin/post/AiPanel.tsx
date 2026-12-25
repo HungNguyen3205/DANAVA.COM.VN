@@ -14,6 +14,7 @@ import { POST_TEMPLATES } from '@/lib/post-templates';
 import { csrfToken } from '../../adminData';
 import { ArticleBlocks } from '../../site/ArticleBlocks';
 import { Button } from '../kit';
+import { ChatGptBox } from './ChatGptBox';
 import { toItems, type Doc, type Item, type PostDoc } from './usePostDoc';
 export { AI_OPS };
 
@@ -64,7 +65,7 @@ function linkItems(items: Item[], anchor: string, path: string): Item[] | null {
   return done ? next : null;
 }
 
-export function AiPanel({ s, ask, canEdit, topics = [] }: { s: PostDoc; ask: AiAsk | null; canEdit: boolean; topics?: Topic[] }) {
+export function AiPanel({ s, ask, canEdit, topics = [], cats = [], tags = [] }: { s: PostDoc; ask: AiAsk | null; canEdit: boolean; topics?: Topic[]; cats?: Topic[]; tags?: string[] }) {
   const [ready, setReady] = useState<boolean | null>(null);
   const [run, setRun] = useState<{ what: string; since: number } | null>(null), [, tick] = useState(0);
   const [error, setError] = useState(''), [info, setInfo] = useState('');
@@ -247,6 +248,9 @@ export function AiPanel({ s, ask, canEdit, topics = [] }: { s: PostDoc; ask: AiA
           </footer>
         </section>
       )}
+
+      {/* Không cần khóa Gemini: người viết dùng ChatGPT của họ rồi dán bài về */}
+      <ChatGptBox s={s} canEdit={canEdit} topics={cats} tags={tags} />
 
       <section className="pe-quick" aria-label="Điền nhanh bằng AI">
         <b><Wand2 size={16} aria-hidden="true" /> Đăng bài trong 4 bước</b>

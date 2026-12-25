@@ -4,7 +4,7 @@
  */
 import Link from 'next/link';
 import { ArrowLeft, CalendarDays, Clock, ChevronDown, ListOrdered } from 'lucide-react';
-import type { Post, SiteData } from '@/lib/content';
+import { POST_SOURCE_URL, type Post, type SiteData } from '@/lib/content';
 import type { ReactNode } from 'react';
 import { authorOf, relatedPosts, servicesForPost, topicHasPage, topicHref, topicOf } from '@/lib/site-queries';
 import { Crumbs, CtaBand } from './ui';
@@ -61,7 +61,7 @@ export function ArticleView({ post, data, preview, after }: { post: Post; data: 
     svcEyebrow: t('services.eyebrow', 'Giải pháp liên quan', 'Dòng chữ nhỏ'), svcLead: t('services.lead', 'Bài viết thuộc chủ đề', 'Câu dẫn (trước tên giải pháp)'),
     svcAsk: t('services.ask', 'Bạn cần trao đổi cho trường hợp của doanh nghiệp mình?', 'Câu hỏi'),
     demo: t('services.demo', 'Đăng ký demo', 'Chữ nút'), consult: t('services.consult', 'Nhận tư vấn', 'Chữ nút'), learn: t('services.learn', 'Tìm hiểu', 'Chữ nút (trước tên giải pháp)'),
-    by: t('meta.by', 'Tác giả:', 'Nhãn trước tên tác giả'), posted: t('meta.posted', 'Ngày đăng:', 'Nhãn ngày đăng'),
+    by: t('meta.by', 'Tác giả:', 'Nhãn trước tên tác giả'), posted: t('meta.posted', 'Ngày đăng:', 'Nhãn ngày đăng'), source: t('meta.source', 'Nguồn:', 'Nhãn trước tên nguồn bài viết (cuối bài)'),
     role: t('meta.role', 'Hệ sinh thái giải pháp số cho ngành Wellness', 'Dòng phụ dưới tên tác giả (khi tác giả là DANAVA)'),
     authorKicker: t('author.kicker', 'Tác giả', 'Nhãn nhỏ hộp tác giả'),
     authorBio: t('author.bio', 'DANAVA Solutions đồng hành cùng doanh nghiệp Wellness với phần mềm quản lý DANAVA Studio, website, truyền thông và sự kiện. Bài viết được đội ngũ DANAVA biên soạn từ kinh nghiệm triển khai thực tế.', 'Giới thiệu trong hộp tác giả', { multiline: true }),
@@ -135,6 +135,16 @@ export function ArticleView({ post, data, preview, after }: { post: Post; data: 
                 return <p key={i}>{b.text}</p>;
               })}
             </div>
+
+            {/* Nguồn bài viết (Thiết lập → Nguồn bài viết): link ra ngoài, không truyền thứ hạng */}
+            {post.sourceName?.trim() && (
+              <p className="s-article-source">
+                <span {...T.source.a}>{T.source.v}</span>{' '}
+                {post.sourceUrl && POST_SOURCE_URL.test(post.sourceUrl)
+                  ? <a href={post.sourceUrl} target="_blank" rel="noopener noreferrer nofollow">{post.sourceName.trim()}</a>
+                  : <span>{post.sourceName.trim()}</span>}
+              </p>
+            )}
 
             {services.length > 0 && (
               <aside className="u-article-cta" aria-label="Giải pháp liên quan">

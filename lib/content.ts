@@ -63,6 +63,8 @@ export type Project = {
 export type Post = {
   id: string; slug: string; title: string; category: string; date: string; body: string; published: boolean;
   image?: string; excerpt?: string; seoTitle?: string; seoDescription?: string; source?: string;
+  /** Nguồn bài viết hiện cuối bài: tên (vd. Danang FantastiCity) và link http(s) tuyệt đối. Thiếu = '' (bài tự viết). */
+  sourceName?: string; sourceUrl?: string;
   /** Danh mục kiến thức (data.topics[].id) */
   topicId?: string;
   /** Tác giả cá nhân (data.staff[].id). Bỏ trống = DANAVA Solutions là tác giả. */
@@ -382,6 +384,8 @@ const sourceURL = (v: unknown) => v === undefined || v === '' || (typeof v === '
 /** Link công khai bất kỳ, chỉ https */
 const httpsURL = (v: unknown) => v === '' || (typeof v === 'string' && v.length <= 300 && /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(\/[^\s"'<>]*)?$/i.test(v));
 const optHttpsURL = (v: unknown) => v === undefined || httpsURL(v);
+/** Link nguồn bài viết (Post.sourceUrl): http(s) tuyệt đối, tối đa 500 ký tự */
+export const POST_SOURCE_URL = /^https?:\/\/[a-z0-9.-]+\.[a-z]{2,}(:\d{1,5})?(\/[^\s"'<>]{0,480})?$/i;
 const validDate = (v: unknown) => typeof v === 'string' && (v === '' || (/^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v));
 const optDate = (v: unknown) => v === undefined || validDate(v);
 const faqList = (v: unknown) => Array.isArray(v) && v.length <= 30 && v.every(f => object(f) && str(f.q, 300) && str(f.a, 3000));
@@ -415,7 +419,8 @@ function validPost(p: unknown) {
     && optStr(p.topicId, 100) && optStr(p.authorId, 100) && optDate(p.updated) && optStrList(p.serviceIds, 10, 100)
     && (p.noindex === undefined || typeof p.noindex === 'boolean')
     && optStrList(p.tags, 20, 60) && optBool(p.archived)
-    && (p.format === undefined || p.format === 2) && (p.kind === undefined || ['huong-dan', 'bieu-mau', 'case-study', 'tin-danava'].includes(p.kind as string)) && optHttpsURL(p.canonical);
+    && (p.format === undefined || p.format === 2) && (p.kind === undefined || ['huong-dan', 'bieu-mau', 'case-study', 'tin-danava'].includes(p.kind as string)) && optHttpsURL(p.canonical)
+    && optStr(p.sourceName, 120) && (p.sourceUrl === undefined || p.sourceUrl === '' || (typeof p.sourceUrl === 'string' && POST_SOURCE_URL.test(p.sourceUrl)));
 }
 
 const optBool = (v: unknown) => v === undefined || typeof v === 'boolean';
@@ -604,7 +609,7 @@ const SECTION: Record<string, string> = {
 const FIELD: Record<string, string> = {
   id: 'mã', slug: 'đường dẫn', title: 'tiêu đề', name: 'tên', category: 'chuyên mục', date: 'ngày đăng', updated: 'ngày cập nhật', body: 'nội dung',
   image: 'ảnh', logo: 'logo', cover: 'ảnh bìa', ogImage: 'ảnh chia sẻ', mobileImage: 'ảnh điện thoại', motion: 'ảnh động', motionPoster: 'ảnh chờ',
-  url: 'liên kết', source: 'nguồn', productUrl: 'liên kết sản phẩm', demoUrl: 'liên kết demo', signupUrl: 'liên kết đăng ký',
+  url: 'liên kết', source: 'nguồn', sourceName: 'tên nguồn', sourceUrl: 'link nguồn', productUrl: 'liên kết sản phẩm', demoUrl: 'liên kết demo', signupUrl: 'liên kết đăng ký',
   excerpt: 'tóm tắt', summary: 'tóm tắt', description: 'mô tả', seoTitle: 'tiêu đề SEO', seoDescription: 'mô tả SEO', tags: 'thẻ',
   published: 'trạng thái xuất bản', permission: 'quyền hiển thị', quote: 'nội dung nhận xét', role: 'chức danh / lĩnh vực', company: 'doanh nghiệp',
   note: 'ghi chú', from: 'đường dẫn cũ', to: 'đích chuyển hướng', created: 'ngày tạo', gallery: 'bộ ảnh', serviceId: 'sản phẩm', parentId: 'sản phẩm cha',

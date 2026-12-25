@@ -84,6 +84,16 @@ test('chặn đường dẫn trùng, liên kết độc và ký tự điều khi
   assert.equal(cleanPost({ id: '../x' }), null);
 });
 
+test('nguồn bài viết: lưu tên + link http(s), chặn link lạ, bài cũ không có nguồn vẫn lưu được', async () => {
+  const ok = await savePost({ post: fresh('co-nguon', { sourceName: '  Danang   FantastiCity ', sourceUrl: 'https://www.facebook.com/danangfantasticity' }), base: '', mode: 'draft', session: 's' }, A);
+  assert.ok(ok.ok);
+  const d = await draft('co-nguon');
+  assert.equal(d?.sourceName, 'Danang FantastiCity'); assert.equal(d?.sourceUrl, 'https://www.facebook.com/danangfantasticity');
+  const bad = await savePost({ post: fresh('nguon-xau', { sourceName: 'X', sourceUrl: 'javascript:alert(1)' }), base: '', mode: 'draft', session: 's' }, A);
+  assert.ok(!bad.ok && /Link nguồn/.test(bad.error));
+  assert.equal('sourceName' in fresh('khong-nguon', { sourceName: '', sourceUrl: '' }), false, 'trống thì không ghi trường');
+});
+
 test('hẹn giờ: chưa đến giờ không đăng, đến giờ đăng một lần, ngày theo giờ Việt Nam, giữ nháp sửa sau', async () => {
   const p = fresh('hen-gio');
   const s = await savePost({ post: p, base: '', mode: 'draft', session: 's' }, A);
