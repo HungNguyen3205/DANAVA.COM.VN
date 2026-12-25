@@ -5,7 +5,7 @@
  * Xuất bản / hẹn giờ cần quyền xuất bản; tài khoản soạn bài chỉ lưu nháp.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Copy, ExternalLink, Eye, Pencil, Plus, Star, Trash2 } from 'lucide-react';
+import { ArrowLeft, Check, Copy, ExternalLink, Eye, Pencil, Plus, Star, Trash2 } from 'lucide-react';
 import { WEBINAR_KIND, WEBINAR_STATUS, WEBINAR_TOPICS, scheduleText, slugify, validSlug, type WebinarContent, type WebinarKind, type WebinarStatus, type WebinarTopic } from '@/lib/webinar';
 import { Button, FormSection, StatusBadge, ask, type Tone } from '../kit';
 import { useCan } from '../ui';
@@ -13,6 +13,11 @@ import { Switch } from '../../AdminContentEditors';
 import { errText, fromLocalInput, toLocalInput, wapi } from './api';
 import { Area, ImageField, Lines, Rows, Text } from './fields';
 import type { AdminWebinar, useWebinars } from './WebinarAdmin';
+import { useSite } from '../../SiteStore';
+import { block } from '@/lib/blocks';
+import { homePartners } from '@/lib/site-queries';
+import { markOf } from '@/lib/partner-marks';
+import { visibleMedia } from '@/lib/media-library';
 
 const STATUS_TONE: Record<WebinarStatus, Tone> = { draft: 'neutral', published: 'success', scheduled: 'info' };
 const DAYS = [{ d: 1, l: 'T2' }, { d: 2, l: 'T3' }, { d: 3, l: 'T4' }, { d: 4, l: 'T5' }, { d: 5, l: 'T6' }, { d: 6, l: 'T7' }, { d: 0, l: 'CN' }];
@@ -201,7 +206,12 @@ function WebinarEditor({ w, onBack, onSaved, reload }: { w: AdminWebinar; onBack
             <ImageField label="Ảnh" value={x.image} onChange={v => set({ image: v })} />
             <Lines label="Giới thiệu ngắn" value={x.bio} rows={3} onChange={v => set({ bio: v })} />
           </>} />
-        <div className="wa-gap"><Switch on={c.showClients} title="Hiện logo khách hàng" sub="Lấy từ mục Đối tác & khách hàng đã có trên website" onChange={v => up({ showClients: v })} /></div>
+        <div className="wa-gap"><Switch on={c.showClients} title="Hiện logo khách hàng" sub="Dải logo chạy dưới ảnh đầu trang, lấy từ mục Đối tác & khách hàng đã có trên website" onChange={v => up({ showClients: v })} /></div>
+        {c.showClients && <LogoPicker value={c.logos} onChange={v => up({ logos: v })} />}
+      </FormSection>
+
+      <FormSection title="Video trên trang" description={c.videos.length ? `Đã chọn ${c.videos.length} video` : 'Tự động: nhóm "DANAVA" trong Hình ảnh & Video'}>
+        <VideoPicker value={c.videos} onChange={v => up({ videos: v })} />
       </FormSection>
 
       <FormSection title="Lịch định kỳ" description={c.recurring ? scheduleText(c.schedule) : 'Đang tắt — thêm buổi lẻ ở tab Lịch buổi'}>
@@ -276,3 +286,65 @@ function WebinarEditor({ w, onBack, onSaved, reload }: { w: AdminWebinar; onBack
   );
 }
 
+
+/* ───────── Chọn logo / video hiện trên trang webinar (bấm để chọn; số trên thẻ = thứ tự hiện; không chọn gì = tự động) ───────── */
+
+type PickItem = { key: string; name: string; thumb: string; fill?: boolean; sub?: string };
+
+const PICK_MAX = 40; // lib/webinar.ts → normalizeWebinar giữ tối đa 40 mục
+const PAGE = 24;
+
+function PickGrid({ items, value, onChange, kind, autoText, empty }: { items: PickItem[]; value: string[]; onChange: (v: string[]) => void; kind: 'logo' | 'video'; autoText: string; empty: string }) {
+  const [q, setQ] = useState(''), [limit, setLimit] = useState(PAGE);
+  // Mục đã chọn lúc mở được xếp lên đầu; bấm chọn sau đó không làm thẻ nhảy chỗ dưới tay
+  const [first] = useState(() => new Set(value));
+  const keys = new Set(items.map(i => i.key));
+  const picked = value.filter(k => keys.has(k));
+  const full = picked.length >= PICK_MAX;
+  const toggle = (k: string) => onChange(picked.includes(k) ? picked.filter(x => x !== k) : full ? picked : [...picked, k]);
+  if (!items.length) return <p className="wa-muted">{empty}</p>;
+  const term = q.trim().toLowerCase();
+  const ordered = [...items.filter(i => first.has(i.key)), ...items.filter(i => !first.has(i.key))];
+  const shown = term ? ordered.filter(i => `${i.name} ${i.sub || ''}`.toLowerCase().includes(term)) : ordered;
+  const many = items.length > PAGE;
+  return (
+    <div className="wpk">
+      <div className="wpk-bar">
+        <span>{picked.length ? <>Đã chọn <b>{picked.length}</b>/{Math.min(items.length, PICK_MAX)} — hiện theo thứ tự đã bấm{full && ' (tối đa ' + PICK_MAX + ')'}</> : autoText}</span>
+        {picked.length > 0 && <button type="button" className="wa-linkbtn" onClick={() => onChange([])}>Bỏ chọn hết (về tự động)</button>}
+        {!many && picked.length < items.length && <button type="button" className="wa-linkbtn" onClick={() => onChange([...picked, ...items.map(i => i.key).filter(k => !picked.includes(k))].slice(0, PICK_MAX))}>Chọn tất cả</button>}
+      </div>
+      {many && <input className="wpk-search" type="search" value={q} placeholder={kind === 'video' ? 'Tìm video theo tên…' : 'Tìm theo tên…'} aria-label="Tìm" onChange={e => { setQ(e.target.value); setLimit(PAGE); }} />}
+      <ul className={`wpk-grid wpk-grid--${kind}`}>
+        {shown.slice(0, Math.max(limit, first.size)).map(i => {
+          const n = picked.indexOf(i.key) + 1;
+          return (
+            <li key={i.key}>
+              <button type="button" className={`wpk-item${n ? ' is-on' : ''}`} aria-pressed={!!n} disabled={!n && full} onClick={() => toggle(i.key)} title={i.name}>
+                <span className={`wpk-thumb${i.fill ? ' is-fill' : ''}`}>{i.thumb ? <img src={i.thumb} alt="" loading="lazy" /> : <span>{i.name.slice(0, 1)}</span>}</span>
+                <span className="wpk-name">{i.name}{i.sub && <small>{i.sub}</small>}</span>
+                <span className="wpk-check" aria-hidden="true">{n ? n : <Check size={12} />}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {!shown.length && <p className="wa-muted">Không có mục nào khớp “{q}”.</p>}
+      {shown.length > Math.max(limit, first.size) && <Button size="sm" variant="secondary" onClick={() => setLimit(l => l + PAGE * 2)}>Xem thêm ({shown.length - Math.max(limit, first.size)})</Button>}
+    </div>
+  );
+}
+
+function LogoPicker({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
+  const { data } = useSite();
+  const items = useMemo<PickItem[]>(() => homePartners(data).filter(p => p.logo).map(p => { const m = markOf(p.logo!); return { key: p.name.trim(), name: p.name, thumb: m.src, fill: m.fill }; }), [data]);
+  // Lưu theo tên đối tác; so khớp không phân biệt hoa thường như trang webinar
+  const norm = value.map(v => items.find(i => i.key.toLowerCase() === v.trim().toLowerCase())?.key || v);
+  return <PickGrid kind="logo" items={items} value={norm} onChange={onChange} autoText="Chưa chọn: hiện mọi đối tác đang bật trên trang chủ. Bấm logo để chỉ hiện những logo đúng ngành." empty="Chưa có đối tác nào có logo (Thương hiệu → Đối tác & khách hàng)." />;
+}
+
+function VideoPicker({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
+  const { data } = useSite();
+  const items = useMemo<PickItem[]>(() => visibleMedia(block(data, 'media')).videos.map(v => ({ key: v.url.trim(), name: v.title || 'Video chưa đặt tên', thumb: v.cover || v.thumb || '', sub: [v.platform === 'tiktok' ? 'TikTok' : v.platform === 'youtube' ? 'YouTube' : v.platform === 'facebook' ? 'Facebook' : 'Video tải lên', v.publishedAt].filter(Boolean).join(' · ') })), [data]);
+  return <PickGrid kind="video" items={items} value={value} onChange={onChange} autoText='Chưa chọn: tự lấy video nhóm "DANAVA". Bấm video để tự chọn video và thứ tự hiện.' empty="Chưa có video nào đang hiện (Website → Hình ảnh & Video)." />;
+}

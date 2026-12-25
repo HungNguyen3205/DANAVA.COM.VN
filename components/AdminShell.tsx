@@ -110,6 +110,13 @@ function Shell({
   const [drawer, setDrawer] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const newLeads = leads.filter(l => (l.status || 'new') === 'new');
+  // Số đỏ trên icon ứng dụng DANAVA Admin đã cài (Badging API; iPhone cần iOS 16.4+ và đã bật thông báo) = số khách mới chưa xử lý
+  const badge = newLeads.length;
+  useEffect(() => {
+    const n = navigator as Navigator & { setAppBadge?: (n?: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
+    if (!n.setAppBadge) return;
+    (badge ? n.setAppBadge(badge) : n.clearAppBadge?.())?.catch(() => { /* trình duyệt không cho: bỏ qua */ });
+  }, [badge]);
 
   const toggleCollapsed = () => setCollapsed(v => { store.set('danava-admin-collapsed', v ? '0' : '1'); return !v; });
 

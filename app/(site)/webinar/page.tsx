@@ -31,7 +31,7 @@ import { BookFloat } from '@/components/site/webinar/event/BookFloat';
  * sửa ở đó là trang đổi theo. Chưa có dữ liệu → trạng thái "sẽ được cập nhật", không tự điền.
  * Dùng header/footer chung của website. Chân ảnh hero chỉ có dải logo chạy; giờ và đếm ngược buổi gần nhất nằm ngay dưới ảnh.
  * Đội ngũ: diễn giả trong Quản trị ở giữa; chỉ có một diễn giả thì hai bên là ô ẩn danh (người phụ thay đổi theo từng buổi).
- * Logo chạy: đối tác đã xác minh (homePartners). Video: nhóm "DANAVA" trong Hình ảnh & Video (không có thì lấy các video mới nhất), tự chạy không tiếng khi cuộn tới.
+ * Logo chạy và video: admin chọn trong Nội dung webinar → "Logo & video trên trang". Chưa chọn: logo = đối tác đã xác minh (homePartners), video = nhóm "DANAVA" trong Hình ảnh & Video (không có thì các video mới nhất).
  * Chữ cố định (tiêu đề mục, nút, nhãn, form): lib/webinar-text.ts — sửa trực tiếp ở admin → Chỉnh sửa website → Webinar, dịch EN/JA như chữ txt.* khác.
  * Font toàn trang: Roboto (lib/webinar-font.ts).
  */
@@ -94,10 +94,16 @@ export default async function Page() {
   const nd = next ? vnDateParts(next.startsAt) : null;
   const staffIds = new Map((data.staff || []).filter(p => p.visible).map(p => [p.name, p.id]));
 
-  const partners = homePartners(data).filter(p => p.logo).map(p => ({ name: p.name, mark: markOf(p.logo!) }));
+  // Logo và video: admin chọn trong Nội dung webinar (theo thứ tự đã chọn); chưa chọn thì tự lấy như trước. Tắt "Hiện logo khách hàng" là ẩn dải logo.
+  const allPartners = homePartners(data).filter(p => p.logo);
+  const byName = new Map(allPartners.map(p => [p.name.trim().toLowerCase(), p]));
+  const pickedPartners = (c?.logos || []).flatMap(n => byName.get(n.trim().toLowerCase()) || []);
+  const partners = (c && !c.showClients ? [] : c?.logos.length ? pickedPartners : allPartners).map(p => ({ name: p.name, mark: markOf(p.logo!) }));
   const { videos } = visibleMedia(block(data, 'media'));
+  const byUrl = new Map(videos.map(v => [v.url.trim(), v]));
+  const pickedVideos = (c?.videos || []).flatMap(u => byUrl.get(u.trim()) || []);
   const brandVideos = videos.filter(v => v.category === 'danava');
-  const reelVideos = brandVideos.length ? brandVideos : videos;
+  const reelVideos = c?.videos.length ? pickedVideos : brandVideos.length ? brandVideos : videos;
   const vText: GalleryText = {
     video: 'Video', photo: 'Ảnh', filterLabel: 'Chọn nội dung', photoCount: 'ảnh', more: W('video.more'), allPhotos: 'Tất cả ảnh', allVideos: 'Tất cả video',
     videoFilterLabel: 'Chọn nhóm video', openVideoGroup: 'Xem cả nhóm', moreVideos: W('video.more'), play: W('video.play'), close: W('video.close'), prev: W('video.prev'), next: W('video.next'),

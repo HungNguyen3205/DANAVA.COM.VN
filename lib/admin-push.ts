@@ -174,3 +174,9 @@ export async function latestItems(userId: string, now = Date.now()): Promise<Pus
   }
   return items;
 }
+
+/** Số khách mới chưa xử lý (giống chuông thông báo trong admin): làm số đỏ trên icon ứng dụng đã cài. */
+export async function newLeadCount(): Promise<number> {
+  const r = await (await sql()).get<{ n: number }>("SELECT COUNT(*) AS n FROM leads WHERE status='new' OR status='' OR status IS NULL");
+  return Number(r?.n) || 0;
+}

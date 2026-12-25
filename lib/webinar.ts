@@ -63,6 +63,10 @@ export type WebinarContent = {
   audience: string[];
   speakers: WebinarSpeaker[];
   showClients: boolean;
+  /** Logo chạy dưới ảnh đầu trang: tên đối tác chọn theo thứ tự (trống = mọi đối tác đang hiện trên trang chủ) */
+  logos: string[];
+  /** Băng chuyền video: link video chọn từ Hình ảnh & Video theo thứ tự (trống = tự lấy nhóm "DANAVA") */
+  videos: string[];
   schedule: WebinarSchedule;
   faq: WebinarFaq[];
   endCta: { title: string; text: string };
@@ -172,6 +176,8 @@ export const STUDIO_WEBINAR: WebinarContent = {
     bio: ['Founder Yoga Club Vietnam', 'Kinh nghiệm trong lĩnh vực Yoga, truyền thông và công nghệ', 'Phát triển giải pháp chuyển đổi số cho ngành Wellness', 'Đồng hành cùng các đơn vị kinh doanh phòng tập']
   }],
   showClients: true,
+  logos: [],
+  videos: [],
   schedule: { days: [6, 0], start: '20:30', end: '21:15', capacity: 20, weeksAhead: 2 },
   faq: [
     { q: 'Webinar có mất phí không?', a: 'Không. Webinar hoàn toàn miễn phí, bạn chỉ cần đăng ký trước để giữ suất (mỗi buổi 20 suất).' },
@@ -366,6 +372,7 @@ export function normalizeWebinar(raw: unknown, base: WebinarContent = BLANK_WEBI
   out.schedule.weeksAhead = Math.max(1, Math.min(12, Math.floor(Number(out.schedule.weeksAhead) || 4)));
   for (const k of ['pains', 'features', 'endCta', 'offers', 'seo'] as const) out[k] = { ...base[k], ...(r[k] || {}) } as never;
   for (const k of ['agenda', 'benefits', 'audience', 'speakers', 'faq', 'documents'] as const) if (!Array.isArray(out[k])) out[k] = base[k] as never;
+  for (const k of ['logos', 'videos'] as const) out[k] = [...new Set((Array.isArray(out[k]) ? out[k] : []).filter((x): x is string => typeof x === 'string' && !!x.trim() && x.length <= 500))].slice(0, 40);
   out.offers.items = (Array.isArray(out.offers.items) ? out.offers.items : []).filter(o => safeLink(o.href));
   out.documents = out.documents.filter(d => d && typeof d.title === 'string' && safeLink(d.href));
   if (out.recordingUrl && !/^https:\/\/[^\s]+$/.test(out.recordingUrl)) out.recordingUrl = '';
@@ -380,7 +387,7 @@ export const BLANK_WEBINAR: WebinarContent = {
   hero: { kicker: 'DANAVA WEBINAR – MIỄN PHÍ', headline: '', sub: '', highlights: [], image: '', phone: '', primary: 'Đăng ký tham gia miễn phí', secondary: { label: '', href: '/' } },
   pains: { title: '', items: [], message: '' },
   features: { title: '', items: [] },
-  agenda: [], benefits: [], audience: [], speakers: [], showClients: false,
+  agenda: [], benefits: [], audience: [], speakers: [], showClients: false, logos: [], videos: [],
   schedule: { days: [6], start: '20:30', end: '21:15', capacity: 20, weeksAhead: 2 },
   faq: [], endCta: { title: '', text: '' }, offers: { enabled: false, title: '', items: [] }, recordingUrl: '', documents: [],
   seo: { title: '', description: '', image: '' }

@@ -63,7 +63,7 @@ export const WEBINAR_TEXT = {
   'team.empty': ['Thông tin diễn giả sẽ được cập nhật.', 'Đội ngũ: khi chưa có'],
 
   'video.kicker': ['Video', 'Video: dòng chữ nhỏ'],
-  'video.title': ['Khoảnh khắc *cùng DANAVA.*', 'Video: tiêu đề'],
+  'video.title': ['Giới thiệu về *DANAVA Studio*', 'Video: tiêu đề'],
   'video.play': ['Xem video', 'Video: nút xem'],
   'video.close': ['Đóng', 'Video: nút đóng'],
   'video.prev': ['Video trước', 'Video: nút trước'],

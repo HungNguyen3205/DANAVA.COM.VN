@@ -2946,3 +2946,33 @@ a.ax-kpi:hover { border-color: var(--ax-border-strong); box-shadow: var(--ax-sha
 .aap-steps { display: grid; gap: 8px; margin: 0; padding-left: 20px; color: var(--ax-text-2, #475467); font-size: 14px; line-height: 1.5; }
 .aap-steps svg { width: 15px; height: 15px; vertical-align: -2px; }
 @media (max-width: 560px) { .aap-card { grid-template-columns: 1fr; padding: 16px; } }
+
+/* Nội dung webinar → chọn logo / video hiện trên trang (components/admin/webinar/WebinarContentScreen.tsx → PickGrid) */
+.wpk { display: grid; gap: 10px; margin-top: 12px; }
+.wpk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; color: var(--ax-text-2, #475467); font-size: 13px; }
+.wpk-bar > span { flex: 1 1 260px; }
+.wpk-grid { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.wpk-grid--logo { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.wpk-grid--video { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
+.wpk-item { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 1px solid var(--ax-border, #e4e7ec); border-radius: 12px; background: #fff; color: var(--ax-text, #101828); font: inherit; text-align: left; cursor: pointer; opacity: .62; transition: border-color .15s, background .15s, opacity .15s; }
+.wpk-item:hover:not(:disabled) { opacity: 1; border-color: #f8b37c; }
+.wpk-item:disabled { cursor: not-allowed; opacity: .35; }
+.wpk-search { width: min(100%, 360px); height: 38px; padding: 0 12px; border: 1px solid var(--ax-border, #d0d5dd); border-radius: 10px; font: inherit; font-size: 13.5px; }
+.wpk > .ax-btn { justify-self: start; }
+.wpk-item.is-on { opacity: 1; border-color: var(--ax-accent, #f26b1d); background: #fff8f1; box-shadow: 0 0 0 1px var(--ax-accent, #f26b1d); }
+.wpk-item:focus-visible { outline: 2px solid var(--ax-accent, #f26b1d); outline-offset: 2px; }
+.wpk-thumb { display: grid; place-items: center; flex: none; width: 34px; height: 34px; overflow: hidden; border-radius: 8px; background: #f2f4f7; color: #667085; font-weight: 700; }
+.wpk-thumb img { width: 100%; height: 100%; object-fit: contain; }
+.wpk-thumb.is-fill img { object-fit: cover; }
+.wpk-name { display: grid; min-width: 0; font-size: 12.5px; font-weight: 600; line-height: 1.3; }
+.wpk-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.wpk-grid--video .wpk-name { display: grid; }
+.wpk-name small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wpk-name small { color: var(--ax-muted, #667085); font-size: 11px; font-weight: 500; }
+.wpk-check { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--ax-border, #d0d5dd); background: #fff; color: transparent; font-size: 11px; font-weight: 700; }
+.wpk-item.is-on .wpk-check { border-color: var(--ax-accent, #f26b1d); background: var(--ax-accent, #f26b1d); color: #fff; }
+.wpk-grid--logo .wpk-item { padding-right: 32px; }
+.wpk-grid--video .wpk-item { flex-direction: column; align-items: stretch; padding: 6px; }
+.wpk-grid--video .wpk-thumb { width: 100%; height: auto; aspect-ratio: 9 / 13; border-radius: 8px; background: #1d2939; color: #fff; }
+.wpk-grid--video .wpk-thumb img { object-fit: cover; }
+.wpk-grid--video .wpk-check { top: 12px; right: 12px; }
