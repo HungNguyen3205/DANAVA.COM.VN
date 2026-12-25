@@ -5,12 +5,13 @@
  * Xuất bản / hẹn giờ cần quyền xuất bản; tài khoản soạn bài chỉ lưu nháp.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, Check, Copy, Eye, FileVideo, LayoutTemplate, ListChecks, Megaphone, MessageCircleQuestion, Pencil, Plus, Save, Star, Trash2, Upload, UserRound } from 'lucide-react';
+import { ArrowLeft, Check, Copy, Download, Eye, EyeOff, FileSpreadsheet, FileVideo, LayoutTemplate, ListChecks, Megaphone, MessageCircleQuestion, Pencil, Plus, Save, Star, Trash2, Upload, UserRound } from 'lucide-react';
 import { WEBINAR_KIND, WEBINAR_STATUS, WEBINAR_TOPICS, scheduleText, slugify, validSlug, type WebinarContent, type WebinarKind, type WebinarStatus, type WebinarTopic } from '@/lib/webinar';
-import { Button, Modal, StatusBadge, ask, type Tone } from '../kit';
+import { ActionMenu, Button, Modal, StatusBadge, ask, type Tone } from '../kit';
 import { useCan } from '../ui';
 import { Switch } from '../../AdminContentEditors';
 import { errText, fromLocalInput, toLocalInput, wapi } from './api';
+import { csrfToken } from '@/components/adminData';
 import { Area, ImageField, Lines, Rows, Text } from './fields';
 import type { AdminWebinar, useWebinars } from './WebinarAdmin';
 import { useSite } from '../../SiteStore';
@@ -39,6 +40,15 @@ function WebinarListView({ webinars, onEdit, reload }: { webinars: AdminWebinar[
     setBusy(true); setMsg('');
     try { await fn(); if (ok) setMsg(ok); reload(); } catch (e) { setMsg(errText(e)); } finally { setBusy(false); }
   };
+  const xlsxInput = useRef<HTMLInputElement>(null);
+  /** Nhập file Excel (mẫu tải ở nút bên cạnh) → máy chủ tạo webinar nháp → mở trình sửa để thêm ảnh và xem lại */
+  const importXlsx = (file?: File) => { if (file) run(async () => {
+    if (file.size > 2 * 1024 * 1024) throw new Error('File quá lớn (tối đa 2 MB).');
+    const r = await fetch('/api/admin/webinar/excel/', { method: 'POST', headers: { 'x-csrf-token': await csrfToken(), 'content-type': 'application/octet-stream' }, body: file });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(typeof j.error === 'string' ? j.error : `Lỗi máy chủ (${r.status}).`);
+    reload(); onEdit(j.webinar.id);
+  }); };
   const create = () => run(async () => {
     const r = await wapi<{ webinar: AdminWebinar }>('/', 'POST', { action: 'create', title });
     setTitle(''); reload(); onEdit(r.webinar.id);
@@ -51,6 +61,15 @@ function WebinarListView({ webinars, onEdit, reload }: { webinars: AdminWebinar[
           <input name="title" value={title} maxLength={150} placeholder="Nhập tiêu đề webinar mới, vd. Workshop vận hành phòng Pilates" onChange={e => { setTitle(e.target.value); setMsg(''); }} aria-label="Tiêu đề webinar mới" />
           <Button type="submit" variant="primary" loading={busy}><Plus size={15} /> Tạo webinar</Button>
         </form>
+      )}
+      {canDraft && (
+        <div className="wa-excel">
+          <FileSpreadsheet size={18} aria-hidden="true" />
+          <p><b>Tạo nhanh từ Excel</b><span>Tải file mẫu (đã điền sẵn ví dụ), sửa nội dung rồi nhập lại: hệ thống tạo webinar nháp để bạn thêm ảnh và xuất bản.</span></p>
+          <a className="ax-btn ax-btn--secondary ax-btn--sm" href="/api/admin/webinar/excel/" download><Download size={14} /> Tải file Excel mẫu</a>
+          <Button size="sm" variant="secondary" loading={busy} onClick={() => xlsxInput.current?.click()}><Upload size={14} /> Nhập từ Excel</Button>
+          <input ref={xlsxInput} type="file" hidden accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={e => { importXlsx(e.target.files?.[0]); e.target.value = ''; }} />
+        </div>
       )}
       {msg && <p className="wa-hint" role="status">{msg}</p>}
       <div className="wa-list">
@@ -70,10 +89,13 @@ function WebinarListView({ webinars, onEdit, reload }: { webinars: AdminWebinar[
             <div className="wa-item__acts">
               <Button size="sm" variant="primary" onClick={() => onEdit(w.id)}><Pencil size={14} /> Sửa</Button>
               <a className="ax-btn ax-btn--secondary ax-btn--sm" href={`/webinar/${w.slug}/`} target="_blank" rel="noopener"><Eye size={14} /> {w.live ? 'Xem' : 'Xem trước'}</a>
-              {canDraft && <Button size="sm" disabled={busy} onClick={() => run(() => wapi('/', 'POST', { action: 'duplicate', id: w.id }), 'Đã nhân bản thành bản nháp.')}><Copy size={14} /> Nhân bản</Button>}
-              {canPublish && <Button size="sm" variant="ghost" disabled={busy} onClick={async () => {
-                if (await ask(`Xoá webinar "${w.content.title}"?`, { body: 'Chỉ xoá được webinar chưa có người đăng ký. Không hoàn tác.', confirmLabel: 'Xoá' })) run(() => wapi(`/?id=${encodeURIComponent(w.id)}`, 'DELETE'), 'Đã xoá webinar.');
-              }}><Trash2 size={14} /> Xoá</Button>}
+              {/* Thao tác ít dùng gom vào nút ⋯ để các nút luôn nằm một hàng */}
+              {(canDraft || canPublish) && <ActionMenu label={`Thao tác khác với ${w.content.title}`} actions={[
+                { label: 'Nhân bản thành bản nháp', icon: <Copy size={15} />, hidden: !canDraft, onSelect: () => { if (!busy) run(() => wapi('/', 'POST', { action: 'duplicate', id: w.id }), 'Đã nhân bản thành bản nháp.'); } },
+                { label: 'Xoá webinar', icon: <Trash2 size={15} />, danger: true, hidden: !canPublish, onSelect: async () => {
+                  if (await ask(`Xoá webinar "${w.content.title}"?`, { body: 'Chỉ xoá được webinar chưa có người đăng ký. Không hoàn tác.', confirmLabel: 'Xoá' })) run(() => wapi(`/?id=${encodeURIComponent(w.id)}`, 'DELETE'), 'Đã xoá webinar.');
+                } }
+              ]} />}
             </div>
           </article>
         ))}
@@ -234,6 +256,7 @@ function WebinarEditor({ w, onBack, onSaved, reload }: { w: AdminWebinar; onBack
               {c.offers.enabled && <>
                 <Text wide label="Tiêu đề khối ưu đãi" value={c.offers.title} onChange={v => sub('offers', { title: v })} />
                 <Rows items={c.offers.items} onChange={v => sub('offers', { items: v })} max={6} addLabel="Thêm ưu đãi" label={x => x.title || 'Ưu đãi mới'} blank={() => ({ enabled: true, title: '', price: '', note: '', href: '/', source: '' as const })}
+                  head={(x, set) => <button type="button" className={`wa-vis${x.enabled ? ' is-on' : ''}`} aria-pressed={x.enabled} title={x.enabled ? 'Bấm để ẩn ưu đãi này' : 'Bấm để hiện ưu đãi này'} onClick={() => set({ enabled: !x.enabled })}>{x.enabled ? <Eye size={14} /> : <EyeOff size={14} />} {x.enabled ? 'Đang hiện' : 'Đang ẩn'}</button>}
                   render={(x, set) => <>
                     <Text label="Tên" value={x.title} onChange={v => set({ title: v })} />
                     <label className="ldp-field"><span>Giá lấy từ</span>
@@ -242,8 +265,7 @@ function WebinarEditor({ w, onBack, onSaved, reload }: { w: AdminWebinar; onBack
                       </select>
                     </label>
                     {!x.source && <><Text label="Giá" value={x.price} onChange={v => set({ price: v })} /><Text label="Ghi chú giá" value={x.note} onChange={v => set({ note: v })} /></>}
-                    <Text label="Đường dẫn" value={x.href} onChange={v => set({ href: v })} />
-                    <div className="ldp-field"><Switch on={x.enabled} title="Hiện" sub="" onChange={v => set({ enabled: v })} /></div>
+                    <Text wide label="Đường dẫn khi bấm" value={x.href} placeholder="/combo-phong-tap/" onChange={v => set({ href: v })} />
                   </>} />
               </>}
             </>}

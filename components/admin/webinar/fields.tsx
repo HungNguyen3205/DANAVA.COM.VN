@@ -61,27 +61,39 @@ export function ImageField({ label, value, onChange, wide }: { label: string; va
   );
 }
 
-/** Danh sách khối lặp (tính năng, diễn giả, FAQ…): thêm, xoá, lên/xuống. */
-export function Rows<T>({ items, onChange, blank, render, addLabel, max = 30, label }: {
+/**
+ * Danh sách khối lặp (tính năng, diễn giả, FAQ, ưu đãi…): mỗi mục gập thành một dòng, bấm để mở sửa; thêm / xoá / lên / xuống.
+ * Mục vừa thêm tự mở. `head`: nút nhỏ thêm vào dòng tiêu đề (vd. bật/tắt hiện ưu đãi).
+ */
+export function Rows<T>({ items, onChange, blank, render, addLabel, max = 30, label, head }: {
   items: T[]; onChange: (v: T[]) => void; blank: () => T; render: (item: T, set: (patch: Partial<T>) => void, i: number) => ReactNode; addLabel: string; max?: number; label: (item: T, i: number) => string;
+  head?: (item: T, set: (patch: Partial<T>) => void, i: number) => ReactNode;
 }) {
-  const move = (i: number, d: number) => { const n = [...items]; [n[i], n[i + d]] = [n[i + d], n[i]]; onChange(n); };
+  const [open, setOpen] = useState<number | null>(null);
+  const move = (i: number, d: number) => { const n = [...items]; [n[i], n[i + d]] = [n[i + d], n[i]]; onChange(n); if (open === i) setOpen(i + d); else if (open === i + d) setOpen(i); };
+  const setAt = (i: number) => (patch: Partial<T>) => onChange(items.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   return (
     <div className="wa-rows ldp-field--wide">
-      {items.map((it, i) => (
-        <div className="wa-row" key={i}>
-          <div className="wa-row__head">
-            <b>{i + 1}. {label(it, i) || 'Chưa đặt tên'}</b>
-            <span>
-              <button type="button" className="ax-icon-btn" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Lên trên"><ArrowUp size={15} /></button>
-              <button type="button" className="ax-icon-btn" disabled={i === items.length - 1} onClick={() => move(i, 1)} aria-label="Xuống dưới"><ArrowDown size={15} /></button>
-              <button type="button" className="ax-icon-btn" onClick={() => onChange(items.filter((_, j) => j !== i))} aria-label="Xoá mục"><Trash2 size={15} /></button>
-            </span>
+      {items.map((it, i) => {
+        const on = open === i;
+        return (
+          <div className={`wa-row${on ? ' is-open' : ''}`} key={i}>
+            <div className="wa-row__head">
+              <button type="button" className="wa-row__toggle" aria-expanded={on} onClick={() => setOpen(on ? null : i)}>
+                <span className="wa-row__num">{i + 1}</span><b>{label(it, i) || 'Chưa đặt tên'}</b><i className="wa-row__chev" aria-hidden="true" />
+              </button>
+              <span className="wa-row__acts">
+                {head?.(it, setAt(i), i)}
+                <button type="button" className="ax-icon-btn" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Lên trên" title="Lên trên"><ArrowUp size={15} /></button>
+                <button type="button" className="ax-icon-btn" disabled={i === items.length - 1} onClick={() => move(i, 1)} aria-label="Xuống dưới" title="Xuống dưới"><ArrowDown size={15} /></button>
+                <button type="button" className="ax-icon-btn wa-row__del" onClick={() => { onChange(items.filter((_, j) => j !== i)); setOpen(null); }} aria-label="Xoá mục" title="Xoá"><Trash2 size={15} /></button>
+              </span>
+            </div>
+            {on && <div className="ldp-form wa-row__body">{render(it, setAt(i), i)}</div>}
           </div>
-          <div className="ldp-form">{render(it, patch => onChange(items.map((x, j) => (j === i ? { ...x, ...patch } : x))), i)}</div>
-        </div>
-      ))}
-      {items.length < max && <button type="button" className="ax-btn ax-btn--secondary ax-btn--sm wa-rows__add" onClick={() => onChange([...items, blank()])}><Plus size={14} /> {addLabel}</button>}
+        );
+      })}
+      {items.length < max && <button type="button" className="ax-btn ax-btn--secondary ax-btn--sm wa-rows__add" onClick={() => { onChange([...items, blank()]); setOpen(items.length); }}><Plus size={14} /> {addLabel}</button>}
     </div>
   );
 }
