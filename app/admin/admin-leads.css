@@ -1,0 +1,195 @@
+/* ==========================================================================
+   YÊU CẦU TƯ VẤN — ngăn chi tiết khách (components/LeadsManager.tsx)
+   Vị trí / hiệu ứng trượt vẫn do .adm-drawer-wrap / .adm-drawer (app/globals.css) đảm nhận;
+   ở đây chỉ bố cục bên trong: đầu ngăn gọn → thẻ nội dung cuộn → thanh lưu ở đáy.
+   Lưu ý: KHÔNG dùng lớp "lg" cho ảnh đại diện — trùng khung màn đăng nhập (admin-login.css → .lg: cao 100svh,
+   nền kem, overflow hidden) làm ảnh kéo dài hết chiều cao ngăn và đẩy đầu ngăn xuống giữa.
+   Màu: cam #f26b1d, navy #13244f, viền #e4e7ec.
+   ========================================================================== */
+.ax-scope .ld-drawer {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #e4e7ec;
+  border-radius: 18px;
+  background: #fff;
+  color: #13244f;
+}
+.ax-scope .ld-drawer * { box-sizing: border-box; }
+
+/* Đầu ngăn: một hàng gọn */
+.ax-scope .ld-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 0;
+  padding: 16px 16px 14px 20px;
+  border-bottom: 1px solid #e4e7ec;
+  background: linear-gradient(180deg, #fff7f2, #fff);
+}
+.ax-scope .ld-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  align-self: center;
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ff9a4d, #f26b1d);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 6px 14px -8px rgba(242, 107, 29, .8);
+}
+.ax-scope .ld-head__text { flex: 1; min-width: 0; }
+.ax-scope .ld-head__text h2 { margin: 0; font-family: var(--font-sans); letter-spacing: 0; overflow: hidden; color: #13244f; font-size: 17px; font-weight: 800; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.ax-scope .ld-head__text p { margin: 2px 0 0; color: #6b7690; font-size: 12.5px; line-height: 1.4; }
+.ax-scope .ld-head__pill { flex: none; }
+.ax-scope .ld-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid #e4e7ec;
+  border-radius: 10px;
+  background: #fff;
+  color: #3a4664;
+  cursor: pointer;
+}
+.ax-scope .ld-close:hover { border-color: #f26b1d; color: #f26b1d; }
+.ax-scope .ld-close:focus-visible { outline: 3px solid rgba(242, 107, 29, .35); outline-offset: 1px; }
+
+/* Thân: cuộn, các thẻ xếp dọc */
+.ax-scope .ld-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  padding: 16px 20px 20px;
+  background: #f8f9fc;
+}
+.ax-scope .ld-quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; }
+.ax-scope .ld-quick__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid #e4e7ec;
+  border-radius: 12px;
+  background: #fff;
+  color: #13244f;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.ax-scope .ld-quick__btn:hover { border-color: #f26b1d; color: #f26b1d; }
+.ax-scope .ld-quick__btn.is-call { border-color: transparent; background: #f26b1d; color: #fff; }
+.ax-scope .ld-quick__btn.is-call:hover { background: #e05e12; color: #fff; }
+.ax-scope .ld-quick__btn.is-zalo b { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; background: #0068ff; color: #fff; font-size: 11px; font-weight: 800; }
+
+.ax-scope .ld-card { margin: 0; padding: 14px 16px; border: 1px solid #e4e7ec; border-radius: 14px; background: #fff; }
+.ax-scope .ld-card__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.ax-scope .ld-card__head .ld-card__title { margin: 0; }
+.ax-scope .ld-card__title { margin: 0 0 10px; color: #6b7690; font-size: 11.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.ax-scope .ld-dl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin: 0; }
+.ax-scope .ld-dl > div { min-width: 0; }
+.ax-scope .ld-dl dt { color: #8a94ab; font-size: 12px; font-weight: 600; }
+.ax-scope .ld-dl dd { margin: 2px 0 0; color: #13244f; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.ax-scope .ld-need { margin: 0 0 8px; color: #13244f; font-size: 15px; font-weight: 700; }
+.ax-scope .ld-msg {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 3px solid #f26b1d;
+  border-radius: 0 10px 10px 0;
+  background: #fff7f2;
+  color: #3a4664;
+  font-size: 14px;
+  font-family: var(--font-sans);
+  font-style: normal;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ax-scope .ld-msg.is-empty { border-left-color: #e4e7ec; background: #f8f9fc; color: #8a94ab; }
+
+/* Người chăm sóc */
+.ax-scope .ld-care__acts { display: flex; gap: 4px; }
+.ax-scope .ld-link { min-height: 30px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: #2b4294; font-size: 13px; font-weight: 700; cursor: pointer; }
+.ax-scope .ld-link:hover:not(:disabled) { background: #eef2fa; }
+.ax-scope .ld-link.is-danger { color: #c0362c; }
+.ax-scope .ld-link.is-danger:hover:not(:disabled) { background: #fdecea; }
+.ax-scope .ld-link:disabled { opacity: .5; cursor: default; }
+.ax-scope .ld-person { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #e4e7ec; border-radius: 12px; background: #f8f9fc; }
+.ax-scope .ld-person__ava { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #13244f; color: #fff; font-size: 13px; font-weight: 800; line-height: 1; }
+.ax-scope .ld-person__text { display: grid; min-width: 0; line-height: 1.35; }
+.ax-scope .ld-person__text b { color: #13244f; font-size: 14.5px; }
+.ax-scope .ld-person__text small { overflow: hidden; color: #6b7690; font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+.ax-scope .ld-pick { display: grid; gap: 8px; }
+.ax-scope .ld-pick__row { display: flex; flex-wrap: wrap; gap: 8px; }
+.ax-scope .ld-pick__row select { flex: 1 1 220px; width: auto; min-width: 0; min-height: 40px; margin: 0; }
+.ax-scope .ld-pick__row .adm-btn { min-height: 40px; }
+.ax-scope .ld-hint { margin: 0; color: #6b7690; font-size: 13px; }
+.ax-scope .ld-care .adm-ok, .ax-scope .ld-care .adm-inline-error { display: block; margin: 8px 0 0; padding: 0; }
+
+/* Tiến độ & ghi chú */
+.ax-scope .ld-field { display: grid; gap: 6px; margin: 0 0 12px; }
+.ax-scope .ld-field:last-child { margin-bottom: 0; }
+.ax-scope .ld-field > span { color: #3a4664; font-size: 13px; font-weight: 600; }
+.ax-scope .ld-field textarea { width: 100%; min-height: 84px; resize: vertical; }
+.ax-scope .ld-segment button { cursor: pointer; }
+.ax-scope .ld-segment button:disabled { cursor: default; }
+
+/* Thanh lưu ở đáy ngăn */
+.ax-scope .ld-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+  border-top: 1px solid #e4e7ec;
+  background: #fff;
+}
+.ax-scope .ld-foot .adm-ok, .ax-scope .ld-foot .adm-inline-error { min-width: 0; padding: 0; font-size: 13px; }
+
+/* Ô chọn nhanh người chăm sóc trên dòng của bảng.
+   Chuỗi :not() để bằng độ ưu tiên của quy tắc ô nhập chung (.ax .ax-content :is(input:not()…, select)); file này nạp sau admin-ui.css nên thắng. */
+.ax .ax-content select.ld-rowpick:not([type=checkbox]):not([type=radio]):not([type=range]) {
+  width: auto;
+  max-width: 170px;
+  min-height: 32px;
+  height: 32px;
+  padding: 0 26px 0 10px;
+  border: 1px dashed #cfd6e4;
+  border-radius: 8px;
+  background-color: transparent;
+  color: #6b7690;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ax .ax-content select.ld-rowpick.is-set:not([type=checkbox]):not([type=radio]):not([type=range]) { border-style: solid; border-color: #e4e7ec; background-color: #fff; color: #13244f; }
+.ax .ax-content select.ld-rowpick:not([type=checkbox]):not([type=radio]):not([type=range]):hover:not(:disabled) { border-color: #f26b1d; }
+.ax-scope .ld-rowmsg { margin: 8px 16px 0; padding: 0; }
+
+@media (max-width: 700px) {
+  .ax-scope .ld-drawer { border: 0; border-radius: 0; }
+  .ax-scope .ld-head { padding: 12px 12px 12px 16px; }
+  .ax-scope .ld-head__pill { display: none; }
+  .ax-scope .ld-body { padding: 14px 14px 18px; }
+  .ax-scope .ld-dl { grid-template-columns: 1fr; }
+  .ax-scope .ld-foot { padding: 10px 14px; }
+  .ax-scope .ld-foot .adm-btn { flex: none; }
+}
+/* Ô chọn người chăm sóc không tràn khung (quy tắc ô nhập chung của admin đặt độ rộng cố định) */
+.ax-scope .ld-pick__row select { box-sizing: border-box; width: 100% !important; max-width: 100% !important; min-width: 0 !important; flex: 1 1 100%; }

@@ -10,6 +10,7 @@ import './admin-crm-billing.css';
 import './admin-crm-flow.css';
 import './admin-settings.css';
 import './admin-post.css';
+import './admin-leads.css';
 import type { Metadata, Viewport } from 'next';
 import AdminGate from '@/components/AdminGate';
 import { AdminAppBoot } from '@/components/admin/AdminApp';

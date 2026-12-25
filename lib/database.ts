@@ -5,6 +5,7 @@ import {normalizeContent} from './content-defaults.ts';
 import {MAX_TRANSLATIONS,textHash,type ForeignLocale} from './i18n.ts';
 import { WEBINAR_MAIL_TABLE, WEBINAR_SLOT_COLUMN, WEBINAR_TABLES } from './webinar-tables.ts';
 import { CAMPAIGN_TABLES } from './campaign-tables.ts';
+import { nextLeadState, type LeadAssignState, type LeadAssignUpdate } from './lead-assign.ts';
 
 /*
  * Lớp lưu trữ dùng chung cho hai môi trường:
@@ -799,21 +800,30 @@ export async function saveLead(lead: {
   return id;
 }
 
-export async function updateLeadAssignment(id: string, update: {
-  assigned_to?: string;
-  status?: string;
-  assigned_note?: string;
-}): Promise<boolean> {
+export async function updateLeadAssignment(id: string, update: LeadAssignUpdate): Promise<boolean> {
+  return !!(await saveLeadAssignment(id, update));
+}
+
+/**
+ * Lưu phân công / trạng thái / ghi chú của một yêu cầu tư vấn. Trạng thái tính lại theo quy tắc phân công
+ * (lib/lead-assign.ts → nextLeadState). Trả về trạng thái trước và sau khi lưu; không tìm thấy → null.
+ */
+export async function saveLeadAssignment(id: string, update: LeadAssignUpdate): Promise<{ before: LeadAssignState; after: LeadAssignState } | null> {
   const sql = await db();
   const current = await sql.get<{ id: string; status: string; assigned_to?: string; assigned_note?: string }>(
     'SELECT id, status, assigned_to, assigned_note FROM leads WHERE id = ?', [id]
   );
-  if (!current) return false;
-  const newAssignedTo = update.assigned_to !== undefined ? update.assigned_to : (current.assigned_to || '');
-  const newStatus = update.status !== undefined ? update.status : (current.status || 'new');
-  const newNote = update.assigned_note !== undefined ? update.assigned_note : (current.assigned_note || '');
-  await sql.run('UPDATE leads SET assigned_to = ?, status = ?, assigned_note = ? WHERE id = ?', [newAssignedTo, newStatus, newNote, id]);
-  return true;
+  if (!current) return null;
+  const before: LeadAssignState = { assigned_to: current.assigned_to || '', status: current.status || 'new', assigned_note: current.assigned_note || '' };
+  const after = nextLeadState(before, update);
+  await sql.run('UPDATE leads SET assigned_to = ?, status = ?, assigned_note = ? WHERE id = ?', [after.assigned_to, after.status, after.assigned_note, id]);
+  return { before, after };
+}
+
+/** Người đang phụ trách một yêu cầu tư vấn; không tìm thấy → null. */
+export async function getLeadAssignee(id: string): Promise<string | null> {
+  const row = await (await db()).get<{ assigned_to?: string }>('SELECT assigned_to FROM leads WHERE id = ?', [id]);
+  return row ? row.assigned_to || '' : null;
 }
 
 export async function getLeads(limit = 50): Promise<LeadRecord[]> {
