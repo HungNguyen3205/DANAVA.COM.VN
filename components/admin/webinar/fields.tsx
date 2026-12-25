@@ -15,10 +15,10 @@ export function Text({ label, value, onChange, wide, hint, max = 300, placeholde
   );
 }
 
-export function Area({ label, value, onChange, rows = 3, hint, max = 2000 }: { label: string; value: string; onChange: (v: string) => void; rows?: number; hint?: ReactNode; max?: number }) {
+export function Area({ label, value, onChange, rows = 3, hint, max = 2000, placeholder }: { label: string; value: string; onChange: (v: string) => void; rows?: number; hint?: ReactNode; max?: number; placeholder?: string }) {
   return (
     <label className="ldp-field ldp-field--wide"><span>{label}</span>
-      <textarea rows={rows} value={value} maxLength={max} onChange={e => onChange(e.target.value)} />
+      <textarea rows={rows} value={value} maxLength={max} placeholder={placeholder} onChange={e => onChange(e.target.value)} />
       {hint && <small>{hint}</small>}
     </label>
   );

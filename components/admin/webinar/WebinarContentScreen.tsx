@@ -5,9 +5,9 @@
  * Xuất bản / hẹn giờ cần quyền xuất bản; tài khoản soạn bài chỉ lưu nháp.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, Check, Copy, Download, Eye, EyeOff, FileSpreadsheet, FileVideo, LayoutTemplate, ListChecks, Megaphone, MessageCircleQuestion, Pencil, Plus, Save, Star, Trash2, Upload, UserRound } from 'lucide-react';
+import { ArrowLeft, Check, CircleAlert, Copy, Download, ExternalLink, Eye, EyeOff, FileSpreadsheet, FileVideo, Images, LayoutTemplate, Link2, SearchCheck, Share2, ListChecks, Megaphone, MessageCircleQuestion, Pencil, Plus, Save, Star, Trash2, Upload, UserRound } from 'lucide-react';
 import { WEBINAR_KIND, WEBINAR_STATUS, WEBINAR_TOPICS, scheduleText, slugify, validSlug, type WebinarContent, type WebinarKind, type WebinarStatus, type WebinarTopic } from '@/lib/webinar';
-import { ActionMenu, Button, Modal, StatusBadge, ask, type Tone } from '../kit';
+import { ActionMenu, Button, StatusBadge, ask, type Tone } from '../kit';
 import { useCan } from '../ui';
 import { Switch } from '../../AdminContentEditors';
 import { errText, fromLocalInput, toLocalInput, wapi } from './api';
@@ -135,14 +135,16 @@ function WebinarEditor({ w, onBack, onSaved, reload }: { w: AdminWebinar; onBack
   const back = async () => { if (!dirty || await ask('Bỏ các thay đổi chưa lưu?', { confirmLabel: 'Bỏ thay đổi' })) onBack(); };
 
   const [tab, setTab] = useState<EdTab>('dau-trang');
-  const [pick, setPick] = useState<'' | 'logo' | 'video'>('');
+  const openTab = (t: EdTab) => { setTab(t); document.querySelector('.wed-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   const filled: Record<EdTab, boolean> = {
     'dau-trang': !!(c.hero.headline || c.hero.sub),
     'noi-dung': !!(c.pains.items.length || c.features.items.length || c.agenda.length || c.benefits.length || c.audience.length),
     'dien-gia': c.speakers.length > 0,
     'hoi-dap': c.faq.length > 0,
     'cuoi-trang': !!(c.endCta.title || c.offers.enabled),
-    'sau-buoi': !!(c.recordingUrl || c.documents.length)
+    'sau-buoi': !!(c.recordingUrl || c.documents.length),
+    'logo-video': !!(c.logos.length || c.customLogos.length || c.videos.length),
+    'seo': !!(c.seo.title && c.seo.description && c.seo.image)
   };
 
   return (
@@ -270,6 +272,28 @@ function WebinarEditor({ w, onBack, onSaved, reload }: { w: AdminWebinar; onBack
               </>}
             </>}
 
+            {tab === 'logo-video' && <>
+              <h4 className="wed-h">Video trên trang</h4>
+              <p className="wed-help">Băng chuyền video “Giới thiệu về DANAVA Studio”. Chọn từ Hình ảnh &amp; Video, dán link (YouTube, TikTok, Facebook) hoặc tải video từ máy. Không chọn gì = tự lấy nhóm “DANAVA”.</p>
+              <VideoPicker value={c.videos} onChange={v => up({ videos: v })} />
+
+              <h4 className="wed-h">Logo chạy dưới ảnh đầu trang</h4>
+              <div className="wed-switch"><Switch on={c.showClients} title="Hiện dải logo" sub="Tắt là ẩn cả dải logo trên trang webinar" onChange={v => up({ showClients: v })} /></div>
+              {c.showClients && <>
+                <p className="wed-help">Bấm để chọn logo đối tác cần hiện (số trên góc là thứ tự). Logo đối tác sai hình thì sửa ở Thương hiệu → Đối tác.</p>
+                <LogoPicker value={c.logos} onChange={v => up({ logos: v })} />
+                <h4 className="wed-h wed-h--sub">Logo riêng của webinar</h4>
+                <p className="wed-help">Thêm logo không có trong danh sách đối tác: nhập tên, tải ảnh logo (nên vuông, nền trong). Logo riêng hiện sau các logo đã chọn; chưa chọn logo đối tác nào thì chỉ hiện logo riêng.</p>
+                <Rows items={c.customLogos} onChange={v => up({ customLogos: v })} max={20} addLabel="Thêm logo riêng" label={x => x.name || 'Logo mới'} blank={() => ({ name: '', logo: '' })}
+                  render={(x, set) => <>
+                    <Text label="Tên hiển thị" value={x.name} max={80} onChange={v => set({ name: v })} />
+                    <ImageField label="Ảnh logo" value={x.logo} onChange={v => set({ logo: v })} />
+                  </>} />
+              </>}
+            </>}
+
+            {tab === 'seo' && <SeoPanel c={c} slug={slug} live={w.status === 'published'} onSeo={p => sub('seo', p)} />}
+
             {tab === 'sau-buoi' && <>
               <p className="wed-help">Sau khi buổi diễn ra: có link video thì thẻ webinar chuyển sang “Có video xem lại”.</p>
               <Text wide label="Link video xem lại" value={c.recordingUrl} placeholder="https://www.youtube.com/watch?v=…" onChange={v => up({ recordingUrl: v })} />
@@ -339,41 +363,110 @@ function WebinarEditor({ w, onBack, onSaved, reload }: { w: AdminWebinar; onBack
 
           <section className="wed-card">
             <h3>Logo & video trên trang</h3>
-            <MediaSummary label="Logo đối tác" off={!c.showClients} count={c.logos.length} auto="Tự động: mọi đối tác" onOpen={() => setPick('logo')} />
-            <MediaSummary label="Video" count={c.videos.length} auto='Tự động: nhóm "DANAVA"' onOpen={() => setPick('video')} />
+            <MediaSummary label="Logo" off={!c.showClients} count={c.logos.length + c.customLogos.length} auto="Tự động: mọi đối tác" onOpen={() => openTab('logo-video')} />
+            <MediaSummary label="Video" count={c.videos.length} auto='Tự động: nhóm "DANAVA"' onOpen={() => openTab('logo-video')} />
           </section>
 
-          <details className="wed-card wed-seo">
-            <summary><h3>SEO & chia sẻ</h3></summary>
-            <Text label="Tiêu đề SEO" value={c.seo.title} max={70} onChange={v => sub('seo', { title: v })} hint={`${c.seo.title.length}/60 ký tự`} />
-            <Area label="Mô tả SEO" value={c.seo.description} max={200} rows={3} onChange={v => sub('seo', { description: v })} hint={`${c.seo.description.length}/160 ký tự`} />
-            <ImageField label="Ảnh chia sẻ (Facebook, Zalo)" value={c.seo.image} onChange={v => sub('seo', { image: v })} />
-          </details>
+          <section className="wed-card">
+            <h3>SEO & chia sẻ</h3>
+            <SeoScore c={c} slug={slug} />
+            <Button size="sm" variant="secondary" onClick={() => openTab('seo')}><SearchCheck size={14} /> Sửa SEO & chia sẻ</Button>
+          </section>
         </aside>
       </div>
 
-      <Modal open={pick === 'logo'} onOpenChange={o => { if (!o) setPick(''); }} title="Logo đối tác trên trang" description="Bấm logo để chọn; số trên góc là thứ tự hiện. Không chọn = hiện mọi đối tác." size="lg"
-        footer={<Button variant="primary" onClick={() => setPick('')}>Xong</Button>}>
-        <div className="wed-switch"><Switch on={c.showClients} title="Hiện dải logo đối tác" sub="Logo sai hình thì sửa ở Thương hiệu → Đối tác" onChange={v => up({ showClients: v })} /></div>
-        {c.showClients && <LogoPicker value={c.logos} onChange={v => up({ logos: v })} />}
-      </Modal>
-      <Modal open={pick === 'video'} onOpenChange={o => { if (!o) setPick(''); }} title="Video trên trang" description="Chọn từ Hình ảnh & Video, dán link hoặc tải video từ máy. Không chọn = tự lấy nhóm DANAVA." size="lg"
-        footer={<Button variant="primary" onClick={() => setPick('')}>Xong</Button>}>
-        <VideoPicker value={c.videos} onChange={v => up({ videos: v })} />
-      </Modal>
     </div>
   );
 }
 
-type EdTab = 'dau-trang' | 'noi-dung' | 'dien-gia' | 'hoi-dap' | 'cuoi-trang' | 'sau-buoi';
+type EdTab = 'dau-trang' | 'noi-dung' | 'dien-gia' | 'hoi-dap' | 'logo-video' | 'cuoi-trang' | 'sau-buoi' | 'seo';
 const ED_TABS: { id: EdTab; label: string; icon: typeof Eye }[] = [
   { id: 'dau-trang', label: 'Đầu trang', icon: LayoutTemplate },
   { id: 'noi-dung', label: 'Nội dung', icon: ListChecks },
   { id: 'dien-gia', label: 'Diễn giả', icon: UserRound },
   { id: 'hoi-dap', label: 'Hỏi đáp', icon: MessageCircleQuestion },
+  { id: 'logo-video', label: 'Logo & video', icon: Images },
   { id: 'cuoi-trang', label: 'Cuối trang & ưu đãi', icon: Megaphone },
-  { id: 'sau-buoi', label: 'Sau buổi', icon: FileVideo }
+  { id: 'sau-buoi', label: 'Sau buổi', icon: FileVideo },
+  { id: 'seo', label: 'SEO & chia sẻ', icon: SearchCheck }
 ];
+
+/* ───────── SEO & chia sẻ: tiêu đề, mô tả, ảnh chia sẻ + xem trước Google / Facebook + kiểm tra nhanh + nút chia sẻ ───────── */
+
+const seoTitle = (c: WebinarContent) => c.seo.title.trim() || c.title.trim();
+const seoDesc = (c: WebinarContent) => c.seo.description.trim() || c.summary.trim();
+/** Ảnh khi chia sẻ: ảnh chia sẻ → ảnh thẻ → ảnh đầu trang mặc định của /webinar/ */
+const seoImage = (c: WebinarContent) => c.seo.image || c.thumb || '/assets/webinar/hero-1280.webp';
+
+function seoChecks(c: WebinarContent, slug: string) {
+  const t = seoTitle(c).length, d = seoDesc(c).length;
+  return [
+    { ok: t >= 30 && t <= 60, label: 'Tiêu đề 30–60 ký tự', now: `${t} ký tự${!c.seo.title.trim() ? ' (đang dùng tiêu đề webinar)' : ''}` },
+    { ok: d >= 70 && d <= 160, label: 'Mô tả 70–160 ký tự', now: `${d} ký tự${!c.seo.description.trim() ? ' (đang dùng mô tả ngắn)' : ''}` },
+    { ok: !!c.seo.image, label: 'Có ảnh chia sẻ riêng', now: c.seo.image ? 'Đã có' : 'Chưa có: Facebook/Zalo dùng ảnh thẻ hoặc ảnh mặc định' },
+    { ok: validSlug(slug) && slug.length <= 60, label: 'Đường dẫn ngắn, không dấu', now: `/webinar/${slug}/` },
+    { ok: c.faq.length >= 3, label: 'Có ít nhất 3 câu hỏi đáp', now: `${c.faq.length} câu` }
+  ];
+}
+
+function SeoScore({ c, slug }: { c: WebinarContent; slug: string }) {
+  const checks = seoChecks(c, slug), good = checks.filter(x => x.ok).length;
+  return <p className={`wsp-score${good === checks.length ? ' is-ok' : ''}`}>{good === checks.length ? <Check size={14} /> : <CircleAlert size={14} />} Đạt {good}/{checks.length} tiêu chí SEO</p>;
+}
+
+function SeoPanel({ c, slug, live, onSeo }: { c: WebinarContent; slug: string; live: boolean; onSeo: (p: Partial<WebinarContent['seo']>) => void }) {
+  const [origin, setOrigin] = useState('https://danava.com.vn');
+  const [copied, setCopied] = useState(false);
+  useEffect(() => setOrigin(location.origin), []);
+  const url = `${origin}/webinar/${slug}/`;
+  const host = origin.replace(/^https?:\/\//, '');
+  const t = seoTitle(c), d = seoDesc(c);
+  const count = (n: number, lo: number, hi: number) => <span className={n === 0 ? '' : n < lo || n > hi ? 'wsp-bad' : 'wsp-good'}>{n}/{hi} ký tự</span>;
+  const copy = async () => { try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { prompt('Sao chép link webinar:', url); } };
+  return (
+    <div className="wsp">
+      <p className="wed-help">Nội dung Google và Facebook/Zalo hiện khi có người tìm kiếm hoặc chia sẻ link webinar. Để trống thì lấy tiêu đề và mô tả ngắn của webinar.</p>
+      <div className="ldp-form">
+        <Text wide label="Tiêu đề SEO" value={c.seo.title} max={80} placeholder={c.title} onChange={v => onSeo({ title: v })} hint={<>{count(seoTitle(c).length, 30, 60)} · nên có từ khoá chính, vd. “phòng tập”, “webinar miễn phí”</>} />
+        <Area label="Mô tả SEO" value={c.seo.description} max={220} rows={3} placeholder={c.summary} onChange={v => onSeo({ description: v })} hint={<>{count(seoDesc(c).length, 70, 160)} · nói rõ lợi ích, thời gian, miễn phí hay không</>} />
+        <ImageField label="Ảnh bìa khi chia sẻ (nên 1200×630)" value={c.seo.image} onChange={v => onSeo({ image: v })} />
+      </div>
+
+      <div className="wsp-previews">
+        <figure className="wsp-g" aria-label="Xem trước trên Google">
+          <figcaption>Trên Google</figcaption>
+          <span className="wsp-g__url">{host} › webinar › {slug}</span>
+          <b className="wsp-g__t">{t.length > 62 ? t.slice(0, 60) + '…' : t || 'Tiêu đề webinar'}</b>
+          <span className="wsp-g__d">{d.length > 162 ? d.slice(0, 160) + '…' : d || 'Mô tả webinar…'}</span>
+        </figure>
+        <figure className="wsp-fb" aria-label="Xem trước khi chia sẻ Facebook, Zalo">
+          <figcaption>Khi chia sẻ Facebook / Zalo</figcaption>
+          <div className="wsp-fb__card">
+            <img src={seoImage(c)} alt="" />
+            <span className="wsp-fb__host">{host.toUpperCase()}</span>
+            <b>{t || 'Tiêu đề webinar'}</b>
+            <span>{d}</span>
+          </div>
+        </figure>
+      </div>
+
+      <h4 className="wed-h">Kiểm tra nhanh</h4>
+      <ul className="wsp-checks">
+        {seoChecks(c, slug).map(x => <li key={x.label} className={x.ok ? 'is-ok' : ''}>{x.ok ? <Check size={15} /> : <CircleAlert size={15} />}<b>{x.label}</b><small>{x.now}</small></li>)}
+      </ul>
+
+      <h4 className="wed-h">Chia sẻ webinar</h4>
+      {!live && <p className="wa-hint">Webinar chưa xuất bản: khách mở link sẽ chưa xem được. Xuất bản rồi hãy chia sẻ.</p>}
+      <div className="wsp-share">
+        <span className="wsp-share__link"><Link2 size={15} /><span title={url}>{url.replace(/^https?:\/\//, '')}</span></span>
+        <Button size="sm" variant={copied ? 'primary' : 'secondary'} onClick={copy}>{copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'Đã chép' : 'Sao chép link'}</Button>
+        <a className="ax-btn ax-btn--secondary ax-btn--sm" href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`} target="_blank" rel="noopener noreferrer"><Share2 size={14} /> Facebook</a>
+        <a className="ax-btn ax-btn--secondary ax-btn--sm" href={url} target="_blank" rel="noopener"><ExternalLink size={14} /> Mở trang</a>
+      </div>
+      <small className="wed-note">Đổi ảnh hoặc tiêu đề mà Facebook vẫn hiện bản cũ: dán link vào công cụ “Sharing Debugger” của Facebook và bấm “Scrape Again”.</small>
+    </div>
+  );
+}
 
 /** Khối gập trong tab Nội dung: tiêu đề + số mục, bấm để mở */
 function WedBlock({ title, hint, count, children }: { title: string; hint?: string; count: number; children: ReactNode }) {

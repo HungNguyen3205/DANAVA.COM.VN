@@ -15,6 +15,9 @@ import { Crumbs } from '../ui';
 import { PainCards } from '../PainCards';
 import { SessionList, WebinarForm } from './WebinarForm';
 import { WebinarTracker } from './WebinarTracker';
+import { WebinarShare } from './WebinarShare';
+import { siteURL } from '@/lib/seo';
+import { webinarText } from '@/lib/webinar-text';
 
 const HIGHLIGHT_ICONS = [Clock, Users, Gift, Video];
 
@@ -56,6 +59,7 @@ export function WebinarLanding({ webinar, sessions, data, preview }: { webinar: 
               {c.hero.secondary.label && <Link className="s-btn s-btn--secondary" href={c.hero.secondary.href}>{c.hero.secondary.label}</Link>}
             </div>
             {next && <p className="wbn-next"><CalendarClock aria-hidden="true" /> Buổi gần nhất: <b>{vnDate(next.startsAt)} · {vnRange(next.startsAt, next.endsAt)}</b> · còn {next.left}/{next.capacity} suất</p>}
+            {!preview && <WebinarShare tone="light" url={`${siteURL}/webinar/${webinar.slug}/`} title={c.seo.title || c.title} text={{ label: webinarText(data, 'share.label'), copy: webinarText(data, 'share.copy'), copied: webinarText(data, 'share.copied'), more: webinarText(data, 'share.more') }} />}
           </div>
           <div className="wbn-hero__art" aria-hidden="true">
             <div className="wbn-browser"><span className="wbn-browser__bar"><i /><i /><i /></span><img src={c.hero.image} alt="" width={1280} height={800} fetchPriority="high" /></div>

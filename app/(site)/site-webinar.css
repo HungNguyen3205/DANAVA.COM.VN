@@ -425,3 +425,22 @@
 @media (prefers-reduced-motion: reduce) {
   .wbp, .wbp__box, .wbp__aurora, .wbp__live i, .wbp__screen, .wbp__phone, .wbp__cal, .wbp__meet, .wbp__go::after { animation: none; }
 }
+
+/* Nút chia sẻ (components/site/webinar/WebinarShare.tsx): tối = trên ảnh đầu trang /webinar/, sáng = trang từng webinar */
+.wsh { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; }
+.wsh__t { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; letter-spacing: .02em; margin-right: 2px; }
+.wsh__t svg { width: 15px; height: 15px; }
+.wsh__b { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 38px; height: 38px; padding: 0 10px; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; transition: background .2s, border-color .2s, color .2s, transform .2s; }
+.wsh__b svg { width: 17px; height: 17px; flex: none; }
+.wsh__b:hover { transform: translateY(-1px); }
+.wsh__b:focus-visible { outline: 2px solid #f26b1d; outline-offset: 2px; }
+.wsh__b--copy { padding: 0 14px; }
+.wsh--dark .wsh__t { color: rgba(255, 255, 255, .85); }
+.wsh--dark .wsh__b { color: #fff; background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .28); backdrop-filter: blur(6px); }
+.wsh--dark .wsh__b:hover { background: rgba(255, 255, 255, .22); }
+.wsh--light .wsh__t { color: #475467; }
+.wsh--light .wsh__b { color: #13244f; background: #fff; border: 1px solid #e4e7ec; }
+.wsh--light .wsh__b:hover { border-color: #f26b1d; color: #f26b1d; }
+.wsh__b--fb:hover { background: #1877f2 !important; border-color: #1877f2 !important; color: #fff !important; }
+.wsh__b.is-done { background: #12b76a !important; border-color: #12b76a !important; color: #fff !important; }
+@media (prefers-reduced-motion: reduce) { .wsh__b { transition: none; } .wsh__b:hover { transform: none; } }

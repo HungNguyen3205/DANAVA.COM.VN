@@ -12,6 +12,10 @@ export const WEBINAR_TEXT = {
   'hero.register': ['Đăng ký tham gia', 'Nút đăng ký (đầu trang)'],
   'hero.explore': ['Khám phá nội dung', 'Nút xem nội dung'],
   'hero.default-title': ['Webinar DANAVA Solutions', 'Tiêu đề khi chưa có webinar'],
+  'share.label': ['Chia sẻ', 'Chia sẻ: nhãn'],
+  'share.copy': ['Sao chép link', 'Chia sẻ: nút sao chép'],
+  'share.copied': ['Đã chép link', 'Chia sẻ: đã sao chép'],
+  'share.more': ['Chia sẻ qua…', 'Chia sẻ: nút chia sẻ của điện thoại (Zalo, Messenger…)'],
   'logos.title': ['Đồng hành với *hơn 100* thương hiệu', 'Dòng chữ cạnh dải logo'],
 
   'next.month': ['Tháng {month} · {year}', 'Tháng · năm của buổi gần nhất'],

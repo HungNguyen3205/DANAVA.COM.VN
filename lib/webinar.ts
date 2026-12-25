@@ -65,6 +65,8 @@ export type WebinarContent = {
   showClients: boolean;
   /** Logo chạy dưới ảnh đầu trang: tên đối tác chọn theo thứ tự (trống = mọi đối tác đang hiện trên trang chủ) */
   logos: string[];
+  /** Logo riêng của webinar (không có trong Thương hiệu → Đối tác): tên + ảnh đã tải lên; hiện sau các logo đã chọn */
+  customLogos: { name: string; logo: string }[];
   /** Băng chuyền video: link video chọn từ Hình ảnh & Video theo thứ tự (trống = tự lấy nhóm "DANAVA") */
   videos: string[];
   schedule: WebinarSchedule;
@@ -176,7 +178,7 @@ export const STUDIO_WEBINAR: WebinarContent = {
     bio: ['Founder Yoga Club Vietnam', 'Kinh nghiệm trong lĩnh vực Yoga, truyền thông và công nghệ', 'Phát triển giải pháp chuyển đổi số cho ngành Wellness', 'Đồng hành cùng các đơn vị kinh doanh phòng tập']
   }],
   showClients: true,
-  logos: [],
+  logos: [], customLogos: [],
   videos: [],
   schedule: { days: [6, 0], start: '20:30', end: '21:15', capacity: 20, weeksAhead: 2 },
   faq: [
@@ -374,6 +376,9 @@ export function normalizeWebinar(raw: unknown, base: WebinarContent = BLANK_WEBI
   for (const k of ['agenda', 'benefits', 'audience', 'speakers', 'faq', 'documents'] as const) if (!Array.isArray(out[k])) out[k] = base[k] as never;
   for (const k of ['logos', 'videos'] as const) out[k] = [...new Set((Array.isArray(out[k]) ? out[k] : []).filter((x): x is string => typeof x === 'string' && !!x.trim() && x.length <= 500))].slice(0, 40);
   // Video: link https:// hoặc file đã tải lên (/assets/uploads/…); trang chỉ hiện link nhận diện được (lib/media-library.ts → videoSource)
+  out.customLogos = (Array.isArray(out.customLogos) ? out.customLogos : [])
+    .filter(x => x && typeof x.name === 'string' && typeof x.logo === 'string' && !!x.logo && safeImage(x.logo))
+    .map(x => ({ name: x.name.trim().slice(0, 80), logo: x.logo })).slice(0, 20);
   out.videos = out.videos.map(x => x.trim()).filter(x => /^https:\/\/\S+$/.test(x) || (/^\/assets\/uploads\/[\w./-]+$/.test(x) && !x.includes('..')));
   out.offers.items = (Array.isArray(out.offers.items) ? out.offers.items : []).filter(o => safeLink(o.href));
   out.documents = out.documents.filter(d => d && typeof d.title === 'string' && safeLink(d.href));
@@ -389,7 +394,7 @@ export const BLANK_WEBINAR: WebinarContent = {
   hero: { kicker: 'DANAVA WEBINAR – MIỄN PHÍ', headline: '', sub: '', highlights: [], image: '', phone: '', primary: 'Đăng ký tham gia miễn phí', secondary: { label: '', href: '/' } },
   pains: { title: '', items: [], message: '' },
   features: { title: '', items: [] },
-  agenda: [], benefits: [], audience: [], speakers: [], showClients: false, logos: [], videos: [],
+  agenda: [], benefits: [], audience: [], speakers: [], showClients: false, logos: [], customLogos: [], videos: [],
   schedule: { days: [6], start: '20:30', end: '21:15', capacity: 20, weeksAhead: 2 },
   faq: [], endCta: { title: '', text: '' }, offers: { enabled: false, title: '', items: [] }, recordingUrl: '', documents: [],
   seo: { title: '', description: '', image: '' }
@@ -422,6 +427,7 @@ export function cleanWebinarInput(raw: unknown): WebinarContent | string {
   for (const [label, v] of [['Ảnh thẻ', r.thumb], ['Ảnh hero', r.hero?.image], ['Ảnh điện thoại', r.hero?.phone], ['Ảnh chia sẻ', r.seo?.image]] as const)
     if (v && !safeImage(v)) return `${label}: chọn ảnh trong thư viện (đường dẫn /assets/…).`;
   for (const x of [...(r.features?.items || []), ...(r.speakers || [])]) if (x.image && !safeImage(x.image)) return `Ảnh "${(x as { title?: string; name?: string }).title || (x as { name?: string }).name}": chọn ảnh trong thư viện.`;
+  for (const x of r.customLogos || []) if (x?.logo && !safeImage(x.logo)) return `Logo "${x.name}": chọn ảnh trong thư viện hoặc tải lên.`;
   for (const x of [...(r.offers?.items || []), ...(r.documents || [])]) if (!safeLink(x.href)) return `Đường dẫn "${x.title}" phải bắt đầu bằng / hoặc https://`;
   if (r.hero?.secondary?.href && !safeLink(r.hero.secondary.href)) return 'Nút phụ: đường dẫn phải bắt đầu bằng / hoặc https://';
   const c = normalizeWebinar(clip(raw));

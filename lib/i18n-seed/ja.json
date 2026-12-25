@@ -5650,4 +5650,8 @@
 "txt.webinar.float.title":{"t":"今すぐ予約","h":"1l45i95"},
 "txt.webinar.float.next":{"t":"{month}/{day}（{weekday}）· 残り{left}席","h":"6m5zv0"},
 "txt.webinar.float.waitlist":{"t":"{month}/{day}（{weekday}）· キャンセル待ち受付中","h":"b5oyi8"},
-"txt.webinar.float.none":{"t":"連絡先を残して新しい日程を受け取る","h":"cdvujk"}}
+"txt.webinar.float.none":{"t":"連絡先を残して新しい日程を受け取る","h":"cdvujk"},
+"txt.webinar.share.label":{"t":"シェア","h":"2nao96"},
+"txt.webinar.share.copy":{"t":"リンクをコピー","h":"1v2s110"},
+"txt.webinar.share.copied":{"t":"コピーしました","h":"14xi4h6"},
+"txt.webinar.share.more":{"t":"他のアプリで共有","h":"83z5yf"}}

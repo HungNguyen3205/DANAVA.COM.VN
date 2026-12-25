@@ -5584,4 +5584,8 @@
 "txt.webinar.float.title":{"t":"Book your seat","h":"1l45i95"},
 "txt.webinar.float.next":{"t":"{weekday} {day}/{month} · {left} seats left","h":"6m5zv0"},
 "txt.webinar.float.waitlist":{"t":"{weekday} {day}/{month} · waitlist open","h":"b5oyi8"},
-"txt.webinar.float.none":{"t":"Leave your details for new dates","h":"cdvujk"}}
+"txt.webinar.float.none":{"t":"Leave your details for new dates","h":"cdvujk"},
+"txt.webinar.share.label":{"t":"Share","h":"2nao96"},
+"txt.webinar.share.copy":{"t":"Copy link","h":"1v2s110"},
+"txt.webinar.share.copied":{"t":"Link copied","h":"14xi4h6"},
+"txt.webinar.share.more":{"t":"Share via…","h":"83z5yf"}}
