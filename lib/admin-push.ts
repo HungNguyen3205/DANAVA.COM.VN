@@ -15,6 +15,7 @@
 import { createHash, createPrivateKey, generateKeyPairSync, sign } from 'node:crypto';
 import { db, type Sql } from './database.ts';
 import { can, isRole } from './permissions.ts';
+import { LEAD_ALIVE_SQL, LEAD_MANUAL_SOURCE } from './lead-edit.ts';
 
 const UTF8 = 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
 const TABLES = {
@@ -167,7 +168,8 @@ export async function latestItems(userId: string, now = Date.now()): Promise<Pus
     await s.run('DELETE FROM admin_push_keys WHERE name=?', [`test:${userId}`]);
   }
   const leads = await s.all<{ id: string; name: string; source: string; service: string; created_at: number }>(
-    'SELECT id,name,source,service,created_at FROM leads WHERE created_at>? ORDER BY created_at DESC LIMIT 3', [now - 15 * 60_000]);
+    // Bỏ yêu cầu trong Thùng rác và yêu cầu nhập tay trong admin (người nhập đã biết, không báo "khách mới")
+    `SELECT id,name,source,service,created_at FROM leads WHERE created_at>? AND ${LEAD_ALIVE_SQL} AND (source IS NULL OR source<>?) ORDER BY created_at DESC LIMIT 3`, [now - 15 * 60_000, LEAD_MANUAL_SOURCE]);
   for (const l of leads) {
     const what = [l.source, l.service].map(x => (x || '').trim()).filter(Boolean).join(' · ');
     items.push({ title: `Khách mới: ${(l.name || 'Khách').slice(0, 60)}`, body: what ? what.slice(0, 140) : 'Yêu cầu mới từ website', url: '/admin/khach-hang-moi/', tag: `lead-${l.id}` });
@@ -177,6 +179,6 @@ export async function latestItems(userId: string, now = Date.now()): Promise<Pus
 
 /** Số khách mới chưa xử lý (giống chuông thông báo trong admin): làm số đỏ trên icon ứng dụng đã cài. */
 export async function newLeadCount(): Promise<number> {
-  const r = await (await sql()).get<{ n: number }>("SELECT COUNT(*) AS n FROM leads WHERE status='new' OR status='' OR status IS NULL");
+  const r = await (await sql()).get<{ n: number }>("SELECT COUNT(*) AS n FROM leads WHERE status='new' OR status='' OR status IS NULL" /* yêu cầu trong Thùng rác có status 'trash:…' nên không bị đếm */);
   return Number(r?.n) || 0;
 }

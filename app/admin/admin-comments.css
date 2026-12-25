@@ -1,0 +1,49 @@
+/* ==========================================================================
+   BÌNH LUẬN BLOG — Quản trị → Nội dung website → Bình luận (components/admin/CommentsScreen.tsx)
+   Tiền tố acm-. Nội dung bình luận hiển thị dạng chữ thường, giữ xuống dòng bằng white-space.
+   ========================================================================== */
+.acm-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.acm-item {
+  position: relative; display: grid; gap: 8px; padding: 16px 18px; min-width: 0;
+  background: var(--ax-surface, #fff); border: 1px solid var(--ax-border, #e3e8f0); border-radius: var(--ax-radius, 12px);
+  box-shadow: var(--ax-shadow, none); transition: opacity var(--ax-fast, 150ms);
+}
+.acm-item.is-pending { border-left: 4px solid var(--ax-warning, #9a5b00); }
+.acm-item.is-hidden { background: #fafbfd; }
+.acm-item.is-hidden .acm-body { color: var(--ax-muted, #6b7690); }
+.acm-item.is-staff { border-left: 4px solid var(--ax-accent, #f26b1d); }
+.acm-item[aria-busy='true'] { opacity: .6; pointer-events: none; }
+
+.acm-item__head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.acm-avatar {
+  flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--ax-info-bg, #eaf0ff); color: var(--ax-navy, #13244f); font-weight: 700; font-size: 15px;
+}
+.acm-item.is-staff .acm-avatar { background: var(--ax-accent-soft, #fff1e7); color: var(--ax-accent-text, #b84c0d); }
+.acm-who { display: grid; min-width: 0; flex: 1 1 160px; line-height: 1.35; }
+.acm-who b { color: var(--ax-text, #111a33); font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acm-who a, .acm-who small { color: var(--ax-muted, #6b7690); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acm-who a:hover { color: var(--ax-accent-text, #b84c0d); }
+.acm-time { color: var(--ax-muted, #6b7690); font-size: 13px; white-space: nowrap; }
+
+.acm-post { margin: 0; color: var(--ax-muted, #6b7690); font-size: 13px; }
+.acm-post a { color: var(--ax-navy, #13244f); font-weight: 600; text-decoration: none; }
+.acm-post a:hover { color: var(--ax-accent-text, #b84c0d); text-decoration: underline; }
+.acm-quote {
+  margin: 0; padding: 8px 12px; border-left: 3px solid var(--ax-border-strong, #cdd5e3); border-radius: 0 8px 8px 0;
+  background: var(--ax-bg, #f4f6fa); color: var(--ax-muted, #6b7690); font-size: 13px; white-space: pre-line; overflow-wrap: anywhere;
+}
+.acm-quote b { color: var(--ax-text, #111a33); }
+.acm-body { margin: 0; color: var(--ax-text, #111a33); font-size: 15px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+.acm-edited { color: var(--ax-muted, #6b7690); font-size: 12px; }
+.acm-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 4px; }
+.acm-actions > :last-child { margin-left: auto; }
+
+.acm-dialog { display: grid; gap: 12px; }
+.acm-dialog textarea { width: 100%; min-height: 140px; resize: vertical; }
+.acm-dialog .acm-quote { max-height: 160px; overflow: auto; }
+
+@media (max-width: 640px) {
+  .acm-item { padding: 14px; }
+  .acm-time { width: 100%; order: 5; padding-left: 46px; }
+}

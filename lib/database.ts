@@ -6,6 +6,7 @@ import {MAX_TRANSLATIONS,textHash,type ForeignLocale} from './i18n.ts';
 import { WEBINAR_MAIL_TABLE, WEBINAR_SLOT_COLUMN, WEBINAR_TABLES } from './webinar-tables.ts';
 import { CAMPAIGN_TABLES } from './campaign-tables.ts';
 import { nextLeadState, type LeadAssignState, type LeadAssignUpdate } from './lead-assign.ts';
+import { LEAD_ALIVE_SQL, LEAD_EDIT_FIELDS, LEAD_TRASH_SQL, changedFields, parseTrash, trashStatus, type LeadEditField, type LeadInfo } from './lead-edit.ts';
 
 /*
  * Lớp lưu trữ dùng chung cho hai môi trường:
@@ -346,6 +347,14 @@ const MIGRATIONS: Migration[] = [
     name: 'campaign-platform',
     mysql: CAMPAIGN_TABLES.mysql,
     sqlite: CAMPAIGN_TABLES.sqlite
+  },
+  {
+    // Thả cảm xúc bài blog (lib/post-reactions-db.ts): mỗi khách ẩn danh (mã băm) một cảm xúc cho mỗi bài.
+    // Chỉ thêm bảng mới; gỡ bỏ: DROP TABLE post_reactions (không bảng nào khác phụ thuộc).
+    version: 20,
+    name: 'cam-xuc-bai-viet',
+    mysql: [`CREATE TABLE IF NOT EXISTS post_reactions (post_id VARCHAR(100) NOT NULL, visitor CHAR(64) NOT NULL, reaction VARCHAR(10) NOT NULL, created_at BIGINT NOT NULL, updated_at BIGINT NOT NULL, PRIMARY KEY (post_id, visitor)) ${UTF8}`],
+    sqlite: ['CREATE TABLE IF NOT EXISTS post_reactions (post_id TEXT NOT NULL, visitor TEXT NOT NULL, reaction TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY (post_id, visitor))']
   }
 ];
 
@@ -757,13 +766,15 @@ export type LeadRecord = {
   status: string;
   assigned_to?: string;
   assigned_note?: string;
+  /** Chỉ có ở danh sách Thùng rác: thời điểm xóa (status khi đó là trạng thái trước khi xóa). */
+  deleted_at?: number;
 };
 
 export async function checkRecentDuplicateLead(phone: string, windowMs = 45000): Promise<boolean> {
   if (!phone || !phone.trim()) return false;
   const cutoff = Date.now() - windowMs;
   const row = await (await db()).get<{ id: string }>(
-    'SELECT id FROM leads WHERE phone = ? AND created_at > ? LIMIT 1', [phone.trim(), cutoff]
+    `SELECT id FROM leads WHERE phone = ? AND created_at > ? AND ${LEAD_ALIVE_SQL} LIMIT 1`, [phone.trim(), cutoff]
   );
   return !!row;
 }
@@ -810,8 +821,9 @@ export async function updateLeadAssignment(id: string, update: LeadAssignUpdate)
  */
 export async function saveLeadAssignment(id: string, update: LeadAssignUpdate): Promise<{ before: LeadAssignState; after: LeadAssignState } | null> {
   const sql = await db();
+  // Yêu cầu trong Thùng rác: không sửa được (khôi phục trước)
   const current = await sql.get<{ id: string; status: string; assigned_to?: string; assigned_note?: string }>(
-    'SELECT id, status, assigned_to, assigned_note FROM leads WHERE id = ?', [id]
+    `SELECT id, status, assigned_to, assigned_note FROM leads WHERE id = ? AND ${LEAD_ALIVE_SQL}`, [id]
   );
   if (!current) return null;
   const before: LeadAssignState = { assigned_to: current.assigned_to || '', status: current.status || 'new', assigned_note: current.assigned_note || '' };
@@ -822,15 +834,95 @@ export async function saveLeadAssignment(id: string, update: LeadAssignUpdate): 
 
 /** Người đang phụ trách một yêu cầu tư vấn; không tìm thấy → null. */
 export async function getLeadAssignee(id: string): Promise<string | null> {
-  const row = await (await db()).get<{ assigned_to?: string }>('SELECT assigned_to FROM leads WHERE id = ?', [id]);
+  const row = await (await db()).get<{ assigned_to?: string }>(`SELECT assigned_to FROM leads WHERE id = ? AND ${LEAD_ALIVE_SQL}`, [id]);
   return row ? row.assigned_to || '' : null;
 }
 
-export async function getLeads(limit = 50): Promise<LeadRecord[]> {
+/**
+ * Danh sách yêu cầu tư vấn, mới nhất trước. Mặc định BỎ yêu cầu trong Thùng rác (mọi màn đếm / báo cáo dùng danh sách này).
+ * trash = true: chỉ yêu cầu trong Thùng rác, status trả về là trạng thái trước khi xóa, kèm deleted_at.
+ */
+export async function getLeads(limit = 50, opts: { trash?: boolean } = {}): Promise<LeadRecord[]> {
   const rows = await (await db()).all<LeadRecord>(
-    'SELECT id, name, email, phone, business_type, service, source, message, created_at, status, assigned_to, assigned_note FROM leads ORDER BY created_at DESC LIMIT ?', [limit]
+    `SELECT id, name, email, phone, business_type, service, source, message, created_at, status, assigned_to, assigned_note FROM leads WHERE ${opts.trash ? LEAD_TRASH_SQL : LEAD_ALIVE_SQL} ORDER BY created_at DESC LIMIT ?`, [limit]
   );
-  return rows.map(r => ({ ...r, created_at: Number(r.created_at) }));
+  return rows.map(r => {
+    const t = opts.trash ? parseTrash(r.status) : null;
+    return t ? { ...r, created_at: Number(r.created_at), status: t.prev, deleted_at: t.at } : { ...r, created_at: Number(r.created_at) };
+  });
+}
+
+/** Một yêu cầu tư vấn còn hoạt động (không tính Thùng rác); không có → null. */
+export async function getLead(id: string): Promise<LeadRecord | null> {
+  const r = await (await db()).get<LeadRecord>(
+    `SELECT id, name, email, phone, business_type, service, source, message, created_at, status, assigned_to, assigned_note FROM leads WHERE id = ? AND ${LEAD_ALIVE_SQL}`, [id]
+  );
+  return r ? { ...r, created_at: Number(r.created_at) } : null;
+}
+
+/**
+ * Sửa thông tin khách của một yêu cầu (dữ liệu đã kiểm tra bằng lib/lead-edit.ts → cleanLeadInfo).
+ * Trả về tên các trường đã đổi; không tìm thấy / đang trong Thùng rác → null.
+ */
+export async function updateLeadInfo(id: string, info: LeadInfo): Promise<{ changed: LeadEditField[]; lead: LeadRecord } | null> {
+  return (await db()).tx(async sql => {
+    const cur = await sql.get<LeadRecord>(
+      `SELECT id, name, email, phone, business_type, service, source, message, created_at, status, assigned_to, assigned_note FROM leads WHERE id = ? AND ${LEAD_ALIVE_SQL}`, [id]
+    );
+    if (!cur) return null;
+    const changed = changedFields(cur as unknown as Record<LeadEditField, string>, info);
+    if (changed.length) {
+      await sql.run(`UPDATE leads SET ${changed.map(f => `${f} = ?`).join(', ')} WHERE id = ?`, [...changed.map(f => info[f]), id]);
+    }
+    return { changed, lead: { ...cur, ...info, created_at: Number(cur.created_at) } };
+  });
+}
+
+/**
+ * Thêm yêu cầu nhập tay trong admin (khách gọi điện…). KHÔNG gửi thông báo "khách mới" (người nhập đã biết).
+ * Có người chăm sóc → trạng thái "Đã phân công".
+ */
+export async function createLeadManual(info: LeadInfo, source: string, assigned_to = ''): Promise<LeadRecord> {
+  const id = 'lead_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+  const created_at = Date.now();
+  const st = nextLeadState({ status: 'new', assigned_to: '', assigned_note: '' }, { assigned_to });
+  const cols = [...LEAD_EDIT_FIELDS];
+  await (await db()).run(
+    `INSERT INTO leads (id, ${cols.join(', ')}, source, created_at, status, assigned_to, assigned_note) VALUES (?, ${cols.map(() => '?').join(', ')}, ?, ?, ?, ?, ?)`,
+    [id, ...cols.map(f => info[f]), source, created_at, st.status, st.assigned_to, '']
+  );
+  return { id, ...info, source, created_at, status: st.status, assigned_to: st.assigned_to, assigned_note: '' };
+}
+
+/** Đưa vào Thùng rác (xóa mềm, nhớ trạng thái cũ). false nếu không tìm thấy hoặc đã ở Thùng rác. */
+export async function trashLead(id: string, at = Date.now()): Promise<boolean> {
+  return (await db()).tx(async sql => {
+    const cur = await sql.get<{ status: string | null }>(`SELECT status FROM leads WHERE id = ? AND ${LEAD_ALIVE_SQL}`, [id]);
+    if (!cur) return false;
+    await sql.run('UPDATE leads SET status = ? WHERE id = ?', [trashStatus(cur.status, at), id]);
+    return true;
+  });
+}
+
+/** Khôi phục từ Thùng rác về đúng trạng thái trước khi xóa. Trả về trạng thái đó; không có trong Thùng rác → null. */
+export async function restoreLead(id: string): Promise<string | null> {
+  return (await db()).tx(async sql => {
+    const cur = await sql.get<{ status: string }>(`SELECT status FROM leads WHERE id = ? AND ${LEAD_TRASH_SQL}`, [id]);
+    const t = cur && parseTrash(cur.status);
+    if (!t) return null;
+    await sql.run('UPDATE leads SET status = ? WHERE id = ?', [t.prev, id]);
+    return t.prev;
+  });
+}
+
+/** Xóa vĩnh viễn — CHỈ yêu cầu đã nằm trong Thùng rác. false nếu không có trong Thùng rác. */
+export async function purgeLead(id: string): Promise<boolean> {
+  return (await db()).tx(async sql => {
+    const cur = await sql.get<{ id: string }>(`SELECT id FROM leads WHERE id = ? AND ${LEAD_TRASH_SQL}`, [id]);
+    if (!cur) return false;
+    await sql.run(`DELETE FROM leads WHERE id = ? AND ${LEAD_TRASH_SQL}`, [id]);
+    return true;
+  });
 }
 
 /**

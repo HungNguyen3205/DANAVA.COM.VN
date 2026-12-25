@@ -4,6 +4,7 @@ import { listCustomers } from '@/lib/crm-db';
 import { stageOf } from '@/lib/crm';
 import { buildDashboard, rangeStart, validRange, type CampaignRow, type CrmRow, type LeadRow, type RegRow, type VisitRow } from '@/lib/campaign-dashboard';
 import { noStore, requireAny } from '@/lib/webinar-admin';
+import { LEAD_ALIVE_SQL } from '@/lib/lead-edit';
 
 /**
  * Quản trị → DANAVA CAMPAIGN → Chiến dịch → Tổng quan.
@@ -37,7 +38,7 @@ export async function GET(req: Request) {
   ).then(rows => rows.map((r): RegRow => ({ createdAt: Number(r.created_at), status: r.status, utm: r.utm, crmId: r.crm_id, phone: r.phone })), () => null);
 
   const leads = await s.all<{ source: string | null; phone: string | null; created_at: number }>(
-    `SELECT source, phone, created_at FROM leads WHERE created_at>=? AND source LIKE 'campaign:%' LIMIT ${MAX.leads}`, [from]
+    `SELECT source, phone, created_at FROM leads WHERE created_at>=? AND source LIKE 'campaign:%' AND ${LEAD_ALIVE_SQL} LIMIT ${MAX.leads}`, [from]
   ).then(rows => rows.map((r): LeadRow => ({ source: r.source, phone: r.phone, createdAt: Number(r.created_at) })), () => null);
 
   // Chỉ đọc CRM khi có người để đối chiếu

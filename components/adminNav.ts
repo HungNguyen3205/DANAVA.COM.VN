@@ -33,6 +33,7 @@ export const adminNav: { group: string; items: AdminItem[] }[] = [
         tabs: [{ id: 'dau-trang', label: 'Header (Giải pháp)' }, { id: 'chan-trang', label: 'Footer (chân trang)' }] },
       { slug: 'bai-viet', label: 'Bài viết', perm: 'content.read', desc: 'Bài viết mục Blogs: nội dung, ảnh, danh mục, thẻ, tác giả, sản phẩm liên quan, SEO và trạng thái.',
         tabs: [{ id: 'bai-viet', label: 'Bài viết' }, { id: 'danh-muc', label: 'Danh mục' }] },
+      { slug: 'binh-luan', label: 'Bình luận', perm: 'content.read', desc: 'Bình luận khách gửi ở cuối bài blog: duyệt rồi mới hiện trên website, ẩn, sửa, trả lời với tên DANAVA và xoá.' },
       { slug: 'du-an', label: 'Dự án & Portfolio', perm: 'content.read', desc: 'Hồ sơ dự án đã triển khai, website và landing page đã làm cho khách hàng.',
         tabs: [{ id: 'du-an', label: 'Dự án' }, { id: 'portfolio', label: 'Portfolio' }] },
       { slug: 'hinh-anh-video', label: 'Hình ảnh & Video', perm: 'content.read', desc: 'Thêm và quản lý video (YouTube, Facebook, TikTok), album ảnh và chữ trên trang /thu-vien/.',

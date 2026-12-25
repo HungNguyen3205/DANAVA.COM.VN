@@ -289,7 +289,9 @@ const ACTION: Record<string, string> = {
   'dang-nhap': 'Đăng nhập', 'dang-xuat': 'Đăng xuất', 'luu-nhap': 'Lưu nháp', 'xuat-ban': 'Xuất bản', 'bo-nhap': 'Bỏ bản nháp',
   'khoi-phuc-vao-nhap': 'Khôi phục vào nháp', 'khoi-phuc-xuat-ban': 'Khôi phục & xuất bản', 'tai-anh': 'Tải ảnh',
   'tao-tai-khoan': 'Tạo tài khoản', 'sua-tai-khoan': 'Sửa tài khoản', 'xoa-tai-khoan': 'Xóa tài khoản', 'cap-nhat-khach-hang': 'Cập nhật khách hàng',
-  'phan-cong-khach-hang': 'Phân công người chăm sóc', 'doi-phu-trach-khach-hang': 'Đổi người chăm sóc', 'bo-phan-cong-khach-hang': 'Bỏ phân công'
+  'phan-cong-khach-hang': 'Phân công người chăm sóc', 'doi-phu-trach-khach-hang': 'Đổi người chăm sóc', 'bo-phan-cong-khach-hang': 'Bỏ phân công',
+  'them-khach-hang': 'Thêm yêu cầu tư vấn', 'sua-khach-hang': 'Sửa thông tin khách', 'xoa-khach-hang': 'Xóa yêu cầu (vào Thùng rác)',
+  'khoi-phuc-khach-hang': 'Khôi phục yêu cầu', 'xoa-vinh-vien-khach-hang': 'Xóa vĩnh viễn yêu cầu'
 };
 
 export function AuditScreen() {

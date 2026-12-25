@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { ArticleView } from '@/components/site/ArticleView';
+import { ArticleView, type ArticleStats } from '@/components/site/ArticleView';
 import { WebinarBlogCta } from '@/components/site/webinar/WebinarHome';
 import { JsonLd, postCover } from '@/components/site/blocks';
 import { getSiteContent } from '@/lib/database';
@@ -7,6 +7,15 @@ import { canPreview } from '@/lib/auth';
 import { seo, siteURL, ORG_ID, BRAND, breadcrumbLD, notFoundMeta, absoluteURL, plainExcerpt } from '@/lib/seo';
 import { plainBody } from '@/lib/article';
 import { authorOf, topicHasPage, topicHref, topicOf } from '@/lib/site-queries';
+import { blogViews, reactionCounts } from '@/lib/post-reactions-db';
+import { publicComments } from '@/lib/blog-comments-db';
+import { publicCount } from '@/lib/blog-comments';
+
+/** Lượt xem + cảm xúc + bình luận đã duyệt của bài (lỗi database → null, giao diện ẩn mục đó thay vì hiện số giả). */
+async function statsOf(post: { id: string; slug: string }): Promise<ArticleStats> {
+  const [views, reactions, comments] = await Promise.all([blogViews(post.slug), reactionCounts(post.id).catch(() => null), publicComments(post.id).catch(() => null)]);
+  return { views, reactions, comments, commentCount: comments ? publicCount(comments) : null };
+}
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -45,6 +54,7 @@ export default async function Page({ params }: Params) {
   const r = await load(slug);
   if (!r) notFound();
   const { post: p, data } = r;
+  const stats = r.preview ? undefined : await statsOf(p);
   const url = `${siteURL}/blogs/${p.slug}/`;
   const author = authorOf(data, p);
   const topic = topicOf(data, p);
@@ -80,7 +90,7 @@ export default async function Page({ params }: Params) {
           <JsonLd value={breadcrumbLD(crumbs)} />
         </>
       )}
-      <ArticleView post={p} data={data} preview={r.preview} after={<WebinarBlogCta />} />
+      <ArticleView post={p} data={data} preview={r.preview} after={<WebinarBlogCta />} stats={stats} />
     </>
   );
 }

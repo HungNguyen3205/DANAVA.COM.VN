@@ -3,7 +3,7 @@
  * Mục lục tự sinh từ tiêu đề; mỗi tiêu đề có id ổn định theo nội dung để liên kết neo hoạt động.
  */
 import Link from 'next/link';
-import { ArrowLeft, CalendarDays, Clock, ChevronDown, ListOrdered } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Clock, ChevronDown, Eye, ListOrdered } from 'lucide-react';
 import { POST_SOURCE_URL, type Post, type SiteData } from '@/lib/content';
 import type { ReactNode } from 'react';
 import { authorOf, relatedPosts, servicesForPost, topicHasPage, topicHref, topicOf } from '@/lib/site-queries';
@@ -23,6 +23,15 @@ import { countWords, parseArticleBody, parseBlocks, plainBody, tocOf, type TocIt
 import { ArticleBlocks } from './ArticleBlocks';
 import { BlogAdBox, BlogRailInline, BlogRailTop } from './BlogRail';
 import { blogLayout } from '@/lib/blog-layout';
+import { siteURL } from '@/lib/seo';
+import type { ReactionCounts } from '@/lib/post-reactions';
+import { ArticleActions, ArticleLikeCount, type ArticleActionLabels } from './ArticleActions';
+import { BlogComments, COMMENTS_ANCHOR } from './blog/BlogComments';
+import type { PublicComment } from '@/lib/blog-comments';
+
+/** Số liệu thật của bài (app/(site)/blogs/[slug]/page.tsx): lượt xem từ bảng visits, cảm xúc từ post_reactions; null = không đọc được (ẩn). */
+/** comments: bình luận đã duyệt (Quản trị → Bình luận); null = không đọc được, khung bình luận tự tải lại phía trình duyệt */
+export type ArticleStats = { views: number | null; reactions: ReactionCounts | null; comments?: PublicComment[] | null; commentCount?: number | null };
 
 function TocList({ toc }: { toc: TocItem[] }) {
   return (
@@ -36,7 +45,7 @@ function TocList({ toc }: { toc: TocItem[] }) {
   );
 }
 
-export function ArticleView({ post, data, preview, after }: { post: Post; data: SiteData; preview?: boolean; after?: ReactNode }) {
+export function ArticleView({ post, data, preview, after, stats }: { post: Post; data: SiteData; preview?: boolean; after?: ReactNode; stats?: ArticleStats }) {
   // Bài cũ (không có format) đọc và dựng như trước; bài soạn bằng khối dùng ArticleBlocks
   const rich2 = post.format === 2 ? parseBlocks(post.body || '') : null;
   const { blocks, toc, wordCount } = rich2 ? { blocks: [], toc: tocOf(rich2) as TocItem[], wordCount: countWords(plainBody(post)) } : parseArticleBody(post.body || '');
@@ -61,12 +70,27 @@ export function ArticleView({ post, data, preview, after }: { post: Post; data: 
     svcEyebrow: t('services.eyebrow', 'Giải pháp liên quan', 'Dòng chữ nhỏ'), svcLead: t('services.lead', 'Bài viết thuộc chủ đề', 'Câu dẫn (trước tên giải pháp)'),
     svcAsk: t('services.ask', 'Bạn cần trao đổi cho trường hợp của doanh nghiệp mình?', 'Câu hỏi'),
     demo: t('services.demo', 'Đăng ký demo', 'Chữ nút'), consult: t('services.consult', 'Nhận tư vấn', 'Chữ nút'), learn: t('services.learn', 'Tìm hiểu', 'Chữ nút (trước tên giải pháp)'),
-    by: t('meta.by', 'Tác giả:', 'Nhãn trước tên tác giả'), posted: t('meta.posted', 'Ngày đăng:', 'Nhãn ngày đăng'), source: t('meta.source', 'Nguồn:', 'Nhãn trước tên nguồn bài viết (cuối bài)'),
+    by: t('meta.by', 'Tác giả:', 'Nhãn trước tên tác giả'), posted: t('meta.posted', 'Ngày đăng:', 'Nhãn ngày đăng'), source: t('meta.source', 'Nguồn:', 'Nhãn trước tên nguồn bài viết (cuối bài)'), comments: t('meta.comments', 'bình luận', 'Đơn vị số bình luận (hàng thông tin dưới tiêu đề)'),
     role: t('meta.role', 'Hệ sinh thái giải pháp số cho ngành Wellness', 'Dòng phụ dưới tên tác giả (khi tác giả là DANAVA)'),
     authorKicker: t('author.kicker', 'Tác giả', 'Nhãn nhỏ hộp tác giả'),
     authorBio: t('author.bio', 'DANAVA Solutions đồng hành cùng doanh nghiệp Wellness với phần mềm quản lý DANAVA Studio, website, truyền thông và sự kiện. Bài viết được đội ngũ DANAVA biên soạn từ kinh nghiệm triển khai thực tế.', 'Giới thiệu trong hộp tác giả', { multiline: true }),
-    moreIn: t('foot.more-in', 'Bài khác trong', 'Chữ liên kết (trước tên chủ đề)'), all: t('foot.all', 'Tất cả bài viết', 'Chữ liên kết')
+    moreIn: t('foot.more-in', 'Bài khác trong', 'Chữ liên kết (trước tên chủ đề)'), all: t('foot.all', 'Tất cả bài viết', 'Chữ liên kết'),
+    views: t('meta.views', 'lượt xem', 'Đơn vị lượt xem (hàng thông tin dưới tiêu đề)'), viewsHint: t('meta.views-hint', 'Lượt xem trong 90 ngày gần nhất', 'Chú thích khi rê chuột vào lượt xem')
   };
+  // Thanh tương tác (cột dọc bên trái / hàng ngang cuối bài): chữ thuần cho thành phần phía trình duyệt
+  const A: ArticleActionLabels = {
+    group: t('actions.group', 'Tương tác với bài viết', 'Tên nhóm nút tương tác (trình đọc màn hình)').v,
+    like: t('actions.like', 'Thích', 'Cảm xúc: Thích').v, love: t('actions.love', 'Yêu thích', 'Cảm xúc: Yêu thích').v,
+    useful: t('actions.useful', 'Hữu ích', 'Cảm xúc: Hữu ích').v, wow: t('actions.wow', 'Bất ngờ', 'Cảm xúc: Bất ngờ').v,
+    pick: t('actions.pick', 'Chọn cảm xúc', 'Nút mở bảng cảm xúc').v,
+    share: t('actions.share', 'Chia sẻ', 'Nút chia sẻ').v, native: t('actions.native', 'Chia sẻ qua ứng dụng', 'Chia sẻ bằng hộp chia sẻ của điện thoại').v,
+    copy: t('actions.copy', 'Sao chép link', 'Nút sao chép link bài').v, copied: t('actions.copied', 'Đã sao chép', 'Thông báo đã sao chép link').v,
+    save: t('actions.save', 'Lưu bài', 'Nút lưu bài').v, saved: t('actions.saved', 'Đã lưu bài', 'Trạng thái đã lưu bài').v,
+    print: t('actions.print', 'In bài', 'Nút in bài').v, error: t('actions.error', 'Chưa lưu được, thử lại sau.', 'Báo lỗi khi thả cảm xúc không thành công').v,
+    likes: t('meta.likes', 'thích', 'Đơn vị lượt thích (hàng thông tin dưới tiêu đề)').v
+  };
+  const showActions = !preview;
+  const actionProps = { slug: post.slug, url: `${siteURL}/blogs/${post.slug}/`, title: post.title, initial: stats?.reactions ?? null, labels: A };
 
   return (
     <main id="main">
@@ -81,6 +105,8 @@ export function ArticleView({ post, data, preview, after }: { post: Post; data: 
           </aside>
 
           <div className="s-article-body">
+            {/* Cột tương tác dọc: dính bên trái thẻ bài trên màn rộng (CSS ẩn trên màn hẹp, thay bằng hàng ngang cuối bài) */}
+            {showActions && <div className="s-acts-dock"><ArticleActions variant="rail" {...actionProps} /></div>}
             {/* Đầu bài nằm trong cột nội dung (cột bên bắt đầu ngang tiêu đề): tiêu đề → ảnh bìa → tóm tắt → mục lục (điện thoại) → nội dung */}
             <header className="s-article-head">
               <p className="s-eyebrow s-article-cat" {...(topic?.name ? topicName(topic) : rec('posts', post.id, 'category', 'Chuyên mục', 'Bài viết này'))}>{topic?.name || post.category}</p>
@@ -99,6 +125,10 @@ export function ArticleView({ post, data, preview, after }: { post: Post; data: 
                   {post.date && <span><span {...T.posted.a}>{T.posted.v}</span> <time dateTime={post.date}>{formatDate(post.date)}</time></span>}
                   {post.updated && post.updated !== post.date && <span><span {...T.updated.a}>{T.updated.v}</span> <time dateTime={post.updated}>{formatDate(post.updated)}</time></span>}
                   <span><Clock aria-hidden="true" />{minutes} <span style={INLINE} {...T.minutes.a}>{T.minutes.v}</span></span>
+                  {/* Số thật: lượt xem (bảng visits, 90 ngày) — không đọc được thì ẩn; lượt thích cập nhật ngay khi khách bấm */}
+                  {!preview && stats && stats.views !== null && <span className="s-article-views" title={T.viewsHint.v}><Eye aria-hidden="true" />{stats.views.toLocaleString('vi-VN')} <span style={INLINE} {...T.views.a}>{T.views.v}</span></span>}
+                  {showActions && <ArticleLikeCount slug={post.slug} initial={stats?.reactions ?? null} label={A.likes} />}
+                  {showActions && typeof stats?.commentCount === 'number' && <a className="s-article-ccount" href={`#${COMMENTS_ANCHOR}`}>{stats.commentCount.toLocaleString('vi-VN')} <span style={INLINE} {...T.comments.a}>{T.comments.v}</span></a>}
                 </span>
               </div>
             </header>
@@ -145,6 +175,11 @@ export function ArticleView({ post, data, preview, after }: { post: Post; data: 
                   : <span>{post.sourceName.trim()}</span>}
               </p>
             )}
+
+            {showActions && <div className="s-acts-inline"><ArticleActions variant="bar" {...actionProps} /></div>}
+
+            {/* Bình luận: chỉ hiện bình luận đã được duyệt trong Quản trị → Bình luận */}
+            {showActions && <BlogComments slug={post.slug} initialComments={stats?.comments ?? undefined} locale="vi-VN" />}
 
             {services.length > 0 && (
               <aside className="u-article-cta" aria-label="Giải pháp liên quan">
