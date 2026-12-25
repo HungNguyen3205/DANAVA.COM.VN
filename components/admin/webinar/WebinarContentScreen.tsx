@@ -65,7 +65,7 @@ function WebinarListView({ webinars, onEdit, reload }: { webinars: AdminWebinar[
       {canDraft && (
         <div className="wa-excel">
           <FileSpreadsheet size={18} aria-hidden="true" />
-          <p><b>Tạo nhanh từ Excel</b><span>Tải file mẫu (đã điền sẵn ví dụ), sửa nội dung rồi nhập lại: hệ thống tạo webinar nháp để bạn thêm ảnh và xuất bản.</span></p>
+          <p><b>Tạo nhanh từ Excel</b><span>File mẫu gọn, chỉ 10 ô (tên, lịch, giờ, số chỗ…) và có sẵn ví dụ. Chỉ bắt buộc điền tên webinar. Nhập xong hệ thống tạo bản nháp, ảnh, ưu đãi và SEO bạn thêm sau trong trình sửa.</span></p>
           <a className="ax-btn ax-btn--secondary ax-btn--sm" href="/api/admin/webinar/excel/" download><Download size={14} /> Tải file Excel mẫu</a>
           <Button size="sm" variant="secondary" loading={busy} onClick={() => xlsxInput.current?.click()}><Upload size={14} /> Nhập từ Excel</Button>
           <input ref={xlsxInput} type="file" hidden accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={e => { importXlsx(e.target.files?.[0]); e.target.value = ''; }} />

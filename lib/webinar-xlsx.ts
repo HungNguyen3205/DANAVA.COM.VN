@@ -1,18 +1,19 @@
 /**
  * File Excel mẫu để tạo webinar (Quản trị → Webinar & Workshop → Nội dung webinar → "Tải file Excel mẫu" / "Nhập từ Excel").
- * - templateXlsx(): tạo .xlsx ngay trên máy chủ (không thư viện ngoài): trang "Thông tin chung" (Mục | Nội dung | Hướng dẫn)
- *   và các trang danh sách (Chương trình, Tính năng, Diễn giả, Hỏi đáp, Ưu đãi, Tài liệu). Điền sẵn nội dung webinar DANAVA Studio làm ví dụ.
+ * - templateXlsx(): tạo .xlsx ngay trên máy chủ (không thư viện ngoài), bản GỌN cho người mới: trang "Thông tin chung" 10 ô
+ *   (Mục | Nội dung | Ví dụ) + 3 trang danh sách (Chương trình, Diễn giả, Hỏi đáp), ví dụ ngắn lấy từ webinar DANAVA Studio.
+ *   Phần còn lại (ưu đãi, SEO, tính năng, tài liệu…) sửa trong trình soạn. File mẫu bản cũ (đủ ô) vẫn đọc được.
  * - readWebinarXlsx(buf): đọc lại file (dùng bộ giải nén có giới hạn dung lượng của lib/doc-text.ts) → nội dung thô;
  *   route gọi cleanWebinarInput() kiểm tra như khi lưu tay rồi tạo webinar NHÁP.
  * Ảnh, logo, video không nằm trong file: thêm trong trình sửa sau khi nhập.
  */
 import { crc32, deflateRawSync } from 'node:zlib';
 import { unescapeXml, zipEntries, zipRead } from './doc-text.ts';
-import { STUDIO_WEBINAR, WEBINAR_KIND, WEBINAR_TOPICS, type WebinarContent, type WebinarKind } from './webinar.ts';
+import { BLANK_WEBINAR, STUDIO_WEBINAR, WEBINAR_KIND, WEBINAR_TOPICS, type WebinarContent, type WebinarKind } from './webinar.ts';
 
 /* ───────────── Định nghĩa các ô ───────────── */
 
-type Field = { key: string; label: string; hint: string; get: (c: WebinarContent) => string; set: (r: Raw, v: string) => void };
+type Field = { key: string; label: string; hint: string; get: (c: WebinarContent) => string; set: (r: Raw, v: string) => void; basic?: true; alias?: string };
 type Raw = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 const DAY_NAMES = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
@@ -22,7 +23,7 @@ const at = (r: Raw, path: string) => path.split('.').slice(0, -1).reduce((o, k) 
 const put = (path: string) => (r: Raw, v: string) => { at(r, path)[path.split('.').pop()!] = v.trim(); };
 const putLines = (path: string) => (r: Raw, v: string) => { at(r, path)[path.split('.').pop()!] = lines(v); };
 const putYes = (path: string) => (r: Raw, v: string) => { at(r, path)[path.split('.').pop()!] = yes(v); };
-const putNum = (path: string) => (r: Raw, v: string) => { const n = Math.floor(Number(String(v).replace(',', '.'))); if (Number.isFinite(n)) at(r, path)[path.split('.').pop()!] = n; };
+const putNum = (path: string) => (r: Raw, v: string) => { if (!String(v).trim()) return; const n = Math.floor(Number(String(v).replace(',', '.'))); if (Number.isFinite(n)) at(r, path)[path.split('.').pop()!] = n; };
 /** Excel đổi "20:30" thành số thập phân của ngày (0.854…) → trả lại HH:MM */
 const putTime = (path: string) => (r: Raw, v: string) => {
   const n = Number(v);
@@ -31,60 +32,59 @@ const putTime = (path: string) => (r: Raw, v: string) => {
 };
 const yn = (b: boolean) => (b ? 'Có' : 'Không');
 
+/** Các ô của trang "Thông tin chung". basic = có trong file mẫu (gọn cho người mới); các ô còn lại vẫn đọc được từ file mẫu bản cũ. */
 export const FIELDS: Field[] = [
-  { key: 'title', label: 'Tiêu đề webinar *', hint: 'Bắt buộc, ít nhất 3 ký tự.', get: c => c.title, set: put('title') },
-  { key: 'slug', label: 'Đường dẫn', hint: 'Chữ thường không dấu, gạch ngang (vd. van-hanh-phong-tap). Để trống = tự tạo từ tiêu đề.', get: () => '', set: (r, v) => { r.__slug = v.trim().toLowerCase(); } },
-  { key: 'kind', label: 'Loại', hint: `Một trong: ${Object.values(WEBINAR_KIND).join(', ')}.`, get: c => WEBINAR_KIND[c.kind], set: (r, v) => { r.kind = (Object.entries(WEBINAR_KIND).find(([, l]) => l.toLowerCase() === v.trim().toLowerCase())?.[0] || 'webinar') as WebinarKind; } },
-  { key: 'format', label: 'Hình thức', hint: 'Vd. Trực tuyến qua Google Meet.', get: c => c.format, set: put('format') },
-  { key: 'durationMin', label: 'Thời lượng (phút)', hint: 'Số phút, vd. 45.', get: c => String(c.durationMin), set: putNum('durationMin') },
-  { key: 'topics', label: 'Chủ đề', hint: `Mỗi dòng một chủ đề, chọn trong: ${WEBINAR_TOPICS.map(t => t.label).join('; ')}.`, get: c => c.topics.map(id => WEBINAR_TOPICS.find(t => t.id === id)?.label || '').filter(Boolean).join('\n'),
-    set: (r, v) => { r.topics = lines(v.replace(/;/g, '\n')).map(l => WEBINAR_TOPICS.find(t => t.label.toLowerCase() === l.toLowerCase())?.id).filter(Boolean); } },
-  { key: 'summary', label: 'Mô tả ngắn (thẻ danh sách)', hint: 'Tối đa khoảng 300 ký tự.', get: c => c.summary, set: put('summary') },
-  { key: 'featured', label: 'Webinar nổi bật', hint: 'Có / Không. Nổi bật = đầu danh sách và popup trang chủ.', get: c => yn(c.featured), set: putYes('featured') },
+  /* — File mẫu: chỉ những ô cần thiết, phần còn lại sửa trong trình soạn sau khi nhập — */
+  { basic: true, key: 'title', label: 'Tên webinar *', alias: 'Tiêu đề webinar *', hint: 'Bắt buộc. Vd. Vận hành phòng tập thông minh.', get: c => c.title, set: put('title') },
+  { basic: true, key: 'summary', label: 'Giới thiệu ngắn', alias: 'Mô tả ngắn (thẻ danh sách)', hint: '1–2 câu nói webinar về gì.', get: c => c.summary, set: put('summary') },
+  { basic: true, key: 'schedule.days', label: 'Ngày diễn ra hàng tuần', alias: 'Lịch: ngày trong tuần', hint: 'Vd. T7, CN. Để trống nếu chưa có lịch.', get: c => c.schedule.days.map(d => DAY_NAMES[d]).join(', '),
+    set: (r, v) => { at(r, 'schedule.days').days = [...new Set(v.toUpperCase().replace(/CHỦ NHẬT/g, 'CN').replace(/THỨ\s*(\d)/g, 'T$1').split(/[,;\s]+/).map(x => DAY_NAMES.indexOf(x)).filter(d => d >= 0))].sort(); } },
+  { basic: true, key: 'schedule.start', label: 'Giờ bắt đầu', alias: 'Lịch: giờ bắt đầu', hint: 'Vd. 20:30', get: c => c.schedule.start, set: putTime('schedule.start') },
+  { basic: true, key: 'schedule.end', label: 'Giờ kết thúc', alias: 'Lịch: giờ kết thúc', hint: 'Vd. 21:15', get: c => c.schedule.end, set: putTime('schedule.end') },
+  { basic: true, key: 'schedule.capacity', label: 'Số chỗ mỗi buổi', alias: 'Lịch: số suất mỗi buổi', hint: 'Vd. 20', get: c => String(c.schedule.capacity), set: putNum('schedule.capacity') },
+  { basic: true, key: 'format', label: 'Hình thức', hint: 'Vd. Trực tuyến qua Google Meet', get: c => c.format, set: put('format') },
+  { basic: true, key: 'hero.highlights', label: 'Điểm nổi bật', alias: 'Đầu trang: điểm nổi bật', hint: 'Mỗi dòng một ý (Alt + Enter để xuống dòng).', get: c => c.hero.highlights.join('\n'), set: putLines('hero.highlights') },
+  { basic: true, key: 'benefits', label: 'Người tham gia nhận được', hint: 'Mỗi dòng một ý.', get: c => c.benefits.join('\n'), set: putLines('benefits') },
+  { basic: true, key: 'audience', label: 'Ai nên tham gia', hint: 'Mỗi dòng một đối tượng.', get: c => c.audience.join('\n'), set: putLines('audience') },
 
-  { key: 'hero.kicker', label: 'Đầu trang: dòng nhỏ phía trên', hint: 'Vd. DANAVA WEBINAR – MIỄN PHÍ.', get: c => c.hero.kicker, set: put('hero.kicker') },
-  { key: 'hero.headline', label: 'Đầu trang: tiêu đề lớn', hint: 'Để trống = dùng tiêu đề webinar.', get: c => c.hero.headline, set: put('hero.headline') },
-  { key: 'hero.sub', label: 'Đầu trang: mô tả', hint: '', get: c => c.hero.sub, set: put('hero.sub') },
-  { key: 'hero.highlights', label: 'Đầu trang: điểm nổi bật', hint: 'Mỗi dòng một ý (Alt + Enter để xuống dòng trong ô).', get: c => c.hero.highlights.join('\n'), set: putLines('hero.highlights') },
-  { key: 'hero.primary', label: 'Chữ nút đăng ký', hint: 'Vd. Đăng ký tham gia miễn phí.', get: c => c.hero.primary, set: put('hero.primary') },
-  { key: 'hero.secondary.label', label: 'Nút phụ: chữ', hint: 'Để trống nếu không cần nút phụ.', get: c => c.hero.secondary.label, set: put('hero.secondary.label') },
-  { key: 'hero.secondary.href', label: 'Nút phụ: đường dẫn', hint: 'Bắt đầu bằng / hoặc https://', get: c => c.hero.secondary.href, set: put('hero.secondary.href') },
-
-  { key: 'pains.title', label: 'Vấn đề: tiêu đề phần', hint: '', get: c => c.pains.title, set: put('pains.title') },
-  { key: 'pains.items', label: 'Vấn đề khách đang gặp', hint: 'Mỗi dòng một vấn đề.', get: c => c.pains.items.join('\n'), set: putLines('pains.items') },
-  { key: 'pains.message', label: 'Vấn đề: thông điệp kết', hint: '', get: c => c.pains.message, set: put('pains.message') },
-  { key: 'features.title', label: 'Tính năng demo: tiêu đề phần', hint: 'Danh sách tính năng ở trang "Tính năng". Chỉ đưa tính năng đã có thật.', get: c => c.features.title, set: put('features.title') },
-  { key: 'benefits', label: 'Người tham gia nhận được', hint: 'Mỗi dòng một ý.', get: c => c.benefits.join('\n'), set: putLines('benefits') },
-  { key: 'audience', label: 'Ai nên tham gia', hint: 'Mỗi dòng một đối tượng.', get: c => c.audience.join('\n'), set: putLines('audience') },
-
-  { key: 'recurring', label: 'Lịch hàng tuần: bật', hint: 'Có = tự tạo buổi theo lịch dưới. Không = thêm buổi lẻ ở tab Lịch buổi.', get: c => yn(c.recurring), set: putYes('recurring') },
-  { key: 'schedule.days', label: 'Lịch: ngày trong tuần', hint: 'Vd. T7, CN (T2 … T7, CN).', get: c => c.schedule.days.map(d => DAY_NAMES[d]).join(', '),
-    set: (r, v) => { at(r, 'schedule.days').days = [...new Set(v.toUpperCase().split(/[,;\s]+/).map(x => DAY_NAMES.indexOf(x.replace('CHỦ NHẬT', 'CN'))).filter(d => d >= 0))].sort(); } },
-  { key: 'schedule.start', label: 'Lịch: giờ bắt đầu', hint: 'Dạng 20:30.', get: c => c.schedule.start, set: putTime('schedule.start') },
-  { key: 'schedule.end', label: 'Lịch: giờ kết thúc', hint: 'Dạng 21:15, phải sau giờ bắt đầu.', get: c => c.schedule.end, set: putTime('schedule.end') },
-  { key: 'schedule.capacity', label: 'Lịch: số suất mỗi buổi', hint: '1–1000.', get: c => String(c.schedule.capacity), set: putNum('schedule.capacity') },
-  { key: 'schedule.weeksAhead', label: 'Lịch: tạo trước bao nhiêu tuần', hint: '1–12.', get: c => String(c.schedule.weeksAhead), set: putNum('schedule.weeksAhead') },
-
-  { key: 'endCta.title', label: 'Cuối trang: tiêu đề kêu gọi', hint: '', get: c => c.endCta.title, set: put('endCta.title') },
-  { key: 'endCta.text', label: 'Cuối trang: mô tả', hint: '', get: c => c.endCta.text, set: put('endCta.text') },
-  { key: 'offers.enabled', label: 'Ưu đãi: hiện khối', hint: 'Có / Không. Danh sách ưu đãi ở trang "Ưu đãi". Chỉ dùng giá đã công bố.', get: c => yn(c.offers.enabled), set: putYes('offers.enabled') },
-  { key: 'offers.title', label: 'Ưu đãi: tiêu đề khối', hint: '', get: c => c.offers.title, set: put('offers.title') },
-  { key: 'recordingUrl', label: 'Link video xem lại', hint: 'Sau buổi: https://… (để trống nếu chưa có).', get: c => c.recordingUrl, set: put('recordingUrl') },
-  { key: 'seo.title', label: 'SEO: tiêu đề', hint: 'Nên dưới 60 ký tự.', get: c => c.seo.title, set: put('seo.title') },
-  { key: 'seo.description', label: 'SEO: mô tả', hint: 'Nên dưới 160 ký tự.', get: c => c.seo.description, set: put('seo.description') }
+  /* — Chỉ đọc (file mẫu bản cũ) — */
+  { key: 'slug', label: 'Đường dẫn', hint: '', get: () => '', set: (r, v) => { r.__slug = v.trim().toLowerCase(); } },
+  { key: 'kind', label: 'Loại', hint: '', get: c => WEBINAR_KIND[c.kind], set: (r, v) => { r.kind = (Object.entries(WEBINAR_KIND).find(([, l]) => l.toLowerCase() === v.trim().toLowerCase())?.[0] || 'webinar') as WebinarKind; } },
+  { key: 'durationMin', label: 'Thời lượng (phút)', hint: '', get: c => String(c.durationMin), set: putNum('durationMin') },
+  { key: 'topics', label: 'Chủ đề', hint: '', get: () => '', set: (r, v) => { r.topics = lines(v.replace(/;/g, '\n')).map(l => WEBINAR_TOPICS.find(t => t.label.toLowerCase() === l.toLowerCase())?.id).filter(Boolean); } },
+  { key: 'featured', label: 'Webinar nổi bật', hint: '', get: () => '', set: putYes('featured') },
+  { key: 'hero.kicker', label: 'Đầu trang: dòng nhỏ phía trên', hint: '', get: () => '', set: put('hero.kicker') },
+  { key: 'hero.headline', label: 'Đầu trang: tiêu đề lớn', hint: '', get: () => '', set: put('hero.headline') },
+  { key: 'hero.sub', label: 'Đầu trang: mô tả', hint: '', get: () => '', set: put('hero.sub') },
+  { key: 'hero.primary', label: 'Chữ nút đăng ký', hint: '', get: () => '', set: put('hero.primary') },
+  { key: 'hero.secondary.label', label: 'Nút phụ: chữ', hint: '', get: () => '', set: put('hero.secondary.label') },
+  { key: 'hero.secondary.href', label: 'Nút phụ: đường dẫn', hint: '', get: () => '', set: put('hero.secondary.href') },
+  { key: 'pains.title', label: 'Vấn đề: tiêu đề phần', hint: '', get: () => '', set: put('pains.title') },
+  { key: 'pains.items', label: 'Vấn đề khách đang gặp', hint: '', get: () => '', set: putLines('pains.items') },
+  { key: 'pains.message', label: 'Vấn đề: thông điệp kết', hint: '', get: () => '', set: put('pains.message') },
+  { key: 'features.title', label: 'Tính năng demo: tiêu đề phần', hint: '', get: () => '', set: put('features.title') },
+  { key: 'recurring', label: 'Lịch hàng tuần: bật', hint: '', get: () => '', set: putYes('recurring') },
+  { key: 'schedule.weeksAhead', label: 'Lịch: tạo trước bao nhiêu tuần', hint: '', get: () => '', set: putNum('schedule.weeksAhead') },
+  { key: 'endCta.title', label: 'Cuối trang: tiêu đề kêu gọi', hint: '', get: () => '', set: put('endCta.title') },
+  { key: 'endCta.text', label: 'Cuối trang: mô tả', hint: '', get: () => '', set: put('endCta.text') },
+  { key: 'offers.enabled', label: 'Ưu đãi: hiện khối', hint: '', get: () => '', set: putYes('offers.enabled') },
+  { key: 'offers.title', label: 'Ưu đãi: tiêu đề khối', hint: '', get: () => '', set: put('offers.title') },
+  { key: 'recordingUrl', label: 'Link video xem lại', hint: '', get: () => '', set: put('recordingUrl') },
+  { key: 'seo.title', label: 'SEO: tiêu đề', hint: '', get: () => '', set: put('seo.title') },
+  { key: 'seo.description', label: 'SEO: mô tả', hint: '', get: () => '', set: put('seo.description') }
 ];
 
 /** Giá ưu đãi: tự nhập hoặc lấy trực tiếp từ trang Combo phòng tập */
 const OFFER_SOURCE: Record<string, string> = { '': 'Tự nhập', 'combo-landing': 'Combo Landing', 'combo-marketing': 'Combo Marketing' };
-type Sheet = { name: string; cols: { label: string; width: number }[]; rows: (c: WebinarContent) => string[][]; read: (r: Raw, rows: string[][]) => void };
+type Sheet = { basic?: true; name: string; cols: { label: string; width: number }[]; rows: (c: WebinarContent) => string[][]; read: (r: Raw, rows: string[][]) => void };
 export const LIST_SHEETS: Sheet[] = [
-  { name: 'Chương trình', cols: [{ label: 'Số phút', width: 10 }, { label: 'Nội dung', width: 70 }], rows: c => c.agenda.map(a => [String(a.minutes), a.title]),
+  { basic: true, name: 'Chương trình', cols: [{ label: 'Số phút', width: 10 }, { label: 'Nội dung', width: 70 }], rows: c => c.agenda.map(a => [String(a.minutes), a.title]),
     read: (r, rows) => { r.agenda = rows.filter(x => x[1]).map(x => ({ minutes: Math.max(1, Math.floor(Number(x[0]) || 5)), title: x[1] })); } },
   { name: 'Tính năng', cols: [{ label: 'Tên tính năng', width: 34 }, { label: 'Mô tả', width: 70 }], rows: c => c.features.items.map(f => [f.title, f.text]),
     read: (r, rows) => { (r.features ||= {}).items = rows.filter(x => x[0]).map(x => ({ title: x[0], text: x[1] || '', image: '' })); } },
-  { name: 'Diễn giả', cols: [{ label: 'Họ tên', width: 26 }, { label: 'Chức danh', width: 34 }, { label: 'Giới thiệu (mỗi dòng một ý)', width: 60 }], rows: c => c.speakers.map(s => [s.name, s.title, s.bio.join('\n')]),
+  { basic: true, name: 'Diễn giả', cols: [{ label: 'Họ tên', width: 26 }, { label: 'Chức danh', width: 34 }, { label: 'Giới thiệu (mỗi dòng một ý)', width: 60 }], rows: c => c.speakers.map(s => [s.name, s.title, s.bio.join('\n')]),
     read: (r, rows) => { r.speakers = rows.filter(x => x[0]).map(x => ({ name: x[0], title: x[1] || '', image: '', bio: lines(x[2] || '') })); } },
-  { name: 'Hỏi đáp', cols: [{ label: 'Câu hỏi', width: 46 }, { label: 'Trả lời', width: 70 }], rows: c => c.faq.map(f => [f.q, f.a]),
+  { basic: true, name: 'Hỏi đáp', cols: [{ label: 'Câu hỏi', width: 46 }, { label: 'Trả lời', width: 70 }], rows: c => c.faq.map(f => [f.q, f.a]),
     read: (r, rows) => { r.faq = rows.filter(x => x[0] && x[1]).map(x => ({ q: x[0], a: x[1] })); } },
   { name: 'Ưu đãi', cols: [{ label: 'Tên ưu đãi', width: 30 }, { label: 'Giá lấy từ (Tự nhập / Combo Landing / Combo Marketing)', width: 26 }, { label: 'Giá (đã công bố)', width: 18 }, { label: 'Ghi chú giá', width: 26 }, { label: 'Đường dẫn', width: 24 }, { label: 'Hiện (Có/Không)', width: 14 }],
     rows: c => c.offers.items.map(o => [o.title, OFFER_SOURCE[o.source || ''], o.price, o.note, o.href, yn(o.enabled)]),
@@ -136,11 +136,14 @@ function zip(files: { name: string; data: Buffer }[]): Buffer {
 /** File mẫu: điền sẵn nội dung webinar DANAVA Studio để thấy cách ghi; người dùng sửa / xoá rồi nhập lại. */
 export function templateXlsx(sample: WebinarContent = STUDIO_WEBINAR): Buffer {
   const sheets: { name: string; xml: string }[] = [];
-  const mainRows = [{ cells: ['Mục', 'Nội dung', 'Hướng dẫn'], styles: [1, 1, 1], height: 22 },
-    ...FIELDS.map(f => ({ cells: [f.label, f.get(sample), f.hint], styles: [3, 2, 4] }))];
-  sheets.push({ name: MAIN, xml: sheetXml([34, 70, 52], mainRows) });
-  for (const s of LIST_SHEETS) {
-    sheets.push({ name: s.name, xml: sheetXml(s.cols.map(c => c.width), [{ cells: s.cols.map(c => c.label), styles: s.cols.map(() => 1), height: 22 }, ...s.rows(sample).map(r => ({ cells: r, styles: r.map(() => 2) }))]) });
+  // Ví dụ ngắn gọn: mỗi danh sách giữ tối đa 3 dòng để người mới nhìn là hiểu cách ghi
+  const short: WebinarContent = { ...sample, hero: { ...sample.hero, highlights: sample.hero.highlights.slice(0, 3) }, benefits: sample.benefits.slice(0, 3), audience: sample.audience.slice(0, 3),
+    agenda: sample.agenda.slice(0, 4), speakers: sample.speakers.slice(0, 1).map(x => ({ ...x, bio: x.bio.slice(0, 2) })), faq: sample.faq.slice(0, 3) };
+  const mainRows = [{ cells: ['Mục', 'Nội dung (sửa cột này)', 'Ví dụ / hướng dẫn'], styles: [1, 1, 1], height: 22 },
+    ...FIELDS.filter(f => f.basic).map(f => ({ cells: [f.label, f.get(short), f.hint], styles: [3, 2, 4] }))];
+  sheets.push({ name: MAIN, xml: sheetXml([28, 64, 40], mainRows) });
+  for (const s of LIST_SHEETS.filter(x => x.basic)) {
+    sheets.push({ name: s.name, xml: sheetXml(s.cols.map(c => c.width), [{ cells: s.cols.map(c => c.label), styles: s.cols.map(() => 1), height: 22 }, ...s.rows(short).map(r => ({ cells: r, styles: r.map(() => 2) }))]) });
   }
   const files = [
     { name: '[Content_Types].xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>` },
@@ -194,7 +197,7 @@ export function readWebinarXlsx(buf: Buffer): { raw: Raw; slug: string } | strin
   const main = sheets.get(norm(MAIN));
   if (!main) return `File thiếu trang "${MAIN}". Hãy dùng file mẫu và giữ nguyên tên các trang.`;
   const raw: Raw = { hero: { secondary: {} }, pains: {}, features: {}, schedule: {}, endCta: {}, offers: {}, seo: {} };
-  const byLabel = new Map(FIELDS.map(f => [norm(f.label), f]));
+  const byLabel = new Map(FIELDS.flatMap(f => [[norm(f.label), f] as const, ...(f.alias ? [[norm(f.alias), f] as const] : [])]));
   for (const row of main.slice(1)) {
     const f = byLabel.get(norm(row[0] || ''));
     if (f && row[1] !== undefined) f.set(raw, row[1] || '');
@@ -205,8 +208,25 @@ export function readWebinarXlsx(buf: Buffer): { raw: Raw; slug: string } | strin
   }
   const slug = String(raw.__slug || '');
   delete raw.__slug;
+  // Ô bỏ trống → lấy từ ô khác hoặc mặc định, để người mới chỉ cần điền vài ô vẫn nhập được
   if (!raw.hero.headline) raw.hero.headline = raw.title || '';
+  if (!raw.hero.sub) raw.hero.sub = raw.summary || '';
   if (!raw.seo.title) raw.seo.title = raw.title || '';
+  if (!raw.seo.description) raw.seo.description = raw.summary || '';
   if (!raw.hero.secondary.href) raw.hero.secondary.href = '/';
+  const sch = raw.schedule, def = BLANK_WEBINAR.schedule;
+  const hasDays = Array.isArray(sch.days) && sch.days.length > 0;
+  if (raw.recurring === undefined) raw.recurring = hasDays;
+  if (!hasDays && !Object.keys(sch).some(k => k !== 'days')) delete raw.schedule; // không ghi lịch → giữ lịch mặc định, chưa bật
+  else {
+    raw.schedule = { ...def, ...sch, days: hasDays ? sch.days : def.days };
+    if (!raw.schedule.start) raw.schedule.start = def.start;
+    if (!raw.schedule.end) raw.schedule.end = def.end;
+  }
+  if (raw.durationMin === undefined && raw.schedule?.start && raw.schedule?.end) {
+    const m = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+    const d = m(raw.schedule.end) - m(raw.schedule.start);
+    if (d > 0) raw.durationMin = d;
+  }
   return { raw, slug };
 }
