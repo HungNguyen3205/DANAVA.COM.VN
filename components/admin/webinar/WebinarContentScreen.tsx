@@ -4,8 +4,8 @@
  * Lưu kèm mốc updatedAt lúc mở (base): người khác vừa lưu thì máy chủ báo, không ghi đè.
  * Xuất bản / hẹn giờ cần quyền xuất bản; tài khoản soạn bài chỉ lưu nháp.
  */
-import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Check, Copy, ExternalLink, Eye, Pencil, Plus, Star, Trash2 } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, Check, Copy, ExternalLink, Eye, Pencil, Plus, Star, Trash2, Upload } from 'lucide-react';
 import { WEBINAR_KIND, WEBINAR_STATUS, WEBINAR_TOPICS, scheduleText, slugify, validSlug, type WebinarContent, type WebinarKind, type WebinarStatus, type WebinarTopic } from '@/lib/webinar';
 import { Button, FormSection, StatusBadge, ask, type Tone } from '../kit';
 import { useCan } from '../ui';
@@ -17,7 +17,8 @@ import { useSite } from '../../SiteStore';
 import { block } from '@/lib/blocks';
 import { homePartners } from '@/lib/site-queries';
 import { markOf } from '@/lib/partner-marks';
-import { visibleMedia } from '@/lib/media-library';
+import { videoSource, visibleMedia } from '@/lib/media-library';
+import { uploadVideo } from '../../upload-media';
 
 const STATUS_TONE: Record<WebinarStatus, Tone> = { draft: 'neutral', published: 'success', scheduled: 'info' };
 const DAYS = [{ d: 1, l: 'T2' }, { d: 2, l: 'T3' }, { d: 3, l: 'T4' }, { d: 4, l: 'T5' }, { d: 5, l: 'T6' }, { d: 6, l: 'T7' }, { d: 0, l: 'CN' }];
@@ -45,9 +46,10 @@ function WebinarListView({ webinars, onEdit, reload }: { webinars: AdminWebinar[
   return (
     <div className="wa-stack">
       {canDraft && (
-        <form className="wa-create" onSubmit={e => { e.preventDefault(); if (title.trim().length >= 3) create(); }}>
-          <input value={title} maxLength={150} placeholder="Tiêu đề webinar mới, vd. Workshop vận hành phòng Pilates" onChange={e => setTitle(e.target.value)} aria-label="Tiêu đề webinar mới" />
-          <Button type="submit" variant="primary" loading={busy} disabled={title.trim().length < 3}><Plus size={15} /> Tạo webinar</Button>
+        // Nút luôn bấm được: chưa đủ tiêu đề thì nhắc và đưa con trỏ vào ô (trước đây nút mờ, trông như bị khoá)
+        <form className="wa-create" onSubmit={e => { e.preventDefault(); if (title.trim().length >= 3) create(); else { setMsg('Nhập tiêu đề webinar mới (ít nhất 3 ký tự) rồi bấm Tạo webinar.'); (e.currentTarget.elements.namedItem('title') as HTMLInputElement | null)?.focus(); } }}>
+          <input name="title" value={title} maxLength={150} placeholder="Nhập tiêu đề webinar mới, vd. Workshop vận hành phòng Pilates" onChange={e => { setTitle(e.target.value); setMsg(''); }} aria-label="Tiêu đề webinar mới" />
+          <Button type="submit" variant="primary" loading={busy}><Plus size={15} /> Tạo webinar</Button>
         </form>
       )}
       {msg && <p className="wa-hint" role="status">{msg}</p>}
@@ -346,8 +348,41 @@ function LogoPicker({ value, onChange }: { value: string[]; onChange: (v: string
   return <PickGrid kind="logo" items={items} value={norm} onChange={onChange} autoText="Chưa chọn: hiện mọi đối tác đang bật trên trang chủ. Bấm logo để chỉ hiện những logo đúng ngành." empty="Chưa có đối tác nào có logo (Thương hiệu → Đối tác & khách hàng)." />;
 }
 
+const PLATFORM: Record<string, string> = { tiktok: 'TikTok', youtube: 'YouTube', facebook: 'Facebook', upload: 'Video tải lên' };
+
+/** Chọn video: từ Hình ảnh & Video, hoặc dán link / tải file mới ngay tại đây (chỉ dùng cho trang webinar, không thêm vào /thu-vien/). */
 function VideoPicker({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
   const { data } = useSite();
-  const items = useMemo<PickItem[]>(() => visibleMedia(block(data, 'media')).videos.map(v => ({ key: v.url.trim(), name: v.title || 'Video chưa đặt tên', thumb: v.cover || v.thumb || '', sub: [v.platform === 'tiktok' ? 'TikTok' : v.platform === 'youtube' ? 'YouTube' : v.platform === 'facebook' ? 'Facebook' : 'Video tải lên', v.publishedAt].filter(Boolean).join(' · ') })), [data]);
-  return <PickGrid kind="video" items={items} value={value} onChange={onChange} autoText='Chưa chọn: tự lấy video nhóm "DANAVA". Bấm video để tự chọn video và thứ tự hiện.' empty="Chưa có video nào đang hiện (Website → Hình ảnh & Video)." />;
+  const [url, setUrl] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  const file = useRef<HTMLInputElement>(null);
+  const library = useMemo<PickItem[]>(() => visibleMedia(block(data, 'media')).videos.map(v => ({ key: v.url.trim(), name: v.title || 'Video chưa đặt tên', thumb: v.cover || v.thumb || '', sub: [PLATFORM[v.platform], v.publishedAt].filter(Boolean).join(' · ') })), [data]);
+  // Video thêm riêng cho webinar (link hoặc file tải lên, không có trong thư viện): hiện đầu lưới
+  const extra = value.filter(k => !library.some(i => i.key === k)).flatMap<PickItem>(k => { const src = videoSource(k); return src ? [{ key: k, name: src.platform === 'upload' ? k.split('/').pop() || 'Video tải lên' : `Video ${PLATFORM[src.platform]}`, thumb: src.thumb, sub: `${PLATFORM[src.platform]} · thêm riêng cho webinar` }] : []; });
+  const items = [...extra, ...library];
+  const add = (u: string) => { if (!value.includes(u)) onChange([...value, u].slice(0, PICK_MAX)); };
+  const addUrl = () => {
+    const u = url.trim();
+    if (!videoSource(u) || !/^https:\/\//.test(u)) { setErr('Chưa nhận diện được link. Dán link 1 video YouTube, Facebook hoặc TikTok (https://…).'); return; }
+    setErr(''); add(u); setUrl('');
+  };
+  const upload = async (f?: File) => {
+    if (!f) return;
+    setBusy(true); setErr('');
+    try { add(await uploadVideo(f)); } catch (e) { setErr(e instanceof Error ? e.message : 'Không tải được video.'); }
+    setBusy(false);
+  };
+  return (
+    <>
+      <div className="wpk-add">
+        <input type="url" value={url} placeholder="Dán link video YouTube, Facebook, TikTok…" aria-label="Link video" onChange={e => { setUrl(e.target.value); setErr(''); }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addUrl(); } }} />
+        <Button size="sm" variant="secondary" disabled={!url.trim() || value.length >= PICK_MAX} onClick={addUrl}><Plus size={14} /> Thêm link</Button>
+        <span className="wpk-add__or">hoặc</span>
+        <Button size="sm" variant="secondary" loading={busy} disabled={value.length >= PICK_MAX} onClick={() => file.current?.click()}><Upload size={14} /> Tải video từ máy</Button>
+        <input ref={file} type="file" hidden accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" onChange={e => { void upload(e.target.files?.[0]); e.target.value = ''; }} />
+      </div>
+      <p className="wa-muted wpk-note">Video thêm ở đây chỉ hiện trên trang webinar (.mp4, .webm, .mov tối đa 50 MB). Muốn video có cả trên /thu-vien/ thì thêm ở Nội dung website → Hình ảnh & Video.</p>
+      {err && <p className="ldp-err" role="alert">{err}</p>}
+      <PickGrid kind="video" items={items} value={value} onChange={onChange} autoText='Chưa chọn: tự lấy video nhóm "DANAVA". Bấm video để tự chọn video và thứ tự hiện.' empty="Chưa có video nào. Dán link hoặc tải video lên ở trên." />
+    </>
+  );
 }

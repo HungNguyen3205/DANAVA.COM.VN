@@ -99,8 +99,12 @@ export default async function Page() {
   const byName = new Map(allPartners.map(p => [p.name.trim().toLowerCase(), p]));
   const pickedPartners = (c?.logos || []).flatMap(n => byName.get(n.trim().toLowerCase()) || []);
   const partners = (c && !c.showClients ? [] : c?.logos.length ? pickedPartners : allPartners).map(p => ({ name: p.name, mark: markOf(p.logo!) }));
-  const { videos } = visibleMedia(block(data, 'media'));
-  const byUrl = new Map(videos.map(v => [v.url.trim(), v]));
+  const media = block(data, 'media');
+  const { videos } = visibleMedia(media);
+  // Video thêm riêng cho webinar (link / file tải lên không có trong Hình ảnh & Video): dựng cùng kiểu dữ liệu với thư viện
+  const outside = (c?.videos || []).filter(u => !videos.some(v => v.url.trim() === u.trim()));
+  const extra = outside.length ? visibleMedia({ ...media, photos: [], videos: outside.map(url => ({ title: '', place: '', url, cover: '', link: '', visible: true })) }).videos : [];
+  const byUrl = new Map([...videos, ...extra].map(v => [v.url.trim(), v]));
   const pickedVideos = (c?.videos || []).flatMap(u => byUrl.get(u.trim()) || []);
   const brandVideos = videos.filter(v => v.category === 'danava');
   const reelVideos = c?.videos.length ? pickedVideos : brandVideos.length ? brandVideos : videos;

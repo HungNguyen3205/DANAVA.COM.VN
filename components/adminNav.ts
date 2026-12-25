@@ -7,7 +7,7 @@ export type AdminTab = { id: string; label: string; perm?: Permission };
 export type AdminItem = { slug: string; label: string; desc: string; perm?: Permission; tabs?: AdminTab[] };
 
 /**
- * Menu quản trị: 9 nhóm, tối đa hai tầng (nhóm → mục). Chi tiết sâu hơn là tab trong màn hình.
+ * Menu quản trị: các nhóm, tối đa hai tầng (nhóm → mục). Chi tiết sâu hơn là tab trong màn hình.
  * Sắp theo việc hay làm: sửa website → nội dung → giải pháp → thương hiệu (đội ngũ, đối tác) → ảnh | khách hàng → báo cáo | hệ thống.
  * Đổi nhóm / tên mục không đổi đường dẫn (slug giữ nguyên).
  * Chỉ đưa vào đây chức năng đã chạy thật. `perm` = quyền cần có để thấy mục (API vẫn kiểm tra lại).
@@ -37,6 +37,8 @@ export const adminNav: { group: string; items: AdminItem[] }[] = [
         tabs: [{ id: 'du-an', label: 'Dự án' }, { id: 'portfolio', label: 'Portfolio' }] },
       { slug: 'hinh-anh-video', label: 'Hình ảnh & Video', perm: 'content.read', desc: 'Thêm và quản lý video (YouTube, Facebook, TikTok), album ảnh và chữ trên trang /thu-vien/.',
         tabs: [{ id: 'video', label: 'Video' }, { id: 'hinh-anh', label: 'Hình ảnh' }, { id: 'trang', label: 'Tiêu đề & chữ trên trang' }] },
+      { slug: 'webinar', label: 'Webinar & Workshop', perm: 'reports.read', desc: 'Webinar và workshop: số liệu, người đăng ký (điểm danh, phụ trách, xuất CSV), lịch buổi, nội dung trang đăng ký và bật/tắt trên website.',
+        tabs: [{ id: 'tong-quan', label: 'Tổng quan', perm: 'reports.read' }, { id: 'dang-ky', label: 'Người đăng ký', perm: 'leads.read' }, { id: 'lich', label: 'Lịch buổi' }, { id: 'noi-dung', label: 'Nội dung webinar', perm: 'content.read' }, { id: 'cai-dat', label: 'Cài đặt', perm: 'content.read' }] },
     ],
   },
   {
@@ -73,8 +75,6 @@ export const adminNav: { group: string; items: AdminItem[] }[] = [
     group: 'Khách hàng',
     items: [
       { slug: 'khach-hang-moi', label: 'Khách hàng mới', perm: 'leads.read', desc: 'Khách đang quan tâm, từ lúc mới nhắn tới khi chốt. Khách gửi biểu mẫu trên website tự vào cột Mới; chốt xong mới vào Hồ sơ khách hàng.' },
-      { slug: 'webinar', label: 'Webinar & Workshop', perm: 'reports.read', desc: 'Webinar và workshop: số liệu, người đăng ký (điểm danh, phụ trách, xuất CSV), lịch buổi, nội dung trang đăng ký và bật/tắt trên website.',
-        tabs: [{ id: 'tong-quan', label: 'Tổng quan', perm: 'reports.read' }, { id: 'dang-ky', label: 'Người đăng ký', perm: 'leads.read' }, { id: 'lich', label: 'Lịch buổi' }, { id: 'noi-dung', label: 'Nội dung webinar', perm: 'content.read' }, { id: 'cai-dat', label: 'Cài đặt', perm: 'content.read' }] },
       { slug: 'crm', label: 'Hồ sơ khách hàng', perm: 'leads.read', desc: 'Khách đang dùng sản phẩm gì, hợp đồng và thời hạn từng sản phẩm. Báo trước khi hết hạn để kịp gia hạn.' },
       { slug: 'khach-hang', label: 'Yêu cầu tư vấn', perm: 'leads.read', desc: 'Yêu cầu gửi từ website: phân công người phụ trách và theo dõi tiến độ.' },
       { slug: 'danh-ba', label: 'Danh bạ', perm: 'leads.read', desc: 'Mỗi khách hàng một dòng, gộp các lần gửi yêu cầu theo số điện thoại hoặc email.' },

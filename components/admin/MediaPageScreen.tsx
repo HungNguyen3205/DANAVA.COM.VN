@@ -317,8 +317,8 @@ export function MediaPageScreen({
             </p>
             <div className="mds-quick__grid">
               <label className="pf-field">
-                <span>Tiêu đề video (tự lấy tên file nếu để trống khi tải lên)</span>
-                <input value={vTitle} maxLength={200} placeholder="vd. Highlight sự kiện Kick-off 2026" onChange={e => setVTitle(e.target.value)}
+                <span>Tiêu đề video</span>
+                <input value={vTitle} maxLength={200} placeholder="Để trống khi tải file: tự lấy tên file" onChange={e => setVTitle(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter' && parsedNewVideo && vTitle.trim()) { e.preventDefault(); addQuickVideo(); } }} />
               </label>
               <label className="pf-field">
@@ -332,7 +332,7 @@ export function MediaPageScreen({
                 <input type="date" value={vDate} onChange={e => setVDate(e.target.value)} />
               </label>
               <label className="pf-field">
-                <span>Địa điểm / chương trình (tùy chọn)</span>
+                <span>Địa điểm / chương trình</span>
                 <input value={vPlace} maxLength={120} placeholder="vd. DANAVA Solutions · Đà Nẵng" onChange={e => setVPlace(e.target.value)} />
               </label>
               <label className="pf-field pf-field--wide">
@@ -404,7 +404,7 @@ export function MediaPageScreen({
               </div>
             </div>
 
-            <div className="blk-stack">
+            <div className="blk-stack mds-list">
               {shownVideos.slice(0, vLimit).map(({ v, idx, src }) => (
                 <VideoItemCard
                   key={`${idx}-${v.url}`}
@@ -480,7 +480,7 @@ export function MediaPageScreen({
               </div>
             </div>
 
-            <div className="blk-stack">
+            <div className="blk-stack mds-list">
               {shownPhotos.map(({ p, idx }) => (
                 <PhotoItemCard
                   key={`${idx}-${p.image}`}

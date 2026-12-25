@@ -2975,3 +2975,37 @@ a.ax-kpi:hover { border-color: var(--ax-border-strong); box-shadow: var(--ax-sha
 .wpk-grid--video .wpk-thumb { width: 100%; height: auto; aspect-ratio: 9 / 13; border-radius: 8px; background: #1d2939; color: #fff; }
 .wpk-grid--video .wpk-thumb img { object-fit: cover; }
 .wpk-grid--video .wpk-check { top: 12px; right: 12px; }
+.wpk-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
+.wpk-add input { flex: 1 1 280px; min-width: 0; height: 36px; padding: 0 12px; border: 1px solid var(--ax-border, #d0d5dd); border-radius: 10px; font: inherit; font-size: 13.5px; }
+.wpk-add__or { color: var(--ax-muted, #667085); font-size: 12.5px; }
+.wpk-note { margin: 6px 0 0; font-size: 12px; }
+
+/* Nội dung website → Hình ảnh & Video (components/admin/MediaPageScreen.tsx): ô nhập thẳng hàng, bộ lọc dạng chip, danh sách gọn */
+.ax-scope .mds-quick__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; gap: 12px 14px; }
+.ax-scope .mds-quick__grid .pf-field { align-content: start; margin: 0; }
+.ax-scope .mds-quick__grid .pf-field > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1100px) { .ax-scope .mds-quick__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .ax-scope .mds-quick__grid { grid-template-columns: 1fr; } }
+.ax-scope .mds .wp-top { display: grid; gap: 12px; margin: 0 0 14px; }
+.ax-scope .mds .wp-views { gap: 6px; }
+.ax-scope .mds .wp-views li + li::before { content: none; }
+.ax-scope .mds .wp-views button { display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 12px; border: 1px solid var(--ax-border, #e4e7ec); border-radius: 999px; background: #fff; color: var(--ax-text-2, #475467); font-size: 13px; font-weight: 600; transition: border-color .15s, background .15s, color .15s; }
+.ax-scope .mds .wp-views button:hover { border-color: #f8b37c; color: var(--ax-text, #13244f); }
+.ax-scope .mds .wp-views button.is-on { border-color: var(--ax-accent, #f26b1d); background: #fff3e8; color: #c2410c; }
+.ax-scope .mds .wp-views button span { color: inherit; opacity: .7; font-weight: 500; }
+.ax-scope .mds .wp-bar__group { display: flex; flex-wrap: nowrap; gap: 8px; }
+.ax-scope .mds .wp-bar__group > select { flex: 0 0 200px; height: 40px; margin: 0; }
+.ax-scope .mds .wp-bar__group .mb-search { flex: 1 1 auto; }
+/* cùng độ ưu tiên với quy tắc ô nhập chung của .ax-content để bỏ viền lồng trong ô tìm */
+.ax .ax-content .mds .mb-search input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]) { height: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: none; }
+@media (max-width: 640px) { .ax-scope .mds .wp-bar__group { flex-wrap: wrap; } .ax-scope .mds .wp-bar__group > select { flex: 1 1 100%; } }
+.ax-scope .mds .mds-list { gap: 8px; }
+.ax-scope .mds .mds-list > .adm-card { margin: 0; padding: 8px 14px 8px 8px; border-radius: 12px; transition: border-color .15s, box-shadow .15s; }
+.ax-scope .mds .mds-list > .adm-card:hover { border-color: #f8c9a3; box-shadow: 0 4px 14px -8px rgba(19, 36, 79, .25); }
+.ax-scope .mds .mds-list > .adm-card[open] { border-color: var(--ax-accent, #f26b1d); padding-bottom: 14px; }
+.ax-scope .mds .mds-list > .adm-card > summary { min-height: 56px; padding: 0; cursor: pointer; }
+.ax-scope .mds .mds-list .mds-vthumb { display: grid; place-items: center; flex: none; width: 44px; height: 56px; overflow: hidden; border-radius: 8px; }
+.ax-scope .mds .mds-list .mds-vthumb img { width: 100%; height: 100%; object-fit: cover; }
+.ax-scope .mds .mds-list .adm-entity__main { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.ax-scope .mds .mds-list .adm-entity__main b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.ax-scope .mds .mds-list .adm-entity__main small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ax-muted, #667085); font-size: 12.5px; }

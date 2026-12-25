@@ -373,6 +373,8 @@ export function normalizeWebinar(raw: unknown, base: WebinarContent = BLANK_WEBI
   for (const k of ['pains', 'features', 'endCta', 'offers', 'seo'] as const) out[k] = { ...base[k], ...(r[k] || {}) } as never;
   for (const k of ['agenda', 'benefits', 'audience', 'speakers', 'faq', 'documents'] as const) if (!Array.isArray(out[k])) out[k] = base[k] as never;
   for (const k of ['logos', 'videos'] as const) out[k] = [...new Set((Array.isArray(out[k]) ? out[k] : []).filter((x): x is string => typeof x === 'string' && !!x.trim() && x.length <= 500))].slice(0, 40);
+  // Video: link https:// hoặc file đã tải lên (/assets/uploads/…); trang chỉ hiện link nhận diện được (lib/media-library.ts → videoSource)
+  out.videos = out.videos.map(x => x.trim()).filter(x => /^https:\/\/\S+$/.test(x) || (/^\/assets\/uploads\/[\w./-]+$/.test(x) && !x.includes('..')));
   out.offers.items = (Array.isArray(out.offers.items) ? out.offers.items : []).filter(o => safeLink(o.href));
   out.documents = out.documents.filter(d => d && typeof d.title === 'string' && safeLink(d.href));
   if (out.recordingUrl && !/^https:\/\/[^\s]+$/.test(out.recordingUrl)) out.recordingUrl = '';
