@@ -5,6 +5,26 @@ import type { NextConfig } from 'next';
 const isVercel = !!process.env.VERCEL;
 const noindex = [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }];
 
+/*
+ * Header bảo mật (25/12/2026):
+ * - HSTS: trình duyệt luôn dùng HTTPS với danava.com.vn trong 1 năm. KHÔNG kèm includeSubDomains/preload:
+ *   tên miền con (mail, studio…) có thể chưa có HTTPS, bật cho cả tên miền con sẽ làm hỏng chúng.
+ * - nosniff: không đoán loại file (file tải lên không bị chạy như mã).
+ * - Referrer-Policy: sang trang khác chỉ gửi tên miền, không gửi đường dẫn đầy đủ (giữ kín link admin, mã tra cứu).
+ * - Permissions-Policy: website không dùng camera / micro / vị trí → khoá luôn, mã lạ có chèn vào cũng không xin được quyền.
+ */
+const security = [
+  { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()' }
+];
+/* Chống nhúng trang quản trị vào trang lạ để lừa bấm (clickjacking). Trang công khai không chặn: có thể đang được nhúng ở nơi khác (Web Builder, đối tác). */
+const noFrame = [
+  { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+  { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" }
+];
+
 const config: NextConfig = {
   ...(isVercel ? {} : { output: 'standalone' }),
   trailingSlash: true,
@@ -14,11 +34,13 @@ const config: NextConfig = {
   poweredByHeader: false,
   async headers() {
     return [
-      { source: '/admin/:path*', headers: noindex },
+      { source: '/:path*', headers: security },
+      { source: '/admin', headers: [...noindex, ...noFrame] },
+      { source: '/admin/:path*', headers: [...noindex, ...noFrame] },
       // Service worker ứng dụng quản trị: luôn lấy bản mới (components/admin/AdminApp.tsx)
       { source: '/admin-sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
       { source: '/admin.webmanifest', headers: [{ key: 'Content-Type', value: 'application/manifest+json' }] },
-      { source: '/api/:path*', headers: noindex },
+      { source: '/api/:path*', headers: [...noindex, ...noFrame] },
       { source: '/blogs/doc/:path*', headers: noindex },
       { source: '/xem-truoc-landing/:path*', headers: noindex },
       { source: '/xem-truoc-bai/:path*', headers: noindex }
