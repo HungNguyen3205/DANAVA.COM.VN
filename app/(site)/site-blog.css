@@ -728,3 +728,13 @@ html.has-modal .s-app .s-toc-float, html.is-cine .s-app .s-toc-float { opacity: 
 .s-app .s-article-dates > .s-article-ccount:hover { color: #f26b1d; text-decoration: underline; }
 .s-app .s-article-dates > .s-article-ccount { display: inline-flex; align-items: center; gap: 5px; }
 .s-app .s-article-dates > * + .s-article-ccount::before { content: '·'; margin: 0 10px; color: #b3bccd; text-decoration: none; display: inline-block; }
+
+/* Bài viết nổi bật (cột bên bài viết): 5 bài, ảnh + tiêu đề, ngăn bằng đường mảnh */
+.bl-rail__feat { display: grid; margin: 0; padding: 0; list-style: none; }
+.bl-rail__feat li + li { border-top: 1px solid #edf0f5; }
+.bl-rail__feat a { display: flex; align-items: center; gap: 12px; padding: 10px 0; color: inherit; text-decoration: none; }
+.bl-rail__feat li:first-child a { padding-top: 0; }
+.bl-rail__feat li:last-child a { padding-bottom: 0; }
+.bl-rail__feat img, .bl-rail__feat .bl-rail__noimg { width: 80px; height: 56px; flex: none; object-fit: cover; border-radius: 8px; background: #eef1f6; }
+.s-app .bl-rail__feat strong { text-transform: none; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 13.5px; font-weight: 700; line-height: 1.4; color: #13244f; }
+.bl-rail__feat a:hover strong { color: #d4561a; }

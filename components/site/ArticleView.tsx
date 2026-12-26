@@ -100,7 +100,7 @@ export function ArticleView({ post, data, preview, after, stats }: { post: Post;
         <div className="s-container s-article-layout s-article-layout--top">
           <aside className="s-article-toc bl-rail" aria-label="Mục lục và thông tin thêm">
             {/* Cột bên: ô tư vấn → mục lục → tìm bài, chuyên mục, bài mới */}
-            <BlogRailTop data={data} sidebar={{ ...sidebar, latest: false }} postId={post.id} contactHref={contactHref} />
+            <BlogRailTop data={data} sidebar={{ ...sidebar, latest: false }} postId={post.id} contactHref={contactHref} featured />
             {sidebar.ads[1] && <div className="bl-rail__sticky"><BlogAdBox ad={sidebar.ads[1]} sticky /></div>}
           </aside>
 
@@ -204,7 +204,7 @@ export function ArticleView({ post, data, preview, after, stats }: { post: Post;
               </div>
             </section>
 
-            <BlogRailInline data={data} sidebar={sidebar} contactHref={contactHref} />
+            <BlogRailInline data={data} sidebar={sidebar} contactHref={contactHref} postId={post.id} />
 
             <footer className="s-article-foot">
               <Link className="s-link" href={topic && topicHasPage(data, topic) ? topicHref(topic) : '/blogs/'}>

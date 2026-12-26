@@ -11,6 +11,7 @@ import { ARCHIVE_TOPIC } from '@/lib/content-defaults';
 import type { BlogAd, BlogSidebar } from '@/lib/blog-layout';
 import { searchTopics } from '@/lib/blog-search';
 import { knowledgePosts, postHref, topicHasPage, topicHref } from '@/lib/site-queries';
+import { sentenceCase } from '@/lib/sentence-case';
 import { postCover } from './blocks';
 import { formatDate } from './catalog';
 import { ct } from './cms';
@@ -99,25 +100,52 @@ export function BlogRailLatest({ data, exclude }: { data: Data; exclude?: string
   );
 }
 
+/** "Bài viết nổi bật": 5 bài mới nhất (trừ bài đang đọc), ảnh + tiêu đề. */
+export function BlogRailFeatured({ data, exclude }: { data: Data; exclude?: string }) {
+  const posts = knowledgePosts(data).filter(p => p.id !== exclude).slice(0, 5);
+  const title = ct(data, 'article.rail.featured', 'Bài viết nổi bật', 'Tiêu đề khối bài viết nổi bật (cột bên bài viết)');
+  if (!posts.length) return null;
+  return (
+    <section className="bl-rail__box" aria-label={title.v}>
+      <p className="bl-rail__title" {...title.a}>{title.v}</p>
+      <ul className="bl-rail__feat">
+        {posts.map((p: Post) => {
+          const img = postCover(p);
+          return (
+            <li key={p.id}>
+              <Link href={postHref(p)}>
+                {img ? <img src={img} alt="" loading="lazy" decoding="async" width={84} height={60} /> : <span className="bl-rail__noimg" aria-hidden="true" />}
+                <strong>{sentenceCase(p.title)}</strong>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 /** Phần đầu cột: quảng cáo 1, (afterAd: vd. mục lục bài viết), tìm bài, chuyên mục, bài mới. */
-export function BlogRailTop({ data, sidebar, postId, contactHref, afterAd }: { data: Data; sidebar: BlogSidebar; postId?: string; contactHref: string; afterAd?: ReactNode }) {
+export function BlogRailTop({ data, sidebar, postId, contactHref, afterAd, featured = false }: { data: Data; sidebar: BlogSidebar; postId?: string; contactHref: string; afterAd?: ReactNode; featured?: boolean }) {
   return (
     <div className="bl-rail__top">
       {sidebar.ads[0] ? <BlogAdBox ad={sidebar.ads[0]} /> : <DefaultAd data={data} href={contactHref} />}
       {afterAd}
       {sidebar.search && <BlogRailSearch data={data} />}
+      {featured && <BlogRailFeatured data={data} exclude={postId} />}
       {sidebar.topics && <BlogRailTopics data={data} />}
-      {sidebar.latest && <BlogRailLatest data={data} exclude={postId} />}
+      {sidebar.latest && !featured && <BlogRailLatest data={data} exclude={postId} />}
     </div>
   );
 }
 
-/** Trên điện thoại: hiện sau nội dung bài (quảng cáo 1, tìm bài, chuyên mục). */
-export function BlogRailInline({ data, sidebar, contactHref }: { data: Data; sidebar: BlogSidebar; contactHref: string }) {
+/** Trên điện thoại: hiện sau nội dung bài (quảng cáo 1, tìm bài, bài nổi bật, chuyên mục). */
+export function BlogRailInline({ data, sidebar, contactHref, postId }: { data: Data; sidebar: BlogSidebar; contactHref: string; postId?: string }) {
   return (
     <div className="bl-rail bl-rail--inline">
       {sidebar.ads[0] ? <BlogAdBox ad={sidebar.ads[0]} /> : <DefaultAd data={data} href={contactHref} />}
       {sidebar.search && <BlogRailSearch data={data} />}
+      <BlogRailFeatured data={data} exclude={postId} />
       {sidebar.topics && <BlogRailTopics data={data} />}
     </div>
   );
