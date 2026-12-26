@@ -1,5 +1,8 @@
 'use client';
-/** Tab Thiết lập của trình soạn bài: phân loại, thẻ, ảnh bìa, tác giả, nguồn bài viết, ngày, sản phẩm liên quan. */
+/**
+ * Tab Thông tin bài: Danh mục chính và Ảnh bìa trước; các trường ít dùng (tác giả, thẻ, loại nội dung, nguồn, giải pháp liên quan, ngày)
+ * gom vào nhóm thu gọn "Tùy chỉnh thêm". Tóm tắt chỉ có một chỗ (dưới tiêu đề bài); SEO nằm ở tab Kiểm tra.
+ */
 import { X } from 'lucide-react';
 import { useState } from 'react';
 import { POST_SOURCE_URL, type Post, type SiteData } from '@/lib/content';
@@ -12,6 +15,7 @@ import type { PostDoc } from './usePostDoc';
 
 export function SettingsPanel({ s, data }: { s: PostDoc; data: SiteData }) {
   const post = s.post!, edit = (patch: Partial<Post>, tag = '') => s.edit(patch, tag);
+  // Mọi trường ở đây đi qua s.edit (chỉ đổi thông tin bài, không đổi phần nội dung / định dạng bài cũ)
   return (
     <div className="pe-panel">
       <label>Danh mục chính
@@ -21,33 +25,40 @@ export function SettingsPanel({ s, data }: { s: PostDoc; data: SiteData }) {
         </select>
         {!taxonomyReady(data) && <small className="field-note">Năm danh mục mới chưa được áp dụng. Vào Bài viết → Danh mục để xem trước và áp dụng.</small>}
       </label>
-      <label>Loại nội dung
-        <select value={post.kind || ''} onChange={e => edit({ kind: (e.target.value || undefined) as PostKind | undefined })}>
-          <option value="">Không đặt</option>
-          {Object.entries(POST_KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
-      </label>
-      <Tags s={s} data={data} />
-      <MediaPicker label="Ảnh bìa (thẻ bài, đầu bài, ảnh khi chia sẻ)" value={post.image || ''} onChange={image => edit({ image }, 'image')} />
-      <label>Tác giả
-        <select value={post.authorId || ''} onChange={e => edit({ authorId: e.target.value || undefined })}>
-          <option value="">DANAVA Solutions (tổ chức)</option>
-          {data.staff.filter(p => p.visible || p.id === post.authorId).map(p => <option key={p.id} value={p.id}>{p.name} — {p.role}</option>)}
-        </select>
-        <small className="field-note">Chỉ chọn người thật sự viết bài.</small>
-      </label>
-      <fieldset className="pe-source">
-        <legend>Nguồn bài viết</legend>
-        <label>Tên nguồn<input maxLength={120} value={post.sourceName || ''} placeholder="vd. Danang FantastiCity" onChange={e => edit({ sourceName: e.target.value || undefined }, 'sourceName')} /></label>
-        <label>Link nguồn<input type="url" inputMode="url" maxLength={500} value={post.sourceUrl || ''} placeholder="https://facebook.com/..." onChange={e => edit({ sourceUrl: e.target.value.trim() || undefined }, 'sourceUrl')} /></label>
-        {post.sourceUrl && !POST_SOURCE_URL.test(post.sourceUrl) && <small className="pe-err" role="alert">Link phải bắt đầu bằng https:// (hoặc http://).</small>}
-        <small className="field-note">Hiện cuối bài: “Nguồn: tên” (bấm mở link). Để trống nếu bài tự viết.</small>
-      </fieldset>
-      <ServiceChecks services={data.services} value={post.serviceIds || []} onChange={serviceIds => edit({ serviceIds })} label="Giải pháp liên quan" />
-      <FormSection title="Ngày và nhãn" advanced>
-        <label>Ngày đăng<input type="date" value={post.date} onChange={e => edit({ date: e.target.value }, 'date')} /></label>
-        <label>Ngày cập nhật<input type="date" value={post.updated || ''} onChange={e => edit({ updated: e.target.value || undefined }, 'updated')} /></label>
-        <label>Nhãn hiển thị khi chưa có danh mục<input maxLength={100} value={post.category} onChange={e => edit({ category: e.target.value }, 'category')} /></label>
+      <div className="pe-cover">
+        <MediaPicker label="Ảnh bìa" value={post.image || ''} onChange={image => edit({ image }, 'image')} />
+        <small className="field-note">Dùng cho thẻ bài, đầu bài và khi chia sẻ.</small>
+      </div>
+      <p className="field-note">Tóm tắt viết ngay dưới tiêu đề bài. Tiêu đề, mô tả tìm kiếm và đường dẫn nằm ở tab Kiểm tra.</p>
+
+      <FormSection title="Tùy chỉnh thêm" description="Tác giả, thẻ, nguồn, ngày đăng…" advanced>
+        <div className="pe-panel">
+          <label>Tác giả
+            <select value={post.authorId || ''} onChange={e => edit({ authorId: e.target.value || undefined })}>
+              <option value="">DANAVA Solutions (tổ chức)</option>
+              {data.staff.filter(p => p.visible || p.id === post.authorId).map(p => <option key={p.id} value={p.id}>{p.name} — {p.role}</option>)}
+            </select>
+            <small className="field-note">Chỉ chọn người thật sự viết bài.</small>
+          </label>
+          <Tags s={s} data={data} />
+          <label>Loại nội dung
+            <select value={post.kind || ''} onChange={e => edit({ kind: (e.target.value || undefined) as PostKind | undefined })}>
+              <option value="">Không đặt</option>
+              {Object.entries(POST_KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+          </label>
+          <fieldset className="pe-source">
+            <legend>Nguồn bài viết</legend>
+            <label>Tên nguồn<input maxLength={120} value={post.sourceName || ''} placeholder="vd. Danang FantastiCity" onChange={e => edit({ sourceName: e.target.value || undefined }, 'sourceName')} /></label>
+            <label>Link nguồn<input type="url" inputMode="url" maxLength={500} value={post.sourceUrl || ''} placeholder="https://facebook.com/..." onChange={e => edit({ sourceUrl: e.target.value.trim() || undefined }, 'sourceUrl')} /></label>
+            {post.sourceUrl && !POST_SOURCE_URL.test(post.sourceUrl) && <small className="pe-err" role="alert">Link phải bắt đầu bằng https:// (hoặc http://).</small>}
+            <small className="field-note">Hiện cuối bài: “Nguồn: tên” (bấm mở link). Để trống nếu bài tự viết.</small>
+          </fieldset>
+          <ServiceChecks services={data.services} value={post.serviceIds || []} onChange={serviceIds => edit({ serviceIds })} label="Giải pháp liên quan" />
+          <label>Ngày đăng<input type="date" value={post.date} onChange={e => edit({ date: e.target.value }, 'date')} /></label>
+          <label>Ngày cập nhật<input type="date" value={post.updated || ''} onChange={e => edit({ updated: e.target.value || undefined }, 'updated')} /></label>
+          <label>Nhãn hiển thị khi chưa có danh mục<input maxLength={100} value={post.category} onChange={e => edit({ category: e.target.value }, 'category')} /></label>
+        </div>
       </FormSection>
     </div>
   );

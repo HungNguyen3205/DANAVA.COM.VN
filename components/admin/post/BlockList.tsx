@@ -1,22 +1,26 @@
 'use client';
 /**
- * Danh sách khối của bài. Mỗi khối là các ô nhập thật (không contentEditable) để gõ tiếng Việt ổn định.
+ * Danh sách khối của bài. Đoạn văn / trích dẫn / khung ghi chú dùng ô soạn trực quan (RichLine: thấy chữ đậm, nghiêng, liên kết)
+ * khi chữ tái tạo y nguyên được (lib/inline-edit.ts); không thì dùng lại textarea như cũ. Các khối khác vẫn là ô nhập thật.
  * Nút + giữa hai khối mở Thêm nội dung đúng chỗ đó. Kéo ảnh từ máy vào bài: vạch xanh báo chỗ sẽ chèn. Dán ảnh: chèn tại con trỏ.
  * Phím tắt: Enter tách đoạn · Shift+Enter xuống dòng · Backspace ở đầu đoạn gộp/xóa · "/" ở đoạn trống mở Thêm nội dung
  *           Alt+↑/↓ đổi chỗ · Ctrl+Shift+D nhân đôi · Ctrl+B / Ctrl+I đậm, nghiêng.
  */
 import { ArrowLeft, ArrowRight, ImageIcon, ImagePlus, Loader2, Plus, RefreshCw, Trash2, Upload, X } from 'lucide-react';
-import { Fragment, useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent } from 'react';
+import { Fragment, useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
 import type { ArticleBlock, ArticleImage } from '@/lib/article';
 import { IMAGE_LAYOUTS, IMAGE_RATIOS, NOTE_KINDS, ratioLabel, safeHref, type ImageLayout, type ImageRatio } from '@/lib/article';
+import { isRichSafe, joinStored, sliceStored } from '@/lib/inline-edit';
 import { LibraryButton } from '../../MediaPicker';
 import { Grow } from './Grow';
+import { RichLine, richHandleOf } from './RichLine';
 import { convert, htmlToBlocks, textToBlocks, typeName } from './blockTools';
 import { cropsMuch, imageFiles, nearestGap, type ImagesBlock, type Place } from './placeTools';
 import type { Uploads } from './useImageUploads';
 import { newKey, toItems, type Item } from './usePostDoc';
 
-export type Focus = { key: string; at?: number | 'end' };
+/** at: vị trí trong chữ lưu (textarea); vis: vị trí chữ nhìn thấy cho ô soạn trực quan (không có thì dùng at). */
+export type Focus = { key: string; at?: number | 'end'; vis?: number };
 type Api = {
   items: Item[]; setItems: (fn: (items: Item[]) => Item[], tag?: string) => void;
   active: string; setActive: (key: string) => void;
@@ -61,8 +65,10 @@ export function BlockList(api: Api) {
   useEffect(() => {
     if (!focus) return;
     const box = root.current?.querySelector<HTMLElement>(`[data-key="${focus.key}"]`);
-    const el = box?.querySelector<HTMLTextAreaElement | HTMLInputElement>('textarea, input:not([type=file])') || box?.querySelector<HTMLElement>('button');
+    const el = box?.querySelector<HTMLElement>('[data-richline], textarea, input:not([type=file])') || box?.querySelector<HTMLElement>('button');
     if (!el) return;
+    const rich = el.dataset.richline ? richHandleOf(el) : null;
+    if (rich) { rich.focusAt(focus.vis ?? focus.at ?? 0); box?.scrollIntoView({ block: 'nearest' }); return; }
     el.focus();
     if (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement) { const p = focus.at === 'end' ? el.value.length : focus.at || 0; try { el.setSelectionRange(p, p); } catch {} }
     box?.scrollIntoView({ block: 'nearest' });
@@ -96,7 +102,9 @@ export function BlockList(api: Api) {
     e.preventDefault(); e.stopPropagation();
     const t = e.target;
     if (it.b.t === 'images') { up.start({ into: it.key }, files); return; }
-    up.start(it.b.t === 'p' && t instanceof HTMLTextAreaElement ? { key: it.key, pos: t.selectionEnd } : { key: it.key, side: 'after' }, files);
+    const rich = it.b.t === 'p' && t instanceof Element ? richHandleOf(t) : null, at = rich?.caret();
+    up.start(it.b.t === 'p' && t instanceof HTMLTextAreaElement ? { key: it.key, pos: t.selectionEnd }
+      : rich && at != null ? { key: it.key, pos: at, vis: true } : { key: it.key, side: 'after' }, files);
   }
   const gap = (i: number) => (
     <div key={`gap-${i}`} className={`pe-gap${dropAt === i ? ' is-drop' : ''}${i === items.length ? ' is-last' : ''}`}>
@@ -158,36 +166,61 @@ function BlockBody({ it, api, only }: { it: Item; api: Api; only: boolean }) {
     insertAfter(blocks, true);
   }
 
+  const placeholder = only ? 'Bắt đầu viết hoặc dán nội dung vào đây…' : 'Viết tiếp, hoặc gõ / để thêm khối';
+  /** Gõ tắt quen thuộc ở đầu đoạn (## , - , 1. , > ) — chung cho textarea và ô trực quan */
+  const changeP = (v: string) => {
+    const m = /^(##|###|[-*]|1[.)]|>)\s$/.exec(v);
+    if (m) { set(convert({ t: 'p', text: '' }, { '##': 'h2', '###': 'h3', '-': 'ul', '*': 'ul', '1.': 'ol', '1)': 'ol', '>': 'quote' }[m[1]]!), ''); setFocus({ key }); return; }
+    if (b.t === 'p') set({ ...b, text: v });
+  };
+  /** Backspace ở đầu đoạn: đoạn trống → xóa; trước là đoạn văn → gộp (ghép theo mô hình để ký hiệu hai bên không dính nhau). */
+  const backspaceStart = (): boolean => {
+    if (b.t !== 'p' || index <= 0) return false;
+    const prev = items[index - 1];
+    if (!b.text) { setItems(l => l.filter(x => x.key !== key)); setFocus({ key: prev.key, at: 'end' }); return true; }
+    if (prev.b.t !== 'p') return false;
+    const j = joinStored(prev.b.text, b.text);
+    setItems(l => l.filter(x => x.key !== key).map(x => (x.key === prev.key ? { key: x.key, b: { t: 'p', text: j.text } } : x)));
+    setFocus({ key: prev.key, at: j.at, vis: j.vis });
+    return true;
+  };
+
   if (b.t === 'p') return (
-    <Grow data-rich="1" aria-label="Đoạn văn" value={b.text} placeholder={only ? 'Bắt đầu viết, hoặc bấm “Thêm nội dung” / “Khung bài mẫu” ở thanh công cụ' : 'Viết tiếp, hoặc gõ / để thêm khối'} onPaste={onPaste}
-      onChange={e => {
-        const v = e.target.value;
-        // Gõ tắt quen thuộc ở đầu đoạn
-        const m = /^(##|###|[-*]|1[.)]|>)\s$/.exec(v);
-        if (m) { set(convert({ t: 'p', text: '' }, { '##': 'h2', '###': 'h3', '-': 'ul', '*': 'ul', '1.': 'ol', '1)': 'ol', '>': 'quote' }[m[1]]!), ''); setFocus({ key }); return; }
-        set({ ...b, text: v });
-      }}
-      onKeyDown={e => {
-        if (e.nativeEvent.isComposing) return;
-        const el = e.currentTarget, a = el.selectionStart, z = el.selectionEnd;
-        if (e.key === '/' && !b.text) { e.preventDefault(); openAdd(key, true); }
-        if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
-          e.preventDefault();
-          const k = newKey(), head = b.text.slice(0, a).trimEnd(), tail = b.text.slice(z).trimStart();
-          setItems(l => l.flatMap(x => (x.key === key ? [{ key, b: { t: 'p', text: head } as ArticleBlock }, { key: k, b: { t: 'p', text: tail } as ArticleBlock }] : [x])));
-          setFocus({ key: k });
-        }
-        if (e.key === 'Backspace' && a === 0 && z === 0 && index > 0) {
-          const prev = items[index - 1];
-          if (!b.text) { e.preventDefault(); setItems(l => l.filter(x => x.key !== key)); setFocus({ key: prev.key, at: 'end' }); }
-          else if (prev.b.t === 'p') {
+    <RichOrArea value={b.text} area={
+      <Grow data-rich="1" aria-label="Đoạn văn" value={b.text} placeholder={placeholder} onPaste={onPaste}
+        onChange={e => changeP(e.target.value)}
+        onKeyDown={e => {
+          if (e.nativeEvent.isComposing) return;
+          const el = e.currentTarget, a = el.selectionStart, z = el.selectionEnd;
+          if (e.key === '/' && !b.text) { e.preventDefault(); openAdd(key, true); }
+          if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
             e.preventDefault();
-            const at = prev.b.text.length, text = prev.b.text + (prev.b.text ? ' ' : '') + b.text;
-            setItems(l => l.filter(x => x.key !== key).map(x => (x.key === prev.key ? { key: x.key, b: { t: 'p', text } } : x)));
-            setFocus({ key: prev.key, at: at ? at + 1 : 0 });
+            const k = newKey(), head = b.text.slice(0, a).trimEnd(), tail = b.text.slice(z).trimStart();
+            setItems(l => l.flatMap(x => (x.key === key ? [{ key, b: { t: 'p', text: head } as ArticleBlock }, { key: k, b: { t: 'p', text: tail } as ArticleBlock }] : [x])));
+            setFocus({ key: k });
           }
-        }
-      }} />
+          if (e.key === 'Backspace' && a === 0 && z === 0 && backspaceStart()) e.preventDefault();
+        }} />
+    }>
+      <RichLine label="Đoạn văn" value={b.text} placeholder={placeholder} multiline onChange={changeP} onNote={api.say}
+        onSlash={() => openAdd(key, true)} onBackspaceStart={backspaceStart}
+        onEnter={({ a, z }) => {
+          const parts = sliceStored(b.text, a, z, true);
+          if (!parts) return;
+          const k = newKey();
+          setItems(l => l.flatMap(x => (x.key === key ? [{ key, b: { t: 'p', text: parts[0] } as ArticleBlock }, { key: k, b: { t: 'p', text: parts[1] } as ArticleBlock }] : [x])));
+          setFocus({ key: k });
+        }}
+        onPasteText={({ text, html, a, z }) => {
+          const blocks = html ? htmlToBlocks(html) : textToBlocks(text);
+          if (!blocks?.length) return text.replace(/[\\*[\]]/g, '\\$&');
+          if (blocks.length === 1 && blocks[0].t === 'p' && !blocks[0].text.includes('\n')) return blocks[0].text;
+          const parts = sliceStored(b.text, a, z, true);
+          if (!parts) return text.replace(/[\\*[\]]/g, '\\$&');
+          insertAfter([...(parts[0] ? [{ t: 'p' as const, text: parts[0] }] : []), ...blocks, ...(parts[1] ? [{ t: 'p' as const, text: parts[1] }] : [])], true);
+          return null;
+        }} />
+    </RichOrArea>
   );
 
   if (b.t === 'h') return (
@@ -204,7 +237,9 @@ function BlockBody({ it, api, only }: { it: Item; api: Api; only: boolean }) {
 
   if (b.t === 'quote') return (
     <div className="pe-box pe-box--quote">
-      <Grow data-rich="1" aria-label="Nội dung trích dẫn" value={b.text} placeholder="Lời được trích" onChange={e => set({ ...b, text: e.target.value })} />
+      <RichOrArea value={b.text} area={<Grow data-rich="1" aria-label="Nội dung trích dẫn" value={b.text} placeholder="Lời được trích" onChange={e => set({ ...b, text: e.target.value })} />}>
+        <RichLine label="Nội dung trích dẫn" value={b.text} placeholder="Lời được trích" multiline onChange={v => set({ ...b, text: v })} onNote={api.say} />
+      </RichOrArea>
       <div className="pe-row">
         <input aria-label="Người phát biểu hoặc tên nguồn" placeholder="Người phát biểu hoặc tên nguồn" maxLength={200} value={b.cite} onChange={e => set({ ...b, cite: e.target.value })} />
         <input aria-label="Liên kết nguồn" placeholder="https:// liên kết nguồn (nếu có)" maxLength={500} value={b.url} aria-invalid={!!b.url && !safeHref(b.url)} onChange={e => set({ ...b, url: e.target.value.trim() })} />
@@ -215,7 +250,9 @@ function BlockBody({ it, api, only }: { it: Item; api: Api; only: boolean }) {
   if (b.t === 'note') return (
     <div className={`pe-box pe-box--${b.kind}`}>
       <b className="pe-box__label">{NOTE_KINDS[b.kind]}</b>
-      <Grow data-rich="1" aria-label={NOTE_KINDS[b.kind]} value={b.text} placeholder="Mỗi dòng một ý. Dòng bắt đầu bằng “- ” thành gạch đầu dòng." onChange={e => set({ ...b, text: e.target.value })} />
+      <RichOrArea value={b.text} lines area={<Grow data-rich="1" aria-label={NOTE_KINDS[b.kind]} value={b.text} placeholder="Mỗi dòng một ý. Dòng bắt đầu bằng “- ” thành gạch đầu dòng." onChange={e => set({ ...b, text: e.target.value })} />}>
+        <RichLine label={NOTE_KINDS[b.kind]} value={b.text} placeholder="Mỗi dòng một ý. Dòng bắt đầu bằng “- ” thành gạch đầu dòng." multiline onChange={v => set({ ...b, text: v })} onNote={api.say} />
+      </RichOrArea>
     </div>
   );
 
@@ -251,6 +288,21 @@ function BlockBody({ it, api, only }: { it: Item; api: Api; only: boolean }) {
 
   if (b.t === 'table') return <TableBody b={b} set={set} />;
   return b.t === 'images' ? <ImagesBody k={key} b={b} up={api.up} setItems={setItems} remove={() => setItems(l => l.filter(x => x.key !== key))} /> : null;
+}
+
+/**
+ * Chọn ô soạn: trực quan khi chữ tái tạo y nguyên được (isRichSafe), không thì textarea (không chuẩn hóa, không mất chữ).
+ * Chỉ đổi kiểu ô khi người dùng không đang gõ trong khối (tránh mất focus giữa chừng); đổi lại khi rời ô.
+ * lines: khung ghi chú — trang công khai đọc từng dòng, nên từng dòng cũng phải an toàn.
+ */
+function RichOrArea({ value, lines, area, children }: { value: string; lines?: boolean; area: ReactNode; children: ReactNode }) {
+  const safe = isRichSafe(value) && (!lines || value.split('\n').every(isRichSafe));
+  const box = useRef<HTMLDivElement>(null), [rich, setRich] = useState(safe), [, bump] = useState(0);
+  const typing = () => !!box.current && box.current.contains(box.current.ownerDocument.activeElement);
+  // Chữ thành không an toàn (chỉ có thể do thay đổi từ ngoài, vd. hoàn tác) → về textarea ngay; an toàn trở lại → đợi rời ô
+  if (rich && !safe) setRich(false);
+  else if (!rich && safe && !typing()) setRich(true);
+  return <div ref={box} className="pe-rich-wrap" onBlur={() => setTimeout(() => bump(x => x + 1), 0)}>{rich ? children : area}</div>;
 }
 
 function ListBody({ b, set, exit, clear }: { b: Extract<ArticleBlock, { t: 'ul' | 'ol' | 'check' }>; set: (b: ArticleBlock, tag?: string) => void; exit: () => void; clear: () => void }) {
@@ -332,9 +384,9 @@ function ImagesBody({ k, b, up, remove, setItems }: { k: string; b: ImagesBlock;
   const patch = (fn: (x: ImagesBlock) => ImagesBlock, tag = '') => setItems(l => l.map(x => (x.key === k && x.b.t === 'images' ? { key: k, b: fn(x.b) } : x)), tag);
   const pending = up.of(k);
   const add = (list: FileList | File[] | null) => {
-    const files = imageFiles(list);
+    const all = list ? Array.from(list) : [], files = imageFiles(all); // chép trước khi xóa ô chọn (FileList rỗng theo)
     if (input.current) input.current.value = '';
-    if (!files.length) { if (list?.length) setErr('Chỉ nhận ảnh PNG, JPEG hoặc WebP.'); return; }
+    if (!files.length) { if (all.length) setErr('Chỉ nhận ảnh PNG, JPEG hoặc WebP.'); return; }
     setErr(''); up.start({ into: k }, files);
   };
   const fromLibrary = (src: string) => patch(({ hint: _h, ...x }) => { void _h; return { ...x, images: [...x.images, { src, alt: '', caption: '' }] }; });

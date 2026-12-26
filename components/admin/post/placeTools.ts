@@ -4,9 +4,11 @@
  *  - placeUploads: đưa ảnh tải xong vào khối theo đúng thứ tự người dùng đã chọn file, dù file nào xong trước.
  */
 import type { ArticleBlock, ArticleImage } from '@/lib/article';
+import { splitStoredAt } from '../../../lib/inline-edit.ts';
 
 export type Item = { key: string; b: ArticleBlock };
-export type Place = { key: string; side: 'before' | 'after' } | { key: string; pos: number };
+/** pos: vị trí trong chữ lưu (textarea). vis: pos là vị trí chữ NHÌN THẤY (ô soạn trực quan) → tách bằng splitStoredAt, không cắt giữa ký hiệu. */
+export type Place = { key: string; side: 'before' | 'after' } | { key: string; pos: number; vis?: true };
 export type ImagesBlock = Extract<ArticleBlock, { t: 'images' }>;
 
 /**
@@ -20,7 +22,12 @@ export function insertAt(items: Item[], place: Place, add: Item[], fresh: () => 
   if ('side' in place) return at(place.side === 'before' ? i : i + 1, add);
   if (it.b.t !== 'p') return at(i + 1, add);
   const text = it.b.text, pos = Math.max(0, Math.min(place.pos, text.length));
-  const head = text.slice(0, pos).trimEnd(), tail = text.slice(pos).trimStart();
+  let head = text.slice(0, pos).trimEnd(), tail = text.slice(pos).trimStart();
+  if (place.vis) {
+    const parts = splitStoredAt(text, place.pos, true);
+    if (!parts) return at(i + 1, add); // chữ không đọc được bằng mô hình: chèn sau đoạn, không cắt bậy
+    [head, tail] = parts;
+  }
   if (!tail) return at(i + 1, add);
   if (!head) return at(i, add);
   return [...items.slice(0, i), { key: it.key, b: { t: 'p', text: head } }, ...add, { key: fresh(), b: { t: 'p', text: tail } }, ...items.slice(i + 1)];

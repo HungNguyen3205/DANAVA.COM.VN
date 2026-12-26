@@ -1,6 +1,6 @@
 'use client';
 /**
- * Nhóm C và D của tab SEO: kết quả công cụ đã chạy thật trên địa chỉ đã đăng, và những gì chưa kiểm tra.
+ * Phần “Kết quả công cụ kiểm tra” của tab Kiểm tra: kết quả công cụ đã chạy thật trên địa chỉ đã đăng, và những gì chưa kiểm tra.
  * Không suy ra "đạt" khi thiếu kết quả. Việc kiểm tra không ảnh hưởng tới lưu hay đăng bài.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -75,7 +75,7 @@ export function AuditBox({ id, live }: { id: string; live: boolean }) {
 
   return <>
     <section className="pe-findings pe-audit">
-      <b>C. Kiểm tra kỹ thuật</b>
+      <b>Kiểm tra kỹ thuật (công cụ đã chạy)</b>
       {!live ? <p>Chưa kiểm tra. Bài cần được đăng trước.</p> : !st ? <p>{msg ? 'Không đọc được trạng thái kiểm tra.' : 'Đang đọc…'}</p> : <>
         {!audits.length && <p>Chưa kiểm tra.</p>}
         {audits.map(a => <div key={a.id} className="pe-audit__run">
@@ -95,6 +95,6 @@ export function AuditBox({ id, live }: { id: string; live: boolean }) {
       </>}
       {msg && <p className={msg.bad ? 'pe-err' : ''} role="status">{msg.text}</p>}
     </section>
-    <section className="pe-findings"><b>D. Chưa kiểm tra</b><ul>{todo.map(t => <li key={t}>{t}</li>)}</ul></section>
+    <section className="pe-findings"><b>Chưa kiểm tra</b><ul>{todo.map(t => <li key={t}>{t}</li>)}</ul></section>
   </>;
 }

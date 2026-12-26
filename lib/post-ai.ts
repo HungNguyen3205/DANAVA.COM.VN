@@ -26,16 +26,38 @@ type Schema = Record<string, unknown>;
 const S = { type: 'STRING' }, L = (items: Schema): Schema => ({ type: 'ARRAY', items });
 const O = (properties: Record<string, Schema>): Schema => ({ type: 'OBJECT', properties, required: Object.keys(properties) });
 
-async function gemini<T>(o: { prompt: string; schema: Schema; heavy: boolean; max: number; temperature?: number }, signal: AbortSignal): Promise<T> {
+/** Thông báo dùng chung khi máy chủ chưa có khóa AI (không nêu tên biến môi trường). */
+export const AI_OFF = 'Trợ lý AI chưa được bật. Bạn vẫn có thể tự viết hoặc dùng ChatGPT.';
+export type GeminiImage = { mime: string; data: string };
+export type GeminiCall = {
+  prompt: string; schema: Schema; heavy: boolean; max: number; temperature?: number;
+  /** Ảnh gửi kèm (base64, đã kiểm tra loại và kích thước ở lib/post-ai-source.ts) để AI đọc chữ trong ảnh */
+  images?: GeminiImage[];
+  /** false = không gửi giọng văn / định dạng khối chung (prompt tự mang khuôn riêng, ví dụ bài JSON) */
+  system?: boolean;
+  /** Thời gian chờ [model chính, model nhẹ] cho việc rất nặng (viết cả bài); mặc định theo heavy */
+  ms?: [number, number];
+  /** Câu trả lời bị cắt (MAX_TOKENS) thì thử model kế tiếp thay vì đọc dở */
+  retryCut?: boolean;
+  cutMessage?: string;
+};
+
+/**
+ * Gọi Gemini bằng khóa và model của website. Khóa chỉ nằm ở header, không ghi khóa, prompt hay câu trả lời vào log.
+ * Dùng chung Trợ lý AI và "Nhờ AI viết" (lib/post-facebook.ts).
+ */
+export async function gemini<T>(o: GeminiCall, signal: AbortSignal): Promise<T> {
   const key = process.env.GEMINI_API_KEY?.trim();
-  if (!key) throw new AiError(503, 'Trợ lý AI chưa được cấu hình trên máy chủ. Bạn vẫn viết, lưu và đăng bài bình thường.');
+  if (!key) throw new AiError(503, AI_OFF);
+  const parts: Record<string, unknown>[] = [{ text: o.prompt }, ...(o.images || []).map(i => ({ inlineData: { mimeType: i.mime, data: i.data } }))];
   const body = JSON.stringify({
-    systemInstruction: { parts: [{ text: [VOICE, RULES, FORMAT, SELF_CHECK].join('\n\n') }] },
-    contents: [{ role: 'user', parts: [{ text: o.prompt }] }],
+    ...(o.system === false ? {} : { systemInstruction: { parts: [{ text: [VOICE, RULES, FORMAT, SELF_CHECK].join('\n\n') }] } }),
+    contents: [{ role: 'user', parts }],
     generationConfig: { responseMimeType: 'application/json', responseSchema: o.schema, temperature: o.temperature ?? 0.5, maxOutputTokens: o.max }
   });
-  // Việc nặng: model chính tối đa 25 giây rồi chuyển model nhẹ. Việc nhỏ: model nhẹ trước.
-  const tries = o.heavy ? [{ model: MAIN(), ms: 25_000 }, { model: LITE, ms: 30_000 }] : [{ model: LITE, ms: 20_000 }, { model: MAIN(), ms: 30_000 }];
+  // Việc nặng: model chính trước (tối đa 25 giây) rồi chuyển model nhẹ. Việc nhỏ: model nhẹ trước.
+  const tries = o.ms ? [{ model: MAIN(), ms: o.ms[0] }, { model: LITE, ms: o.ms[1] }]
+    : o.heavy ? [{ model: MAIN(), ms: 25_000 }, { model: LITE, ms: 30_000 }] : [{ model: LITE, ms: 20_000 }, { model: MAIN(), ms: 30_000 }];
   let busy = false, cut = false;
   for (const t of tries) {
     try {
@@ -51,6 +73,7 @@ async function gemini<T>(o: { prompt: string; schema: Schema; heavy: boolean; ma
       const v = await r.json() as { candidates?: { finishReason?: string; content?: { parts?: { text?: string; thought?: boolean }[] } }[] };
       const c = v.candidates?.[0];
       cut = c?.finishReason === 'MAX_TOKENS';
+      if (cut && o.retryCut) continue;
       return JSON.parse(c?.content?.parts?.filter(p => !p.thought).map(p => p.text || '').join('') || '') as T;
     } catch (e) {
       if (e instanceof AiError) throw e;
@@ -58,7 +81,7 @@ async function gemini<T>(o: { prompt: string; schema: Schema; heavy: boolean; ma
       console.error('[post-ai] failed', (e as Error)?.name);
     }
   }
-  throw new AiError(502, cut ? 'Phần trả lời quá dài. Thử viết từng phần thay vì cả bài.' : busy ? 'AI đang quá tải. Thử lại sau ít phút, bài của bạn không bị ảnh hưởng.' : 'AI chưa trả lời được. Thử lại, bài của bạn không bị ảnh hưởng.');
+  throw new AiError(502, cut ? o.cutMessage || 'Phần trả lời quá dài. Thử viết từng phần thay vì cả bài.' : busy ? 'AI đang quá tải. Thử lại sau ít phút, bài của bạn không bị ảnh hưởng.' : 'AI chưa trả lời được. Thử lại, bài của bạn không bị ảnh hưởng.');
 }
 
 /* ------------------------------------------------------------- Làm sạch đầu ra */
@@ -156,7 +179,7 @@ const OP_PROMPT: Record<string, string> = {
 
 export async function runAi(i: AiInput, d: SiteData, signal: AbortSignal): Promise<AiAngles | AiOutline | AiBody | AiMeta | AiChecks | AiSource | AiImageSpots | AiSeoFix> {
   if (i.task === 'nguon') return readSource(i.url || '');
-  if (!aiReady()) throw new AiError(503, 'Trợ lý AI chưa được cấu hình trên máy chủ. Bạn vẫn viết, lưu và đăng bài bình thường.');
+  if (!aiReady()) throw new AiError(503, AI_OFF);
   const { post, brief } = i, info = briefText(brief, post, d), sources = sourceText(brief), article = bare(plainBody(post)).slice(0, 30_000);
   const passage = bare(i.passage || '').slice(0, MAX_PASSAGE);
   const data = `<du-lieu>\n${info || '(chưa có)'}\n</du-lieu>\n${sources || 'Chưa có nguồn nào được đọc.'}`;

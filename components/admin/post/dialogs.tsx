@@ -7,6 +7,7 @@ import { blocksOf, blockText } from '@/lib/article';
 import type { Finding } from '@/lib/post-check';
 import { POST_TEMPLATES, templateOutline, type PlaceMode, type PostTemplate } from '@/lib/post-templates';
 import { Button, Modal } from '../kit';
+import { CheckRows, summarize } from './SeoPanel';
 import { postsApi, toItems, type PostDoc } from './usePostDoc';
 
 const VN = { timeZone: 'Asia/Ho_Chi_Minh' } as const;
@@ -117,7 +118,7 @@ export function ScheduleDialog({ s, blocking, onClose, onDone }: { s: PostDoc; b
       <div className="pe-form">
         <label>Ngày giờ đăng (giờ Việt Nam)<input type="datetime-local" value={at} min={local(Date.now() + 120_000)} onChange={e => setAt(e.target.value)} /></label>
         {bad ? <p className="pe-err">Chọn thời điểm sau hiện tại.</p> : <p className="field-note">Bài lên website vào {vnTime(ms)}, có thể trễ tối đa 5 phút theo lịch chạy của máy chủ.</p>}
-        {blocking > 0 && <p className="pe-err" role="alert">Còn {blocking} lỗi phải sửa trước khi đăng. Xem tab SEO.</p>}
+        {blocking > 0 && <p className="pe-err" role="alert">Còn {blocking} việc bắt buộc phải sửa trước khi đăng. Xem tab Kiểm tra.</p>}
         {error && <p className="pe-err" role="alert">{error}</p>}
       </div>
     </Modal>
@@ -125,10 +126,11 @@ export function ScheduleDialog({ s, blocking, onClose, onDone }: { s: PostDoc; b
 }
 
 /* -------------------------------------------------------------- Xuất bản */
-export function PublishDialog({ s, findings, data, onClose, openSeo, onDone }: { s: PostDoc; findings: Finding[]; data: SiteData; onClose: () => void; openSeo: () => void; onDone: (text: string) => void }) {
+export function PublishDialog({ s, findings, data, onClose, openCheck, onDone }: { s: PostDoc; findings: Finding[]; data: SiteData; onClose: () => void; openCheck: () => void; onDone: (text: string) => void }) {
   const post = s.post!, live = s.live;
   const [touch, setTouch] = useState(false), [error, setError] = useState('');
-  const stop = findings.filter(f => f.level === 'chan'), tips = findings.filter(f => f.level === 'goi-y');
+  // Chỉ lỗi chặn sẵn có của checkPost mới khóa nút đăng; nhóm Nên làm chỉ để nhắc
+  const c = summarize(post, findings, s.brief), stop = c.stop, todo = c.should.filter(r => r.state !== 'ok');
   const topic = data.topics?.find(t => t.id === post.topicId)?.name;
   async function go() {
     setError('');
@@ -148,8 +150,16 @@ export function PublishDialog({ s, findings, data, onClose, openSeo, onDone }: {
           <div><dt>Ngày đăng</dt><dd>{live ? post.date : `${vnToday()} (hôm nay)`}</dd></div>
         </dl>
         {live && <label className="toggle-label"><input type="checkbox" checked={touch} onChange={e => setTouch(e.target.checked)} /> Ghi ngày cập nhật là hôm nay (khi nội dung đổi đáng kể)</label>}
-        {stop.length > 0 && <div className="pe-findings is-stop"><b>Cần sửa trước khi đăng</b><ul>{stop.map(f => <li key={f.id}>{f.text}</li>)}</ul></div>}
-        {tips.length > 0 && <div className="pe-findings"><b>{tips.length} khuyến nghị (không bắt buộc)</b><ul>{tips.slice(0, 4).map(f => <li key={f.id}>{f.text}</li>)}</ul><button type="button" className="pe-link" onClick={openSeo}>Xem trong tab SEO</button></div>}
+        <div className={`pe-findings pe-group${stop.length ? ' is-stop' : ''}`}>
+          <b>Bắt buộc trước khi đăng</b>
+          {stop.length ? <CheckRows rows={c.must.filter(r => r.state !== 'ok')} /> : <p>Đã đủ: có tiêu đề, nội dung và đường dẫn hợp lệ.</p>}
+        </div>
+        {(todo.length > 0 || c.tips.length > 0) && <div className="pe-findings pe-group">
+          <b>Nên làm ({c.shouldDo}, không bắt buộc)</b>
+          {todo.length > 0 && <CheckRows rows={todo} />}
+          {c.tips.length > 0 && <ul>{c.tips.slice(0, 3).map(f => <li key={f.id}>{f.text}</li>)}</ul>}
+          <button type="button" className="pe-link" onClick={openCheck}>Xem và sửa trong tab Kiểm tra</button>
+        </div>}
         {error && <p className="pe-err" role="alert">{error}</p>}
       </div>
     </Modal>

@@ -7,26 +7,16 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Post } from '@/lib/content';
-import { blocksOf, serializeBlocks, type ArticleBlock } from '@/lib/article';
 import { emptyBrief, readBrief, type Brief } from '@/lib/post-check';
 import { csrfToken } from '../../adminData';
+import { editItems, editMeta, emptyHistory, newKey, openDoc, record, stamp, stepHistory, toPost, type Doc, type History, type Item } from './postDocCore';
 
-export type Item = { key: string; b: ArticleBlock };
-export type Doc = { post: Post; items: Item[]; touched: boolean };
+export { newKey, toItems, toPost, stamp, type Item, type Doc } from './postDocCore';
 export type Schedule = { at: number; status: 'cho' | 'dang' | 'loi' | 'xong'; error: string; by: string };
 export type Sync = { state: 'moi' | 'cho' | 'dang' | 'da' | 'loi'; at: number; error: string };
 export type Conflict = { by: string; at: number; opening: boolean };
 type Loaded = { post: Post | null; live: Post | null; base: string; rev: number; work: { post: Post; at: number; by: string; stale: boolean } | null; brief: unknown; schedule: Schedule | null; cron: boolean };
 type Outcome = { ok: true; warning: string } | { ok: false; error: string };
-
-let n = 0;
-export const newKey = () => `k${Date.now().toString(36)}${(n++).toString(36)}`;
-export const toItems = (blocks: ArticleBlock[]): Item[] => blocks.map(b => ({ key: newKey(), b }));
-export const toPost = (d: Doc): Post => (d.touched || d.post.format === 2 ? { ...d.post, format: 2, body: serializeBlocks(d.items.map(i => i.b)) } : d.post);
-const openDoc = (post: Post): Doc => { const items = toItems(blocksOf(post)); return { post, items: items.length ? items : toItems([{ t: 'p', text: '' }]), touched: false }; };
-
-/** Nội dung bài dạng chuỗi để so sánh, không phụ thuộc thứ tự trường. */
-export const stamp = (p: Post | null | undefined): string => (p ? JSON.stringify(Object.entries(p).filter(([, v]) => v !== undefined && v !== '').sort(([a], [b]) => (a < b ? -1 : 1))) : '');
 
 const localKey = (id: string) => `danava-bai-${id}`;
 const local = {
@@ -49,8 +39,6 @@ export async function postsApi<T>(method: 'GET' | 'PUT' | 'POST', query: string,
   return v as T;
 }
 
-const HISTORY = 100;
-
 export function usePostDoc(id: string, seed: Post | null, onSaved: () => void) {
   const [doc, setDocState] = useState<Doc | null>(null);
   const [brief, setBriefState] = useState<Brief>(emptyBrief);
@@ -68,7 +56,7 @@ export function usePostDoc(id: string, seed: Post | null, onSaved: () => void) {
   const meta = useRef({ rev: 0, base: '', saved: '', session: newKey() + Math.random().toString(36).slice(2, 8), fails: 0, alive: true });
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const chain = useRef<Promise<unknown>>(Promise.resolve());
-  const past = useRef<Doc[]>([]), future = useRef<Doc[]>([]), last = useRef({ tag: '', at: 0 });
+  const hist = useRef<History>(emptyHistory());
   const [, tick] = useState(0);
 
   const setDoc = (d: Doc) => { ref.current = d; setDocState(d); };
@@ -163,28 +151,24 @@ export function usePostDoc(id: string, seed: Post | null, onSaved: () => void) {
   const commit = (next: Doc, tag = '') => {
     const cur = ref.current;
     if (!cur) return;
-    const now = Date.now();
-    if (!tag || tag !== last.current.tag || now - last.current.at > 1200) past.current = [...past.current.slice(-HISTORY + 1), cur];
-    last.current = { tag, at: now };
-    future.current = [];
+    hist.current = record(hist.current, cur, tag, Date.now());
     setDoc(next); changed();
   };
-  const edit = (patch: Partial<Post>, tag = '') => { if (ref.current) commit({ ...ref.current, post: { ...ref.current.post, ...patch } }, tag); };
+  const edit = (patch: Partial<Post>, tag = '') => { if (ref.current) commit(editMeta(ref.current, patch), tag); };
   const setItems = (fn: (items: Item[]) => Item[], tag = '') => {
     const d = ref.current;
     if (!d) return;
-    const items = fn(d.items);
-    if (items !== d.items) commit({ ...d, items: items.length ? items : toItems([{ t: 'p', text: '' }]), touched: true }, tag);
+    const next = editItems(d, fn);
+    if (next) commit(next, tag);
   };
-  const step = (from: typeof past, to: typeof past) => {
-    const d = ref.current, x = from.current[from.current.length - 1];
-    if (!d || !x) return false;
-    from.current = from.current.slice(0, -1); to.current = [...to.current, d];
-    last.current = { tag: '', at: 0 };
-    setDoc(x); changed(); tick(v => v + 1);
+  const step = (dir: 'undo' | 'redo') => {
+    const d = ref.current, r = d && stepHistory(hist.current, d, dir);
+    if (!r) return false;
+    hist.current = r.h;
+    setDoc(r.doc); changed(); tick(v => v + 1);
     return true;
   };
-  const undo = () => step(past, future), redo = () => step(future, past);
+  const undo = () => step('undo'), redo = () => step('redo');
   const setBrief = (patch: Partial<Brief>) => { briefRef.current = { ...briefRef.current, ...patch }; setBriefState(briefRef.current); changed(); };
 
   /* ---------------------------------------------- Xung đột & bản cứu hộ */
@@ -202,7 +186,7 @@ export function usePostDoc(id: string, seed: Post | null, onSaved: () => void) {
     try {
       const mine = ref.current, opening = conflictRef.current?.opening;
       const s = await postsApi<Loaded>('GET', `?id=${encodeURIComponent(id)}`);
-      if (mine) past.current = [...past.current, mine];
+      if (mine) hist.current = { ...hist.current, past: [...hist.current.past, mine] };
       adopt(s, opening || !s.work ? 'post' : 'work');
       setConflict(null);
     } catch (e) { setSync(x => ({ ...x, state: 'loi', error: (e as Error).message })); }
@@ -260,9 +244,9 @@ export function usePostDoc(id: string, seed: Post | null, onSaved: () => void) {
     unsaved,
     /** Còn chữ chưa tới máy chủ */
     risky: sync.state === 'cho' || sync.state === 'dang' || sync.state === 'loi',
-    edit, setItems, commitDoc: commit, undo, redo, canUndo: past.current.length > 0, canRedo: future.current.length > 0,
+    edit, setItems, commitDoc: commit, undo, redo, canUndo: hist.current.past.length > 0, canRedo: hist.current.future.length > 0,
     /** Số bước đã làm: dùng để biết bước gần nhất có phải bước vừa áp dụng không */
-    steps: () => past.current.length, current: () => ref.current,
+    steps: () => hist.current.past.length, current: () => ref.current,
     flush, keepMine, takeTheirs, restoreRescue, dropRescue, send
   };
 }

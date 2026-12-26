@@ -1,33 +1,39 @@
 'use client';
 /**
- * Tab Trợ lý AI: thông tin bài → góc viết, tiêu đề → dàn ý → viết từng phần hoặc cả bài → SEO → cần kiểm chứng,
- * và các thao tác trên đoạn đang chọn (menu AI ở thanh công cụ).
- * Mọi kết quả là đề xuất: xem trước, áp dụng, hoàn tác. Đoạn gốc đã đổi trong lúc chờ thì không cho thay thế.
+ * Tab Trợ lý AI (gọn): hai việc chính ở đầu —
+ *  - "Nhờ AI viết" (hộp thoại AiWriteDialog: thông tin gốc / link / ảnh, theo chủ đề, bài ChatGPT);
+ *  - "Hoàn thiện thông tin bài": MỘT bộ đề xuất (tiêu đề, tóm tắt, SEO, danh mục, thẻ, liên kết nội bộ; thêm sửa chữ theo mục Kiểm tra nếu muốn),
+ *    mỗi mục một ô chọn, mặc định chỉ tích trường còn trống, áp dụng trong một bước hoàn tác, không đổi đường dẫn bài đang công khai.
+ * Bên dưới, thu gọn: "Viết theo dàn ý" (góc viết, dàn ý có Thay/Bổ sung, viết từng phần / cả bài), "Công cụ khác" (gợi ý chỗ ảnh, rà kiểm chứng),
+ * "Cần kiểm chứng". Thao tác trên đoạn đang chọn (menu AI ở thanh công cụ) hiện đề xuất ở đầu tab, kiểm tra đoạn gốc đã đổi chưa trước khi thay.
+ * Trạng thái SEO nằm ở mục Kiểm tra, không lặp ở đây.
  */
-import { Check, CheckCheck, ChevronDown, Copy, ImagePlus, SearchCheck, Link2, Plus, Sparkles, Undo2, Wand2, X } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Check, ChevronDown, Copy, ImagePlus, Plus, Sparkles, Undo2, Wand2, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { parseBlocks, plainBody, ratioLabel, serializeBlocks, type ArticleBlock } from '@/lib/article';
-import type { Post, Topic } from '@/lib/content';
-import { AI_OPS, type AiAngles, type AiBody, type AiChecks, type AiImageSpots, type AiMeta, type AiSeoFix, type AiOutline, type AiSource, type AiTask } from '@/lib/post-ai-types';
+import type { SiteData, Topic } from '@/lib/content';
+import { applyFieldOffers, defaultPicks, fieldOffers, mergeChecks, mergeOutline, type FieldKey, type Incoming } from '@/lib/post-ai-apply';
+import { AI_OPS, type AiAngles, type AiBody, type AiChecks, type AiImageSpots, type AiMeta, type AiOutline, type AiSeoFix, type AiSource, type AiTask } from '@/lib/post-ai-types';
 import { fold, slugOf, type Brief, type Finding } from '@/lib/post-check';
 import { insertSlots, resolveSpots, type SlotResult, type SpotTarget } from '@/lib/post-image-slots';
 import { POST_TEMPLATES } from '@/lib/post-templates';
 import { csrfToken } from '../../adminData';
 import { ArticleBlocks } from '../../site/ArticleBlocks';
 import { Button } from '../kit';
-import { ChatGptBox } from './ChatGptBox';
-import { FindingList } from './SeoPanel';
+import { AiWriteDialog } from './AiWrite';
 import { toItems, type Doc, type Item, type PostDoc } from './usePostDoc';
 export { AI_OPS };
 
 export type AiAsk = { op: string; key: string; sel: { start: number; end: number } | null; n: number };
 type Target = { keys: string[]; sel: { start: number; end: number } | null; text: string };
 type Spot = SpotTarget & { state: '' | SlotResult };
-/** Đề xuất sửa theo SEO: key = khối gốc lúc hỏi (tìm theo đúng chữ cũ); state: '' chờ · ok đã áp dụng · doi khối đã đổi. */
+/** Sửa chữ theo mục Kiểm tra: key = khối gốc lúc hỏi (tìm theo đúng chữ cũ); state: '' chờ · ok đã áp dụng · doi khối đã đổi. */
 type Fix = AiSeoFix['fixes'][number] & { key: string; state: '' | 'ok' | 'doi' };
-type SeoFix = Omit<AiSeoFix, 'fixes'> & { fixes: Fix[]; used: string[] };
-const GUIDE_KEY = 'danava.pe.ai-guide';
+/** Một bộ đề xuất "Hoàn thiện thông tin bài". */
+type Polish = { meta: AiMeta; seo: AiSeoFix | null; fixes: Fix[]; picked: Set<FieldKey>; links: Set<number>; fixOn: Set<number>; applied: Doc | null };
 type Suggestion = { title: string; body: string; checks: string[]; target: Target | null; mode: 'thay' | 'them' | 'cuoi' };
+const GUIDE_KEY = 'danava.pe.ai-guide';
+const AI_OFF = 'Trợ lý AI chưa được bật. Bạn vẫn có thể tự viết hoặc dùng ChatGPT.';
 
 const FIELDS: [keyof Brief, string, string, boolean][] = [
   ['topic', 'Chủ đề', 'Ví dụ: quy trình chăm sóc hội viên sắp hết hạn', true],
@@ -73,25 +79,44 @@ function linkItems(items: Item[], anchor: string, path: string): Item[] | null {
   });
   return done ? next : null;
 }
+/** Đề xuất trường của một bộ "Hoàn thiện": gợi ý SEO trước, phần sửa theo mục Kiểm tra chỉ bổ sung trường còn thiếu. */
+const incomingOf = (p: Polish): Incoming => ({
+  title: p.meta.title, topicId: p.meta.topicId, tags: p.meta.tags,
+  excerpt: p.meta.excerpt || p.seo?.excerpt || '', seoTitle: p.meta.seoTitle || p.seo?.seoTitle || '', seoDescription: p.meta.seoDescription || p.seo?.seoDescription || '',
+  slug: p.seo?.slug || ''
+});
+const toggle = <T,>(set: Set<T>, v: T, on: boolean) => { const n = new Set(set); if (on) n.add(v); else n.delete(v); return n; };
 
-export function AiPanel({ s, ask, canEdit, topics = [], cats = [], tags = [], findings = [], goTo = () => {} }: {
-  s: PostDoc; ask: AiAsk | null; canEdit: boolean; topics?: Topic[]; cats?: Topic[]; tags?: string[];
-  /** Kết quả checkPost của bài hiện tại (PostEditor tính, tự chạy lại sau mỗi thay đổi) */
+export function AiPanel({ s, ask, canEdit, topics = [], findings = [], data, onAskAi, onOpenCheck, activeKey = null }: {
+  s: PostDoc; ask: AiAsk | null; canEdit: boolean; topics?: Topic[];
+  /** Không còn dùng (ChatGPT đã chuyển vào "Nhờ AI viết"); giữ để PostEditor cũ vẫn gọi được */
+  cats?: Topic[]; tags?: string[];
+  /** Kết quả checkPost của bài hiện tại: chỉ dùng để biết có gợi ý nào cần sửa chữ */
   findings?: Finding[]; goTo?: (index: number) => void;
+  /** Có data mà không có onAskAi → tab tự mở hộp thoại "Nhờ AI viết" */
+  data?: SiteData;
+  /** Trình soạn tự mở hộp thoại "Nhờ AI viết" (một hộp thoại dùng chung cho cả trình soạn) */
+  onAskAi?: () => void;
+  /** Mở mục Kiểm tra (trạng thái SEO) */
+  onOpenCheck?: () => void;
+  /** Khối đang chọn trong bài (vị trí chèn của "Nhờ AI viết" khi tab tự mở hộp thoại) */
+  activeKey?: string | null;
 }) {
   const [ready, setReady] = useState<boolean | null>(null);
   const [run, setRun] = useState<{ what: string; since: number } | null>(null), [, tick] = useState(0);
   const [error, setError] = useState(''), [info, setInfo] = useState('');
   const [sug, setSug] = useState<Suggestion | null>(null), [applied, setApplied] = useState<Doc | null>(null);
-  const [angles, setAngles] = useState<AiAngles['angles']>([]), [meta, setMeta] = useState<AiMeta | null>(null), [missing, setMissing] = useState<string[]>([]);
-  const [src, setSrc] = useState(''), [filled, setFilled] = useState<Doc | null>(null);
+  const [angles, setAngles] = useState<AiAngles['angles']>([]), [missing, setMissing] = useState<string[]>([]);
+  const [outline, setOutline] = useState<AiOutline | null>(null), [prevOutline, setPrevOutline] = useState<string | null>(null);
+  const [src, setSrc] = useState('');
   const [spots, setSpots] = useState<Spot[]>([]);
-  const [afterAi, setAfterAi] = useState(false), [fix, setFix] = useState<SeoFix | null>(null);
-  const [guide, setGuide] = useState(false);
+  const [pol, setPol] = useState<Polish | null>(null);
+  const [guide, setGuide] = useState(false), [own, setOwn] = useState(false);
   useEffect(() => { try { setGuide(localStorage.getItem(GUIDE_KEY) === '1'); } catch {} }, []);
   const toggleGuide = () => setGuide(g => { try { localStorage.setItem(GUIDE_KEY, g ? '0' : '1'); } catch {} return !g; });
-  const ctl = useRef<AbortController | null>(null), top = useRef<HTMLDivElement>(null), lastMeta = useRef<AiMeta | null>(null);
+  const ctl = useRef<AbortController | null>(null), top = useRef<HTMLDivElement>(null);
   const { brief, setBrief } = s, post = s.post!;
+  const live = !!s.live;
 
   useEffect(() => { fetch('/api/admin/post-ai/', { cache: 'no-store' }).then(r => r.json()).then(v => setReady(!!v.ready)).catch(() => setReady(false)); return () => ctl.current?.abort(); }, []);
   useEffect(() => { if (!run) return; const t = setInterval(() => tick(v => v + 1), 1000); return () => clearInterval(t); }, [run]);
@@ -101,9 +126,10 @@ export function AiPanel({ s, ask, canEdit, topics = [], cats = [], tags = [], fi
     const me = new AbortController(); ctl.current = me;
     setRun({ what, since: Date.now() }); setError(''); setInfo('');
     try {
-      const r = await fetch('/api/admin/post-ai/', { method: 'POST', signal: me.signal, headers: { 'Content-Type': 'application/json', 'x-csrf-token': await csrfToken() }, body: JSON.stringify({ task, post, brief, ...extra }) });
+      const r = await fetch('/api/admin/post-ai/', { method: 'POST', signal: me.signal, headers: { 'Content-Type': 'application/json', 'x-csrf-token': await csrfToken() }, body: JSON.stringify({ task, post: s.post || post, brief: s.brief, ...extra }) });
       const v = await r.json().catch(() => ({}));
       if (me.signal.aborted) return null;
+      if (r.status === 503 && v.off) setReady(false);
       if (!r.ok) throw Error(v.error || 'Trợ lý AI chưa trả lời được. Bài của bạn không bị ảnh hưởng.');
       return v as T;
     } catch (e) {
@@ -112,14 +138,16 @@ export function AiPanel({ s, ask, canEdit, topics = [], cats = [], tags = [], fi
     } finally { if (ctl.current === me) { ctl.current = null; setRun(null); } }
   }
   const addChecks = (list: string[]) => {
-    const old = s.brief.checks, fresh = list.filter(t => t && !old.some(c => fold(c.text) === fold(t)));
-    if (fresh.length) setBrief({ checks: [...old, ...fresh.map(text => ({ text, done: false }))].slice(0, 40) });
-    return fresh.length;
+    const old = s.brief.checks, next = mergeChecks(old, list);
+    if (next.length > old.length) setBrief({ checks: next });
+    return next.length - old.length;
   };
 
   /* ----------------------------------------------- Thao tác trên đoạn chọn */
   useEffect(() => {
-    if (!ask || !ready) return;
+    if (!ask) return;
+    if (ready === false) { setError(AI_OFF); return; }
+    if (!ready) return;
     const items = s.current()!.items, op = AI_OPS.find(o => o.id === ask.op)!;
     const keys = ask.sel ? [ask.key] : sectionKeys(items, ask.key), target: Target = { keys, sel: ask.sel, text: '' };
     target.text = textOf(items, target);
@@ -154,21 +182,21 @@ export function AiPanel({ s, ask, canEdit, topics = [], cats = [], tags = [], fi
       if (textOf(items, t) !== t.text) return; // đoạn đã đổi: không ghi đè chữ mới
       const first = items.findIndex(x => x.key === t.keys[0]), b = items[first].b;
       if (t.sel && b.t === 'p') {
-        const pre = b.text.slice(0, t.sel.start), post = b.text.slice(t.sel.end);
-        if (blocks.length === 1 && blocks[0].t === 'p') next = items.map((x, i) => (i === first ? { key: x.key, b: { t: 'p', text: pre + (blocks[0] as { text: string }).text + post } } : x));
-        else next = [...items.slice(0, first), ...toItems([...(pre.trim() ? [{ t: 'p' as const, text: pre.trim() }] : []), ...blocks, ...(post.trim() ? [{ t: 'p' as const, text: post.trim() }] : [])]), ...items.slice(first + 1)];
+        const pre = b.text.slice(0, t.sel.start), after = b.text.slice(t.sel.end);
+        if (blocks.length === 1 && blocks[0].t === 'p') next = items.map((x, i) => (i === first ? { key: x.key, b: { t: 'p', text: pre + (blocks[0] as { text: string }).text + after } } : x));
+        else next = [...items.slice(0, first), ...toItems([...(pre.trim() ? [{ t: 'p' as const, text: pre.trim() }] : []), ...blocks, ...(after.trim() ? [{ t: 'p' as const, text: after.trim() }] : [])]), ...items.slice(first + 1)];
       } else {
         if (b.t === 'h' && blocks[0]?.t !== 'h') blocks = [b, ...blocks];
         next = [...items.slice(0, first), ...toItems(blocks), ...items.slice(first + t.keys.length)];
       }
     }
     s.commitDoc({ ...doc, items: next, touched: true });
-    setApplied(s.current()); setAfterAi(true);
+    setApplied(s.current());
     addChecks(sug.checks);
   }
   const canUndoApply = !!applied && s.current() === applied;
 
-  /* ------------------------------------------------------------- Các bước */
+  /* ------------------------------------------------------------- Viết theo dàn ý */
   const parts = brief.outline.split('\n').filter(l => /^##\s+\S/.test(l)).map(l => l.replace(/^##\s+/, '').trim());
   async function writePart(heading: string) {
     setSug(null); setApplied(null);
@@ -195,44 +223,23 @@ export function AiPanel({ s, ask, canEdit, topics = [], cats = [], tags = [], fi
     setBrief({ sources: [...s.brief.sources.filter(x => x.url !== r.url), r].slice(-10) }); setSrc('');
   }
   function applyTitle(title: string, angle: string) {
-    s.edit({ title, ...(!s.live && /^bai-viet-[0-9a-f]{6,}$/.test(post.slug) ? { slug: slugOf(title) } : {}) });
-    setBrief({ angle }); setAfterAi(true);
+    s.edit({ title, ...(!live && /^bai-viet-[0-9a-f]{6,}$/.test(post.slug) ? { slug: slugOf(title) } : {}) });
+    setBrief({ angle });
     setInfo('Đã dùng tiêu đề này. Bấm Hoàn tác (Ctrl + Z) để quay lại.');
   }
-  function putLink(l: AiMeta['links'][number]) {
-    const next = linkItems(s.current()!.items, l.anchor, l.path);
-    if (next) { s.setItems(() => next); setAfterAi(true); }
-    setInfo(next ? `Đã gắn liên kết tới ${l.path}.` : 'Không tìm thấy đúng cụm chữ này trong bài. Bôi đen chữ muốn gắn rồi bấm nút liên kết.');
-    if (next) setMeta(m => m && { ...m, links: m.links.filter(x => x !== l) });
+  async function askOutline() {
+    const r = await call<AiOutline>('Lập dàn ý', 'dan-y');
+    if (!r) return;
+    setOutline(r); setMissing(r.missing);
   }
-  /**
-   * Áp dụng mọi gợi ý trong MỘT bước hoàn tác. keep = giữ ô người viết đã tự điền (nút "AI điền giúp");
-   * không keep = thay bằng gợi ý (nút "Dùng tất cả"). Danh mục và tiêu đề đã có luôn được giữ khi keep.
-   */
-  function applyMeta(m: AiMeta, keep: boolean) {
-    const doc = s.current();
-    if (!doc) return;
-    const p = doc.post, patch: Partial<Post> = {}, done: string[] = [];
-    const put = (k: 'title' | 'topicId' | 'excerpt' | 'seoTitle' | 'seoDescription', label: string) => {
-      const v = m[k];
-      if (!v || p[k] === v || (keep && String(p[k] || '').trim())) return;
-      patch[k] = v; done.push(label);
-    };
-    put('title', 'tiêu đề'); put('topicId', 'danh mục'); put('excerpt', 'tóm tắt'); put('seoTitle', 'tiêu đề tìm kiếm'); put('seoDescription', 'mô tả tìm kiếm');
-    if (patch.title && !s.live && /^bai-viet-[0-9a-f]{6,}$/.test(p.slug)) patch.slug = slugOf(patch.title);
-    const tags = [...new Set([...(p.tags || []), ...m.tags])].slice(0, 20);
-    if (tags.length > (p.tags || []).length) { patch.tags = tags; done.push('thẻ'); }
-    let items = doc.items, links = 0;
-    const left: AiMeta['links'] = [];
-    for (const l of m.links) { const next = linkItems(items, l.anchor, l.path); if (next) { items = next; links++; } else left.push(l); }
-    if (links) done.push(`${links} liên kết`);
-    lastMeta.current = m;
-    setMeta({ ...m, links: left });
-    if (!done.length) { setFilled(null); setInfo('Các ô đã có nội dung nên không thay đổi gì. Muốn thay bằng gợi ý, mở bước 5 và bấm “Dùng tất cả”.'); return; }
-    s.commitDoc({ ...doc, post: { ...p, ...patch }, items, touched: doc.touched || items !== doc.items });
-    setFilled(s.current()); setAfterAi(true);
-    setInfo(`Đã điền: ${done.join(', ')}. Xem lại ở tab SEO và Thiết lập rồi bấm Xuất bản.`);
+  /** Dàn ý mới: thay hẳn hoặc chỉ bổ sung phần chưa có. Nút Hoàn tác lấy lại dàn ý cũ. */
+  function takeOutline(mode: 'thay' | 'bo-sung') {
+    if (!outline) return;
+    const old = s.brief.outline, next = mergeOutline(old, outline.outline, mode);
+    setPrevOutline(old); setBrief({ outline: next }); setOutline(null);
+    setInfo(next === old.trim() ? 'Dàn ý mới không có phần nào chưa có trong dàn ý cũ.' : outline.gain ? `Bài này giúp người đọc: ${outline.gain}` : '');
   }
+
   /* ------------------------------------------------- Gợi ý chỗ đặt ảnh */
   async function askSpots() {
     setSpots([]);
@@ -248,18 +255,29 @@ export function AiPanel({ s, ask, canEdit, topics = [], cats = [], tags = [], fi
     const doc = s.current();
     if (!doc || !which.length) return;
     const r = insertSlots(doc.items, which, b => toItems([b])[0]);
-    if (r.results.includes('ok')) { s.commitDoc({ ...doc, items: r.items, touched: true }); setAfterAi(true); }
+    if (r.results.includes('ok')) s.commitDoc({ ...doc, items: r.items, touched: true });
     setSpots(list => list.map(x => { const i = which.indexOf(x); return i < 0 ? x : { ...x, state: r.results[i] }; }));
     const ok = r.results.filter(x => x === 'ok').length, bad = r.results.filter(x => x === 'doi').length;
     setInfo(`${ok ? `Đã thêm ${ok} chỗ đặt ảnh (khung nét đứt trong bài). Bấm Hoàn tác (Ctrl + Z) nếu không cần.` : 'Không thêm chỗ ảnh nào.'}${bad ? ` ${bad} mục đã đổi nên không chèn.` : ''}`);
   }
   const headCount = (s.doc?.items || []).filter(x => x.b.t === 'h').length;
 
-  /* ------------------------------------------- Sửa theo gợi ý SEO (đề xuất, người viết bấm áp dụng) */
-  async function askSeoFix() {
-    setFix(null);
+  /* ------------------------------------------------- Hoàn thiện thông tin bài (một bộ đề xuất) */
+  const topicName = (id: string) => topics.find(t => t.id === id)?.name || id;
+  async function polish() {
+    setPol(null);
+    const r = await call<AiMeta>('AI đang đọc bài để hoàn thiện thông tin', 'seo');
+    if (!r) return;
+    const p: Polish = { meta: r, seo: null, fixes: [], picked: new Set(), links: new Set(), fixOn: new Set(), applied: null };
+    p.picked = new Set(defaultPicks(fieldOffers(s.current()!.post, incomingOf(p), { live, topicName })));
+    setPol(p);
+    top.current?.scrollIntoView({ block: 'nearest' });
+  }
+  /** Bổ sung vào CÙNG bộ đề xuất: sửa chữ đoạn / đề mục theo các gợi ý của mục Kiểm tra. */
+  async function polishFixes() {
+    if (!pol) return;
     const asked = s.current()!.items;
-    const r = await call<AiSeoFix>('AI đang sửa theo gợi ý SEO', 'sua-seo');
+    const r = await call<AiSeoFix>('AI đang sửa theo mục Kiểm tra', 'sua-seo');
     if (!r) return;
     const taken = new Set<string>();
     const fixes = r.fixes.map((f): Fix => {
@@ -267,41 +285,52 @@ export function AiPanel({ s, ask, canEdit, topics = [], cats = [], tags = [], fi
       if (at) taken.add(at.key);
       return { ...f, key: at?.key || '', state: at ? '' : 'doi' };
     });
-    setFix({ ...r, fixes, used: [] });
-    if (!r.findings.length) setInfo('Tab SEO không còn gợi ý nào để sửa.');
-    else if (!fixes.length && !r.seoTitle && !r.seoDescription && !r.excerpt && !r.slug) setInfo('AI không có đề xuất nào sửa được bằng chữ. Các gợi ý còn lại cần bạn bổ sung dữ liệu thật (ảnh, nguồn, nội dung).');
+    setPol(p => {
+      if (!p) return p;
+      const next: Polish = { ...p, seo: r, fixes };
+      const old = new Set(fieldOffers(s.current()!.post, incomingOf(p), { live, topicName }).map(o => o.key));
+      const fresh = fieldOffers(s.current()!.post, incomingOf(next), { live, topicName }).filter(o => !old.has(o.key) && o.checked).map(o => o.key);
+      return { ...next, picked: new Set([...p.picked, ...fresh]) };
+    });
+    if (!r.findings.length) setInfo('Mục Kiểm tra không còn gợi ý nào để sửa.');
+    else if (!fixes.length && !r.seoTitle && !r.seoDescription && !r.excerpt && !r.slug) setInfo('AI không có đề xuất sửa chữ. Các gợi ý còn lại cần bạn bổ sung dữ liệu thật (ảnh, nguồn, nội dung).');
   }
-  /** Áp dụng các sửa chữ đã chọn trong một bước hoàn tác; khối đã đổi từ lúc hỏi thì bỏ qua. */
-  function applyFixes(which: Fix[], patch: Partial<Post> = {}) {
+  const polOffers = useMemo(() => (pol && s.post ? fieldOffers(s.post, incomingOf(pol), { live, topicName }) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [pol, s.post, live]);
+  const polCount = pol ? polOffers.filter(o => pol.picked.has(o.key)).length + pol.links.size + [...pol.fixOn].filter(i => pol.fixes[i]?.state === '').length : 0;
+  /** Áp dụng mục đã chọn trong MỘT bước hoàn tác. Đoạn đã đổi từ lúc hỏi thì bỏ qua; cụm chữ không còn thì không gắn liên kết. */
+  function applyPolish() {
     const doc = s.current();
-    if (!doc || !fix) return;
-    const res = new Map<Fix, 'ok' | 'doi'>();
-    const items = doc.items.map(x => {
-      const f = which.find(y => y.key === x.key);
-      if (!f) return x;
-      if (x.b.t !== f.kind || x.b.text !== f.before) { res.set(f, 'doi'); return x; }
-      res.set(f, 'ok');
+    if (!doc || !pol) return;
+    const patch = applyFieldOffers(doc.post, incomingOf(pol), [...pol.picked].filter(k => polOffers.some(o => o.key === k)), live);
+    const res = new Map<number, 'ok' | 'doi'>();
+    let items = doc.items.map(x => {
+      const i = pol.fixes.findIndex((f, j) => pol.fixOn.has(j) && f.state === '' && f.key === x.key);
+      if (i < 0) return x;
+      const f = pol.fixes[i];
+      if (x.b.t !== f.kind || x.b.text !== f.before) { res.set(i, 'doi'); return x; }
+      res.set(i, 'ok');
       return { key: x.key, b: x.b.t === 'h' ? { ...x.b, text: f.text } : { t: 'p' as const, text: f.text } };
     });
-    for (const f of which) if (!res.has(f)) res.set(f, 'doi');
-    const ok = [...res.values()].filter(v => v === 'ok').length, keys = Object.keys(patch);
-    if (ok || keys.length) { s.commitDoc({ ...doc, post: { ...doc.post, ...patch }, items: ok ? items : doc.items, touched: doc.touched || ok > 0 }); setAfterAi(true); }
-    setFix(v => v && { ...v, used: [...v.used, ...keys], fixes: v.fixes.map(f => (res.has(f) ? { ...f, state: res.get(f)! } : f)) });
-    const bad = [...res.values()].filter(v => v === 'doi').length;
-    setInfo(`${ok || keys.length ? 'Đã áp dụng. Bấm Hoàn tác (Ctrl + Z) để quay lại.' : 'Không áp dụng được mục nào.'}${bad ? ` ${bad} đoạn đã đổi từ lúc hỏi AI nên không thay.` : ''}`);
+    for (const i of pol.fixOn) if (pol.fixes[i]?.state === '' && !res.has(i)) res.set(i, 'doi');
+    let linked = 0, missed = 0;
+    for (const j of pol.links) { const l = pol.meta.links[j], next = l && linkItems(items, l.anchor, l.path); if (next) { items = next; linked++; } else missed++; }
+    const fixed = [...res.values()].filter(v => v === 'ok').length, bad = res.size - fixed;
+    if (!Object.keys(patch).length && !fixed && !linked) { setInfo(`Không áp dụng được mục nào.${bad || missed ? ' Các đoạn liên quan đã đổi từ lúc hỏi AI.' : ''}`); return; }
+    const changedBody = fixed > 0 || linked > 0;
+    s.commitDoc({ ...doc, post: { ...doc.post, ...patch }, items: changedBody ? items : doc.items, touched: doc.touched || changedBody });
+    setPol({ ...pol, applied: s.current(), fixes: pol.fixes.map((f, i) => (res.has(i) ? { ...f, state: res.get(i)! } : f)), links: new Set(), fixOn: new Set() });
+    setInfo(`Đã áp dụng. Bấm Hoàn tác (Ctrl + Z) để quay lại.${bad ? ` ${bad} đoạn đã đổi nên không thay.` : ''}${missed ? ` ${missed} liên kết không tìm thấy cụm chữ.` : ''}`);
   }
-  const fixMeta = fix ? ([['seoTitle', 'Tiêu đề tìm kiếm'], ['seoDescription', 'Mô tả tìm kiếm'], ['excerpt', 'Tóm tắt']] as const).filter(([k]) => fix[k] && !fix.used.includes(k)) : [];
-  const stops = findings.filter(f => f.level === 'chan'), tipsSeo = findings.filter(f => f.level === 'goi-y');
 
-  const fillAll = () => void call<AiMeta>('AI đang đọc bài và điền thông tin', 'seo').then(r => r && applyMeta(r, true));
   const short = plainBody(post).trim().length < 80;
-  const topicName = (id: string) => topics.find(t => t.id === id)?.name || id;
-
   const off = !canEdit || !ready || !!run;
+  const askAi = onAskAi || (data ? () => setOwn(true) : undefined);
   if (ready === null) return <p className="field-note" role="status">Đang kiểm tra trợ lý AI…</p>;
   return (
-    <div className="pe-panel pe-ai" ref={top}>
-      {!ready && <div className="pe-banner is-info"><span><b>Trợ lý AI: chưa cấu hình.</b> Máy chủ chưa có khóa Gemini (GEMINI_API_KEY). Bạn vẫn soạn, lưu và đăng bài bình thường.</span></div>}
+    <div className="pe-panel pe-ai pe-ai2" ref={top}>
+      {!ready && <div className="pe-banner is-info"><span>{AI_OFF}</span></div>}
       <div aria-live="polite">
         {run && <div className="pe-run"><Sparkles size={16} aria-hidden="true" /><span>{run.what}… {Math.round((Date.now() - run.since) / 1000)} giây. Bạn vẫn viết tiếp được.</span><button type="button" className="pe-link" onClick={() => { ctl.current?.abort(); ctl.current = null; setRun(null); }}>Hủy</button></div>}
         {error && <p className="pe-err" role="alert">{error}</p>}
@@ -328,53 +357,112 @@ export function AiPanel({ s, ask, canEdit, topics = [], cats = [], tags = [], fi
         </section>
       )}
 
-      <section className="pe-quick" aria-label="Điền nhanh bằng AI">
+      <section className="pe-quick pe-ai2__top" aria-label="Việc chính của trợ lý AI">
         <div className="pe-row">
-          <Button variant="primary" disabled={off || short} onClick={fillAll}><Sparkles size={16} /> AI điền giúp</Button>
-          {filled && s.current() === filled && <Button size="sm" variant="secondary" onClick={() => { s.undo(); setFilled(null); if (lastMeta.current) setMeta(lastMeta.current); setInfo('Đã hoàn tác phần AI vừa điền. Các gợi ý vẫn còn ở bước 5.'); }}><Undo2 size={14} /> Hoàn tác</Button>}
-          <button type="button" className="pe-link pe-guide-btn" aria-expanded={guide} aria-controls="pe-ai-guide" onClick={toggleGuide}>Hướng dẫn dùng <ChevronDown size={14} className={guide ? 'is-open' : ''} aria-hidden="true" /></button>
+          <Button variant="primary" disabled={!canEdit || !askAi} title={askAi ? undefined : 'Mở từ nút “Nhờ AI viết” của trình soạn'} onClick={() => askAi?.()}><Sparkles size={16} /> Nhờ AI viết</Button>
+          <Button disabled={off || short} onClick={() => void polish()}><Wand2 size={16} /> Hoàn thiện thông tin bài</Button>
         </div>
-        {ready && short && <small>Viết vài câu (khoảng 80 ký tự) để AI hiểu bài.</small>}
+        <small>{ready && short ? 'Viết vài câu (khoảng 80 ký tự) để AI hoàn thiện thông tin bài.' : 'Nhờ AI viết: từ thông tin gốc, link, ảnh, chủ đề hoặc bài ChatGPT.'}</small>
+        <button type="button" className="pe-link pe-guide-btn" aria-expanded={guide} aria-controls="pe-ai-guide" onClick={toggleGuide}>Hướng dẫn dùng <ChevronDown size={14} className={guide ? 'is-open' : ''} aria-hidden="true" /></button>
         <div id="pe-ai-guide" hidden={!guide}>
           <ol className="pe-guide">
-            <li><b>Viết nội dung</b> bên trái (nút “Thêm nội dung” để chèn đề mục, ảnh…). Bài tự lưu.</li>
-            <li><b>AI điền giúp</b>: điền danh mục, tóm tắt, SEO, thẻ, liên kết; giữ ô bạn đã điền.</li>
-            <li><b>Chọn ảnh bìa</b> ở tab Thiết lập; xem tab SEO còn thiếu gì.</li>
-            <li><b>Xem trước</b> rồi <b>Xuất bản</b> (hoặc Lưu nháp).</li>
+            <li><b>Nhờ AI viết</b> hoặc tự viết nội dung; chèn ảnh tại chỗ con trỏ.</li>
+            <li><b>Hoàn thiện thông tin bài</b>: chọn mục muốn dùng rồi áp dụng.</li>
+            <li>Xem mục <b>Kiểm tra</b>, chọn ảnh bìa, rồi <b>Xuất bản</b>.</li>
           </ol>
-          <p className="field-note"><b>Sửa một đoạn bằng AI:</b> bấm vào đoạn (hoặc đề mục để lấy cả phần) → nút <b>AI</b> trên thanh công cụ.</p>
-          <p className="field-note"><b>Muốn AI viết nháp?</b> Làm các bước 1 → 4 bên dưới.</p>
+          <p className="field-note">Sửa một đoạn: bấm vào đoạn (hoặc đề mục để lấy cả phần) → nút <b>AI</b> trên thanh công cụ.</p>
         </div>
       </section>
 
-      <section className="pe-quick pe-seofix" aria-label="Kiểm tra và sửa theo SEO">
-        <b><SearchCheck size={16} aria-hidden="true" /> {afterAi ? 'Kiểm tra SEO sau khi AI viết' : 'Kiểm tra SEO'}: {stops.length} lỗi chặn, {tipsSeo.length} gợi ý</b>
-        {afterAi && findings.length > 0 && <details className="pe-findings"><summary>Xem danh sách</summary>
-          {stops.length > 0 && <FindingList list={stops} goTo={goTo} />}{tipsSeo.length > 0 && <FindingList list={tipsSeo} goTo={goTo} />}</details>}
-        <div className="pe-row"><Button size="sm" disabled={off || short || !findings.length} onClick={() => void askSeoFix()}><Wand2 size={14} /> AI sửa theo gợi ý SEO</Button></div>
-        {fix && (fixMeta.length > 0 || fix.slug || fix.fixes.length > 0) && <div className="pe-meta">
-          {(fixMeta.length > 0 || fix.fixes.some(f => f.state === '')) && <Button size="sm" variant="primary" disabled={!canEdit} onClick={() => applyFixes(fix.fixes.filter(f => f.state === ''), Object.fromEntries(fixMeta.map(([k]) => [k, fix[k]])))}><CheckCheck size={14} /> Áp dụng tất cả (trừ đường dẫn)</Button>}
-          {fixMeta.map(([k, label]) => <div key={k}><small>{label}</small><p>{fix[k]}</p><Button size="sm" disabled={!canEdit} onClick={() => applyFixes([], { [k]: fix[k] })}>Dùng</Button></div>)}
-          {fix.slug && !fix.used.includes('slug') && <div><small>Đường dẫn</small><p>/blogs/{fix.slug}/</p>{s.live && <small>Bài đang công khai: đổi đường dẫn sẽ tạo chuyển hướng 301 từ địa chỉ cũ.</small>}<Button size="sm" disabled={!canEdit} onClick={() => applyFixes([], { slug: fix.slug })}>Dùng</Button></div>}
-          {fix.fixes.map((f, i) => <div key={i + f.key}>
-            <small>{f.kind === 'h' ? 'Sửa đề mục' : 'Sửa đoạn'}{f.why ? ` — ${f.why}` : ''}</small>
-            <p className="pe-fix__old">{f.before}</p><p>{f.text}</p>
-            {f.state === '' ? <Button size="sm" disabled={!canEdit} onClick={() => applyFixes([f])}>Áp dụng</Button>
-              : f.state === 'ok' ? <span className="pe-info"><Check size={14} /> Đã áp dụng</span>
-              : <span className="pe-err">Đoạn này đã đổi, không áp dụng được</span>}
-          </div>)}
+      {pol && (
+        <section className="pe-sug pe-ai2__polish" aria-label="Hoàn thiện thông tin bài">
+          <header><b>Hoàn thiện thông tin bài</b><button type="button" className="pe-mini" aria-label="Bỏ đề xuất" onClick={() => setPol(null)}><X size={14} /></button></header>
+          <div className="pe-ai2__rows">
+            {!polOffers.length && !pol.meta.links.length && !pol.fixes.length && <p className="field-note">Không có đề xuất mới cho các trường thông tin.</p>}
+            {polOffers.length > 0 && <small>Chỉ tích sẵn ô còn trống.{live ? ' Bài đang công khai: không đổi đường dẫn.' : ''}</small>}
+            {polOffers.map(o => (
+              <label key={o.key} className="pe-aw__field">
+                <input type="checkbox" disabled={!canEdit} checked={pol.picked.has(o.key)} onChange={e => setPol({ ...pol, picked: toggle(pol.picked, o.key, e.target.checked) })} />
+                <span><b>{o.label}</b>{o.now && <s>{o.now}</s>}<span>{o.next}</span></span>
+              </label>
+            ))}
+            {pol.meta.links.map((l, j) => (
+              <label key={l.path + l.anchor} className="pe-aw__field">
+                <input type="checkbox" disabled={!canEdit} checked={pol.links.has(j)} onChange={e => setPol({ ...pol, links: toggle(pol.links, j, e.target.checked) })} />
+                <span><b>Liên kết tới {l.label}</b><span>Gắn vào “{l.anchor}”. {l.why}</span></span>
+              </label>
+            ))}
+            {pol.fixes.map((f, i) => (
+              <label key={i + f.key} className="pe-aw__field">
+                <input type="checkbox" disabled={!canEdit || f.state !== ''} checked={pol.fixOn.has(i)} onChange={e => setPol({ ...pol, fixOn: toggle(pol.fixOn, i, e.target.checked) })} />
+                <span><b>{f.kind === 'h' ? 'Sửa đề mục' : 'Sửa đoạn'}{f.why ? ` — ${f.why}` : ''}</b><s>{f.before}</s><span>{f.text}</span>
+                  {f.state === 'ok' && <small className="pe-info">Đã áp dụng</small>}{f.state === 'doi' && <small className="pe-err">Đoạn này đã đổi, không áp dụng được</small>}</span>
+              </label>
+            ))}
+            {!pol.seo && <button type="button" className="pe-link" disabled={off || !findings.length} onClick={() => void polishFixes()}><Plus size={14} /> Thêm gợi ý sửa chữ theo mục Kiểm tra</button>}
+          </div>
+          <footer>
+            <Button size="sm" variant="primary" disabled={!canEdit || !polCount} onClick={applyPolish}><Check size={14} /> Áp dụng mục đã chọn{polCount ? ` (${polCount})` : ''}</Button>
+            {pol.applied && (s.current() === pol.applied
+              ? <Button size="sm" variant="secondary" onClick={() => { s.undo(); setPol({ ...pol, applied: null }); setInfo('Đã hoàn tác phần vừa áp dụng.'); }}><Undo2 size={14} /> Hoàn tác</Button>
+              : <small>Bài đã được sửa tiếp; dùng Ctrl + Z để lùi từng bước.</small>)}
+          </footer>
+        </section>
+      )}
+
+      <p className="field-note pe-ai2__check">Lỗi và gợi ý SEO nằm ở mục Kiểm tra.{onOpenCheck && <> <button type="button" className="pe-link" onClick={onOpenCheck}>Xem mục Kiểm tra</button></>}</p>
+
+      <Step title="Viết theo dàn ý">
+        <p className="field-note">Cho bài cần viết kỹ: điền thông tin, chọn góc viết, lập dàn ý rồi viết từng phần. Chỉ bắt buộc ô <b>Chủ đề</b>.</p>
+        <label>Khung bài<select value={brief.template} onChange={e => setBrief({ template: e.target.value })}><option value="">Không theo khung</option>{POST_TEMPLATES.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+        {FIELDS.map(([k, label, hint, area]) => <label key={k}>{label}{area ? <textarea rows={k === 'facts' ? 5 : 2} maxLength={k === 'facts' ? 8000 : 600} placeholder={hint} value={brief[k] as string} onChange={e => setBrief({ [k]: e.target.value })} /> : <input maxLength={300} placeholder={hint} value={brief[k] as string} onChange={e => setBrief({ [k]: e.target.value })} />}</label>)}
+        <label>Nhu cầu tìm kiếm<select value={brief.intent} onChange={e => setBrief({ intent: e.target.value })}>{INTENTS.map(x => <option key={x} value={x}>{x || 'Chưa xác định'}</option>)}</select></label>
+        <div className="pe-sources">
+          <label htmlFor="pe-src">Nguồn tham khảo</label>
+          <div className="pe-row"><input id="pe-src" value={src} maxLength={500} placeholder="https://…" onChange={e => setSrc(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void readSource(); } }} /><Button size="sm" disabled={!canEdit || !!run || !src.trim()} onClick={() => void readSource()}><Plus size={14} /> Đọc</Button></div>
+          <ul>{brief.sources.map(x => <li key={x.url}><a href={x.url} target="_blank" rel="noopener noreferrer">{x.title || x.url}</a><small>{x.readAt ? `Đã đọc ${new Date(x.readAt).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}, ${(x.excerpt || '').length.toLocaleString('vi-VN')} ký tự` : 'Chưa đọc'}</small><button type="button" className="pe-mini" aria-label={`Bỏ nguồn ${x.title}`} onClick={() => setBrief({ sources: brief.sources.filter(y => y.url !== x.url) })}><X size={13} /></button></li>)}</ul>
+        </div>
+
+        <b className="pe-ai2__sub">Góc viết và tiêu đề</b>
+        <Button size="sm" disabled={off || !brief.topic.trim()} onClick={() => void call<AiAngles>('Tìm góc viết', 'goc').then(r => r && setAngles(r.angles))}><Sparkles size={14} /> Gợi ý 3 góc viết</Button>
+        {angles.map(a => (
+          <div key={a.angle} className={`pe-angle${brief.angle === a.angle ? ' is-on' : ''}`}>
+            <b>{a.angle}</b><p>{a.adds}</p>
+            <ul>{a.titles.map(t => <li key={t}><button type="button" className="pe-link" onClick={() => applyTitle(t, a.angle)}>{t}</button></li>)}</ul>
+          </div>
+        ))}
+        <label>Góc viết đã chọn<textarea rows={2} maxLength={500} value={brief.angle} onChange={e => setBrief({ angle: e.target.value })} /></label>
+
+        <b className="pe-ai2__sub">Dàn ý</b>
+        <div className="pe-row">
+          <Button size="sm" disabled={off || !brief.topic.trim()} onClick={() => void askOutline()}><Sparkles size={14} /> Lập dàn ý</Button>
+          {prevOutline !== null && <Button size="sm" variant="ghost" onClick={() => { setBrief({ outline: prevOutline }); setPrevOutline(null); setInfo('Đã lấy lại dàn ý cũ.'); }}><Undo2 size={14} /> Hoàn tác dàn ý</Button>}
+        </div>
+        {outline && <div className="pe-sug pe-ai2__outline">
+          <header><b>Dàn ý đề xuất</b><button type="button" className="pe-mini" aria-label="Bỏ dàn ý đề xuất" onClick={() => setOutline(null)}><X size={14} /></button></header>
+          <pre>{outline.outline}</pre>
+          <footer>
+            {brief.outline.trim() ? <>
+              <Button size="sm" variant="primary" onClick={() => takeOutline('thay')}>Thay dàn ý</Button>
+              <Button size="sm" variant="secondary" onClick={() => takeOutline('bo-sung')}>Bổ sung phần chưa có</Button>
+            </> : <Button size="sm" variant="primary" onClick={() => takeOutline('thay')}>Dùng dàn ý này</Button>}
+          </footer>
         </div>}
-      </section>
+        <label>Sửa dàn ý trước khi viết<textarea rows={8} maxLength={8000} value={brief.outline} placeholder={'## Đề mục\n- ý sẽ viết'} onChange={e => { setBrief({ outline: e.target.value }); setPrevOutline(null); }} /></label>
+        {missing.length > 0 && <div className="pe-findings"><b>Còn thiếu dữ liệu</b><ul>{missing.map(m => <li key={m}>{m}</li>)}</ul><small>Bổ sung vào ô “Dữ liệu thật và ghi chú”.</small></div>}
 
-      {/* Không cần khóa Gemini: người viết dùng ChatGPT của họ rồi dán bài về */}
-      <ChatGptBox s={s} canEdit={canEdit} topics={cats} tags={tags} />
+        <b className="pe-ai2__sub">Viết</b>
+        {!parts.length && <p className="field-note">Cần dàn ý có ít nhất một dòng “## Đề mục”.</p>}
+        <ul className="pe-parts">{parts.map((h, i) => <li key={i + h}><span>{h}</span><Button size="sm" disabled={off} onClick={() => void writePart(h)}>Viết phần này</Button></li>)}</ul>
+        {parts.length > 0 && <Button size="sm" disabled={off} onClick={() => void writeAll()}><Sparkles size={14} /> Viết nháp cả bài</Button>}
+      </Step>
 
-      <section className="pe-quick pe-spots" aria-label="Gợi ý chỗ đặt ảnh">
-        <b><ImagePlus size={16} aria-hidden="true" /> Gợi ý chỗ đặt ảnh</b>
-        <p className="field-note">AI đọc các đề mục và gợi ý nên đặt ảnh gì, ở đâu. Bấm “Thêm chỗ ảnh” để chèn khung nét đứt ngay dưới đề mục, rồi chọn ảnh thật vào đó. AI không chọn ảnh, không đổi tiêu đề và không đụng ảnh đã có.</p>
+      <Step title="Công cụ khác">
+        <b className="pe-ai2__sub"><ImagePlus size={15} aria-hidden="true" /> Gợi ý chỗ đặt ảnh</b>
+        <p className="field-note">AI đọc các đề mục và chèn khung nét đứt ngay dưới đề mục; bạn chọn ảnh thật vào đó. AI không đụng ảnh đã có.</p>
         <div className="pe-row">
           <Button size="sm" disabled={off || !headCount} onClick={() => void askSpots()}><Sparkles size={14} /> Gợi ý chỗ đặt ảnh</Button>
-          {spots.some(x => x.state === '') && <Button size="sm" variant="primary" disabled={!canEdit} onClick={() => addSpots(spots.filter(x => x.state === ''))}><CheckCheck size={14} /> Thêm tất cả</Button>}
+          {spots.some(x => x.state === '') && <Button size="sm" variant="primary" disabled={!canEdit} onClick={() => addSpots(spots.filter(x => x.state === ''))}>Thêm tất cả</Button>}
         </div>
         {ready && !headCount && <small>Thêm ít nhất một đề mục (H2/H3) để AI gợi ý chỗ đặt ảnh.</small>}
         {spots.length > 0 && <ul className="pe-spots__list">{spots.map((x, i) => (
@@ -386,68 +474,21 @@ export function AiPanel({ s, ask, canEdit, topics = [], cats = [], tags = [], fi
               : <span className="pe-err">Mục này đã đổi, không chèn được</span>}
           </li>
         ))}</ul>}
-      </section>
-
-      <Step n={1} title="Thông tin bài">
-        <p className="field-note">Chỉ bắt buộc ô <b>Chủ đề</b>. Điền càng nhiều dữ liệu thật, AI càng viết sát. Có link bài tham khảo thì dán vào ô Nguồn rồi bấm Đọc.</p>
-        <label>Khung bài<select value={brief.template} onChange={e => setBrief({ template: e.target.value })}><option value="">Không theo khung</option>{POST_TEMPLATES.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
-        {FIELDS.map(([k, label, hint, area]) => <label key={k}>{label}{area ? <textarea rows={k === 'facts' ? 5 : 2} maxLength={k === 'facts' ? 8000 : 600} placeholder={hint} value={brief[k] as string} onChange={e => setBrief({ [k]: e.target.value })} /> : <input maxLength={300} placeholder={hint} value={brief[k] as string} onChange={e => setBrief({ [k]: e.target.value })} />}</label>)}
-        <label>Nhu cầu tìm kiếm<select value={brief.intent} onChange={e => setBrief({ intent: e.target.value })}>{INTENTS.map(x => <option key={x} value={x}>{x || 'Chưa xác định'}</option>)}</select></label>
-        <div className="pe-sources">
-          <label htmlFor="pe-src">Nguồn tham khảo</label>
-          <div className="pe-row"><input id="pe-src" value={src} maxLength={500} placeholder="https://…" onChange={e => setSrc(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void readSource(); } }} /><Button size="sm" disabled={!canEdit || !!run || !src.trim()} onClick={() => void readSource()}><Plus size={14} /> Đọc</Button></div>
-          <ul>{brief.sources.map(x => <li key={x.url}><a href={x.url} target="_blank" rel="noopener noreferrer">{x.title || x.url}</a><small>{x.readAt ? `Đã đọc ${new Date(x.readAt).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}, ${(x.excerpt || '').length.toLocaleString('vi-VN')} ký tự` : 'Chưa đọc'}</small><button type="button" className="pe-mini" aria-label={`Bỏ nguồn ${x.title}`} onClick={() => setBrief({ sources: brief.sources.filter(y => y.url !== x.url) })}><X size={13} /></button></li>)}</ul>
-        </div>
-      </Step>
-
-      <Step n={2} title="Góc viết và tiêu đề">
-        <p className="field-note">AI đề xuất 3 hướng viết. Bấm vào một tiêu đề để dùng luôn cho bài.</p>
-        <Button size="sm" disabled={off || !brief.topic.trim()} onClick={() => void call<AiAngles>('Tìm góc viết', 'goc').then(r => r && setAngles(r.angles))}><Sparkles size={14} /> Gợi ý 3 góc viết</Button>
-        {angles.map(a => (
-          <div key={a.angle} className={`pe-angle${brief.angle === a.angle ? ' is-on' : ''}`}>
-            <b>{a.angle}</b><p>{a.adds}</p>
-            <ul>{a.titles.map(t => <li key={t}><button type="button" className="pe-link" onClick={() => applyTitle(t, a.angle)}>{t}</button></li>)}</ul>
-          </div>
-        ))}
-        <label>Góc viết đã chọn<textarea rows={2} maxLength={500} value={brief.angle} onChange={e => setBrief({ angle: e.target.value })} /></label>
-      </Step>
-
-      <Step n={3} title="Dàn ý">
-        <p className="field-note">AI lập khung các phần. Bạn sửa, xóa, thêm ý trong ô bên dưới trước khi cho AI viết.</p>
-        <Button size="sm" disabled={off || !brief.topic.trim()} onClick={() => void call<AiOutline>('Lập dàn ý', 'dan-y').then(r => { if (!r) return; setBrief({ outline: s.brief.outline.trim() ? `${s.brief.outline.trim()}\n\n${r.outline}` : r.outline }); setMissing(r.missing); setInfo(r.gain ? `Bài này giúp người đọc: ${r.gain}` : ''); })}><Sparkles size={14} /> Lập dàn ý</Button>
-        <label>Sửa dàn ý trước khi viết<textarea rows={10} maxLength={8000} value={brief.outline} placeholder={'## Đề mục\n- ý sẽ viết'} onChange={e => setBrief({ outline: e.target.value })} /></label>
-        {missing.length > 0 && <div className="pe-findings"><b>Còn thiếu dữ liệu</b><ul>{missing.map(m => <li key={m}>{m}</li>)}</ul><small>Bổ sung vào ô “Dữ liệu thật và ghi chú”.</small></div>}
-      </Step>
-
-      <Step n={4} title="Viết">
-        <p className="field-note">Viết từng phần để dễ kiểm soát, hoặc viết nháp cả bài. Kết quả hiện ở đầu khung này, bấm để đưa vào bài.</p>
-        {!parts.length && <p className="field-note">Cần dàn ý có ít nhất một dòng “## Đề mục”.</p>}
-        <ul className="pe-parts">{parts.map((h, i) => <li key={i + h}><span>{h}</span><Button size="sm" disabled={off} onClick={() => void writePart(h)}>Viết phần này</Button></li>)}</ul>
-        {parts.length > 0 && <Button size="sm" disabled={off} onClick={() => void writeAll()}><Sparkles size={14} /> Viết nháp cả bài</Button>}
-      </Step>
-
-      <Step n={5} title="Tóm tắt, SEO, thẻ, liên kết">
-        <p className="field-note">Giống nút “AI điền giúp” nhưng cho bạn xem trước từng gợi ý. Bấm <b>Dùng</b> từng mục, hoặc <b>Dùng tất cả</b> (thay cả ô đã điền).</p>
-        <Button size="sm" disabled={off} onClick={() => void call<AiMeta>('Gợi ý SEO', 'seo').then(r => r && setMeta(r))}><Sparkles size={14} /> Gợi ý từ nội dung bài</Button>
-        {meta && <div className="pe-meta">
-          <Button size="sm" variant="primary" disabled={!canEdit} onClick={() => applyMeta(meta, false)}><CheckCheck size={14} /> Dùng tất cả</Button>
-          {meta.title && <div><small>Tiêu đề bài</small><p>{meta.title}</p><Button size="sm" disabled={post.title === meta.title} onClick={() => applyTitle(meta.title, brief.angle)}>{post.title === meta.title ? 'Đã dùng' : 'Dùng'}</Button></div>}
-          {meta.topicId && <div><small>Danh mục</small><p>{topicName(meta.topicId)}</p><Button size="sm" disabled={post.topicId === meta.topicId} onClick={() => s.edit({ topicId: meta.topicId })}>{post.topicId === meta.topicId ? 'Đã dùng' : 'Dùng'}</Button></div>}
-          {([['excerpt', 'Tóm tắt'], ['seoTitle', 'Tiêu đề tìm kiếm'], ['seoDescription', 'Mô tả tìm kiếm']] as const).filter(([k]) => meta[k]).map(([k, label]) => <div key={k}><small>{label}</small><p>{meta[k]}</p><Button size="sm" disabled={post[k] === meta[k]} onClick={() => s.edit({ [k]: meta[k] })}>{post[k] === meta[k] ? 'Đã dùng' : 'Dùng'}</Button></div>)}
-          {meta.tags.length > 0 && <div><small>Thẻ</small><p>{meta.tags.join(', ')}</p><Button size="sm" disabled={meta.tags.every(t => post.tags?.includes(t))} onClick={() => s.edit({ tags: [...new Set([...(post.tags || []), ...meta.tags])].slice(0, 20) })}>Thêm thẻ</Button></div>}
-          {meta.links.map(l => <div key={l.path + l.anchor}><small>Liên kết tới {l.label}</small><p>Gắn vào “{l.anchor}”. {l.why}</p><Button size="sm" onClick={() => putLink(l)}><Link2 size={14} /> Gắn</Button></div>)}
-        </div>}
-      </Step>
-
-      <Step n={6} title={`Cần kiểm chứng${brief.checks.length ? ` (${brief.checks.filter(c => !c.done).length})` : ''}`} open={brief.checks.some(c => !c.done)}>
+        <b className="pe-ai2__sub">Rà khẳng định cần kiểm chứng</b>
         <Button size="sm" disabled={off} onClick={() => void call<AiChecks>('Rà khẳng định cần kiểm chứng', 'kiem-chung').then(r => { if (r) setInfo(`Đã thêm ${addChecks(r.checks)} mục cần kiểm chứng.`); })}><Sparkles size={14} /> Rà cả bài</Button>
+      </Step>
+
+      <Step title={`Cần kiểm chứng${brief.checks.length ? ` (${brief.checks.filter(c => !c.done).length})` : ''}`} open={brief.checks.some(c => !c.done)}>
         <p className="field-note">AI chỉ ra chỗ cần xem lại, không xác nhận đúng hay sai. Đánh dấu sau khi bạn đã tự đối chiếu.</p>
+        {!brief.checks.length && <p className="field-note">Chưa có mục nào.</p>}
         <ul className="pe-checks">{brief.checks.map((c, i) => <li key={c.text}><label><input type="checkbox" checked={c.done} onChange={e => setBrief({ checks: brief.checks.map((x, j) => (j === i ? { ...x, done: e.target.checked } : x)) })} /> <span>{c.text}</span></label><button type="button" className="pe-mini" aria-label="Bỏ mục này" onClick={() => setBrief({ checks: brief.checks.filter((_, j) => j !== i) })}><X size={13} /></button></li>)}</ul>
       </Step>
+
+      {!onAskAi && data && <AiWriteDialog open={own} onOpenChange={setOwn} s={s} data={data} activeKey={activeKey} />}
     </div>
   );
 }
 
-function Step({ n, title, children, open = false }: { n: number; title: string; children: ReactNode; open?: boolean }) {
-  return <details className="pe-step" open={open || undefined}><summary><span>{n}</span>{title}</summary><div>{children}</div></details>;
+function Step({ title, children, open = false }: { title: string; children: ReactNode; open?: boolean }) {
+  return <details className="pe-step" open={open || undefined}><summary>{title}</summary><div>{children}</div></details>;
 }

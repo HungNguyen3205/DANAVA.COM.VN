@@ -65,7 +65,7 @@ test('hủy giữa chừng thì dừng, không thử model khác; chưa có khó
   const c = new AbortController(); reply(new Error('x')); c.abort();
   await assert.rejects(runAi(input({}), data, c.signal), (e: AiError) => e.status === 499); assert.equal(calls.length, 1);
   delete process.env.GEMINI_API_KEY; reply({});
-  await assert.rejects(runAi(input({}), data, sig()), (e: AiError) => e.status === 503 && /chưa được cấu hình/.test(e.message)); assert.equal(calls.length, 0);
+  await assert.rejects(runAi(input({}), data, sig()), (e: AiError) => e.status === 503 && /chưa được bật/.test(e.message)); assert.equal(calls.length, 0);
 });
 
 test('gợi ý SEO: chỉ trang có thật, dùng lại thẻ cũ, bỏ mô tả chứa số bịa', async () => {

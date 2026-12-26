@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import { requirePermission } from '@/lib/auth';
 import { getWorkingContent } from '@/lib/database';
 import { cleanPost } from '@/lib/posts-db';
-import { AiError, aiReady, readAiInput, runAi } from '@/lib/post-ai';
+import { AI_OFF, AiError, aiReady, readAiInput, runAi } from '@/lib/post-ai';
 import { allowAction } from '@/lib/rate-limit';
 
 /**
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
   let raw = '';
   try { raw = await req.text(); if (raw.length > MAX) return json({ error: 'Nội dung gửi cho AI quá dài.' }, 413); input = readAiInput(JSON.parse(raw), cleanPost); } catch { return json({ error: 'Không đọc được yêu cầu.' }, 400); }
   if (typeof input === 'string') return json({ error: input }, 400);
-  if (input.task !== 'nguon' && !aiReady()) return json({ error: 'Trợ lý AI chưa được cấu hình trên máy chủ. Bạn vẫn viết, lưu và đăng bài bình thường.' }, 503);
+  if (input.task !== 'nguon' && !aiReady()) return json({ error: AI_OFF, off: true }, 503);
 
   const key = createHash('sha1').update(`${user.id}|${raw}`).digest('hex');
   if (running.has(key)) return json({ error: 'Yêu cầu này đang được xử lý.' }, 409);
