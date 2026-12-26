@@ -534,3 +534,6 @@
 .ax .ax-content .pe .pe-rich a { color: #1d4ed8; text-decoration: underline; text-underline-offset: 2px; cursor: text; }
 .ax .ax-content .pe .pe-box .pe-rich { min-height: 1.6em; font-size: 15.5px; line-height: 1.6; }
 /* ==== hết khối Ô soạn trực quan ==== */
+
+/* Mở link bài chưa có trên máy chủ: lối đi tiếp "Viết bài mới" */
+.pe-load .pe-load__next { display: flex; justify-content: center; margin-top: 14px; }

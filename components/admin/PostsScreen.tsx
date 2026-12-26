@@ -62,7 +62,7 @@ export function PostsScreen({ draft, setDraft, dirty, saveDraft, refresh, onEdit
 
   if (layoutOpen) return <BlogLayoutEditor data={draft} onBack={() => { setLayoutOpen(false); void refresh(); }} onSaved={() => void refresh()} onRisk={onRisk} />;
 
-  if (id) return <PostEditor key={id} id={id} seed={seed?.id === id ? seed : null} data={draft} onBack={() => { setSeed(null); setId('', true); void refresh(); }} onSaved={() => void refresh()} onRisk={onRisk} />;
+  if (id) return <PostEditor key={id} id={id} seed={seed?.id === id ? seed : null} data={draft} onBack={() => { setSeed(null); setId('', true); void refresh(); }} onSaved={() => void refresh()} onRisk={onRisk} onNew={create} />;
 
   const loose = pending.works.filter(w => w.isNew || draft.posts.some(p => p.id === w.id));
   return (

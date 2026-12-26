@@ -32,7 +32,7 @@ import { IMAGE_TYPES, imageFiles, insertAt, type Place } from './placeTools';
 import { SeoPanel, summarize, summaryLine, type FixTarget } from './SeoPanel';
 import { SettingsPanel } from './SettingsPanel';
 import { useImageUploads } from './useImageUploads';
-import { newKey, stamp, toItems, usePostDoc } from './usePostDoc';
+import { NOT_FOUND, newKey, stamp, toItems, usePostDoc } from './usePostDoc';
 
 type Panel = 'thong-tin' | 'ai' | 'kiem-tra';
 type Dialog = '' | 'preview' | 'publish' | 'schedule' | 'versions' | 'templates';
@@ -58,8 +58,8 @@ const blockLabel = (b: Parameters<typeof typeName>[0]): { name: string; hint?: s
   b.t === 'p' ? { name: 'Đoạn văn' } : b.t === 'h' ? (b.level === 3 ? { name: 'Tiêu đề phụ', hint: 'H3' } : { name: 'Tiêu đề mục', hint: 'H2' }) : { name: typeName(b) };
 const CONVERT_NAME: Record<string, string> = { p: 'Đoạn văn', h2: 'Tiêu đề mục (H2)', h3: 'Tiêu đề phụ (H3)' };
 
-export function PostEditor({ id, seed, data, onBack, onSaved, onRisk }: {
-  id: string; seed: Post | null; data: SiteData; onBack: () => void; onSaved: () => void;
+export function PostEditor({ id, seed, data, onBack, onSaved, onRisk, onNew }: {
+  id: string; seed: Post | null; data: SiteData; onBack: () => void; onSaved: () => void; onNew?: () => void;
   /** Báo cho khung quản trị biết còn chữ chưa tới máy chủ (hỏi trước khi rời màn hình) */
   onRisk: (risky: boolean) => void;
 }) {
@@ -141,7 +141,8 @@ export function PostEditor({ id, seed, data, onBack, onSaved, onRisk }: {
 
   const back = <Button variant="ghost" onClick={onBack}><ArrowLeft size={16} /> Bài viết</Button>;
   if (s.loadError) return (
-    <div className="pe-load">{back}<ErrorState retry={s.reload}>{s.loadError}</ErrorState>
+    <div className="pe-load">{back}<ErrorState retry={s.loadError === NOT_FOUND ? undefined : s.reload}>{s.loadError}</ErrorState>
+      {s.loadError === NOT_FOUND && onNew && !s.rescue && <div className="pe-load__next"><Button variant="primary" onClick={onNew}><Plus size={16} /> Viết bài mới</Button></div>}
       {s.rescue && <div className="pe-banner is-info" role="status"><span>Trình duyệt này còn một bản của bài, lưu lúc {vnTime(s.rescue.at)}.</span><Button size="sm" variant="secondary" onClick={s.restoreRescue}>Mở bản đó</Button></div>}
     </div>
   );

@@ -39,6 +39,9 @@ export async function postsApi<T>(method: 'GET' | 'PUT' | 'POST', query: string,
   return v as T;
 }
 
+/** Bài chưa có trên máy chủ (bài mới chưa gõ chữ nào nên chưa lưu, hoặc đã bị xóa) */
+export const NOT_FOUND = 'Bài này chưa có trên máy chủ: có thể đây là bài mới chưa gõ chữ nào nên chưa được lưu, hoặc bài đã bị xóa.';
+
 export function usePostDoc(id: string, seed: Post | null, onSaved: () => void) {
   const [doc, setDocState] = useState<Doc | null>(null);
   const [brief, setBriefState] = useState<Brief>(emptyBrief);
@@ -81,7 +84,7 @@ export function usePostDoc(id: string, seed: Post | null, onSaved: () => void) {
       const s = await postsApi<Loaded>('GET', `?id=${encodeURIComponent(id)}`);
       if (!meta.current.alive) return;
       if (!s.post && !s.work) {
-        if (!seed) { setLoadError('Không tìm thấy bài này. Có thể bài đã bị xóa hoặc chưa từng được lưu.'); const r = local.get(id); if (r) setRescue(r); return; }
+        if (!seed) { setLoadError(NOT_FOUND); const r = local.get(id); if (r) setRescue(r); return; }
         adopt({ ...s, post: seed }, 'post');
         setOfficial('');
       } else {
