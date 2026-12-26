@@ -1,0 +1,3 @@
+{
+  "/api/admin/blog-comments/route": "app/api/admin/blog-comments/route.js"
+}
