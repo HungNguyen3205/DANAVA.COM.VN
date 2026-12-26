@@ -1,0 +1,3 @@
+{
+  "/api/cron/webinar-mail/route": "app/api/cron/webinar-mail/route.js"
+}
