@@ -80,3 +80,22 @@ test('kiểm tra bài: tách lỗi chặn và khuyến nghị, không chặn vì
   const f = checkPost({ ...p, body: 'Tăng 40% doanh thu.\n\n![](/assets/a.webp)\n\n> Hay quá\n\nXem [bài](/blogs/khong-ton-tai/) và [cần số liệu]' }, d, emptyBrief()).map(x => x.id);
   for (const id of ['claims', 'alt-1', 'cite-2', 'need-3', 'link-/blogs/khong-ton-tai/']) assert.ok(f.includes(id), id);
 });
+
+test('khối ảnh có bố cục và chỗ đặt ảnh: lưu → đọc lại giữ đúng vị trí, bản trơn không đổi', async () => {
+  const { serializeBlocks, parseBlocks } = await import('../lib/article.ts');
+  const blocks = [
+    { t: 'p', text: 'A' },
+    { t: 'images', images: [{ src: '/assets/x.webp', alt: 'X', caption: 'Ảnh X' }], layout: 'trai' },
+    { t: 'p', text: 'B' },
+    { t: 'images', images: [], hint: 'Ảnh lớp tập buổi sáng', ratio: '16:9' },
+    { t: 'p', text: 'C' },
+    { t: 'images', images: [{ src: '/assets/y.webp', alt: 'Y', caption: '' }] },
+  ] as const;
+  const text = serializeBlocks(blocks as never);
+  assert.deepEqual(parseBlocks(text), blocks);
+  assert.ok(text.includes('![Y](/assets/y.webp)') && !text.includes(':::anh\n![Y]'));
+  // Khối ảnh trống không gợi ý vẫn bị bỏ khi lưu
+  assert.equal(serializeBlocks([{ t: 'images', images: [] }]), '');
+  // Bố cục lạ bị bỏ qua, không lỗi
+  assert.deepEqual(parseBlocks(':::anh\nbo-cuc: xyz\n![Z](/assets/z.webp)\n:::'), [{ t: 'images', images: [{ src: '/assets/z.webp', alt: 'Z', caption: '' }] }]);
+});

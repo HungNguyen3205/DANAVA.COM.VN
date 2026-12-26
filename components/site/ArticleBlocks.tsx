@@ -42,16 +42,21 @@ export function ArticleBlocks({ blocks, title = '' }: { blocks: ArticleBlock[]; 
       case 'ul': return <ul key={i}>{b.items.map((x, j) => <li key={j}>{inline(x)}</li>)}</ul>;
       case 'ol': return <ol key={i}>{b.items.map((x, j) => <li key={j}>{inline(x)}</li>)}</ol>;
       case 'check': return <ul key={i} className="ab-check">{b.items.map((x, j) => <li key={j}>{inline(x)}</li>)}</ul>;
-      case 'images': return (
-        <div key={i} className={`s-article-gallery${b.images.length > 1 ? ' s-article-gallery--grid' : ''}`}>
-          {b.images.map((im, j) => (
+      case 'images': {
+        // Chỗ đặt ảnh chưa chọn ảnh (khung mẫu / AI gợi ý) không hiện ra ngoài
+        const shown = b.images.filter(im => im.src);
+        if (!shown.length) return null;
+        return (
+        <div key={i} className={`s-article-gallery${shown.length > 1 ? ' s-article-gallery--grid' : ''}${shown.length > 2 ? ' s-article-gallery--3' : ''}${b.layout ? ` s-article-gallery--${b.layout}` : ''}`} style={b.ratio ? { ['--ab-ratio' as string]: b.ratio.replace(':', ' / ') } : undefined}>
+          {shown.map((im, j) => (
             <figure key={j}>
               <img src={im.src} alt={im.alt || title} loading="lazy" decoding="async" />
               {im.caption && <figcaption>{im.caption}</figcaption>}
             </figure>
           ))}
         </div>
-      );
+        );
+      }
       case 'table': return (
         <div key={i} className="ab-table" tabIndex={0} role="group" aria-label="Bảng, cuộn ngang để xem hết">
           <table>

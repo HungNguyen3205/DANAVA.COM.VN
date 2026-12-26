@@ -4,8 +4,8 @@ import { initial, type Post } from '../lib/content.ts';
 import { topicChoices } from '../lib/blog-taxonomy.ts';
 import { normalizeContent } from '../lib/content-defaults.ts';
 import { AiError, cleanBody, linkChoices, readAiInput, runAi, strangeNumbers, type AiInput } from '../lib/post-ai.ts';
-import type { AiAngles, AiBody, AiMeta } from '../lib/post-ai-types.ts';
-import { emptyBrief } from '../lib/post-check.ts';
+import type { AiAngles, AiBody, AiImageSpots, AiMeta, AiSeoFix } from '../lib/post-ai-types.ts';
+import { SEO_LIMITS, emptyBrief, seoWritingRules } from '../lib/post-check.ts';
 
 const data = normalizeContent(structuredClone(initial));
 const post: Post = { id: 'ai1', slug: 'bai-ai', title: 'Giữ chân hội viên', category: 'Kiến thức', date: '2026-12-19', body: 'Phòng tập có 120 hội viên. Nhân viên gọi lại khách sắp hết hạn mỗi tuần một lần để hỏi thăm việc tập luyện.', published: false, format: 2 };
@@ -91,4 +91,43 @@ test('góc viết rỗng hoặc thiếu chủ đề bị từ chối; yêu cầu
 
 test('đọc nguồn: từ chối địa chỉ nội bộ và giao thức lạ', async () => {
   for (const url of ['http://127.0.0.1/x', 'http://localhost:3000/', 'file:///etc/passwd', 'http://169.254.169.254/latest/']) await assert.rejects(runAi(input({ task: 'nguon', url }), data, sig()), AiError, url);
+});
+
+test('gợi ý chỗ đặt ảnh: chỉ đề mục có thật, bỏ link và số bịa; bài chưa có đề mục bị từ chối; không cần chủ đề', async () => {
+  const withHeads: Post = { ...post, body: 'Mở bài về hội viên.\n\n## Gọi lại khách\n\nNhân viên gọi mỗi tuần.\n\n## Ghi chú sau cuộc gọi\n\nGhi vào phần mềm.' };
+  reply({ spots: [{ afterHeading: 'Gọi lại khách', hint: 'Ảnh nhân viên lễ tân đang gọi điện cho hội viên' }, { afterHeading: 'Mục bịa', hint: 'x' }, { afterHeading: 'Ghi chú sau cuộc gọi', hint: 'Ảnh tại https://evil.vn/x.jpg' }, { afterHeading: '', hint: 'Ảnh tăng 70% hội viên' }] });
+  const r = await runAi(input({ task: 'cho-anh', post: withHeads, brief: emptyBrief() }), data, sig()) as AiImageSpots;
+  assert.deepEqual(r.spots, [{ afterHeading: 'Gọi lại khách', hint: 'Ảnh nhân viên lễ tân đang gọi điện cho hội viên', ratio: '16:9' }]);
+  const prompt = JSON.parse(calls[0].body).contents[0].parts[0].text as string;
+  assert.ok(prompt.includes('## Gọi lại khách') && !prompt.includes(KEY));
+  reply({ spots: [] });
+  await assert.rejects(runAi(input({ task: 'cho-anh' }), data, sig()), (e: AiError) => e.status === 400 && /đề mục/.test(e.message)); assert.equal(calls.length, 0);
+  assert.equal(typeof readAiInput({ task: 'cho-anh', post }, p => (p ? post : null)), 'object');
+});
+
+test('quy tắc SEO cho AI: lấy từ khóa chính, ngưỡng dùng chung với checkPost; có trong prompt viết bài', async () => {
+  const rules = seoWritingRules({ keyword: 'giữ chân hội viên', keywords: 'CRM phòng tập' }, data);
+  assert.ok(rules.includes('“giữ chân hội viên”') && rules.includes(`${SEO_LIMITS.titleIdeal} ký tự`) && rules.includes('CRM phòng tập'));
+  assert.ok(seoWritingRules(emptyBrief()).includes('Chưa có từ khóa chính'));
+  reply({ body: '## Gọi lại khách\n\nNội dung', checks: [] });
+  await runAi(input({ task: 'viet-phan', heading: 'Gọi lại khách', brief: { ...input({}).brief, keyword: 'giữ chân hội viên' } }), data, sig());
+  assert.ok((JSON.parse(calls[0].body).contents[0].parts[0].text as string).includes('QUY TẮC SEO'));
+});
+
+test('AI sửa theo gợi ý SEO: chỉ sửa đoạn/đề mục có thật, bỏ số bịa, bỏ đường dẫn trùng, không đụng ảnh', async () => {
+  const p2: Post = { ...post, slug: 'bai-viet-abc1234', seoTitle: 'x'.repeat(80), body: 'Phòng tập có 120 hội viên cần gọi lại.\n\n## Gọi lại\n\nNhân viên lễ tân gọi điện hỏi thăm từng người mỗi tuần, ghi lại lý do nếu họ chưa muốn gia hạn.\n\n![Ảnh](/assets/a.webp)' };
+  const taken = data.posts.find(o => o.slug.length < 60)!.slug;
+  reply({ seoTitle: 'Giữ chân hội viên phòng tập', seoDescription: 'Tăng 90% khách', excerpt: '', slug: 'giu-chan-hoi-vien', fixes: [
+    { block: 0, text: 'Giữ chân hội viên: phòng tập có 120 hội viên cần gọi lại.', why: 'từ khóa' },
+    { block: 1, text: '## Gọi lại để giữ chân hội viên', why: 'đề mục' },
+    { block: 2, text: 'Doanh thu tăng 50%.', why: 'x' },
+    { block: 3, text: 'đổi ảnh', why: 'x' }, { block: 99, text: 'x', why: '' }
+  ] });
+  const r = await runAi(input({ task: 'sua-seo', post: p2 }), data, sig()) as AiSeoFix;
+  assert.ok(r.findings.length > 0);
+  assert.equal(r.seoTitle, 'Giữ chân hội viên phòng tập'); assert.equal(r.seoDescription, ''); assert.equal(r.slug, 'giu-chan-hoi-vien');
+  assert.deepEqual(r.fixes.map(f => [f.block, f.kind, f.text]), [[0, 'p', 'Giữ chân hội viên: phòng tập có 120 hội viên cần gọi lại.'], [1, 'h', 'Gọi lại để giữ chân hội viên']]);
+  assert.equal(r.fixes[0].before, 'Phòng tập có 120 hội viên cần gọi lại.');
+  reply({ seoTitle: '', seoDescription: '', excerpt: '', slug: taken, fixes: [] });
+  assert.equal((await runAi(input({ task: 'sua-seo', post: p2 }), data, sig()) as AiSeoFix).slug, '');
 });

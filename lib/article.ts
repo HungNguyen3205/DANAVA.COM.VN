@@ -19,11 +19,25 @@ export const CTA_KINDS = {
 export type CtaKind = keyof typeof CTA_KINDS;
 
 export type ArticleImage = { src: string; alt: string; caption: string };
+/** Bố cục khối ảnh: trống = rộng hết cột (như trước). Trái/phải: chữ chảy quanh ảnh trên màn rộng, điện thoại vẫn rộng hết. */
+export const IMAGE_LAYOUTS = { giua: 'Giữa, vừa', trai: 'Bên trái', phai: 'Bên phải' } as const;
+export type ImageLayout = keyof typeof IMAGE_LAYOUTS;
+/** Khung ảnh: chỗ đặt ảnh ghi kích thước nên dùng; ảnh đã chọn được cắt vừa khung (object-fit: cover), không méo. Trống = giữ tỷ lệ gốc. */
+export const IMAGE_RATIOS = {
+  '16:9': { name: 'Ngang 16:9', w: 1200, h: 675 },
+  '4:3': { name: 'Ngang 4:3', w: 1200, h: 900 },
+  '1:1': { name: 'Vuông 1:1', w: 1080, h: 1080 },
+  '3:4': { name: 'Dọc 3:4', w: 900, h: 1200 },
+} as const;
+export type ImageRatio = keyof typeof IMAGE_RATIOS;
+/** "1200×675 px — Ngang 16:9" */
+export const ratioLabel = (r: ImageRatio) => `${IMAGE_RATIOS[r].w}×${IMAGE_RATIOS[r].h} px — ${IMAGE_RATIOS[r].name}`;
 export type ArticleBlock =
   | { t: 'p'; text: string }
   | { t: 'h'; level: 2 | 3; text: string }
   | { t: 'ul' | 'ol' | 'check'; items: string[] }
-  | { t: 'images'; images: ArticleImage[] }
+  /** layout: bố cục; hint: "chỗ đặt ảnh" (từ khung mẫu / AI gợi ý) — khối chưa có ảnh nào thì trang công khai bỏ qua. */
+  | { t: 'images'; images: ArticleImage[]; layout?: ImageLayout; hint?: string; ratio?: ImageRatio }
   | { t: 'table'; rows: string[][] }
   | { t: 'quote'; text: string; cite: string; url: string }
   | { t: 'note'; kind: NoteKind; text: string }
@@ -184,7 +198,7 @@ export function isEmptyBlock(b: ArticleBlock): boolean {
   switch (b.t) {
     case 'p': case 'h': case 'quote': case 'note': return !b.text.trim();
     case 'ul': case 'ol': case 'check': return !b.items.some(x => x.trim());
-    case 'images': return !b.images.some(i => i.src);
+    case 'images': return !b.images.some(i => i.src) && !b.hint?.trim();
     case 'table': return !b.rows.some(r => r.some(c => c.trim()));
     case 'faq': return !b.items.some(x => x.q.trim() || x.a.trim());
     case 'cta': return false;
@@ -198,7 +212,13 @@ function one(b: ArticleBlock): string {
     case 'ul': return b.items.filter(x => x.trim()).map(x => `- ${item(x)}`).join('\n');
     case 'ol': return b.items.filter(x => x.trim()).map((x, i) => `${i + 1}. ${item(x)}`).join('\n');
     case 'check': return b.items.filter(x => x.trim()).map(x => `- [ ] ${oneLine(x)}`).join('\n');
-    case 'images': return b.images.filter(i => i.src).map(i => `![${escQ(i.alt, ']')}](${i.src}${i.caption.trim() ? ` "${escQ(i.caption, '"')}"` : ''})`).join('\n');
+    case 'images': {
+      const imgs = b.images.filter(i => i.src).map(i => `![${escQ(i.alt, ']')}](${i.src}${i.caption.trim() ? ` "${escQ(i.caption, '"')}"` : ''})`);
+      const hint = b.hint ? oneLine(b.hint) : '';
+      if (!b.layout && !hint && !b.ratio) return imgs.join('\n');
+      // Có bố cục / chỗ đặt ảnh: bọc trong khung :::anh để giữ thiết lập (bản cũ vẫn là ảnh trơn)
+      return [':::anh', ...(b.layout ? [`bo-cuc: ${b.layout}`] : []), ...(b.ratio ? [`khung: ${b.ratio}`] : []), ...(hint ? [`goi-y: ${hint}`] : []), ...imgs, ':::'].join('\n');
+    }
     case 'table': {
       const w = Math.max(...b.rows.map(r => r.length));
       const row = (r: string[]) => `| ${Array.from({ length: w }, (_, i) => oneLine(r[i] || '').replace(/\|/g, '\\|')).join(' | ')} |`;
@@ -239,6 +259,16 @@ export function parseBlocks(body: string): ArticleBlock[] {
           else if (items.length) { const x = items[items.length - 1]; x.a += (x.a ? '\n' : '') + unguard(l); }
         }
         out.push({ t: 'faq', items });
+      } else if (kind === 'anh') {
+        const block: Extract<ArticleBlock, { t: 'images' }> = { t: 'images', images: [] };
+        for (const l of inner) {
+          const m = V2_IMAGE.exec(l);
+          if (m) block.images.push({ alt: unQ(m[1]), src: m[2], caption: unQ(m[3] || '') });
+          else if (l.startsWith('bo-cuc:')) { const v = l.slice(7).trim(); if (v in IMAGE_LAYOUTS) block.layout = v as ImageLayout; }
+          else if (l.startsWith('khung:')) { const v = l.slice(6).trim(); if (v in IMAGE_RATIOS) block.ratio = v as ImageRatio; }
+          else if (l.startsWith('goi-y:')) { const v = l.slice(6).trim().slice(0, 200); if (v) block.hint = v; }
+        }
+        if (block.images.length || block.hint) out.push(block);
       } else if (kind.startsWith('cta-') && kind.slice(4) in CTA_KINDS) {
         const get = (k: string) => inner.find(l => l.startsWith(k + ':'))?.slice(k.length + 1).trim() || '';
         out.push({ t: 'cta', kind: kind.slice(4) as CtaKind, title: get('tieu-de'), text: get('mo-ta'), label: get('nut'), href: get('link') });
@@ -304,7 +334,7 @@ export function blockText(b: ArticleBlock): string {
     case 'p': case 'note': return inlineText(b.text);
     case 'quote': return [inlineText(b.text), b.cite].filter(Boolean).join(' ');
     case 'ul': case 'ol': case 'check': return b.items.map(inlineText).join('\n');
-    case 'images': return b.images.map(i => i.caption).filter(Boolean).join('\n');
+    case 'images': return b.images.filter(i => i.src).map(i => i.caption).filter(Boolean).join('\n');
     case 'table': return b.rows.map(r => r.map(inlineText).join(' ')).join('\n');
     case 'faq': return b.items.map(x => `${x.q}\n${inlineText(x.a)}`).join('\n');
     case 'cta': return [b.title, b.text].filter(Boolean).join(' ');

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Post, SiteData } from '@/lib/content';
 import { blocksOf, blockText } from '@/lib/article';
 import type { Finding } from '@/lib/post-check';
+import { POST_TEMPLATES, templateOutline, type PlaceMode, type PostTemplate } from '@/lib/post-templates';
 import { Button, Modal } from '../kit';
 import { postsApi, toItems, type PostDoc } from './usePostDoc';
 
@@ -151,6 +152,47 @@ export function PublishDialog({ s, findings, data, onClose, openSeo, onDone }: {
         {tips.length > 0 && <div className="pe-findings"><b>{tips.length} khuyến nghị (không bắt buộc)</b><ul>{tips.slice(0, 4).map(f => <li key={f.id}>{f.text}</li>)}</ul><button type="button" className="pe-link" onClick={openSeo}>Xem trong tab SEO</button></div>}
         {error && <p className="pe-err" role="alert">{error}</p>}
       </div>
+    </Modal>
+  );
+}
+
+/* ------------------------------------------------------------- Khung bài mẫu */
+const ROW_ICON = { h2: 'H2', h3: 'H3', anh: 'Ảnh', khung: 'Khung', 'hoi-dap': 'Hỏi đáp', trich: 'Trích', cta: 'Nút', doan: '¶' } as const;
+/**
+ * Chọn khung → xem cấu trúc (đề mục, chỗ đặt ảnh, khung nổi bật) → chọn cách đưa vào bài.
+ * Bài trống: một nút "Dùng khung này". Bài đã có chữ: Thêm vào cuối / Chèn sau khối đang chọn / Thay toàn bộ (PostEditor hỏi xác nhận).
+ */
+export function TemplatesDialog({ open, onClose, empty, activeLabel, onApply }: {
+  open: boolean; onClose: () => void; empty: boolean;
+  /** Tên khối đang chọn (để chèn ngay sau); rỗng = không có khối nào đang chọn */
+  activeLabel: string;
+  onApply: (t: PostTemplate, mode: PlaceMode) => void;
+}) {
+  const [pick, setPick] = useState<PostTemplate | null>(null);
+  useEffect(() => { if (!open) setPick(null); }, [open]);
+  const rows = useMemo(() => (pick ? templateOutline(pick.blocks) : []), [pick]);
+  const slots = rows.filter(r => r.kind === 'anh').length;
+  const footer = pick ? <>
+    <Button variant="ghost" onClick={() => setPick(null)}>Chọn khung khác</Button>
+    {empty ? <Button variant="primary" autoFocus onClick={() => onApply(pick, 'cuoi')}>Dùng khung này</Button> : <>
+      <Button variant="danger" onClick={() => onApply(pick, 'thay')}>Thay toàn bộ nội dung</Button>
+      {activeLabel && <Button variant="secondary" onClick={() => onApply(pick, 'tai-cho')}>Chèn tại vị trí đang chọn</Button>}
+      <Button variant="primary" autoFocus onClick={() => onApply(pick, 'cuoi')}>Thêm vào cuối bài</Button>
+    </>}
+  </> : undefined;
+  return (
+    <Modal open={open} onOpenChange={o => { if (!o) onClose(); }} size="lg" footer={footer}
+      title={pick ? `Khung “${pick.name}”` : 'Khung bài mẫu'}
+      description={pick ? pick.use : 'Khung có sẵn đề mục, chỗ đặt ảnh và chỗ trống [cần …] để điền. Không có số liệu hay kết quả dựng sẵn.'}>
+      {!pick ? (
+        <div className="pe-add"><section><div>{POST_TEMPLATES.map(t => <button key={t.id} type="button" onClick={() => setPick(t)}><b>{t.name}</b><small>{t.use}</small></button>)}</div></section></div>
+      ) : (
+        <div className="pe-tpl">
+          <p className="field-note">Cấu trúc khung: {rows.filter(r => r.kind === 'h2').length} phần chính, {slots} chỗ đặt ảnh (khung nét đứt để bạn chọn ảnh; chưa có ảnh thì trang công khai không hiện).</p>
+          <ol className="pe-tpl__rows">{rows.map((r, i) => <li key={i} className={`is-${r.kind}`}><span>{ROW_ICON[r.kind]}</span><div>{r.text}{r.size && <small>Khung ảnh: {r.size}</small>}</div></li>)}</ol>
+          {!empty && <p className="field-note"><b>Bài đang có nội dung.</b> “Thêm vào cuối” và “Chèn tại vị trí đang chọn”{activeLabel ? ` (sau khối ${activeLabel})` : ''} giữ nguyên chữ đang có. “Thay toàn bộ” sẽ hỏi lại trước khi thay; bấm Hoàn tác (Ctrl + Z) để lấy lại.</p>}
+        </div>
+      )}
     </Modal>
   );
 }

@@ -738,3 +738,17 @@ html.has-modal .s-app .s-toc-float, html.is-cine .s-app .s-toc-float { opacity: 
 .bl-rail__feat img, .bl-rail__feat .bl-rail__noimg { width: 80px; height: 56px; flex: none; object-fit: cover; border-radius: 8px; background: #eef1f6; }
 .s-app .bl-rail__feat strong { text-transform: none; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 13.5px; font-weight: 700; line-height: 1.4; color: #13244f; }
 .bl-rail__feat a:hover strong { color: #d4561a; }
+
+/* Bố cục khối ảnh trong bài (trình soạn: Giữa / Trái / Phải); 3 ảnh trở lên: 3 cột; điện thoại: ảnh rộng hết, nhóm ảnh 2 cột */
+.s-app .s-article-gallery--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.s-app .s-article-gallery--giua { max-width: 640px; margin-inline: auto; }
+@media (min-width: 721px) {
+  .s-app .s-article-gallery--trai, .s-app .s-article-gallery--phai { width: min(46%, 380px); margin-top: 6px; margin-bottom: 14px; }
+  .s-app .s-article-gallery--trai { float: left; margin-right: 24px; }
+  .s-app .s-article-gallery--phai { float: right; margin-left: 24px; }
+  .s-app .s-prose h2, .s-app .s-prose h3, .s-app .s-prose .ab-cta, .s-app .s-prose .ab-table, .s-app .s-prose .s-article-gallery:not(.s-article-gallery--trai):not(.s-article-gallery--phai) { clear: both; }
+  .s-app .s-prose::after { content: ""; display: block; clear: both; }
+}
+@media (max-width: 720px) { .s-app .s-article-gallery--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Khung ảnh cố định (16:9, 4:3, 1:1, 3:4): cắt vừa khung, không méo */
+.s-app .s-article-gallery[style*="--ab-ratio"] img { aspect-ratio: var(--ab-ratio); object-fit: cover; }

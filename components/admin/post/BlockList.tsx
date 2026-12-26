@@ -1,17 +1,19 @@
 'use client';
 /**
  * Danh sách khối của bài. Mỗi khối là các ô nhập thật (không contentEditable) để gõ tiếng Việt ổn định.
+ * Nút + giữa hai khối mở Thêm nội dung đúng chỗ đó. Kéo ảnh từ máy vào bài: vạch xanh báo chỗ sẽ chèn. Dán ảnh: chèn tại con trỏ.
  * Phím tắt: Enter tách đoạn · Shift+Enter xuống dòng · Backspace ở đầu đoạn gộp/xóa · "/" ở đoạn trống mở Thêm nội dung
  *           Alt+↑/↓ đổi chỗ · Ctrl+Shift+D nhân đôi · Ctrl+B / Ctrl+I đậm, nghiêng.
  */
-import { ArrowLeft, ArrowRight, ImagePlus, Plus, Trash2, Upload, X } from 'lucide-react';
-import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
+import { ArrowLeft, ArrowRight, ImageIcon, ImagePlus, Loader2, Plus, RefreshCw, Trash2, Upload, X } from 'lucide-react';
+import { Fragment, useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent } from 'react';
 import type { ArticleBlock, ArticleImage } from '@/lib/article';
-import { NOTE_KINDS, safeHref } from '@/lib/article';
+import { IMAGE_LAYOUTS, IMAGE_RATIOS, NOTE_KINDS, ratioLabel, safeHref, type ImageLayout, type ImageRatio } from '@/lib/article';
 import { LibraryButton } from '../../MediaPicker';
-import { uploadMedia } from '../../upload-media';
 import { Grow } from './Grow';
 import { convert, htmlToBlocks, textToBlocks, typeName } from './blockTools';
+import { cropsMuch, imageFiles, nearestGap, type ImagesBlock, type Place } from './placeTools';
+import type { Uploads } from './useImageUploads';
 import { newKey, toItems, type Item } from './usePostDoc';
 
 export type Focus = { key: string; at?: number | 'end' };
@@ -20,7 +22,11 @@ type Api = {
   active: string; setActive: (key: string) => void;
   focus: Focus | null; setFocus: (f: Focus) => void;
   openAdd: (afterKey: string, replace?: boolean) => void;
+  /** Mở menu Thêm nội dung nhắm vào một khe giữa hai khối */
+  openAddAt: (place: Place) => void;
   paths: string[];
+  up: Uploads;
+  say: (text: string) => void;
 };
 
 export const moveItem = (items: Item[], key: string, by: number): Item[] => {
@@ -48,8 +54,9 @@ export function setNative(el: HTMLTextAreaElement | HTMLInputElement, value: str
 }
 
 export function BlockList(api: Api) {
-  const { items, setItems, active, setActive, focus, openAdd } = api;
+  const { items, setItems, active, setActive, focus, openAdd, openAddAt, up } = api;
   const root = useRef<HTMLDivElement>(null);
+  const [dropAt, setDropAt] = useState<number | null>(null);
   // Đưa con trỏ tới khối vừa tạo / vừa chuyển
   useEffect(() => {
     if (!focus) return;
@@ -60,6 +67,11 @@ export function BlockList(api: Api) {
     if (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement) { const p = focus.at === 'end' ? el.value.length : focus.at || 0; try { el.setSelectionRange(p, p); } catch {} }
     box?.scrollIntoView({ block: 'nearest' });
   }, [focus]);
+
+  /** Khe thứ i: trước khối i; khe cuối: sau khối cuối. */
+  const placeOf = (i: number): Place => (i < items.length ? { key: items[i].key, side: 'before' } : { key: items[items.length - 1].key, side: 'after' });
+  const gapAt = (y: number) => nearestGap([...(root.current?.querySelectorAll<HTMLElement>(':scope > .pe-block') || [])].map(el => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; }), y);
+  const hasFiles = (e: DragEvent) => e.dataTransfer.types.includes('Files');
 
   function onKeyDown(e: KeyboardEvent, it: Item) {
     if (e.nativeEvent.isComposing) return;
@@ -77,16 +89,47 @@ export function BlockList(api: Api) {
       setNative(el, r.value, r.start, r.end);
     }
   }
+  /** Dán ảnh (chụp màn hình, "Sao chép hình ảnh") → chèn tại con trỏ. Clipboard có chữ (Word kèm ảnh chụp đoạn chữ) thì dán chữ như thường. */
+  function onPasteImage(e: ClipboardEvent, it: Item) {
+    const cd = e.clipboardData, files = imageFiles(cd.files);
+    if (!files.length || cd.getData('text/plain').trim()) return;
+    e.preventDefault(); e.stopPropagation();
+    const t = e.target;
+    if (it.b.t === 'images') { up.start({ into: it.key }, files); return; }
+    up.start(it.b.t === 'p' && t instanceof HTMLTextAreaElement ? { key: it.key, pos: t.selectionEnd } : { key: it.key, side: 'after' }, files);
+  }
+  const gap = (i: number) => (
+    <div key={`gap-${i}`} className={`pe-gap${dropAt === i ? ' is-drop' : ''}${i === items.length ? ' is-last' : ''}`}>
+      <button type="button" className="pe-gap__btn" onClick={() => openAddAt(placeOf(i))} title="Thêm nội dung vào đây"
+        aria-label={i === 0 ? 'Thêm nội dung trước khối đầu tiên' : i === items.length ? 'Thêm nội dung sau khối cuối cùng' : `Thêm nội dung giữa khối ${i} và khối ${i + 1}`}><Plus size={14} /></button>
+    </div>
+  );
 
   return (
-    <div className="pe-blocks" ref={root}>
-      {items.map((it, i) => (
-        <div key={it.key} data-key={it.key} className={`pe-block is-${it.b.t}${it.b.t === 'h' ? ` is-h${it.b.level}` : ''}${active === it.key ? ' is-active' : ''}`}
-          role="group" aria-label={`${typeName(it.b)}, khối ${i + 1} trên ${items.length}`} onFocusCapture={() => { if (active !== it.key) setActive(it.key); }} onKeyDown={e => onKeyDown(e, it)}>
+    <div className={`pe-blocks${dropAt !== null ? ' is-dragging' : ''}`} ref={root}
+      onDragOver={e => {
+        if (!hasFiles(e)) return;
+        e.preventDefault(); e.dataTransfer.dropEffect = 'copy';
+        setDropAt((e.target as HTMLElement).closest('.pe-images') ? null : gapAt(e.clientY));
+      }}
+      onDragLeave={e => { if (!root.current?.contains(e.relatedTarget as Node | null)) setDropAt(null); }}
+      onDrop={e => {
+        const at = dropAt; setDropAt(null);
+        if (!hasFiles(e) || e.defaultPrevented) return; // thả vào khối ảnh: khối ảnh tự xử lý (thêm vào khối)
+        e.preventDefault();
+        const files = imageFiles(e.dataTransfer.files);
+        if (!files.length) return api.say('Chỉ nhận ảnh PNG, JPEG hoặc WebP.');
+        up.start(placeOf(at ?? gapAt(e.clientY)), files);
+      }}>
+      {items.map((it, i) => (<Fragment key={it.key}>
+        {gap(i)}
+        <div data-key={it.key} className={`pe-block is-${it.b.t}${it.b.t === 'h' ? ` is-h${it.b.level}` : ''}${active === it.key ? ' is-active' : ''}`}
+          role="group" aria-label={`${typeName(it.b)}, khối ${i + 1} trên ${items.length}`} onFocusCapture={() => { if (active !== it.key) setActive(it.key); }} onKeyDown={e => onKeyDown(e, it)} onPasteCapture={e => onPasteImage(e, it)}>
           <BlockBody it={it} api={api} only={items.length === 1} />
-          <button type="button" className="pe-between" onClick={() => openAdd(it.key)} aria-label={`Thêm nội dung sau khối ${i + 1}`} title="Thêm nội dung"><Plus size={14} /></button>
         </div>
-      ))}
+      </Fragment>))}
+      {gap(items.length)}
+      {dropAt !== null && <span className="pe-sr" role="status">Thả để chèn ảnh vào vị trí đang đánh dấu</span>}
     </div>
   );
 }
@@ -207,7 +250,7 @@ function BlockBody({ it, api, only }: { it: Item; api: Api; only: boolean }) {
   );
 
   if (b.t === 'table') return <TableBody b={b} set={set} />;
-  return b.t === 'images' ? <ImagesBody b={b} set={set} /> : null;
+  return b.t === 'images' ? <ImagesBody k={key} b={b} up={api.up} setItems={setItems} remove={() => setItems(l => l.filter(x => x.key !== key))} /> : null;
 }
 
 function ListBody({ b, set, exit, clear }: { b: Extract<ArticleBlock, { t: 'ul' | 'ol' | 'check' }>; set: (b: ArticleBlock, tag?: string) => void; exit: () => void; clear: () => void }) {
@@ -277,50 +320,126 @@ function TableBody({ b, set }: { b: Extract<ArticleBlock, { t: 'table' }>; set: 
   );
 }
 
-function ImagesBody({ b, set }: { b: Extract<ArticleBlock, { t: 'images' }>; set: (b: ArticleBlock, tag?: string) => void }) {
-  const input = useRef<HTMLInputElement>(null), now = useRef(b);
-  now.current = b;
-  const [busy, setBusy] = useState(0), [err, setErr] = useState('');
-  const put = (images: ArticleImage[], tag = '') => { now.current = { ...now.current, images }; set(now.current, tag); };
-  async function upload(files: FileList | null) {
-    const list = [...(files || [])].slice(0, 12);
-    if (!list.length) return;
-    setErr(''); setBusy(list.length);
-    const bad: string[] = [];
-    for (const f of list) {
-      try { const src = await uploadMedia(f); put([...now.current.images, { src, alt: '', caption: '' }]); }
-      catch (e) { bad.push(`${f.name}: ${e instanceof Error ? e.message : 'lỗi tải ảnh'}`); }
-      setBusy(x => x - 1);
-    }
-    setErr(bad.join(' · '));
+/** Khối ảnh. Không có ảnh mà có gợi ý → "Chỗ đặt ảnh" (khung nét đứt, trang công khai không hiện). */
+function ImagesBody({ k, b, up, remove, setItems }: { k: string; b: ImagesBlock; up: Uploads; remove: () => void; setItems: Api['setItems'] }) {
+  const input = useRef<HTMLInputElement>(null), swapIn = useRef<HTMLInputElement>(null), swapping = useRef<{ at: number; src: string } | null>(null);
+  const [busy, setBusy] = useState(''), [err, setErr] = useState('');
+  // Tỷ lệ thật của từng ảnh (đọc sau khi tải xong) để báo ảnh lệch khung
+  const [natural, setNatural] = useState<Record<string, [number, number]>>({});
+  const frame = b.ratio ? IMAGE_RATIOS[b.ratio] : null, aspect = frame ? { aspectRatio: `${frame.w} / ${frame.h}` } : undefined;
+  const measure = (src: string, el: HTMLImageElement) => { const v: [number, number] = [el.naturalWidth, el.naturalHeight]; setNatural(m => (m[src]?.[0] === v[0] && m[src]?.[1] === v[1] ? m : { ...m, [src]: v })); };
+  /** Sửa khối theo khóa, trên bản mới nhất (ảnh tải xong giữa chừng không bị ghi đè) */
+  const patch = (fn: (x: ImagesBlock) => ImagesBlock, tag = '') => setItems(l => l.map(x => (x.key === k && x.b.t === 'images' ? { key: k, b: fn(x.b) } : x)), tag);
+  const pending = up.of(k);
+  const add = (list: FileList | File[] | null) => {
+    const files = imageFiles(list);
     if (input.current) input.current.value = '';
+    if (!files.length) { if (list?.length) setErr('Chỉ nhận ảnh PNG, JPEG hoặc WebP.'); return; }
+    setErr(''); up.start({ into: k }, files);
+  };
+  const fromLibrary = (src: string) => patch(({ hint: _h, ...x }) => { void _h; return { ...x, images: [...x.images, { src, alt: '', caption: '' }] }; });
+  async function swapFile(list: FileList | null) {
+    const f = imageFiles(list)[0], s = swapping.current;
+    if (swapIn.current) swapIn.current.value = '';
+    swapping.current = null;
+    if (!s) return;
+    if (!f) { if (list?.length) setErr('Chỉ nhận ảnh PNG, JPEG hoặc WebP.'); return; }
+    setErr(''); setBusy(s.src);
+    const e = await up.replace(k, s.at, s.src, f);
+    setBusy(x => (x === s.src ? '' : x));
+    if (e) setErr(`Không thay được ảnh: ${e}`);
   }
+  const drop = {
+    onDragOver: (e: DragEvent) => { if (e.dataTransfer.types.includes('Files')) e.preventDefault(); },
+    onDrop: (e: DragEvent) => { if (e.dataTransfer.files.length) { e.preventDefault(); add(e.dataTransfer.files); } }
+  };
+  const files = <>
+    <input ref={input} hidden type="file" multiple accept="image/png,image/jpeg,image/webp" onChange={e => add(e.target.files)} />
+    <input ref={swapIn} hidden type="file" accept="image/png,image/jpeg,image/webp" onChange={e => void swapFile(e.target.files)} />
+    {err && <p className="pe-err" role="alert">{err} Các phần khác của bài không bị ảnh hưởng.</p>}
+  </>;
+
+  if (!b.images.length && b.hint && !pending.length) return (
+    <div className="pe-images is-slot" {...drop}>
+      <p className="pe-slot"><ImageIcon size={18} aria-hidden="true" /><span>Chỗ đặt ảnh: <b>{b.hint}</b></span></p>
+      {b.ratio && <p className="pe-slot__size">Kích thước nên dùng: <b>{ratioLabel(b.ratio)}</b></p>}
+      <div className={`pe-slot__frame${b.ratio ? '' : ' is-free'}`} style={frame ? { ...aspect, width: `min(100%, ${Math.round(340 * Math.min(1, frame.w / frame.h))}px)` } : undefined} aria-hidden="true"><span>{b.ratio ? `${IMAGE_RATIOS[b.ratio].w} × ${IMAGE_RATIOS[b.ratio].h}` : 'Tỷ lệ tùy ảnh'}</span></div>
+      <div className="pe-links">
+        <button type="button" className="pe-link" onClick={() => input.current?.click()}><Upload size={15} /> Tải ảnh lên</button>
+        <LibraryButton className="pe-link" onPick={fromLibrary}><ImagePlus size={15} /> Chọn từ thư viện</LibraryButton>
+        <button type="button" className="pe-link is-danger" onClick={remove}><X size={14} /> Bỏ chỗ này</button>
+        <small>Chưa có ảnh thì website không hiện khung này.</small>
+      </div>
+      {files}
+    </div>
+  );
+
+  const layout = b.layout || '';
   return (
-    <div className="pe-images" onDragOver={e => { if (e.dataTransfer.types.includes('Files')) e.preventDefault(); }} onDrop={e => { if (e.dataTransfer.files.length) { e.preventDefault(); void upload(e.dataTransfer.files); } }}>
-      {b.images.map((im, i) => {
-        const upd = (p: Partial<ArticleImage>, k: string) => put(b.images.map((x, j) => (j === i ? { ...x, ...p } : x)), `i-${i}-${k}`);
-        const swap = (j: number) => { const n = [...b.images]; [n[i], n[j]] = [n[j], n[i]]; put(n); };
-        return (
-          <figure key={i} className="pe-img">
-            <img src={im.src} alt="" loading="lazy" />
+    <div className={`pe-images${layout ? ` is-${layout}` : ''}`} {...drop}>
+      <div className="pe-layout" role="group" aria-label="Bố cục ảnh">
+        <span>Bố cục</span>
+        {([['', 'Rộng'], ...Object.entries(IMAGE_LAYOUTS)] as [string, string][]).map(([id, name]) => (
+          <button key={id || 'rong'} type="button" aria-pressed={layout === id} onClick={() => patch(x => { const { layout: _l, ...rest } = x; void _l; return id ? { ...rest, layout: id as ImageLayout } : rest; })}>
+            <i className={`pe-layout__ico is-${id || 'rong'}`} aria-hidden="true" />{name}
+          </button>
+        ))}
+        {b.hint && <small title={b.hint}>Gợi ý: {b.hint}</small>}
+      </div>
+      <div className="pe-layout" role="group" aria-label="Khung ảnh (cắt ảnh vừa tỷ lệ)">
+        <span>Khung</span>
+        {([['', 'Gốc'], ...Object.keys(IMAGE_RATIOS).map(r => [r, r])] as [string, string][]).map(([id, name]) => (
+          <button key={id || 'goc'} type="button" aria-pressed={(b.ratio || '') === id} title={id ? ratioLabel(id as ImageRatio) : 'Giữ tỷ lệ gốc của ảnh'}
+            onClick={() => patch(x => { const { ratio: _r, ...rest } = x; void _r; return id ? { ...rest, ratio: id as ImageRatio } : rest; })}>{name}</button>
+        ))}
+        {b.ratio && <small>Nên dùng {ratioLabel(b.ratio)}</small>}
+      </div>
+      <div className="pe-images__list">
+        {b.images.map((im, i) => {
+          // Khóa theo ảnh (không theo chỉ số): ảnh tải xong chèn vào giữa / đổi chỗ không dựng lại ô đang gõ mô tả
+          const dup = b.images.slice(0, i).filter(y => y.src === im.src).length;
+          const upd = (p: Partial<ArticleImage>, t: string) => patch(x => ({ ...x, images: x.images.map((y, j) => (j === i ? { ...y, ...p } : y)) }), `i-${k}-${i}-${t}`);
+          const swap = (j: number) => patch(x => { const n = [...x.images]; [n[i], n[j]] = [n[j], n[i]]; return { ...x, images: n }; });
+          return (
+            <figure key={`${im.src}#${dup}`} className={`pe-img${busy === im.src ? ' is-busy' : ''}`}>
+              <div className={`pe-img__pic${frame ? ' is-framed' : ''}`} style={aspect}><img src={im.src} alt="" loading="lazy" onLoad={e => measure(im.src, e.currentTarget)} />{busy === im.src && <span className="pe-img__state" role="status"><Loader2 size={16} className="pe-spin" /> Đang thay ảnh…</span>}</div>
+              <div className="pe-img__fields">
+                {frame && natural[im.src] && cropsMuch(natural[im.src][0], natural[im.src][1], frame.w, frame.h) && <small className="pe-img__crop">Ảnh sẽ được cắt cho vừa khung {b.ratio} (gốc {natural[im.src][0]}×{natural[im.src][1]} px). Vẫn dùng được; muốn trọn ảnh thì chọn ảnh {ratioLabel(b.ratio!)} hoặc Khung “Gốc”.</small>}
+                <label>Mô tả ảnh (alt)<input maxLength={250} value={im.alt} placeholder="Trong ảnh có gì, cho người không nhìn thấy ảnh" onChange={e => upd({ alt: e.target.value }, 'alt')} /></label>
+                <label>Chú thích dưới ảnh<input maxLength={300} value={im.caption} placeholder="Không bắt buộc" onChange={e => upd({ caption: e.target.value }, 'cap')} /></label>
+                <div className="pe-links">
+                  {b.images.length > 1 && <><button type="button" className="pe-mini" aria-label={`Đưa ảnh ${i + 1} lên trước`} disabled={i === 0} onClick={() => swap(i - 1)}><ArrowLeft size={14} /></button><button type="button" className="pe-mini" aria-label={`Đưa ảnh ${i + 1} ra sau`} disabled={i === b.images.length - 1} onClick={() => swap(i + 1)}><ArrowRight size={14} /></button></>}
+                  <button type="button" className="pe-link" disabled={!!busy} onClick={() => { swapping.current = { at: i, src: im.src }; swapIn.current?.click(); }}><RefreshCw size={14} /> Thay ảnh</button>
+                  <button type="button" className="pe-link is-danger" onClick={() => patch(x => ({ ...x, images: x.images.filter((y, j) => !(j === i && y.src === im.src)) }))}><Trash2 size={14} /> Gỡ ảnh</button>
+                </div>
+              </div>
+            </figure>
+          );
+        })}
+        {pending.map(f => (
+          <figure key={f.id} className={`pe-img is-up is-${f.state}`}>
+            <div className={`pe-img__pic${frame ? ' is-framed' : ''}`} style={aspect}><img src={f.preview} alt="" />{f.state === 'dang' && <span className="pe-img__state"><Loader2 size={16} className="pe-spin" /> Đang tải…</span>}</div>
             <div className="pe-img__fields">
-              <label>Mô tả ảnh (alt)<input maxLength={250} value={im.alt} placeholder="Trong ảnh có gì, cho người không nhìn thấy ảnh" onChange={e => upd({ alt: e.target.value }, 'alt')} /></label>
-              <label>Chú thích dưới ảnh<input maxLength={300} value={im.caption} placeholder="Không bắt buộc" onChange={e => upd({ caption: e.target.value }, 'cap')} /></label>
+              <b className="pe-img__name">{f.name}</b>
+              {f.state === 'dang' && <span role="status">Đang tải ảnh lên. Ảnh sẽ nằm đúng chỗ này.</span>}
+              {f.state === 'xong' && <span role="status">Đã tải xong, chờ các ảnh trước để giữ đúng thứ tự…</span>}
+              {f.state === 'loi' && <p className="pe-err" role="alert">Không tải được: {f.error}</p>}
               <div className="pe-links">
-                {b.images.length > 1 && <><button type="button" className="pe-mini" aria-label="Đưa ảnh lên trước" disabled={i === 0} onClick={() => swap(i - 1)}><ArrowLeft size={14} /></button><button type="button" className="pe-mini" aria-label="Đưa ảnh ra sau" disabled={i === b.images.length - 1} onClick={() => swap(i + 1)}><ArrowRight size={14} /></button></>}
-                <button type="button" className="pe-link is-danger" onClick={() => put(b.images.filter((_, j) => j !== i))}><Trash2 size={14} /> Gỡ ảnh</button>
+                {f.state === 'loi' && <button type="button" className="pe-link" aria-label={`Thử lại ảnh ${f.name}`} onClick={() => up.retry(f.id)}><RefreshCw size={14} /> Thử lại</button>}
+                {f.state !== 'xong' && <button type="button" className="pe-link is-danger" aria-label={`Hủy ảnh ${f.name}`} onClick={() => up.cancel(f.id)}><X size={14} /> Hủy</button>}
               </div>
             </div>
           </figure>
-        );
-      })}
-      <div className="pe-links">
-        <LibraryButton className="pe-link" onPick={src => put([...now.current.images, { src, alt: '', caption: '' }])}><ImagePlus size={15} /> Chọn từ thư viện</LibraryButton>
-        <button type="button" className="pe-link" disabled={busy > 0} onClick={() => input.current?.click()}><Upload size={15} /> {busy ? `Đang tải, còn ${busy} ảnh…` : b.images.length ? 'Tải thêm ảnh' : 'Tải ảnh lên'}</button>
-        {b.images.length > 1 && <small>{b.images.length} ảnh hiện thành lưới</small>}
+        ))}
       </div>
-      <input ref={input} hidden type="file" multiple accept="image/png,image/jpeg,image/webp" onChange={e => void upload(e.target.files)} />
-      {err && <p className="pe-err" role="alert">{err}. Các phần khác của bài không bị ảnh hưởng.</p>}
+      <div className="pe-links">
+        <LibraryButton className="pe-link" onPick={fromLibrary}><ImagePlus size={15} /> Chọn từ thư viện</LibraryButton>
+        <button type="button" className="pe-link" onClick={() => input.current?.click()}><Upload size={15} /> {b.images.length || pending.length ? 'Tải thêm ảnh' : 'Tải ảnh lên'}</button>
+        {pending.some(f => f.state === 'dang') && <small>Đang tải {pending.filter(f => f.state === 'dang').length} ảnh…</small>}
+        {b.images.length > 1 && <small>{b.images.length} ảnh hiện thành lưới</small>}
+        {!b.images.length && !pending.length && <small>Hoặc kéo ảnh từ máy thả vào đây.</small>}
+      </div>
+      {files}
     </div>
   );
 }

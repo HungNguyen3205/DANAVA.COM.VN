@@ -6,13 +6,14 @@
  *  - Không ghi khóa hay nội dung vào log.
  */
 import type { Post, SiteData } from './content.ts';
-import { CTA_KINDS, blockText, parseBlocks, plainBody, serializeBlocks, type ArticleBlock } from './article.ts';
+import { CTA_KINDS, IMAGE_RATIOS, blockText, blocksOf, parseBlocks, plainBody, serializeBlocks, type ArticleBlock } from './article.ts';
 import { HEALTH_TOPIC, MAIN_TOPICS, POST_KINDS, topicChoices, usedTags } from './blog-taxonomy.ts';
 import { ARCHIVE_TOPIC } from './content-defaults.ts';
-import { fold, knownPaths, readBrief, type Brief } from './post-check.ts';
+import { SEO_LIMITS, checkPost, fold, knownPaths, readBrief, seoWritingRules, slugOf, type Brief } from './post-check.ts';
 import { POST_TEMPLATES } from './post-templates.ts';
 import { FORMAT, RULES, SELF_CHECK, VOICE } from './post-voice.ts';
-import { AI_OPS, type AiAngles, type AiBody, type AiChecks, type AiMeta, type AiOutline, type AiSource, type AiTask } from './post-ai-types.ts';
+import { AI_OPS, type AiAngles, type AiBody, type AiChecks, type AiImageSpots, type AiMeta, type AiSeoFix, type AiOutline, type AiSource, type AiTask } from './post-ai-types.ts';
+import { MAX_SPOTS, cleanImageSpots } from './post-image-slots.ts';
 import { safeGet } from './safe-fetch.ts';
 
 export class AiError extends Error { status: number; constructor(status: number, text: string) { super(text); this.status = status; } }
@@ -153,7 +154,7 @@ const OP_PROMPT: Record<string, string> = {
   nguon: 'Chỉ ra những câu nêu số liệu, so sánh, khẳng định về sức khỏe, pháp lý, hiệu quả hoặc lời người khác mà chưa có nguồn. Mỗi mục: trích ngắn câu đó và cần loại nguồn gì. Không có thì trả danh sách rỗng.'
 };
 
-export async function runAi(i: AiInput, d: SiteData, signal: AbortSignal): Promise<AiAngles | AiOutline | AiBody | AiMeta | AiChecks | AiSource> {
+export async function runAi(i: AiInput, d: SiteData, signal: AbortSignal): Promise<AiAngles | AiOutline | AiBody | AiMeta | AiChecks | AiSource | AiImageSpots | AiSeoFix> {
   if (i.task === 'nguon') return readSource(i.url || '');
   if (!aiReady()) throw new AiError(503, 'Trợ lý AI chưa được cấu hình trên máy chủ. Bạn vẫn viết, lưu và đăng bài bình thường.');
   const { post, brief } = i, info = briefText(brief, post, d), sources = sourceText(brief), article = bare(plainBody(post)).slice(0, 30_000);
@@ -164,7 +165,8 @@ export async function runAi(i: AiInput, d: SiteData, signal: AbortSignal): Promi
   const allowed = (h: string) => !!h && (paths.has(h.split(/[?#]/)[0].replace(/\/?$/, '/')) || brief.sources.some(s => s.url === h) || input.includes(`(${h})`));
   const linkList = `<lien-ket-duoc-phep>\n${choices.map(c => `${c.path} — ${c.label}`).join('\n')}\n</lien-ket-duoc-phep>`;
   const health = post.topicId === HEALTH_TOPIC ? '\nBài thuộc nhóm Sức khỏe & Wellness: áp dụng chặt quy tắc 9.' : '';
-  if (!['seo', 'kiem-chung', 'sua'].includes(i.task) && info.length < 10) throw new AiError(400, 'Điền ít nhất chủ đề bài trước khi nhờ AI.');
+  const seoRules = seoWritingRules(brief, d);
+  if (!['seo', 'kiem-chung', 'sua', 'cho-anh', 'sua-seo'].includes(i.task) && info.length < 10) throw new AiError(400, 'Điền ít nhất chủ đề bài trước khi nhờ AI.');
 
   switch (i.task) {
     case 'goc': {
@@ -192,7 +194,7 @@ export async function runAi(i: AiInput, d: SiteData, signal: AbortSignal): Promi
       if (!brief.outline.trim()) throw new AiError(400, 'Cần có dàn ý trước khi viết.');
       const r = await gemini<Record<string, unknown>>({
         heavy: true, max: one ? 5000 : 14_000, schema: O({ body: S, checks: L(S) }),
-        prompt: `${data}\n\nDàn ý:\n<du-lieu>\n${bare(brief.outline).slice(0, 8000)}\n</du-lieu>\n${linkList}\n${one ? `\nPhần bài đã viết (để nối mạch, không viết lại):\n<bai>\n${article.slice(-6000) || '(chưa có)'}\n</bai>\n\nViết DUY NHẤT phần có đề mục: “${bare(i.heading || '').slice(0, 250)}”. Bắt đầu bằng dòng đề mục đó.` : '\nViết bản nháp cả bài theo dàn ý, có đoạn mở đầu trước đề mục đầu tiên. Không viết lại tiêu đề bài.'}${health}\n- body: nội dung theo định dạng khối.\n- checks: những câu trong bài bạn vừa viết mà người biên tập cần xác minh (trích ngắn và nói cần kiểm tra gì).`
+        prompt: `${data}\n\nDàn ý:\n<du-lieu>\n${bare(brief.outline).slice(0, 8000)}\n</du-lieu>\n${linkList}\n${one ? `\nPhần bài đã viết (để nối mạch, không viết lại):\n<bai>\n${article.slice(-6000) || '(chưa có)'}\n</bai>\n\nViết DUY NHẤT phần có đề mục: “${bare(i.heading || '').slice(0, 250)}”. Bắt đầu bằng dòng đề mục đó.` : '\nViết bản nháp cả bài theo dàn ý, có đoạn mở đầu trước đề mục đầu tiên. Không viết lại tiêu đề bài.'}${health}\n\n${seoRules}\n\n- body: nội dung theo định dạng khối.\n- checks: những câu trong bài bạn vừa viết mà người biên tập cần xác minh (trích ngắn và nói cần kiểm tra gì).`
       }, signal);
       const out = cleanBody(r.body, input + brief.outline, allowed);
       if (!out.body) throw new AiError(502, 'AI trả về nội dung rỗng. Thử lại.');
@@ -204,7 +206,7 @@ export async function runAi(i: AiInput, d: SiteData, signal: AbortSignal): Promi
       const topics = topicChoices(d, post.topicId).filter(t => t.id !== ARCHIVE_TOPIC);
       const r = await gemini<Record<string, unknown>>({
         heavy: false, max: 2500, schema: O({ title: S, topicId: S, excerpt: S, seoTitle: S, seoDescription: S, tags: L(S), links: L(O({ path: S, anchor: S, why: S })) }),
-        prompt: `${data}\n<bai>\nTiêu đề: ${bare(post.title) || '(chưa có)'}\n${article}\n</bai>\n${linkList}\n\nDựa đúng vào bài trên:\n- title: tiêu đề bài dưới 70 ký tự, nói đúng nội dung, không giật tít.\n- topicId: mã danh mục hợp nhất, chép đúng một mã trong danh sách: ${topics.map(t => `${t.id} (${t.name})`).join('; ')}.\n- excerpt: tóm tắt 1–2 câu, dưới 220 ký tự.\n- seoTitle: dưới 60 ký tự.\n- seoDescription: dưới 155 ký tự, nói bài trả lời điều gì.\n- tags: 2–4 thẻ, ưu tiên chọn trong danh sách: ${tags.join(', ')}.\n- links: 0–4 trang trong danh sách được phép thật sự giúp người đọc bài này. path chép đúng địa chỉ, anchor là cụm chữ CÓ SẴN NGUYÊN VĂN trong bài nên gắn liên kết, why là lý do ngắn. Không có trang hợp thì trả rỗng.`
+        prompt: `${data}\n<bai>\nTiêu đề: ${bare(post.title) || '(chưa có)'}\n${article}\n</bai>\n${linkList}\n\n${seoRules}\n\nDựa đúng vào bài trên:\n- title: tiêu đề bài dưới 70 ký tự, nói đúng nội dung, không giật tít.\n- topicId: mã danh mục hợp nhất, chép đúng một mã trong danh sách: ${topics.map(t => `${t.id} (${t.name})`).join('; ')}.\n- excerpt: tóm tắt 1–2 câu, dưới 220 ký tự.\n- seoTitle: dưới ${SEO_LIMITS.titleIdeal} ký tự.\n- seoDescription: dưới ${SEO_LIMITS.descIdeal} ký tự, nói bài trả lời điều gì.\n- tags: 2–4 thẻ, ưu tiên chọn trong danh sách: ${tags.join(', ')}.\n- links: 0–4 trang trong danh sách được phép thật sự giúp người đọc bài này. path chép đúng địa chỉ, anchor là cụm chữ CÓ SẴN NGUYÊN VĂN trong bài nên gắn liên kết, why là lý do ngắn. Không có trang hợp thì trả rỗng.`
       }, signal);
       const links = (Array.isArray(r.links) ? r.links : []).map(x => x as Record<string, unknown>).map(x => ({ path: str(x.path, 300), anchor: str(x.anchor, 200), why: str(x.why, 300) }))
         .filter(x => paths.has(x.path)).map(x => ({ ...x, label: choices.find(c => c.path === x.path)!.label })).slice(0, 5);
@@ -222,6 +224,50 @@ export async function runAi(i: AiInput, d: SiteData, signal: AbortSignal): Promi
       }, signal);
       return { checks: strs(r.checks, 12, 500) };
     }
+    case 'cho-anh': {
+      // Chỉ đọc nội dung bài; AI không đổi tiêu đề, không đụng ảnh có sẵn. Gợi ý trỏ tới đề mục không có thật bị bỏ ở cleanImageSpots.
+      const blocks = blocksOf(post), heads = blocks.filter(b => b.t === 'h');
+      if (!heads.length) throw new AiError(400, 'Bài cần có ít nhất một đề mục (H2/H3) để gợi ý chỗ đặt ảnh.');
+      const outline = blocks.map((b, n) => {
+        if (b.t === 'h') return `${b.level === 2 ? '##' : '###'} ${bare(b.text).replace(/\s+/g, ' ').trim()}`;
+        if (b.t === 'images') return b.images.length ? '[ĐÃ CÓ ẢNH]' : `[ĐÃ CÓ CHỖ ĐẶT ẢNH: ${bare(b.hint || '')}]`;
+        const t = bare(blockText(b)).replace(/\s+/g, ' ').trim();
+        return t ? `${n === 0 && b.t === 'p' ? '(Đoạn mở đầu) ' : ''}${t.slice(0, 300)}` : '';
+      }).filter(Boolean).join('\n').slice(0, 20_000);
+      const r = await gemini<Record<string, unknown>>({
+        heavy: false, max: 2500, temperature: 0.4, schema: O({ spots: L({ ...O({ afterHeading: S, hint: S, ratio: { type: 'STRING', enum: Object.keys(IMAGE_RATIOS) } }), required: ['afterHeading', 'hint'] }) }),
+        prompt: `<bai>\nTiêu đề: ${bare(post.title) || '(chưa có)'}\n${outline}\n</bai>\n\nĐề xuất tối đa ${MAX_SPOTS} chỗ nên đặt ảnh để bài sinh động, dễ theo dõi hơn.${health}\n- afterHeading: chép NGUYÊN VĂN chữ của một đề mục (dòng bắt đầu bằng ## hoặc ###, bỏ dấu #) — ảnh sẽ đặt ngay dưới đề mục đó. Ghi chuỗi rỗng nếu muốn đặt ảnh sau đoạn mở đầu. Mỗi đề mục tối đa một gợi ý. Bỏ qua phần đã có [ĐÃ CÓ ẢNH] hoặc [ĐÃ CÓ CHỖ ĐẶT ẢNH].\n- hint: dưới 150 ký tự, mô tả ảnh người viết nên chụp hoặc chọn: cảnh gì, ai hoặc cái gì trong ảnh, góc chụp, hoặc chụp màn hình thao tác nào. Ví dụ: "Ảnh minh họa bước 1 — chụp màn hình thao tác tạo gói tập". Không ghi đường dẫn hay tên tệp, không nêu số liệu, tên khách hàng, kết quả hay điều không có trong bài.\n- ratio: khung ảnh hợp với nội dung: 16:9 cho ảnh cảnh rộng, ảnh mở bài, ảnh chụp màn hình máy tính; 4:3 cho sơ đồ, ảnh thao tác cận cảnh; 3:4 cho chân dung người hoặc màn hình điện thoại; 1:1 cho ảnh sản phẩm, logo.\nChỉ đề xuất chỗ ảnh thật sự giúp người đọc hiểu; ít hơn ${MAX_SPOTS} cũng được.`
+      }, signal);
+      const spots = cleanImageSpots(r, blocks, hint => strangeNumbers(hint, input).length > 0);
+      return { spots };
+    }
+    case 'sua-seo': {
+      // Đề xuất sửa theo đúng các gợi ý của tab SEO (máy chủ tự chạy lại checkPost, không tin danh sách từ trình duyệt).
+      if (article.trim().length < 80) throw new AiError(400, 'Bài cần có nội dung trước khi nhờ AI sửa theo gợi ý SEO.');
+      const findings = checkPost(post, d, brief).map(f => f.text);
+      if (!findings.length) return { findings, seoTitle: '', seoDescription: '', excerpt: '', slug: '', fixes: [] };
+      const blocks = blocksOf(post);
+      const list = blocks.map((b, n) => (b.t === 'p' || b.t === 'h' ? `[${n}] (${b.t === 'h' ? `đề mục H${b.level}` : 'đoạn'}) ${bare(b.text).replace(/\s+/g, ' ').slice(0, 600)}` : `[${n}] (${b.t === 'images' ? 'ảnh' : 'khối khác'}, không sửa)`)).join('\n').slice(0, 24_000);
+      const r = await gemini<Record<string, unknown>>({
+        heavy: false, max: 4000, temperature: 0.3, schema: O({ seoTitle: S, seoDescription: S, excerpt: S, slug: S, fixes: L(O({ block: { type: 'INTEGER' }, text: S, why: S })) }),
+        prompt: `${data}\n<bai>\nTiêu đề: ${bare(post.title) || '(chưa có)'}\nTiêu đề tìm kiếm hiện tại: ${bare(post.seoTitle || '') || '(trống)'}\nMô tả tìm kiếm hiện tại: ${bare(post.seoDescription || '') || '(trống)'}\nTóm tắt hiện tại: ${bare(post.excerpt || '') || '(trống)'}\nĐường dẫn hiện tại: ${post.slug}\n${list}\n</bai>\n${linkList}\n\nCác gợi ý SEO trình soạn vừa đưa ra:\n${findings.map(f => `- ${bare(f)}`).join('\n')}\n\n${seoRules}${health}\n\nĐề xuất cách sửa ĐÚNG các gợi ý trên, giữ nguyên ý và dữ kiện của bài. Không thêm số liệu, tên, kết quả hay lời trích mới. Gợi ý nào cần dữ liệu thật (ảnh bìa, nguồn, câu trả lời hỏi đáp, nội dung còn thiếu) thì bỏ qua, người viết tự làm.\n- seoTitle, seoDescription, excerpt, slug: chỉ điền khi gợi ý liên quan tới trường đó, còn lại để chuỗi rỗng. slug: chữ thường không dấu nối bằng gạch ngang.\n- fixes: tối đa 8 khối cần sửa chữ. block là số trong ngoặc vuông, CHỈ khối (đoạn) hoặc (đề mục). text là toàn bộ chữ mới của khối đó (đề mục: một dòng, không có dấu #; đoạn: có thể có **đậm** và [liên kết](/duong-dan/) trong danh sách được phép). why: gợi ý SEO nào được sửa.`
+      }, signal);
+      const fixes: AiSeoFix['fixes'] = [];
+      for (const v of (Array.isArray(r.fixes) ? r.fixes : []).slice(0, 20)) {
+        const x = v as Record<string, unknown>, n = typeof x.block === 'number' ? x.block : -1, b = blocks[n];
+        if (!b || (b.t !== 'p' && b.t !== 'h') || fixes.some(f => f.block === n)) continue;
+        let text = '';
+        if (b.t === 'h') text = str(x.text, 200).replace(/^#+\s*/, '');
+        else { const c = parseBlocks(cleanBody(typeof x.text === 'string' ? x.text : '', input, allowed).body); text = c.length === 1 && c[0].t === 'p' ? c[0].text : ''; }
+        if (!text || text === b.text || strangeNumbers(text, input).length) continue;
+        fixes.push({ block: n, kind: b.t, before: b.text, text, why: str(x.why, 300) });
+        if (fixes.length >= 8) break;
+      }
+      const meta = { seoTitle: str(r.seoTitle, SEO_LIMITS.title), seoDescription: str(r.seoDescription, SEO_LIMITS.desc), excerpt: str(r.excerpt, 400) };
+      for (const k of ['seoTitle', 'seoDescription', 'excerpt'] as const) if (strangeNumbers(meta[k], input).length || meta[k] === (post[k] || '')) meta[k] = '';
+      const slug = slugOf(str(r.slug, 120));
+      return { findings, ...meta, slug: slug && slug !== post.slug && !d.posts.some(o => o.id !== post.id && o.slug === slug) ? slug : '', fixes };
+    }
     case 'sua': {
       const op = AI_OPS.find(o => o.id === i.op);
       if (!op || !passage.trim()) throw new AiError(400, 'Chọn một đoạn có chữ trước khi nhờ AI.');
@@ -235,7 +281,7 @@ export async function runAi(i: AiInput, d: SiteData, signal: AbortSignal): Promi
   }
 }
 
-const TASKS: AiTask[] = ['goc', 'dan-y', 'viet-phan', 'viet-bai', 'seo', 'kiem-chung', 'sua', 'nguon'];
+const TASKS: AiTask[] = ['goc', 'dan-y', 'viet-phan', 'viet-bai', 'seo', 'kiem-chung', 'sua', 'nguon', 'cho-anh', 'sua-seo'];
 /** Kiểm tra yêu cầu từ trình duyệt. Chuỗi = câu báo lỗi. */
 export function readAiInput(v: unknown, clean: (p: unknown) => Post | null): AiInput | string {
   if (!v || typeof v !== 'object') return 'Không đọc được yêu cầu.';

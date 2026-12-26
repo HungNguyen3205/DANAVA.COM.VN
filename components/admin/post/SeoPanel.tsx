@@ -10,10 +10,15 @@ import { FormSection } from '../kit';
 import { AuditBox } from './AuditBox';
 import type { PostDoc } from './usePostDoc';
 
+/** Danh sách gợi ý/lỗi kèm nút "Tới chỗ đó" — dùng ở tab SEO và ô "Kiểm tra SEO sau khi AI viết" (AiPanel). */
+export function FindingList({ list, goTo }: { list: Finding[]; goTo: (index: number) => void }) {
+  return <ul>{list.map(f => <li key={f.id}>{f.text}{f.block !== undefined && <button type="button" className="pe-link" onClick={() => goTo(f.block!)}>Tới chỗ đó</button>}</li>)}</ul>;
+}
+
 export function SeoPanel({ s, findings, goTo }: { s: PostDoc; data: SiteData; findings: Finding[]; goTo: (index: number) => void }) {
   const post = s.post!, title = post.seoTitle?.trim() || post.title.trim(), desc = post.seoDescription?.trim() || post.excerpt?.trim() || '';
   const stop = findings.filter(f => f.level === 'chan'), tips = findings.filter(f => f.level === 'goi-y');
-  const list = (l: Finding[]) => <ul>{l.map(f => <li key={f.id}>{f.text}{f.block !== undefined && <button type="button" className="pe-link" onClick={() => goTo(f.block!)}>Tới chỗ đó</button>}</li>)}</ul>;
+  const list = (l: Finding[]) => <FindingList list={l} goTo={goTo} />;
   return (
     <div className="pe-panel">
       <figure className="pe-serp" aria-label="Mô phỏng kết quả Google">

@@ -6,7 +6,7 @@
  * Dữ liệu: usePostDoc.ts → /api/admin/posts/. Lưu và xuất bản CHỈ bài này, không đụng bản nháp khác của website.
  */
 import {
-  ArrowDown, ArrowLeft, ArrowUp, Bold, CalendarClock, ChevronDown, Copy, Eye, History, Italic, LayoutTemplate, Link as LinkIcon, ListTree, MoreHorizontal, PanelRightOpen,
+  ArrowDown, ArrowLeft, ArrowUp, Bold, ImagePlus, CalendarClock, ChevronDown, Copy, Eye, History, Italic, LayoutTemplate, Link as LinkIcon, ListTree, MoreHorizontal, PanelRightOpen,
   Plus, Redo2, Rocket, Save, Sparkles, Trash2, Undo2, X, EyeOff
 } from 'lucide-react';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
@@ -14,17 +14,19 @@ import type { Post, SiteData } from '@/lib/content';
 import { safeHref, tocOf } from '@/lib/article';
 import { can } from '@/lib/permissions';
 import { checkPost, knownPaths } from '@/lib/post-check';
-import { POST_TEMPLATES, type PostTemplate } from '@/lib/post-templates';
+import { placeBlocks, type PlaceMode, type PostTemplate } from '@/lib/post-templates';
 import { topicChoices, usedTags } from '@/lib/blog-taxonomy';
 import { ActionMenu, Button, ErrorState, LoadingState, Modal, StatusBadge, TabBar, useConfirm } from '../kit';
 import { useAdminUser } from '../ui';
 import { AiPanel, AI_OPS, type AiAsk } from './AiPanel';
 import { BlockList, duplicateItem, moveItem, setNative, wrapText, type Focus } from './BlockList';
 import { CHOICES, CONVERT, canConvert, convert, typeName } from './blockTools';
-import { PreviewDialog, PublishDialog, ScheduleDialog, VersionsDialog, vnTime } from './dialogs';
+import { PreviewDialog, PublishDialog, ScheduleDialog, TemplatesDialog, VersionsDialog, vnTime } from './dialogs';
 import { Grow } from './Grow';
+import { IMAGE_TYPES, imageFiles, insertAt, type Place } from './placeTools';
 import { SeoPanel } from './SeoPanel';
 import { SettingsPanel } from './SettingsPanel';
+import { useImageUploads } from './useImageUploads';
 import { newKey, stamp, toItems, usePostDoc } from './usePostDoc';
 
 type Panel = 'ai' | 'seo' | 'thiet-lap' | 'de-muc';
@@ -42,11 +44,14 @@ export function PostEditor({ id, seed, data, onBack, onSaved, onRisk }: {
   const [panel, setPanel] = useState<Panel>('ai'), [drawer, setDrawer] = useState(false);
   const [dialog, setDialog] = useState<Dialog>('');
   const [active, setActive] = useState(''), [focus, setFocus] = useState<Focus | null>(null);
-  const [add, setAdd] = useState<{ key: string; replace: boolean } | null>(null);
+  // Đích của menu Thêm nội dung: place null = chưa chọn chỗ (không tự chèn ảnh xuống cuối bài); replace = thay khối đoạn trống (gõ "/")
+  const [add, setAdd] = useState<{ place: Place | null; replace: boolean } | null>(null);
   const [link, setLink] = useState<{ el: HTMLTextAreaElement; a: number; z: number; text: string; href: string } | null>(null);
   const [ask, setAsk] = useState<AiAsk | null>(null);
   const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
   const lastEl = useRef<HTMLTextAreaElement | null>(null);
+  const imgIn = useRef<HTMLInputElement>(null), imgPlace = useRef<Place | null>(null);
+  const up = useImageUploads({ postId: id, current: s.current, setItems: s.setItems });
 
   useEffect(() => { onRisk(s.risky); return () => onRisk(false); }, [s.risky, onRisk]);
   useEffect(() => { if (!note || note.bad) return; const t = setTimeout(() => setNote(null), 7000); return () => clearTimeout(t); }, [note]);
@@ -100,23 +105,53 @@ export function PostEditor({ id, seed, data, onBack, onSaved, onRisk }: {
     : s.sync.state === 'da' ? `Đã lưu lúc ${vnTime(s.sync.at, true)}` : 'Chưa có thay đổi';
 
   const open = (p: Panel) => { setPanel(p); setDrawer(true); };
+  /** Vị trí con trỏ trong bài: giữa đoạn văn → tách đoạn tại đó (bôi đen → sau phần bôi đen); khối khác → sau khối; chưa chọn → null. */
+  const caretPlace = (): Place | null => {
+    if (!activeItem) return null;
+    const el = lastEl.current;
+    if (activeItem.b.t === 'p' && el?.isConnected && el.closest(`[data-key="${active}"]`)) return { key: active, pos: el.selectionEnd };
+    return { key: active, side: 'after' };
+  };
+  const PICK_FIRST = 'Bấm vào chỗ muốn chèn ảnh trong bài (hoặc nút + giữa hai khối) rồi chọn Ảnh.';
   const insert = (choice: string) => {
     if (!add) return;
-    const make = CHOICES.find(c => c.id === choice)!.make, fresh = toItems([make()]);
-    s.setItems(l => {
-      if (!add.key || !l.some(x => x.key === add.key)) return [...l, ...fresh];
-      return l.flatMap(x => (x.key === add.key ? (add.replace ? fresh : [x, ...fresh]) : [x]));
-    });
+    const make = CHOICES.find(c => c.id === choice)!.make, fresh = toItems([make()]), place = add.place;
     setAdd(null);
+    if (!place) {
+      if (choice === 'image') return setNote({ text: PICK_FIRST });
+      s.setItems(l => [...l, ...fresh]);
+    } else if (add.replace) s.setItems(l => l.flatMap(x => (x.key === place.key ? fresh : [x])));
+    else s.setItems(l => insertAt(l, place, fresh, newKey));
     // Đợi hộp thoại trả focus xong rồi đưa con trỏ vào khối mới
     setTimeout(() => { setActive(fresh[0].key); setFocus({ key: fresh[0].key }); }, 60);
   };
-  const applyTemplate = async (t: PostTemplate) => {
+  /** Khung bài mẫu: bài trống → dùng luôn; có chữ → cuối bài / sau khối đang chọn / thay toàn bộ (hỏi lại). Một bước hoàn tác. */
+  const applyTemplate = async (t: PostTemplate, mode: PlaceMode) => {
     setDialog('');
-    const empty = !items.some(i => i.b.t !== 'p' || i.b.text.trim());
-    if (!empty && !(await confirm({ title: `Thêm khung “${t.name}” vào cuối bài?`, body: 'Nội dung đang có được giữ nguyên. Có thể bấm Hoàn tác.', confirmLabel: 'Thêm khung' }))) return;
-    const fresh = toItems(structuredClone(t.blocks));
-    s.commitDoc({ post: { ...doc.post, ...(t.kind && !doc.post.kind ? { kind: t.kind } : {}) }, items: empty ? fresh : [...items, ...fresh], touched: true });
+    const cur = s.current();
+    if (!cur) return;
+    const empty = !cur.items.some(i => i.b.t !== 'p' || i.b.text.trim());
+    if (!empty && mode === 'thay' && !(await confirm({ title: `Thay toàn bộ nội dung bằng khung “${t.name}”?`, body: 'Mọi đoạn, đề mục và ảnh đang có trong phần nội dung sẽ được thay bằng khung. Tiêu đề, tóm tắt và thiết lập giữ nguyên. Bấm Hoàn tác (Ctrl + Z) để lấy lại nội dung cũ.', confirmLabel: 'Thay toàn bộ', tone: 'danger' }))) return;
+    const d = s.current() || cur, fresh = toItems(structuredClone(t.blocks));
+    const r = placeBlocks(d.items, fresh, mode, active);
+    s.commitDoc({ post: { ...d.post, ...(t.kind && !d.post.kind ? { kind: t.kind } : {}) }, items: r.items, touched: true });
+    setNote({ text: r.where === 'thay' ? (empty ? `Đã dùng khung “${t.name}”. Điền các chỗ [cần …] và chọn ảnh cho khung nét đứt.` : `Đã thay nội dung bằng khung “${t.name}”. Bấm Hoàn tác (Ctrl + Z) để lấy lại nội dung cũ.`)
+      : r.where === 'tai-cho' ? `Đã chèn khung “${t.name}” sau khối đang chọn. Có thể bấm Hoàn tác.` : `Đã thêm khung “${t.name}” vào cuối bài. Có thể bấm Hoàn tác.` });
+    setTimeout(() => { setActive(fresh[0].key); setFocus({ key: fresh[0].key }); }, 60);
+  };
+  /** Nút Ảnh: nhớ vị trí con trỏ lúc bấm, chọn file xong mới chèn khối giữ chỗ tại đó */
+  const pickImage = () => {
+    const p = caretPlace();
+    if (!p) return setNote({ text: PICK_FIRST });
+    imgPlace.current = p; imgIn.current?.click();
+  };
+  const onImageFiles = (list: FileList | null) => {
+    const p = imgPlace.current, files = imageFiles(list);
+    imgPlace.current = null;
+    if (imgIn.current) imgIn.current.value = '';
+    if (!p || !list?.length) return;
+    if (!files.length) return setNote({ text: 'Chỉ nhận ảnh PNG, JPEG hoặc WebP.', bad: true });
+    if (!up.start(p, files)) setNote({ text: 'Khối đã chọn không còn trong bài. Bấm lại vào chỗ muốn chèn ảnh.', bad: true });
   };
   const richEl = () => { const el = lastEl.current; return el?.isConnected && el.dataset.rich ? el : null; };
   const mark = (m: string) => { const el = richEl(); if (!el) return setNote({ text: 'Bôi đen chữ trong một đoạn trước khi bấm.' }); const r = wrapText(el, m); setNative(el, r.value, r.start, r.end); };
@@ -199,7 +234,9 @@ export function PostEditor({ id, seed, data, onBack, onSaved, onRisk }: {
         <div className="pe-main">
           {/* Thanh công cụ áp dụng cho khối đang chọn; giữ con trỏ trong bài khi bấm chuột */}
           <div className="pe-tools" role="toolbar" aria-label="Công cụ soạn bài" onMouseDown={e => { if ((e.target as HTMLElement).closest('button')) e.preventDefault(); }}>
-            <button type="button" className="pe-tool is-main" onClick={() => setAdd({ key: active, replace: false })}><Plus size={16} /> Thêm nội dung</button>
+            <button type="button" className="pe-tool is-main" onClick={() => setAdd({ place: caretPlace(), replace: false })}><Plus size={16} /> Thêm nội dung</button>
+            <button type="button" className="pe-tool" title="Chèn ảnh tại vị trí con trỏ" onClick={pickImage}><ImagePlus size={16} /> Ảnh</button>
+            <input ref={imgIn} hidden type="file" multiple accept={IMAGE_TYPES.join(',')} onChange={e => onImageFiles(e.target.files)} />
             <span className="pe-tools__sep" />
             <button type="button" className="pe-tool" aria-label="Đậm" title="Đậm (Ctrl + B)" onClick={() => mark('**')}><Bold size={16} /></button>
             <button type="button" className="pe-tool" aria-label="Nghiêng" title="Nghiêng (Ctrl + I)" onClick={() => mark('*')}><Italic size={16} /></button>
@@ -222,8 +259,9 @@ export function PostEditor({ id, seed, data, onBack, onSaved, onRisk }: {
           <div className="pe-paper">
             <Grow className="pe-title" aria-label="Tiêu đề bài" placeholder="Tiêu đề bài" maxLength={250} value={post.title} onChange={e => s.edit({ title: e.target.value.replace(/\n/g, ' ') }, 'title')} />
             <Grow className="pe-excerpt" aria-label="Tóm tắt" placeholder="Tóm tắt 1–2 câu: hiện ở thẻ bài và đầu bài" maxLength={1000} value={post.excerpt || ''} onChange={e => s.edit({ excerpt: e.target.value }, 'excerpt')} />
-            <BlockList items={items} setItems={s.setItems} active={active} setActive={setActive} focus={focus} setFocus={setFocus} openAdd={(key, replace = false) => setAdd({ key, replace })} paths={paths} />
-            <button type="button" className="pe-addend" onClick={() => setAdd({ key: items.at(-1)?.key || '', replace: false })}><Plus size={17} /> Thêm nội dung</button>
+            <BlockList items={items} setItems={s.setItems} active={active} setActive={setActive} focus={focus} setFocus={setFocus} openAdd={(key, replace = false) => setAdd({ place: { key, side: 'after' }, replace })} openAddAt={place => setAdd({ place, replace: false })}
+              paths={paths} up={up} say={text => setNote({ text, bad: true })} />
+            <button type="button" className="pe-addend" onClick={() => setAdd({ place: { key: items[items.length - 1].key, side: 'after' }, replace: false })}><Plus size={17} /> Thêm nội dung</button>
           </div>
         </div>
 
@@ -235,7 +273,7 @@ export function PostEditor({ id, seed, data, onBack, onSaved, onRisk }: {
           </div>
           <div className="pe-side__body">
             {/* Trợ lý AI luôn được giữ để không mất đề xuất khi đổi tab */}
-            <div hidden={panel !== 'ai'}><AiPanel s={s} ask={ask} canEdit={canEdit} topics={data.topics} cats={gptCats} tags={gptTags} /></div>
+            <div hidden={panel !== 'ai'}><AiPanel s={s} ask={ask} canEdit={canEdit} topics={data.topics} cats={gptCats} tags={gptTags} findings={findings} goTo={goTo} /></div>
             {panel === 'seo' && <SeoPanel s={s} data={data} findings={findings} goTo={goTo} />}
             {panel === 'thiet-lap' && <SettingsPanel s={s} data={data} />}
             {panel === 'de-muc' && (
@@ -255,9 +293,8 @@ export function PostEditor({ id, seed, data, onBack, onSaved, onRisk }: {
           ))}
         </div>
       </Modal>
-      <Modal open={dialog === 'templates'} onOpenChange={o => { if (!o) setDialog(''); }} title="Khung bài mẫu" description="Khung có sẵn đề mục và chỗ trống [cần …] để điền. Không có số liệu hay kết quả dựng sẵn." size="lg">
-        <div className="pe-add"><section><div>{POST_TEMPLATES.map(t => <button key={t.id} type="button" onClick={() => void applyTemplate(t)}><b>{t.name}</b><small>{t.use}</small></button>)}</div></section></div>
-      </Modal>
+      <TemplatesDialog open={dialog === 'templates'} onClose={() => setDialog('')} empty={!items.some(i => i.b.t !== 'p' || i.b.text.trim())}
+        activeLabel={activeItem ? `“${typeName(activeItem.b)}”` : ''} onApply={(t, m) => void applyTemplate(t, m)} />
       <Modal open={!!link} onOpenChange={o => { if (!o) setLink(null); }} title="Chèn liên kết" size="sm"
         footer={<><Button variant="ghost" onClick={() => setLink(null)}>Hủy</Button><Button variant="primary" disabled={!link?.text.trim() || !safeHref(link.href) || /[()]/.test(link.href)} onClick={putLink}>Chèn</Button></>}>
         {link && (
