@@ -3122,3 +3122,7 @@ a.ax-kpi:hover { border-color: var(--ax-border-strong); box-shadow: var(--ax-sha
 /* 8 tab: xuống hàng thay vì cuộn ngang (tab cuối "SEO & chia sẻ" luôn thấy) */
 .ax-scope .wed-tabs { flex-wrap: wrap; overflow: visible; }
 .ax-scope .wed-tabs button { flex: 1 0 auto; }
+
+/* Nút thu gọn / mở rộng menu trên thanh đầu trang (máy tính); điện thoại dùng nút ☰ mở ngăn menu */
+.ax-scope .ax-icon-btn.ax-side-toggle { display: inline-grid; }
+@media (max-width: 860px) { .ax-scope .ax-icon-btn.ax-side-toggle { display: none; } }

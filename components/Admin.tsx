@@ -593,6 +593,7 @@ function AdminWorkspace({ section }: { section: string }) {
       tabs={postEditor.editing ? null : bar}
       ownSave={postEditor.editing || section === 'webinar' || section === 'chien-dich' || section === 'tang-truong'}
       unsafe={postEditor.risky || (section === 'chien-dich' && campaignDirty)}
+      compact={postEditor.editing}
       dirty={canEdit && dirty}
       ready={ready && canEdit}
       saving={saving}

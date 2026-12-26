@@ -48,6 +48,8 @@ type Props = {
   ownSave?: boolean;
   /** Màn hình đó còn nội dung chưa tới máy chủ: hỏi trước khi rời */
   unsafe?: boolean;
+  /** Màn hình cần chỗ rộng (trình soạn bài viết): tự thu gọn menu; bấm mở rộng chỉ có hiệu lực tới khi rời màn hình đó */
+  compact?: boolean;
   actions?: ReactNode;
   children: ReactNode;
 };
@@ -97,7 +99,7 @@ export default function AdminShell(props: Props) {
 }
 
 function Shell({
-  section, dirty, ready, saving, onSave, onDiscard, onDiscardDraft, draft, notice, error, onDismissNotice, leads, records = [], counts, tabs, heading, actions, ownSave = false, unsafe = false, children
+  section, dirty, ready, saving, onSave, onDiscard, onDiscardDraft, draft, notice, error, onDismissNotice, leads, records = [], counts, tabs, heading, actions, ownSave = false, unsafe = false, compact = false, children
 }: Props) {
   const router = useRouter();
   const confirm = useConfirm();
@@ -119,7 +121,14 @@ function Shell({
     (badge ? n.setAppBadge(badge) : n.clearAppBadge?.())?.catch(() => { /* trình duyệt không cho: bỏ qua */ });
   }, [badge]);
 
-  const toggleCollapsed = () => setCollapsed(v => { store.set('danava-admin-collapsed', v ? '0' : '1'); return !v; });
+  // Màn hình rộng (viết bài): menu tự thu; người dùng mở rộng thì giữ tới khi rời màn hình đó, không đổi lựa chọn đã lưu
+  const [override, setOverride] = useState<boolean | null>(null);
+  useEffect(() => { setOverride(null); }, [compact]);
+  const mini = compact ? (override ?? true) : collapsed;
+  const toggleCollapsed = () => {
+    if (compact) { setOverride(!mini); return; }
+    setCollapsed(v => { store.set('danava-admin-collapsed', v ? '0' : '1'); return !v; });
+  };
 
   /** Rời màn hình: hỏi khi có thay đổi chưa lưu (theo cơ chế hiện có), rồi điều hướng. */
   const go = useCallback(async (href: string) => {
@@ -170,13 +179,18 @@ function Shell({
   );
 
   return (
-    <div className={`adm ds-root ax ax-scope${collapsed ? ' is-collapsed' : ''}`} data-theme="light">
-      {sidebar(collapsed)}
+    <div className={`adm ds-root ax ax-scope${mini ? ' is-collapsed' : ''}`} data-theme="light">
+      {sidebar(mini)}
       <Sheet open={drawer} onOpenChange={setDrawer} title="Menu quản trị">{sidebar(false, true)}</Sheet>
 
       <div className="ax-main">
         <header className="ax-top">
           <button type="button" className="ax-icon-btn ax-menu-btn" aria-label="Mở menu" onClick={() => setDrawer(true)}><Menu size={20} /></button>
+          <Tip label={mini ? 'Mở rộng menu' : 'Thu gọn menu'} side="bottom">
+            <button type="button" className="ax-icon-btn ax-side-toggle" aria-label={mini ? 'Mở rộng menu' : 'Thu gọn menu'} aria-expanded={!mini} onClick={toggleCollapsed}>
+              {mini ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
+            </button>
+          </Tip>
           {(() => { const GI = GROUP_ICONS[info.group] || LayoutGrid; return (
             <span className="ax-top__badge" style={{ '--g': GROUP_COLOR[info.group] || '#a9b6cf' } as React.CSSProperties} aria-hidden><GI size={18} /></span>
           ); })()}
