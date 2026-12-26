@@ -752,3 +752,8 @@ html.has-modal .s-app .s-toc-float, html.is-cine .s-app .s-toc-float { opacity: 
 @media (max-width: 720px) { .s-app .s-article-gallery--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* Khung ảnh cố định (16:9, 4:3, 1:1, 3:4): cắt vừa khung, không méo */
 .s-app .s-article-gallery[style*="--ab-ratio"] img { aspect-ratio: var(--ab-ratio); object-fit: cover; }
+
+/* Cột bên bài viết dài hết nội dung (26/12): không giới hạn chiều cao, không cuộn riêng, không mờ ở đáy; cuộn cùng trang */
+@media (min-width: 901px) {
+  .s-app .s-article-layout--top .s-article-toc.bl-rail { position: static; max-height: none; overflow: visible; padding-bottom: 0; -webkit-mask-image: none; mask-image: none; }
+}
