@@ -14,7 +14,6 @@
 .ax-scope .pe-chip.is-stop { border-color: #f3c1c1; background: var(--ax-danger-bg); color: var(--ax-danger); }
 .ax-scope .pe-chip.is-ok { border-color: #bfe3d1; background: var(--ax-success-bg); color: var(--ax-success); }
 .ax-scope .pe-chip:hover { filter: brightness(.97); }
-.ax-scope .pe-focus-btn[aria-pressed='true'] { background: var(--ax-accent-soft); color: var(--ax-accent-text); }
 .ax-scope .pe-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; border: 1px solid #cfdbf8; border-radius: 10px; background: var(--ax-info-bg); color: var(--ax-text); font-size: 13.5px; }
 .ax-scope .pe-banner > span { flex: 1 1 260px; }
 .ax-scope .pe-banner.is-warn { border-color: #f0d49b; background: var(--ax-warning-bg); }
@@ -23,6 +22,17 @@
 .ax-scope .pe-grid { display: grid; grid-template-columns: minmax(0, 1fr) 324px; gap: 20px; align-items: start; }
 .ax-scope .pe-grid.is-solo { grid-template-columns: minmax(0, 1fr); }
 .ax-scope .pe-side.is-hidden { display: none; }
+.ax-scope .pe-grid.is-rail { grid-template-columns: minmax(0, 1fr) 84px; }
+/* Nút tròn ở mép trái cột bên: ẩn cột. Khi ẩn: dải icon mỏng (mở lại đúng tab). */
+.ax-scope .pe-edge { position: absolute; top: 50%; left: -15px; z-index: 3; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 1px solid var(--ax-border-strong); border-radius: 50%; background: #fff; color: var(--ax-text-2); box-shadow: var(--ax-shadow); cursor: pointer; transform: translateY(-50%); transition: background .15s, color .15s, border-color .15s; }
+.ax-scope .pe-edge:hover { border-color: var(--ax-accent); background: var(--ax-accent-soft); color: var(--ax-accent-text); }
+.ax-scope .pe-rail { position: sticky; top: calc(var(--ax-top-h) + 8px); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 6px 12px; border: 1px solid var(--ax-border); border-radius: 18px; background: #fff; box-shadow: var(--ax-shadow); }
+.ax-scope .pe-rail__open { display: grid; place-items: center; width: 36px; height: 32px; border: 0; border-radius: 8px; background: none; color: var(--ax-text-2); cursor: pointer; }
+.ax-scope .pe-rail__open:hover { background: var(--ax-bg); color: var(--ax-text); }
+.ax-scope .pe-rail__item { display: grid; justify-items: center; gap: 5px; width: 100%; padding: 6px 2px; border: 0; border-radius: 12px; background: none; color: var(--ax-text); font: inherit; font-size: 12px; font-weight: 700; line-height: 1.2; cursor: pointer; }
+.ax-scope .pe-rail__icon { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--ax-accent-soft); color: var(--ax-accent-text); transition: background .15s, color .15s; }
+.ax-scope .pe-rail__item:hover .pe-rail__icon, .ax-scope .pe-rail__item.is-on .pe-rail__icon { background: var(--ax-navy); color: #fff; }
+.ax-scope .pe-rail__badge { position: absolute; top: -3px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--ax-danger); color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
 .ax-scope .pe-main { min-width: 0; }
 .ax-scope .pe-tools { position: sticky; top: calc(var(--ax-top-h) + 8px); z-index: 20; display: flex; align-items: center; gap: 2px; padding: 5px; overflow-x: auto; border: 1px solid var(--ax-border); border-radius: 12px; background: #fff; box-shadow: var(--ax-shadow); scrollbar-width: thin; }
 .ax-scope .pe-tool { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 6px; min-width: 36px; height: 36px; padding: 0 9px; border: 0; border-radius: 8px; background: none; color: var(--ax-text-2); font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
@@ -350,14 +360,14 @@
   .ax-scope .pe-side__close { width: 44px; height: 44px; }
   .ax-scope .pe-side__head .ax-tab { min-height: 40px; }
   .ax-scope .pe-paper { min-height: 50vh; }
-  .ax-scope .pe-focus-btn span, .ax-scope .pe-open-side span { display: none; }
+  .ax-scope .pe-open-side span { display: none; }
 }
 @media (max-width: 640px) {
   .ax-scope .pe-top__act { width: 100%; }
   .ax-scope .pe-top__act .ax-btn { flex: 1; min-height: 44px; padding: 0 8px; }
-  .ax-scope .pe-top__act .pe-focus-btn, .ax-scope .pe-top__act .pe-open-side { flex: none; width: 44px; padding: 0; }
+  .ax-scope .pe-top__act .pe-open-side { flex: none; width: 44px; padding: 0; }
   .ax-scope .pe-top__act .pe-more { width: 44px; height: 44px; }
-  .ax-scope .pe-top__act .ax-btn:not(.pe-focus-btn, .pe-open-side) svg { display: none; }
+  .ax-scope .pe-top__act .ax-btn:not(.pe-open-side) svg { display: none; }
   .ax-scope .pe-tool__txt { display: none; }
   .ax-scope .pe-tool--type { min-width: 0; }
   .ax-scope .pe-start .ax-btn { min-height: 44px; }

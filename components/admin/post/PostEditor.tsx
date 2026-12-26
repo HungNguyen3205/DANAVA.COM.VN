@@ -2,17 +2,18 @@
 /**
  * Trình soạn bài viết (Nội dung website → Bài viết → mở một bài). Ba bước: viết (tiêu đề, tóm tắt, nội dung hoặc nhờ AI) →
  * ảnh, ảnh bìa, danh mục → xem trước, kiểm tra, xuất bản.
- * Thanh đầu trang: ← Bài viết, trạng thái lưu; Tập trung viết, Xem trước, Xuất bản/Cập nhật, menu ⋯ (Lưu nháp, Lịch sử phiên bản, Hẹn giờ, Khung bài mẫu…).
- * Cột bên có 3 tab: Thông tin bài · AI · Kiểm tra. "Tập trung viết" ẩn cột bên (nhớ trong trình duyệt, không đổi dữ liệu bài).
+ * Thanh đầu trang: ← Bài viết, trạng thái lưu; Xem trước, Xuất bản/Cập nhật, menu ⋯ (Lưu nháp, Lịch sử phiên bản, Hẹn giờ, Khung bài mẫu…).
+ * Cột bên có 3 tab: Thông tin bài · AI · Kiểm tra. Nút tròn ở mép trái cột bên ẩn cột (còn lại dải icon mỏng ở mép phải; bấm icon mở đúng tab).
+ * Lựa chọn ẩn/hiện nhớ trong trình duyệt, không đổi dữ liệu bài.
  * Màn hình ≤ 1180px: cột bên mở thành ngăn kéo (≤ 900px: ngăn trượt từ dưới lên), Esc đóng, giữ focus bên trong.
  * Dữ liệu: usePostDoc.ts → /api/admin/posts/. Lưu và xuất bản CHỈ bài này, không đụng bản nháp khác của website.
  * Mở bài, đổi tab, đóng/mở cột bên, tập trung viết, xem trước: không gọi s.edit / s.setItems nên không đổi bài.
  */
 import {
-  ArrowLeft, Bold, CalendarClock, ChevronDown, Eye, EyeOff, History, ImagePlus, Italic, LayoutTemplate, Link as LinkIcon, List, Maximize2, Minimize2,
-  MoreHorizontal, PanelRightOpen, Plus, Redo2, Save, Sparkles, Undo2, X
+  ArrowLeft, Bold, CalendarClock, ChevronDown, Eye, EyeOff, History, ImagePlus, Italic, LayoutTemplate, Link as LinkIcon, List,
+  ChevronLeft, ChevronRight, FileText, ListChecks, MoreHorizontal, PanelRightOpen, Plus, Redo2, Save, Sparkles, Undo2, X
 } from 'lucide-react';
-import { useDeferredValue, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import type { Post, SiteData } from '@/lib/content';
 import { safeHref, tocOf } from '@/lib/article';
 import { can } from '@/lib/permissions';
@@ -39,6 +40,12 @@ type Dialog = '' | 'preview' | 'publish' | 'schedule' | 'versions' | 'templates'
 const STATIC_PATHS = ['/', '/giai-phap/', '/du-an/', '/blogs/', '/lien-he/', '/dich-vu/', '/he-sinh-thai/', '/doi-tac/'];
 /** Chế độ Tập trung viết: chỉ là tùy chọn giao diện của trình duyệt này */
 const FOCUS_KEY = 'danava.pe.focus';
+/** Dải icon khi ẩn cột bên (màn hình rộng): bấm icon mở cột bên đúng tab đó */
+const RAIL: { id: Panel; label: string; icon: ReactNode }[] = [
+  { id: 'thong-tin', label: 'Thông tin', icon: <FileText size={18} /> },
+  { id: 'ai', label: 'AI', icon: <Sparkles size={18} /> },
+  { id: 'kiem-tra', label: 'Kiểm tra', icon: <ListChecks size={18} /> }
+];
 /** Dưới mốc này cột bên là ngăn kéo (khớp @media trong admin-post.css) */
 const NARROW = '(max-width: 1180px)';
 const TEXT_BLOCKS = new Set(['p', 'h', 'quote', 'note']);
@@ -159,7 +166,6 @@ export function PostEditor({ id, seed, data, onBack, onSaved, onRisk, onNew }: {
   const sideShown = narrow ? drawer : !focusMode;
 
   const setFocusPref = (on: boolean) => { setFocusMode(on); try { localStorage.setItem(FOCUS_KEY, on ? '1' : '0'); } catch {} };
-  const toggleFocus = () => { if (narrow) { setDrawer(false); setFocusPref(!focusMode); } else setFocusPref(!focusMode); };
   /** Mở cột bên: màn hình rộng → tắt Tập trung viết; màn hình hẹp → mở ngăn kéo */
   const openSide = () => { if (narrow) setDrawer(true); else setFocusPref(false); };
   const open = (p: Panel) => { setPanel(p); openSide(); };
@@ -300,10 +306,7 @@ export function PostEditor({ id, seed, data, onBack, onSaved, onRisk, onNew }: {
           </div>
         </div>
         <div className="pe-top__act">
-          <Button variant="ghost" className="pe-focus-btn" aria-pressed={focusMode} onClick={toggleFocus} title={focusMode ? 'Thoát chế độ tập trung' : 'Ẩn cột bên để tập trung viết'}>
-            {focusMode ? <Minimize2 size={16} /> : <Maximize2 size={16} />}<span>{focusMode ? 'Thoát tập trung' : 'Tập trung viết'}</span>
-          </Button>
-          {!sideShown && <Button variant="secondary" className="pe-open-side" onClick={openSide} aria-expanded={false} aria-controls="pe-side"><PanelRightOpen size={16} /><span>Mở cột bên</span></Button>}
+          {narrow && !drawer && <Button variant="secondary" className="pe-open-side" onClick={openSide} aria-expanded={false} aria-controls="pe-side"><PanelRightOpen size={16} /><span>Mở cột bên</span></Button>}
           <Button variant="secondary" onClick={() => setDialog('preview')}><Eye size={16} /><span>Xem trước</span></Button>
           {canPublish ? <Button variant="primary" onClick={openPublish} disabled={!!s.busy}><span>{s.live ? 'Cập nhật' : 'Xuất bản'}</span></Button>
             : canEdit && <Button variant="primary" onClick={() => void save()} disabled={!canSave} loading={s.busy === 'save'} title="Ctrl + S"><span>Lưu nháp</span></Button>}
@@ -349,7 +352,7 @@ export function PostEditor({ id, seed, data, onBack, onSaved, onRisk, onNew }: {
       )}
       {note && <div className={`pe-banner ${note.bad ? 'is-warn' : 'is-ok'}`} role={note.bad ? 'alert' : 'status'}><span>{note.text}</span>{!note.bad && s.live && <a className="pe-link" href={`/blogs/${s.live.slug}/`} target="_blank" rel="noopener">Xem bài đã đăng</a>}<button type="button" className="pe-mini" aria-label="Đóng thông báo" onClick={() => setNote(null)}><X size={14} /></button></div>}
 
-      <div className={`pe-grid${sideShown && !narrow ? '' : ' is-solo'}`}>
+      <div className={`pe-grid${narrow ? ' is-solo' : sideShown ? '' : ' is-rail'}`}>
         <div className="pe-main">
           {/* Thanh công cụ áp dụng cho khối đang chọn; giữ con trỏ trong bài khi bấm chuột */}
           <div className="pe-tools" role="toolbar" aria-label="Công cụ soạn bài" onMouseDown={e => { if ((e.target as HTMLElement).closest('button')) e.preventDefault(); }}>
@@ -400,12 +403,13 @@ export function PostEditor({ id, seed, data, onBack, onSaved, onRisk, onNew }: {
         {drawerOpen && <button type="button" className="pe-scrim" aria-label="Đóng cột bên" tabIndex={-1} onClick={() => setDrawer(false)} />}
         <aside id="pe-side" ref={sideRef} className={`pe-side${drawerOpen ? ' is-open' : ''}${sideShown ? '' : ' is-hidden'}`} aria-label="Cột bên: thông tin bài, AI, kiểm tra"
           {...(drawerOpen ? { role: 'dialog', 'aria-modal': true } : {})}>
+          {!narrow && <button type="button" className="pe-edge" aria-label="Ẩn cột bên" aria-expanded aria-controls="pe-side" title="Ẩn cột bên để viết rộng hơn" onClick={() => setFocusPref(true)}><ChevronRight size={16} /></button>}
           <div className="pe-side__head">
             <TabBar size="sm" value={panel} onChange={v => setPanel(v as Panel)} label="Cột bên của trình soạn" tabs={[
               { id: 'thong-tin', label: 'Thông tin bài' }, { id: 'ai', label: 'AI' },
               { id: 'kiem-tra', label: 'Kiểm tra', ...(summary && !calm && summary.mustFix ? { count: summary.mustFix } : {}) }
             ]} />
-            <button type="button" className="ax-icon-btn pe-side__close" aria-label={narrow ? 'Đóng cột bên' : 'Ẩn cột bên (Tập trung viết)'} title={narrow ? 'Đóng' : 'Ẩn cột bên'} onClick={() => (narrow ? setDrawer(false) : setFocusPref(true))}><X size={17} /></button>
+            {narrow && <button type="button" className="ax-icon-btn pe-side__close" aria-label="Đóng cột bên" title="Đóng" onClick={() => setDrawer(false)}><X size={17} /></button>}
           </div>
           <div className="pe-side__body">
             {/* Tab AI luôn được giữ để không mất đề xuất khi đổi tab hay ẩn cột bên */}
@@ -414,6 +418,17 @@ export function PostEditor({ id, seed, data, onBack, onSaved, onRisk, onNew }: {
             {panel === 'kiem-tra' && <SeoPanel s={s} data={data} findings={findings} goTo={goTo} calm={calm} onFix={fix} toc={toc} />}
           </div>
         </aside>
+        {!narrow && !sideShown && (
+          <nav className="pe-rail" aria-label="Mở cột bên">
+            <button type="button" className="pe-rail__open" aria-label="Hiện cột bên" aria-expanded={false} aria-controls="pe-side" title="Hiện cột bên" onClick={openSide}><ChevronLeft size={18} /></button>
+            {RAIL.map(r => (
+              <button key={r.id} type="button" className={`pe-rail__item${panel === r.id ? ' is-on' : ''}`} onClick={() => open(r.id)} title={`Mở ${r.label}`}>
+                <span className="pe-rail__icon">{r.icon}{r.id === 'kiem-tra' && summary && !calm && summary.mustFix > 0 && <b className="pe-rail__badge">{summary.mustFix}</b>}</span>
+                <span className="pe-rail__txt">{r.label}</span>
+              </button>
+            ))}
+          </nav>
+        )}
       </div>
 
       <Modal open={!!add} onOpenChange={o => { if (!o) setAdd(null); }} title="Thêm nội dung" description="Chọn khối muốn thêm vào bài" size="lg">
