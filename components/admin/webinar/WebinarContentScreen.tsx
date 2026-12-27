@@ -26,9 +26,19 @@ const DAYS = [{ d: 1, l: 'T2' }, { d: 2, l: 'T3' }, { d: 3, l: 'T4' }, { d: 4, l
 
 export function WebinarContentScreen({ list }: { list: ReturnType<typeof useWebinars> }) {
   const [editing, setEditing] = useState<string | null>(null);
+  // Mở thẳng một webinar từ link khác (vd. tab Cài đặt → "Chọn logo & video"): ?id=<webinar>&mo=<tab trình sửa>
+  const [startTab, setStartTab] = useState<EdTab | undefined>();
+  useEffect(() => {
+    const q = new URLSearchParams(location.search), id = q.get('id'), mo = q.get('mo');
+    if (!id) return;
+    setEditing(id);
+    if (mo && ED_TABS.some(t => t.id === mo)) setStartTab(mo as EdTab);
+    q.delete('id'); q.delete('mo');
+    history.replaceState(history.state, '', `${location.pathname}${q.size ? `?${q}` : ''}`);
+  }, []);
   const webinars = list.data!.webinars;
   const current = webinars.find(w => w.id === editing);
-  if (current) return <WebinarEditor key={`${current.id}-${current.updatedAt}`} w={current} onBack={() => setEditing(null)} onSaved={w => list.setData({ ...list.data!, webinars: webinars.map(x => (x.id === w.id ? { ...x, ...w } : x)) })} reload={list.load} />;
+  if (current) return <WebinarEditor key={`${current.id}-${current.updatedAt}`} w={current} startTab={startTab} onBack={() => { setEditing(null); setStartTab(undefined); }} onSaved={w => list.setData({ ...list.data!, webinars: webinars.map(x => (x.id === w.id ? { ...x, ...w } : x)) })} reload={list.load} />;
   return <WebinarListView webinars={webinars} onEdit={setEditing} reload={list.load} />;
 }
 
@@ -105,7 +115,7 @@ function WebinarListView({ webinars, onEdit, reload }: { webinars: AdminWebinar[
   );
 }
 
-function WebinarEditor({ w, onBack, onSaved, reload }: { w: AdminWebinar; onBack: () => void; onSaved: (w: AdminWebinar) => void; reload: () => void }) {
+function WebinarEditor({ w, startTab, onBack, onSaved, reload }: { w: AdminWebinar; startTab?: EdTab; onBack: () => void; onSaved: (w: AdminWebinar) => void; reload: () => void }) {
   const canDraft = useCan('content.draft'), canPublish = useCan('content.publish');
   const [c, setC] = useState<WebinarContent>(w.content);
   const [slug, setSlug] = useState(w.slug);
@@ -134,7 +144,7 @@ function WebinarEditor({ w, onBack, onSaved, reload }: { w: AdminWebinar; onBack
   };
   const back = async () => { if (!dirty || await ask('Bỏ các thay đổi chưa lưu?', { confirmLabel: 'Bỏ thay đổi' })) onBack(); };
 
-  const [tab, setTab] = useState<EdTab>('dau-trang');
+  const [tab, setTab] = useState<EdTab>(startTab || 'dau-trang');
   const openTab = (t: EdTab) => { setTab(t); document.querySelector('.wed-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   const filled: Record<EdTab, boolean> = {
     'dau-trang': !!(c.hero.headline || c.hero.sub),

@@ -2843,6 +2843,14 @@ a.ax-kpi:hover { border-color: var(--ax-border-strong); box-shadow: var(--ax-sha
 .ax-scope .wa-link { display: inline-flex; align-items: center; gap: 5px; color: var(--ax-info); font-weight: 600; }
 .ax-scope .wa-switches { display: grid; gap: 10px; }
 .ax-scope .wa-view { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; }
+.ax-scope .wa-media { display: grid; gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
+.ax-scope .wa-media li { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) auto; align-items: center; gap: 8px 16px; padding: 12px 14px; border: 1px solid var(--ax-border); border-radius: 12px; background: #fff; }
+.ax-scope .wa-media__t { display: grid; gap: 2px; min-width: 0; }
+.ax-scope .wa-media__t b { overflow: hidden; color: var(--ax-text); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.ax-scope .wa-media__t small, .ax-scope .wa-media__s { color: var(--ax-muted); font-size: 12.5px; }
+.ax-scope .wa-media__s b { color: var(--ax-text); font-weight: 600; }
+.ax-scope .wa-media .admin-secondary { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+@media (max-width: 860px) { .ax-scope .wa-media li { grid-template-columns: 1fr; } }
 .ax-scope .wa-todo { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; font-size: 13.5px; line-height: 1.5; }
 .ax-scope .wa-todo li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ax-scope .wa-create { display: flex; gap: 10px; padding: 12px; border: 1px dashed var(--ax-border-strong); border-radius: var(--ax-radius); background: var(--ax-surface); }

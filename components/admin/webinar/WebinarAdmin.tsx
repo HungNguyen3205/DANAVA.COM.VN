@@ -5,7 +5,7 @@
  * Mọi số liệu lấy thật từ database qua /api/admin/webinar/*; không có số minh hoạ.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { CalendarClock, CircleDollarSign, ExternalLink, MonitorPlay, Percent, UserCheck, Users } from 'lucide-react';
+import { CalendarClock, CircleDollarSign, ExternalLink, Images, MonitorPlay, Percent, UserCheck, Users } from 'lucide-react';
 import type { Webinar } from '@/lib/webinar';
 import type { WebinarStats } from '@/lib/webinar-db';
 import { Card, DataTable, ErrorState, LoadingState, StatusBadge } from '../kit';
@@ -119,6 +119,37 @@ function Kpi({ icon, label, value, sub }: { icon: React.ReactNode; label: string
 }
 
 /* ---------------------------------------------------------------- Cài đặt */
+/**
+ * Logo chạy dưới ảnh đầu trang và băng chuyền video là của TỪNG webinar (lưu trong nội dung webinar, sửa ở trình sửa → tab Logo & video).
+ * Thẻ này chỉ cho thấy mỗi webinar đang dùng gì và mở thẳng đúng chỗ chọn; không lưu gì ở đây.
+ */
+function MediaCard({ webinars }: { webinars: AdminWebinar[] }) {
+  const list = webinars;
+  return (
+    <Card title="Logo & video trên trang webinar" description="Mỗi webinar có dải logo và băng chuyền video riêng. Chưa chọn thì trang tự lấy logo đối tác và video nhóm “DANAVA” của cả website.">
+      {list.length ? (
+        <ul className="wa-media">
+          {list.map(w => {
+            const c = w.content, logos = c.logos.length + c.customLogos.length;
+            return (
+              <li key={w.id}>
+                <div className="wa-media__t">
+                  <b>{c.title || w.slug}</b>
+                  <small>/webinar/{w.slug}/ · {w.status === 'published' ? 'đang hiện' : w.status === 'scheduled' ? 'hẹn giờ' : 'nháp'}{c.featured ? ' · nổi bật' : ''}</small>
+                </div>
+                <span className="wa-media__s">Logo: <b>{!c.showClients ? 'đang ẩn' : logos ? `${logos} logo đã chọn` : 'tự động (mọi đối tác)'}</b></span>
+                <span className="wa-media__s">Video: <b>{c.videos.length ? `${c.videos.length} video đã chọn` : 'tự động (nhóm DANAVA)'}</b></span>
+                <a className="admin-secondary" href={`/admin/webinar/?tab=noi-dung&id=${encodeURIComponent(w.id)}&mo=logo-video`}><Images size={15} /> Chọn logo &amp; video</a>
+              </li>
+            );
+          })}
+        </ul>
+      ) : <p className="wa-hint">Chưa có webinar nào. Tạo ở tab Nội dung webinar.</p>}
+      <p className="wa-hint">Dòng chữ cạnh dải logo (“Đồng hành với hơn 100 thương hiệu”) sửa ở Chỉnh sửa website → Webinar. Logo đối tác sai hình sửa ở Thương hiệu → Đối tác.</p>
+    </Card>
+  );
+}
+
 function WebinarSettings({ list }: { list: ReturnType<typeof useWebinars> }) {
   const canPublish = useCan('content.publish');
   const [busy, setBusy] = useState(false), [msg, setMsg] = useState('');
@@ -142,6 +173,7 @@ function WebinarSettings({ list }: { list: ReturnType<typeof useWebinars> }) {
         {msg && <p className="wa-hint" role="status">{msg}</p>}
         <a className="admin-secondary wa-view" href="/webinar/" target="_blank" rel="noopener"><ExternalLink size={15} /> Xem trang /webinar/</a>
       </Card>
+      <MediaCard webinars={list.data!.webinars} />
       <MailCard webinars={list.data!.webinars} enabled={s.mail} onToggle={v => save({ mail: v })} busy={busy} />
       <Card title="Kênh khác">
         <ul className="wa-todo">
