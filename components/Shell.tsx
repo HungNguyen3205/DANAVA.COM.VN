@@ -7,7 +7,7 @@ import { useSite } from './SiteStore';
 import { sortServices, CONTACT, formatPhone } from './site/catalog';
 import { block, safeHref, visibleMenu } from '@/lib/blocks';
 import { HrefIcon, IconBox, type Tone } from './site/icons';
-import { SERVICE_MENU } from '@/lib/services-menu';
+import { SERVICE_MENU, SOON_LABEL } from '@/lib/services-menu';
 import { Clock, MonitorPlay } from 'lucide-react';
 import { LayoutTemplate, PartyPopper, Dumbbell, Megaphone, Monitor, ChevronRight } from 'lucide-react';
 import { cmsBlock, cmsText, ct } from './site/cms';
@@ -221,12 +221,12 @@ export function Header({ webinar = false }: { webinar?: boolean } = {}) {
                         <span className="s-svc__arrow" aria-hidden="true">{it.soon ? <Clock /> : <ArrowRight />}</span>
                         <span className="s-svc__txt">
                           <span className="s-svc__label"><span {...l.a}>{l.v}</span>{it.soon
-                            ? <span className="s-svc__badge s-svc__badge--soon">Chưa ready</span>
+                            ? <span className="s-svc__badge s-svc__badge--soon">{SOON_LABEL}</span>
                             : it.badge && (() => { const b = ct(data, `nav.svc.${g.id}.${it.id}.badge`, it.badge, 'Menu Dịch vụ: nhãn nổi bật', { scope: 'global' }); return <span className="s-svc__badge" {...b.a}>{b.v}</span>; })()}</span>
                           <span className="s-svc__desc" {...d.a}>{d.v}</span>
                         </span>
                       </>);
-                      // Chưa có trang riêng: hiện "Chưa ready", không bấm được
+                      // Chưa có trang riêng: hiện "Coming soon", không bấm được
                       if (it.soon) return <div key={g.id + it.id} className="s-svc__item is-soon" aria-disabled="true">{inner}</div>;
                       return <Link key={g.id + it.id} className="s-svc__item" href={it.href} onClick={() => setSvc(false)}>{inner}</Link>;
                     }))}

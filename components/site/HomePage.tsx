@@ -13,7 +13,7 @@ import { personPhoto } from '@/lib/media';
 import { cropStyle } from '@/lib/image-crop';
 import { getStaffInitials } from '@/lib/staff';
 import { ArrowDown, ArrowRight, ArrowUpRight, AtSign, Check, Dumbbell, Globe, LayoutTemplate, Mail, MapPin, Megaphone, Monitor, PartyPopper, Phone, Sparkles } from 'lucide-react';
-import { SERVICE_MENU } from '@/lib/services-menu';
+import { SERVICE_MENU, SOON_LABEL } from '@/lib/services-menu';
 import type { SiteData } from '@/lib/content';
 import { getApprovedSocialPosts, isPlatformSourced } from '@/lib/social-feed';
 import { knowledgePosts, homePartners, publicTestimonials, publishedProjects, projectHref } from '@/lib/site-queries';
@@ -88,7 +88,7 @@ function ServiceCards({ data, t }: { data: SiteData; t: TextFn }) {
                 <ul className="hb-svc__list">
                   {g.items.slice(0, 3).map(it => {
                     const l = ct(data, `nav.svc.${g.id}.${it.id}.label`, it.label, 'Menu Dịch vụ: tên mục', { scope: 'global' });
-                    return <li key={it.id} className={it.soon ? 'is-soon' : undefined}><Check aria-hidden="true" />{it.soon ? <span><span {...l.a}>{l.v}</span> <small className="hb-svc__soon">Chưa ready</small></span> : <Link href={it.href}><span {...l.a}>{l.v}</span></Link>}</li>;
+                    return <li key={it.id} className={it.soon ? 'is-soon' : undefined}><Check aria-hidden="true" />{it.soon ? <span><span {...l.a}>{l.v}</span> <small className="hb-svc__soon">{SOON_LABEL}</small></span> : <Link href={it.href}><span {...l.a}>{l.v}</span></Link>}</li>;
                   })}
                   {more && <li className="hb-svc__rest"><span {...more.a}>{more.v.replace('{n}', String(rest))}</span></li>}
                 </ul>

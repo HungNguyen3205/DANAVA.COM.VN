@@ -2,9 +2,11 @@
  * Menu chính → "Dịch vụ" (mega menu kiểu danh mục bên trái + mục bên phải, components/Shell.tsx; điện thoại: MobileMenu.tsx).
  * Mỗi nhóm = một loại báo giá; mỗi mục: tên, nhãn nổi bật (badge), mô tả ngắn, đường dẫn.
  * Chữ hiển thị sửa được trong trình biên tập (khóa nav.svc.<nhóm>.<mục>.label|desc).
- * soon: chưa có trang riêng → hiện nhãn "Chưa ready", không bấm được (menu máy tính, điện thoại, thẻ dịch vụ trang chủ). Có trang rồi thì bỏ soon và sửa href.
+ * soon: chưa có trang riêng → hiện nhãn SOON_LABEL ("Coming soon"), không bấm được (menu máy tính, điện thoại, thẻ dịch vụ trang chủ). Có trang rồi thì bỏ soon và sửa href.
  */
 /** icon = tên icon lucide (components/site/MobileMenu.tsx); short = tên ngắn cho ô lưới trên điện thoại */
+/** Nhãn mục chưa có trang (máy tính, điện thoại, trang chủ, cây trang admin dùng chung) */
+export const SOON_LABEL = 'Coming soon';
 export type ServiceMenuItem = { id: string; label: string; short?: string; icon?: 'quote' | 'web' | 'portfolio' | 'event' | 'party' | 'travel' | 'cube' | 'gym' | 'dumbbell' | 'app' | 'video' | 'ads' | 'social' | 'package' | 'idea' | 'rocket' | 'megaphone'; badge?: string; soon?: boolean; desc: string; href: string };
 export type ServiceMenuGroup = { id: string; label: string; icon: 'marketing' | 'website' | 'landing' | 'event' | 'gym'; items: ServiceMenuItem[] };
 

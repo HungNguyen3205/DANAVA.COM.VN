@@ -70,7 +70,7 @@
 .s-svc__txt { display: grid; gap: 3px; min-width: 0; }
 .s-svc__label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: #13244f; font-size: 14.5px; font-weight: 800; line-height: 1.3; }
 .s-svc__badge { padding: 2px 7px; border-radius: 6px; background: #fde8e7; color: #c2410c; font-size: 10.5px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; }
-.s-svc__badge--soon { background: #eef1f6; color: #5d6780; }
+.s-svc__badge--soon { background: #eef1f8; color: #13244f; letter-spacing: .06em; white-space: nowrap; }
 /* Mục chưa có trang riêng: không bấm được, chữ nhạt, không đổi nền khi rê chuột */
 .s-app .s-svc__item.is-soon { cursor: default; }
 .s-app .s-svc__item.is-soon:hover { background: transparent; }
@@ -112,7 +112,7 @@
 .s-app .sm__tilebadge { position: absolute; top: -7px; right: 8px; padding: 1px 7px; border-radius: 999px; background: linear-gradient(180deg, #ffa24a, #f26b1d); color: #fff; font-size: 10px; font-weight: 800; letter-spacing: .02em; box-shadow: 0 4px 10px -4px rgba(242, 107, 29, .8); }
 /* .sm__tilebadge--blue: nhãn phụ như "Nội bộ" */
 .s-app .sm__tilebadge--blue { background: #1f3a8a; box-shadow: none; }
-.s-app .sm__tilebadge--soon { background: #e9edf3; color: #5d6780; box-shadow: none; }
+.s-app .sm__tilebadge--soon { background: #eef1f8; color: #13244f; box-shadow: 0 0 0 1px #dfe4ee; text-transform: uppercase; letter-spacing: .06em; white-space: nowrap; font-size: 9.5px; }
 .s-app .sm__tile.is-soon { cursor: default; }
 .s-app .sm__tile.is-soon .sm__tileicon, .s-app .sm__tile.is-soon .sm__tiletxt { opacity: .55; }
 @media (max-width: 340px) { .s-app .sm__svc { grid-template-columns: 1fr; } }

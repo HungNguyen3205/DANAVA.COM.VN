@@ -12,7 +12,7 @@ import { useSite } from '../SiteStore';
 import { block, safeHref, visibleMenu } from '@/lib/blocks';
 import { contactChannels } from '@/lib/contact-channels';
 import { CONTACT, formatPhone } from './catalog';
-import { SERVICE_MENU, type ServiceMenuItem } from '@/lib/services-menu';
+import { SERVICE_MENU, SOON_LABEL, type ServiceMenuItem } from '@/lib/services-menu';
 import { MonitorPlay } from 'lucide-react';
 
 const SVC_ICON: Record<NonNullable<ServiceMenuItem['icon']>, LucideIcon> = { quote: Calculator, web: Globe, portfolio: LayoutTemplate, event: Ticket, party: PartyPopper, travel: Plane, cube: Box, gym: Warehouse, dumbbell: Dumbbell, app: AppWindow, video: Clapperboard, ads: Target, social: Share2, package: Package, idea: Lightbulb, rocket: Rocket, megaphone: Megaphone };
@@ -150,7 +150,7 @@ export function MobileMenu({ open, onClose, path, webinar = false }: { open: boo
                           <span className="sm__tilelabel" {...s.a}>{s.v}</span>
                           <span className="sm__tiledesc">{txt(data, `nav.svc.${g.id}.${it.id}.desc`, it.desc)}</span>
                         </span>
-                        {it.soon ? <small className="sm__tilebadge sm__tilebadge--soon">Chưa ready</small>
+                        {it.soon ? <small className="sm__tilebadge sm__tilebadge--soon">{SOON_LABEL}</small>
                           : it.badge ? (() => { const b = ct(data, `nav.svc.${g.id}.${it.id}.badge`, it.badge, 'Menu Dịch vụ: nhãn nổi bật', { scope: 'global' }); return <small className="sm__tilebadge" {...b.a}>{b.v}</small>; })() : null}
                       </>);
                       // Chưa có trang riêng: không bấm được
