@@ -1,0 +1,22 @@
+{
+  "name": "DANAVA Admin",
+  "short_name": "DANAVA Admin",
+  "description": "Trang quản trị DANAVA: khách hàng mới, webinar, nội dung website.",
+  "id": "/admin/",
+  "start_url": "/admin/tong-quan/",
+  "scope": "/admin/",
+  "display": "standalone",
+  "orientation": "any",
+  "lang": "vi",
+  "background_color": "#f4f6fb",
+  "theme_color": "#13244f",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Khách hàng mới", "url": "/admin/khach-hang-moi/" },
+    { "name": "Webinar & Workshop", "url": "/admin/webinar/" }
+  ]
+}

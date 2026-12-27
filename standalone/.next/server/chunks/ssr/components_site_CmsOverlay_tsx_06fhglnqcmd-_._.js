@@ -1,0 +1,3 @@
+module.exports=[19773,a=>{"use strict";let b=(0,a.i(211857).registerClientReference)(function(){throw Error("Attempted to call CmsOverlay() from the server but CmsOverlay is on the client. It's not possible to invoke a client function from the server, it can only be rendered as a Component or passed to props of a Client Component.")},"[project]/components/site/CmsOverlay.tsx","CmsOverlay");a.s(["CmsOverlay",0,b])},203838,a=>{"use strict";var b=a.i(19773);a.n(b)}];
+
+//# sourceMappingURL=components_site_CmsOverlay_tsx_06fhglnqcmd-_._.js.map

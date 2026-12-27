@@ -1,0 +1,3 @@
+{
+  "/(site)/mau-landing-page/[slug]/page": "app/(site)/mau-landing-page/[slug]/page.js"
+}
