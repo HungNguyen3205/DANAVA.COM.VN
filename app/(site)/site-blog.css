@@ -382,7 +382,7 @@
   .s-app .s-article-layout--top .s-article-toc.bl-rail {
     /* top = khoảng cách sẵn có từ đầu trang tới cột (padding-top của khung) nên cột không nhích khi bắt đầu cuộn */
     position: sticky; top: calc(var(--s-header-h, 72px) + clamp(20px, 3vw, 36px) + 1px); align-self: start;
-    max-height: calc(100vh - var(--s-header-h, 72px) - clamp(20px, 3vw, 36px) - 25px); overflow-y: auto; overscroll-behavior: contain;
+    max-height: calc(100vh - var(--s-header-h, 72px) - clamp(20px, 3vw, 36px) - 25px); overflow-y: auto;
     scrollbar-width: thin; scrollbar-color: rgba(19, 36, 79, .15) transparent;
   }
   .s-app .s-article-layout--top .s-article-toc.bl-rail::-webkit-scrollbar { width: 5px; }
@@ -434,12 +434,6 @@
 .s-app .s-article-layout--top .s-article-toc__list { gap: 2px; border-left-color: #e8ecf4; }
 .s-app .s-article-layout--top .s-article-toc__list a { border-radius: 0 10px 10px 0; transition: color .2s, background .2s, border-color .2s; }
 .s-app .s-article-layout--top .s-article-toc__list a[aria-current] { border-left-color: #f26b1d; background: linear-gradient(90deg, rgba(242, 107, 29, .10), transparent); color: #f26b1d; font-weight: 700; }
-
-/* Cột bên: cuộn được nhưng không lộ thanh cuộn; mờ dần ở đáy báo còn nội dung */
-@media (min-width: 901px) {
-  .s-app .s-article-layout--top .s-article-toc.bl-rail { scrollbar-width: none; padding-bottom: 28px; -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent); mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
-  .s-app .s-article-layout--top .s-article-toc.bl-rail::-webkit-scrollbar { display: none; }
-}
 
 /* Điện thoại: thẻ sát mép hơn để chữ rộng, tiêu đề vừa màn */
 @media (max-width: 600px) {
@@ -739,6 +733,30 @@ html.has-modal .s-app .s-toc-float, html.is-cine .s-app .s-toc-float { opacity: 
 .s-app .bl-rail__feat strong { text-transform: none; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 13.5px; font-weight: 700; line-height: 1.4; color: #13244f; }
 .bl-rail__feat a:hover strong { color: #d4561a; }
 
+@keyframes bl-rail-lift { to { translate: 0 -16px; } }
+@media (min-width: 901px) and (prefers-reduced-motion: no-preference) {
+  .s-article-layout--top .bl-rail__top > * {
+    animation: bl-in .45s cubic-bezier(.22, 1, .36, 1) backwards;
+  }
+  .s-article-layout--top .bl-rail__top > :nth-child(2) { animation-delay: 70ms; }
+  .s-article-layout--top .bl-rail__top > :nth-child(3) { animation-delay: 140ms; }
+  .s-article-layout--top .bl-rail__top > :nth-child(n + 4) { animation-delay: 210ms; }
+
+  /* Thu nhẹ khoảng cách dưới menu theo nhịp cuộn đầu bài. */
+  @supports (animation-timeline: scroll(root)) and (animation-range: 0px 240px) {
+    .s-article-layout--top .bl-rail {
+      animation: bl-rail-lift auto linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0px 240px;
+    }
+  }
+
+  .s-article-layout--top .bl-rail__feat a,
+  .s-article-layout--top .bl-ad__btn svg { transition: translate .2s ease-out; }
+  .s-article-layout--top .bl-rail__feat a:is(:hover, :focus-visible),
+  .s-article-layout--top .bl-ad__btn:is(:hover, :focus-visible) svg { translate: 4px 0; }
+}
+
 /* Bố cục khối ảnh trong bài (trình soạn: Giữa / Trái / Phải); 3 ảnh trở lên: 3 cột; điện thoại: ảnh rộng hết, nhóm ảnh 2 cột */
 .s-app .s-article-gallery--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .s-app .s-article-gallery--giua { max-width: 640px; margin-inline: auto; }
@@ -752,8 +770,3 @@ html.has-modal .s-app .s-toc-float, html.is-cine .s-app .s-toc-float { opacity: 
 @media (max-width: 720px) { .s-app .s-article-gallery--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* Khung ảnh cố định (16:9, 4:3, 1:1, 3:4): cắt vừa khung, không méo */
 .s-app .s-article-gallery[style*="--ab-ratio"] img { aspect-ratio: var(--ab-ratio); object-fit: cover; }
-
-/* Cột bên bài viết dài hết nội dung (26/12): không giới hạn chiều cao, không cuộn riêng, không mờ ở đáy; cuộn cùng trang */
-@media (min-width: 901px) {
-  .s-app .s-article-layout--top .s-article-toc.bl-rail { position: static; max-height: none; overflow: visible; padding-bottom: 0; -webkit-mask-image: none; mask-image: none; }
-}
