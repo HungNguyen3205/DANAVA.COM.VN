@@ -1,0 +1,3 @@
+{
+  "/api/cron/crm-remind/route": "app/api/cron/crm-remind/route.js"
+}

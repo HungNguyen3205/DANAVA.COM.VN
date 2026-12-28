@@ -1,0 +1,3 @@
+module.exports=[500874,(e,r,s)=>{r.exports=e.x("buffer",()=>require("buffer"))},677652,(e,r,s)=>{r.exports=e.x("node:diagnostics_channel",()=>require("node:diagnostics_channel"))},605365,(e,r,s)=>{r.exports=e.x("process",()=>require("process"))},99348,(e,r,s)=>{r.exports=e.x("string_decoder",()=>require("string_decoder"))},137464,(e,r,s)=>{r.exports=e.x("timers",()=>require("timers"))}];
+
+//# sourceMappingURL=%5Bexternals%5D__1wnzrjz2mpkrm._.js.map
